@@ -27,6 +27,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var bird:=preload("res://skiff_egret.gd").new()
 var course:=preload("res://skiff_course.gd").new()
 var deck:=preload("res://skiff_deck.gd").new()
 var sail:=preload("res://skiff_sail.gd").new()
@@ -66,7 +67,7 @@ func open(g)->void:
 	if g.room!=ROOMS[i]:
 		g.say("沈娘","小划子还系在"+str(NAMES[i])+"。桨在舱里，你到那儿去解缆。");return
 	g.world.erase("skiff_line");g.world["borrowed_skiff"]=true
-	course.clear();inside_reach=i==3
+	bird.open(g.world);course.clear();inside_reach=i==3
 	pos=BERTHS[i];bearing=ANGLES[i];velocity=Vector2.ZERO;anchored=true
 	var state:Variant=g.world.get("skiff_afloat",{})
 	if state is Dictionary:
@@ -101,7 +102,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
-	course.clear();inside_reach=not inside_reach
+	bird.open(g.world);course.clear();inside_reach=not inside_reach
 	pos=Reach.MILL_GATE+Vector2(49,-13) if inside_reach else Reach.FORK_GATE+Vector2(-38,35)
 	bearing=1.14 if inside_reach else -2.34
 	velocity=Vector2.ZERO;held.clear();aim=Vector2.INF;anchored=true
@@ -145,6 +146,7 @@ func pause(g)->void:
 	brake(g);g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
+	if down:bird.attentive=true
 	if down and k==KEY_C:
 		deck.switch(g);sail.dragging=false;return
 	if k==KEY_F and down and g.world.get("skiff_sail",false):
@@ -164,6 +166,7 @@ func press(g,k:Key,down:bool)->void:
 	elif oar_time<=0:stroke(g,64 if k in [KEY_W,KEY_UP] else -43)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if e is InputEventMouseButton and e.pressed:bird.attentive=true
 	var owned:bool=g.world.get("skiff_sail",false)
 	if course.pointer(g,self,e,p):return
 	if not sail.dragging and deck.pointer(g,self,e,p):return
@@ -174,6 +177,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if (Rect2(683,16,116,36) if owned else BRAKE).has_point(p):brake(g);return
 	if p.y>451:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
+	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
 	var target:=wet_point
 	if wet_point.distance_to(gate())<33:
 		if at_gate():enter_channel(g);return
@@ -219,6 +223,7 @@ func update(g,dt:float)->void:
 				course.clear();velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
 				words="船底轻轻擦了浅滩。朝开阔的水面换个方向，再送一桨。"
 			if not sail.raised:velocity*=exp(-1.32*step)
+	if not inside_reach:bird.tick(g,self,minf(dt,.5))
 	if (not held.is_empty() or not anchored or g.world.get("skiff_afloat",{}).get("foot",pos)!=pos):
 		save_time+=dt
 		if save_time>=.8:save_time=0;keep(g)
@@ -238,6 +243,8 @@ func draw(v,g)->void:
 	var frame:=deck.camera(self)
 	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
+	if not inside_reach:
+		bird.draw(v,frame);v.draw_set_transform_matrix(frame)
 	Reach.scraps(v,frame,inside_reach,g.age)
 	course.draw(v,pos)
 	if aim.is_finite():
@@ -275,7 +282,7 @@ func draw(v,g)->void:
 	v.draw_rect(PAUSE,Color("#2b4038e8"));v.center(PAUSE.get_center()+Vector2(0,5),"歇桨  Esc",15,v.CREAM)
 	v.rect(0,451,960,89,Color("#2b4038"))
 	var i:=nearby()
-	var line:=words
+	var line:=bird.words if not inside_reach and bird.caption_time>0 else words
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")

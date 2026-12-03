@@ -284,7 +284,7 @@ func _notification(what:int)->void:
 		lamp_bench.held=""
 		lamp_marks.release_grip()
 		if screen=="skiff_cast_off":cast_off.rest(self)
-		if screen=="river_skiff":skiff.brake(self)
+		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
 		if screen=="ferry_cargo":ferry_cargo.dragging=false;ferry_cargo.keep(self)
 		if screen=="ferry_mooring":mooring.cancel_grip(self)
 		if screen=="net_haul" and net_haul.gripping:

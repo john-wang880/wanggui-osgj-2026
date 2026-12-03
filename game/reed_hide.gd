@@ -24,10 +24,12 @@ var message:=""
 func open(g)->void:
 	g.source="blind";g.screen="reed_hide";g.moving=false
 	var follows:bool=g.world.has("egret_follow")
-	origin=clampi(int(g.world.get("egret_follow",g.world.get("egret_bank",0))),0,2)
+	origin=clampi(int(g.world.get("egret_follow",g.world.get("egret_bank",2 if g.notes.has("skiff_egret") else 0))),0,2)
 	landing=(origin+2)%3
 	phase=Phase.LANDED if follows else Phase.FEEDING
 	focus=1;flight=0;close_up=false;seconds=0;message=""
+	if g.notes.has("skiff_egret") and not follows and not g.world.has("egret_bank"):
+		message="刚从船边飞来的白鹭落到了青石边。我在棚里坐下来。"
 
 func advance(dt:float)->void:
 	seconds+=dt
