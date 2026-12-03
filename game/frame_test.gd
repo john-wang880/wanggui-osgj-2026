@@ -68,7 +68,9 @@ func sample()->void:
 		689:tap(KEY_ESCAPE);phase="street-reentry-save";g.enter("street",Vector2(1452,455),3)
 		718:
 			phase="gate-open-save";g.world.hook=true;g.active="hook";tap(KEY_E)
-			expect(g.world.gate_open,"gate");tap(KEY_E)
+			tap(KEY_LEFT);tap(KEY_E)
+			for i in 3:tap(KEY_UP)
+			expect(g.world.gate_open,"gate");tap(KEY_ESCAPE)
 		744:phase="alley-entry-save";tap(KEY_E);tap(KEY_E);expect(g.room=="alley","alley")
 		774:phase="alley-run";move(KEY_D);key(KEY_SHIFT,true)
 		904:move(KEY_NONE);key(KEY_SHIFT,false);phase="alley-walk";move(KEY_D)

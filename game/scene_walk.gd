@@ -72,7 +72,7 @@ func target_at(g,place:Vector2)->String:
 func hover(g,at:Vector2)->void:
 	var id:=""
 	var over_map:bool=g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at)
-	if not over_map and not g.minimap.expanded and not g.hold and not Rect2(847,492,95,30).has_point(at):
+	if not over_map and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
 	if id!=hover_id or over_strip!=hover_red_strip:
@@ -84,7 +84,10 @@ func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
 	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
 	if g.punt.aboard(g):g.punt.click(g,at);return
-	if Rect2(847,492,95,30).has_point(at):
+	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
+	var tie:int=g.pocket.walk_slot(g,at)
+	if tie>=0:g.pocket.pull(g,tie);return
+	if g.pocket.HELP.has_point(at):
 		stop();g.screen="keyboard";return
 	stop()
 	hover_id=""

@@ -33,6 +33,7 @@ var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
 var whistle:=preload("res://family_whistle.gd").new()
+var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
 var wayslip:=preload("res://wayside_slip.gd").new()
@@ -293,6 +294,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		whistle.quiet();renderer.queue_redraw()
+		if screen=="bag":pocket.cancel()
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
 		if screen=="family_map":family_map.cancel()
@@ -859,6 +861,36 @@ func present_to(id:String)->bool:
 func release_plank()->void:
 	if not hold:return
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
+func carried_items()->Array:
+	var a:Array=["空手"]
+	if world.hook:a.append("长钩")
+	if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
+	if world.rag:a.append("红布木浮")
+	if world.get("bell",false):a.append("小铜铃")
+	if world.get("family_whistle",false):a.append(Story.ITEMS.whistle)
+	if Needle.state(self)=="carried":a.append("朱线网梭")
+	if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
+	if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
+	if skiff.post.stage(self)=="carrying":a.append("小满的染样")
+	if wayslip.has_paper(self):a.append("娘的指路笺")
+	if tea_counter.own(self):a.append("扣盖的茶碗")
+	return a
+func use_carried(item:String)->void:
+	if item=="扣盖的茶碗":say("阿澄",tea_counter.description(tea_counter.cup(self))+"，碗沿盖得稳稳的。递到人手里再揭盖。");return
+	if item=="娘的指路笺":wayslip.take(self,wayslip.route(self));return
+	if item=="小满的染样":say("阿澄","绳结扎得紧，口边露出一点靛蓝。小满在南市晾布架旁等它。");return
+	if item=="蓝花包袱":
+		var from_walk:=screen=="walk"
+		travel_bundle.open(self,"bag")
+		if from_walk:travel_bundle.return_screen="walk"
+		return
+	active=Story.ITEMS.find_key(item);screen="walk";alert("手中 · "+item);persist()
+func inspect_carried(item:String)->void:
+	if item=="朱线网梭":
+		say("阿澄","两股朱线绕着梭舌，另一头打了个小绳圈。正好能套在晒网架的木钉上。");return
+	if item=="小铜铃":
+		play_foley(preload("res://assets/little_bell.wav"));source="perch";say("阿澄","铃舌敲了一下。系着的那截蓝线，已经叫指尖捻软了。");return
+	if item=="木托旧灯":choices("lamp_detail");return
 func menu_items()->Array:
 	match screen:
 		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
@@ -870,20 +902,7 @@ func menu_items()->Array:
 			return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
 		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
 		"interact":return options.map(func(x):return x[0])+["收手"]
-		"bag":
-			var a:Array=["空手"]
-			if world.hook:a.append("长钩")
-			if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
-			if world.rag:a.append("红布木浮")
-			if world.get("bell",false):a.append("小铜铃")
-			if world.get("family_whistle",false):a.append(Story.ITEMS.whistle)
-			if Needle.state(self)=="carried":a.append("朱线网梭")
-			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
-			if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
-			if skiff.post.stage(self)=="carrying":a.append("小满的染样")
-			if wayslip.has_paper(self):a.append("娘的指路笺")
-			if tea_counter.own(self):a.append("扣盖的茶碗")
-			return a
+		"bag":return carried_items()
 	return []
 func select()->void:
 	var items:=menu_items()
@@ -898,12 +917,7 @@ func select()->void:
 		"overwrite":
 			if focus==1:begin(true)
 			else:screen="title";focus=0
-		"bag":
-			if items[focus]=="扣盖的茶碗":say("阿澄",tea_counter.description(tea_counter.cup(self))+"，碗沿盖得稳稳的。递到人手里再揭盖。");return
-			if items[focus]=="娘的指路笺":wayslip.take(self,wayslip.route(self));return
-			if items[focus]=="小满的染样":say("阿澄","绳结扎得紧，口边露出一点靛蓝。小满在南市晾布架旁等它。");return
-			if items[focus]=="蓝花包袱":travel_bundle.open(self,"bag");return
-			active=Story.ITEMS.find_key(items[focus]);screen="walk";alert("手中 · "+items[focus]);persist()
+		"bag":use_carried(items[focus])
 		"interact":
 			if focus==options.size():screen="walk"
 			else:
@@ -1009,6 +1023,8 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="bag" and e is InputEventMouse:
+		pocket.pointer(self,e,renderer.make_input_local(e).position);renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
@@ -1385,16 +1401,19 @@ func _input(e:InputEvent)->void:
 				elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id not in ["plank","drift_west"])):
 					knocking.toggle(self)
 				elif not b.is_empty():source=b.id;detail(b.id)
-			KEY_Q:screen="bag";focus=maxi(0,menu_items().find(Story.ITEMS[active]))
+			KEY_1,KEY_2:pocket.pull(self,0 if k==KEY_1 else 1)
+			KEY_Q:pocket.open(self)
 			KEY_TAB:open_book()
 			KEY_ESCAPE:screen="pause";focus=0;persist()
 		return
 	if screen=="interact" and k==KEY_R and present_to(source):return
-	if screen=="bag" and k==KEY_R and menu_items()[focus]=="朱线网梭":
-		say("阿澄","两股朱线绕着梭舌，另一头打了个小绳圈。正好能套在晒网架的木钉上。");return
-	if screen=="bag" and k==KEY_R and menu_items()[focus]=="小铜铃":
-		play_foley(preload("res://assets/little_bell.wav"));source="perch";say("阿澄","铃舌敲了一下。系着的那截蓝线，已经叫指尖捻软了。");return
-	if screen=="bag" and k==KEY_R and menu_items()[focus]=="木托旧灯":choices("lamp_detail");return
+	if screen=="bag":
+		if k in [KEY_1,KEY_2]:pocket.bind(self,menu_items()[focus],0 if k==KEY_1 else 1);renderer.queue_redraw();return
+		if k==KEY_R:inspect_carried(menu_items()[focus]);return
+		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
+			focus=posmod(focus+(-1 if k in [KEY_A,KEY_LEFT] else 1),menu_items().size())
+			pocket.words="";renderer.queue_redraw();return
+		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:pocket.words=""
 	if screen=="samples":
 		sample_error=""
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return

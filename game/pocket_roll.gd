@@ -1,0 +1,192 @@
+extends RefCounted
+
+const CLOTH:=preload("res://assets/travelling_roll.webp")
+const PROPS:={
+	"空手":preload("res://assets/roll_palm.webp"),"长钩":preload("res://assets/roll_hook.webp"),
+	"木托旧灯":preload("res://assets/lamp_body.webp"),"红布木浮":preload("res://assets/roll_float.webp"),
+	"小铜铃":preload("res://assets/roll_bell.webp"),"爹削的竹哨":preload("res://assets/family_whistle.webp"),
+	"朱线网梭":preload("res://assets/netting_needle.webp"),"盛银鲫的鱼篓":preload("res://assets/ferry_seat_basket.webp"),
+	"蓝花包袱":preload("res://assets/bundle_knot.webp"),"小满的染样":preload("res://assets/mail_packet.webp"),
+	"娘的指路笺":preload("res://assets/route_paper.webp"),"扣盖的茶碗":preload("res://assets/celadon_bowl.webp")}
+const LID:=preload("res://assets/celadon_lid.webp")
+const FOLD:=preload("res://assets/paper_rustle.wav")
+const NOTES:={
+	"空手":"把手里的东西放回布囊。","长钩":"竹竿轻，钩头沉。能探到水上的木托，也能托起门闩。",
+	"木托旧灯":"提梁留下了掌心的光，灯底有一道补片。","红布木浮":"一放手，它就顺水走。收回来，布尾还能再用。",
+	"小铜铃":"蓝线软了。轻轻摇一声，橘子会循声抬头。","爹削的竹哨":"两根短竹，一低一高。爹认得我吹的那两声。",
+	"朱线网梭":"两股朱线绕着梭舌，梭尾的小圈能套住木钉。","盛银鲫的鱼篓":"篓口扎紧了，篮底还有些水。",
+	"蓝花包袱":"蓝花布包着给爹捎的东西。","小满的染样":"布包口露出一点靛蓝，小满在南市等。",
+	"娘的指路笺":"娘画了沿街瞧得见的几处地方。","扣盖的茶碗":"碗沿还热。等递到人手里再揭盖。"}
+const KEEPERS:=[Vector2(727,200),Vector2(727,350)]
+const PLACES:=Rect2(52,107,580,302)
+const EXIT:=Rect2(828,17,112,35)
+const EXAMINE:=Rect2(511,427,105,36)
+const BAG_BUTTON:=Rect2(829,492,70,30)
+const HELP:=Rect2(903,492,39,30)
+var held:=""
+var start:=Vector2.ZERO
+var finger:=Vector2.ZERO
+var from_loop:=-1
+var moved:=false
+var words:=""
+
+func open(g)->void:
+	cancel();words=""
+	g.release_plank();g.scene_walk.stop();g.moving=false
+	g.screen="bag";g.focus=maxi(0,g.menu_items().find(g.Story.ITEMS.get(g.active,"空手")))
+	g.play_foley(FOLD)
+
+func cancel()->void:
+	held="";from_loop=-1;moved=false
+
+func ties(g)->Array:
+	var saved=g.world.get("pocket_ties",[])
+	if not saved is Array or saved.size()!=2:return ["",""]
+	return saved.duplicate()
+
+func readable(tie,items:Array)->String:
+	return str(tie) if tie is String and items.has(tie) else ""
+
+func bind(g,item:String,slot:int)->void:
+	var saved:=ties(g)
+	if item=="空手" or item=="":saved[slot]="";words="把这根布耳松开了。"
+	else:
+		if not g.carried_items().has(item):return
+		if saved[1-slot]==item:saved[1-slot]=""
+		saved[slot]=item;words="把"+item+"系在"+("上" if slot==0 else "下")+"边。"
+	if saved==["",""]:g.world.erase("pocket_ties")
+	else:g.world["pocket_ties"]=saved
+	g.play_foley(FOLD);g.persist()
+
+func pull(g,slot:int)->void:
+	var item:=readable(ties(g)[slot],g.carried_items())
+	if item=="":g.alert("这根布耳空着。打开行囊，可以系上随手用的东西。");return
+	g.scene_walk.stop();g.release_plank();g.use_carried(item)
+
+func grid(count:int)->Vector2i:
+	var columns:=mini(4,count)
+	if count==4:columns=2
+	if count in [5,6]:columns=3
+	return Vector2i(columns,ceili(float(count)/columns))
+
+func cell(index:int,count:int)->Rect2:
+	var design:=grid(count)
+	var size_:=Vector2(minf(175,PLACES.size.x/design.x),minf(218,PLACES.size.y/design.y))
+	var row:=floori(float(index)/design.x)
+	var seats:=mini(design.x,count-row*design.x)
+	var center:=PLACES.get_center()+Vector2((index%design.x-(seats-1)*.5)*size_.x,(row-(design.y-1)*.5)*size_.y)
+	return Rect2(center-size_*.5,size_)
+
+func row_at(at:Vector2,n:int)->int:
+	for i in n:
+		if cell(i,n).has_point(at):return i
+	return -1
+
+func keeper_at(at:Vector2)->int:
+	for j in 2:
+		if Rect2(KEEPERS[j]-Vector2(84,61),Vector2(213,115)).has_point(at):return j
+	return -1
+
+func has_detail(item:String)->bool:
+	return item in ["木托旧灯","朱线网梭","小铜铃"]
+
+func pointer(g,event:InputEventMouse,at:Vector2)->void:
+	var items:Array=g.carried_items()
+	if event is InputEventMouseMotion:
+		if held!="":
+			finger=at
+			if finger.distance_to(start)>7:moved=true
+		else:
+			var row:=row_at(at,items.size())
+			if row>=0 and g.focus!=row:g.focus=row;words=""
+		return
+	if not event is InputEventMouseButton:return
+	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
+		cancel();words="";g.focus=posmod(g.focus+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),items.size());return
+	if event.button_index!=MOUSE_BUTTON_LEFT:return
+	var loop:=keeper_at(at)
+	var row:=row_at(at,items.size())
+	if event.pressed:
+		if EXIT.has_point(at):cancel();g.screen="walk";return
+		if EXAMINE.has_point(at) and has_detail(items[g.focus]):g.inspect_carried(items[g.focus]);return
+		cancel();words="";start=at;finger=at
+		if row>=0:g.focus=row;held=items[row]
+		elif loop>=0:
+			from_loop=loop;held=readable(ties(g)[loop],items)
+			if held=="":bind(g,items[g.focus],loop)
+		return
+	if held=="":return
+	var item:=held;var old_loop:=from_loop
+	var dragged:=moved or start.distance_to(at)>7
+	cancel()
+	if dragged:
+		if loop>=0:bind(g,item,loop)
+		elif old_loop>=0 and PLACES.has_point(at):bind(g,"",old_loop)
+	elif old_loop>=0 and old_loop==loop:g.use_carried(item)
+	elif row>=0 and items[row]==item:g.use_carried(item)
+
+func quick_rect(slot:int)->Rect2:return Rect2(736+44*slot,490,42,34)
+
+func walk_slot(g,at:Vector2)->int:
+	if not g.world.has("pocket_ties"):return -1
+	var items:Array=g.carried_items();var saved:=ties(g)
+	for i in 2:
+		if quick_rect(i).has_point(at) and readable(saved[i],items)!="":return i
+	return -1
+
+func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
+	var sprite:Texture2D=PROPS[item];var dim:=sprite.get_size()
+	var fit:=minf(space.x/dim.x,space.y/dim.y)
+	var box:=Rect2(center-dim*fit*.5,dim*fit)
+	v.draw_texture_rect(sprite,Rect2(box.position+Vector2(2,3),box.size),false,Color(.22,.19,.13,opacity*.18))
+	v.draw_texture_rect(sprite,box,false,Color(1,1,1,opacity))
+	if item=="扣盖的茶碗":
+		var lid:=Rect2(Vector2(box.get_center().x-box.size.x*.36,box.position.y-1),Vector2(box.size.x*.72,box.size.y*.31))
+		v.draw_texture_rect(LID,lid,false,Color(1,1,1,opacity))
+	elif item=="娘的指路笺":
+		var ink:=preload("res://assets/wayside_vignettes.webp")
+		v.draw_texture_rect_region(ink,Rect2(box.get_center()-box.size*.26,box.size*.52),Rect2(0,0,256,152),Color(1,1,1,opacity))
+
+func hud(v,g)->void:
+	v.draw_rect(BAG_BUTTON,Color("#384c40f0"));v.center(BAG_BUTTON.get_center()+Vector2(0,5),"Q 行囊",14,v.CREAM)
+	v.draw_rect(HELP,Color("#31443af0"));v.center(HELP.get_center()+Vector2(0,5),"F1",14,v.CREAM)
+	if not g.world.has("pocket_ties"):return
+	var saved:=ties(g);var items:Array=g.carried_items()
+	for i in 2:
+		var item:=readable(saved[i],items)
+		if item=="":continue
+		var r:=quick_rect(i)
+		v.draw_rect(r,Color("#433e33eb"));symbol(v,item,r.get_center()+Vector2(4,0),Vector2(24,27))
+		v.label_text(r.position+Vector2(3,13),str(i+1),11,Color("#f2dfb4"),true)
+
+func draw(v,g)->void:
+	v.draw_texture_rect(CLOTH,Rect2(0,0,960,540),false)
+	v.label_text(Vector2(129,91),"随身行囊",27,Color("#453e2e"),true)
+	v.draw_rect(EXIT,Color("#2c3f36ed"));v.center(EXIT.get_center()+Vector2(0,6),"Q  合上",15,v.CREAM)
+	var items:Array=g.carried_items()
+	var selected:String=items[g.focus]
+	for i in items.size():
+		var item:String=items[i]
+		var box:=cell(i,items.size());var middle:=box.get_center()
+		var extent:=Vector2(minf(139,box.size.x*.72),minf(128,box.size.y*.64))
+		var label_at:=middle+Vector2(0,extent.y*.5+15)
+		if g.focus==i:
+			var ink_size:float=v.SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+17
+			v.draw_line(label_at+Vector2(-ink_size*.5,6),label_at+Vector2(ink_size*.5,6),Color("#9d533a"),2,true)
+		if not (moved and held==item and from_loop<0):symbol(v,item,middle-Vector2(0,8),extent)
+		v.center(label_at,item,16,Color("#443a2c"),true)
+	var saved:=ties(g)
+	for i in 2:
+		var item:=readable(saved[i],items);var at:Vector2=KEEPERS[i]
+		if item!="" and not (moved and from_loop==i):
+			symbol(v,item,at+Vector2(12,-3),Vector2(83,83))
+			var strap:=Rect2(at+Vector2(-48,5),Vector2(60,8))
+			v.draw_texture_rect_region(CLOTH,strap,Rect2(strap.position*1.5,strap.size*1.5))
+		v.label_text(at+Vector2(57,4),str(i+1)+"  "+("空布耳" if item=="" else item),15,Color("#f9e6ba"),true)
+	v.label_text(Vector2(66,448),words if words!="" else str(NOTES.get(selected,"")),15,Color("#483c2c"))
+	if has_detail(selected):
+		v.draw_rect(EXAMINE,Color("#e4cb9dc9"));v.center(EXAMINE.get_center()+Vector2(0,6),"R  细看",15,Color("#504333"))
+	v.draw_rect(Rect2(0,500,960,40),Color("#273b32f3"))
+	v.label_text(Vector2(20,525),"点物件拿取　·　拖到红布耳系好",15,v.CREAM)
+	v.label_text(Vector2(595,525),"W / S  选择　　 E  拿取　　 1 / 2  系在包边",14,v.CREAM)
+	if moved and held!="":symbol(v,held,finger,Vector2(94,86))

@@ -31,6 +31,7 @@ func front_menu()->void:
 	menu(int(box.position.x),int(box.position.y),int(box.size.x),int(box.size.y),front_limit())
 
 func front_row(at:Vector2)->int:
+	if g.screen=="bag":return g.pocket.row_at(at,g.menu_items().size())
 	if g.screen=="samples":return g.Samples.row_at(g,at,front_menu_box())
 	var box:=front_menu_box()
 	var count:int=g.menu_items().size()
@@ -235,7 +236,7 @@ func keyboard_page()->void:
 	var box:=Rect2(197,65,566,410)
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记"],["H","想一想眼前的线索"]]
+	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
 	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
 	for i in keys.size():
 		var y:=145+i*27
@@ -270,12 +271,11 @@ func hud()->void:
 	var item:String="湿布角" if carried=="cloth" else ("空竹筐" if carried=="basket" else (str(g.Story.ITEMS[g.active]) if g.active!="hands" else ""))
 	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":item="爹的饭碗"
 	if not item.is_empty() and (g.active!="whistle" or not g.whistle.available(g)):
-		var w:=SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+36
-		draw_rect(Rect2(837-w,492,w,30),Color("#18334aee"))
-		label_text(Vector2(849-w,512),item,15,GOLD)
-	draw_rect(Rect2(847,492,95,30),Color("#18334aee"))
-	draw_key(Vector2(853,497),"F1",29)
-	label_text(Vector2(891,513),"键位",14,CREAM)
+		var w:=SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
+		var edge:=730.0 if g.world.has("pocket_ties") else 822.0
+		draw_rect(Rect2(edge-w,492,w,30),Color("#34483ded"))
+		label_text(Vector2(edge-w+11,512),item,15,CREAM)
+	g.pocket.hud(self,g)
 	if g.room=="street" and g.knocking.can_hear(g.hero) and g.closest().is_empty() and not g.knocking.listening:
 		draw_rect(Rect2(18,492,100,30),Color("#18334aee"));draw_key(Vector2(24,497),"R",25)
 		label_text(Vector2(58,513),"听声",15,CREAM)
@@ -734,7 +734,8 @@ func overlay()->void:
 			if g.screen=="arriving":caption="船头碰上了熟悉的石阶。沈娘搭稳跳板，一家一家接人上岸。"
 			label_text(Vector2(43,488),caption,21,CREAM,true)
 			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
-		"interact","bag","pause","overwrite":
+		"bag":g.pocket.draw(self,g)
+		"interact","pause","overwrite":
 			if g.screen=="interact":
 				var person:Dictionary=g.Conversation.partner(g)
 				if not person.is_empty():g.Conversation.paint(self,g,person);return
@@ -745,7 +746,6 @@ func overlay()->void:
 			panel(Rect2(260,y,440,h))
 			var caption:=""
 			match g.screen:
-				"bag":caption="随身行囊"
 				"pause":caption="歇一歇"
 				"overwrite":caption="重新开始会替换这份脚印"
 				"interact":
@@ -754,9 +754,7 @@ func overlay()->void:
 			front_menu()
 			if g.menu_items().size()>9:label_text(Vector2(630,y+37),"%d / %d"%[g.focus+1,g.menu_items().size()],14,MINT)
 			var tip:="W / S 选择　 E 确认"
-			if g.screen=="bag":
-				tip="W / S 选择　 E 拿在手里　 "+("R 翻看灯底　 " if g.menu_items()[g.focus]=="木托旧灯" else ("R 摇响铜铃　 " if g.menu_items()[g.focus]=="小铜铃" else ""))+"Q 合上"
-			elif g.screen=="interact":tip+="　 Esc 收手"
+			if g.screen=="interact":tip+="　 Esc 收手"
 			label_text(Vector2(284,y+h-20),tip,14,MINT)
 func _draw()->void:
 	if g==null:return
