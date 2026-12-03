@@ -19,7 +19,7 @@ const BOUNDS={
 	"loft":Rect2(50,308,1436,490),
 	"mill":Rect2(0,176,1470,628),
 	"street":Rect2(10,340,1508,547),"home":Rect2(44,364,710,660),
-	"tea":Rect2(45,366,695,660),"alley":Rect2(16,398,1496,488),
+	"tea":Rect2(45,366,695,660),"alley":Rect2(16,254,1496,632),
 	"market":Rect2(0,0,1536,1024),"marsh":Rect2(0,0,1536,900)
 }
 # Each landmark is attached to the same hotspot as its physical door or landmark.

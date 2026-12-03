@@ -207,6 +207,7 @@ static func run(g,a:String)->void:
 		"totea":g.enter("tea",Vector2(204,500),0)
 		"adureport":g.fact("report");g.say("阿渡","阿澄姐，我刚从旧纸坊过来。陈叔、程婶和豆子都在干处。","陈叔脚扭了。那条检修道我一个人能挤，他扶着孩子可过不来。")
 		"clamps":g.say("阿渡","夹具取来了。我刚出纸坊时，陈叔和程婶娘俩都还在干处。","他脚伤了，走不得这道窄阶。");g.fact("report")
-		"finish":g.seen_end=true;g.enter("mill",Vector2(101,579),2)
+		"finish":
+			w.erase("mill_high_stair");g.seen_end=true;g.enter("mill",Vector2(101,579),2)
 	g.persist()
 

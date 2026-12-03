@@ -110,6 +110,7 @@ static func cue(g)->String:
 			if g.told.has("departure"):return "西渡还有客。爹临走前跟娘说过。"
 			return "爹的位子还空着。"
 		"alley":
+			if g.hero.x>1228 and g.hero.y<544:return "拐过墙角，就能走到晾纸架那边。" if g.hero.y<405 else "湿阶泛着亮光，草鞋印从边上绕了过去。"
 			if not g.notes.has("report"):return "前面有个人，怀里像是抱着什么。"
 			if not g.seen_end:return "阿渡说的窄阶，就在这条巷子里。"
 		"tea":

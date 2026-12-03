@@ -439,6 +439,7 @@ func _physics_process(dt:float)->void:
 	if can_stand(hero+Vector2(0,step.y)):hero.y+=step.y
 	if room=="hinge":board.move(self,before,v)
 	if room=="court":Map.Court.after_move(self)
+	if room=="alley" and Map.Stair.after_step(self,before):return
 	if show_first_steps and hero.distance_squared_to(Map.SPAWN.home)>24*24:
 		show_first_steps=false;renderer.queue_redraw()
 	var d:=before.distance_to(hero)

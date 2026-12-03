@@ -149,7 +149,7 @@ static func act(g,verb:String)->void:
 		"walk_home":
 			w["walking_home"]=true;g.reset_companion(g.local_spots.father.p);g.say("陈和","你按你的步子走。过门槛时，我扶一把门框。")
 		"rest":g.say("陈和","我站稳了。你呢，这一路鞋子都潮了吧？")
-		"leave":g.enter("alley",Vector2(1267,587),0)
+		"leave":g.enter("alley",g.Map.Stair.RETURN_FOOT if w.get("mill_high_stair",false) else Vector2(1267,587),0)
 		"wet":g.say("阿澄","门才推开一掌，就顶住了纸框。墙根倒是空着。")
 		"dry":
 			w["frame_dry"]=true;g.alert("纸框立稳了，露出两级干石阶。")

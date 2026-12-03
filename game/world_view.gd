@@ -241,6 +241,7 @@ func _draw()->void:
 			if g.world.get("cat_home",false):signpost(Vector2(166,452),"西岸网棚")
 		"marsh":marsh_field()
 		"alley":
+			g.Map.Stair.draw(self)
 			signpost(Vector2(1440,672),"北堤小门");quay_grate(Vector2(668,608),g.world.get("quay_unlatched",false))
 			var a:=Vector2(546,524)
 			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)

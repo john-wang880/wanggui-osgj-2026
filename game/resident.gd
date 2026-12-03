@@ -12,6 +12,8 @@ var previous_floor := Vector2(INF,INF)
 func place_on_surface(room: String) -> void:
 	if surface_room == room and previous_floor == position:
 		return
+	if room == "alley" or surface_room == "alley":
+		scale = Vector2.ONE * (preload("res://alley_stair.gd").perspective(position.y) if room == "alley" else 1.0)
 	surface_room = room
 	previous_floor = position
 	var damp := preload("res://rain_pools.gd").dampness(room,position)
