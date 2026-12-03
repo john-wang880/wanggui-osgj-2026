@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"old_ford":"西渡的桥脚露出了旧墩石。竹排荡到两端时，各能送我到另一块石面，我踩着它过了水街。",
 	"river_post_dye":"我在三岔水招手叫住河邮，靠到绿篷旁边接了布包。小满打开来，把一只白鹭夹在南市的晾布杆上。",
 	"bundle_gift":"我把家里的蓝花布在爹面前重新摊开。走了这么远，布结里装的东西终于递进了他的手心。",
 	"caltrop_quay":"我把娘留的红菱分进两只箩，自己挑到了西渡。转过巷口时，才知道要顺着担绳的晃动慢一慢步子。",

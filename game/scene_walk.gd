@@ -45,6 +45,8 @@ func target_at(g,place:Vector2)->String:
 		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		var landing:String=g.ford.entrance(g,place)
+		if landing!="":return landing
 		if g.fishing.PROP.has_point(place):return "fishing_rod"
 		if g.west_catch.WORLD_BRANCH.has_point(place):return "drift_west"
 		if g.ribbon.WORLD_INLET.has_point(place):return "inlet"

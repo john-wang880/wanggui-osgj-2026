@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"old_ford":["桥脚的旧汀步","亲脚走过","street","ford_west","西渡桥下"],
 	"river_post_dye":["河邮带来的白鹭","亲手送到","market","xiaoman","南市的小满"],
 	"bundle_gift":["蓝布里家中的心意","亲手递过","mill","frame","旧纸坊干阶"],
 	"caltrop_quay":["从灶边挑来的红菱","亲手送过","west","rack","西渡借用台"],

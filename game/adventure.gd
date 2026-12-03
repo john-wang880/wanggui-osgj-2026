@@ -20,6 +20,7 @@ var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var fieldbook:=preload("res://skiff_fieldbook.gd").new()
+var ford:=preload("res://bridge_ford.gd").new()
 var cast_off:=preload("res://skiff_cast_off.gd").new()
 var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
@@ -221,6 +222,7 @@ func hush()->void:
 	for n in [music,steps,sound,knocking]:n.stop()
 func shutdown()->void:
 	if closing:return
+	if screen=="ford":ford.record(self)
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
@@ -285,6 +287,7 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="travel_bundle":travel_bundle.cancel()
 		if screen=="caltrop_yoke":chestnuts.drag_side=-1
+		if screen=="ford":ford.charge=-1
 		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
@@ -341,6 +344,7 @@ func begin(fresh:bool)->void:
 		if room=="marsh":at=punt.POSTS[punt.dock(world)]
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
 	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
+	if room=="street" and world.get("ford_crossing") is Dictionary:ford.restore(self);return
 	if room=="street" and world.has("market_passage"):market_lock.open(self);return
 	if world.get("boarding",false):
 		if world.has("ferry_at_helm"):helm.open(self);return
@@ -391,6 +395,7 @@ func refresh_sketch_spots()->void:
 func camera_target()->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
 	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
+	if screen=="ford":p+=Vector2(70*ford.direction,52)
 	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])
 	return p
 func can_stand(p:Vector2)->bool:
@@ -550,6 +555,11 @@ func _process(dt:float)->void:
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="caltrop_yoke":
 		chestnuts.tilt=move_toward(chestnuts.tilt,chestnuts.imbalance(chestnuts.record(world)),minf(dt,.1)*.75);renderer.queue_redraw()
+	if screen=="ford":
+		var remaining:=minf(dt,.4)
+		while remaining>.00001 and screen=="ford":
+			var step:=minf(remaining,.035);ford.tick(self,step);remaining-=step
+		renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
@@ -581,6 +591,7 @@ func _process(dt:float)->void:
 		if crossing_time>=3.8:Mill.finish_arrival(self)
 		renderer.queue_redraw()
 	drawn_hero=previous_hero.lerp(hero,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if screen=="walk" else hero
+	if screen=="ford":drawn_hero.y-=ford.rise + (0.0 if ford.charge<0 else -3.0*minf(1,ford.charge/.35))
 	var previous_notice:=notice_time
 	var previous_fade:=fade
 	if writer.task_id!=-1 and writer.poll()!=OK:
@@ -754,6 +765,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
 	if id=="bundle_chest":travel_bundle.open(self,"home");return
 	if id=="chestnut_yoke":chestnuts.unpack(self);return
 	if id=="loose_caltrop":chestnuts.pickup(self);return
@@ -831,7 +843,9 @@ func menu_items()->Array:
 		"skiff_pause":return ["继续划船","存档并回标题"]
 		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
-		"pause":return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
+		"pause":
+			if world.has("ford_crossing"):return ["继续过汀步","回到出发的岸边","存档并回标题"]
+			return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
 		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
 		"interact":return options.map(func(x):return x[0])+["收手"]
 		"bag":
@@ -872,6 +886,8 @@ func select()->void:
 				Story.run(self,options[focus][1])
 		"ending","pause","skiff_pause":
 			match items[focus]:
+				"继续过汀步":screen="ford"
+				"回到出发的岸边":ford.leave(self,ford.origin)
 				"继续划船":screen="river_skiff"
 				"坐下夹一筷菜":serving.open(self)
 				"继续行走","再沿河走走":screen="walk"
@@ -966,6 +982,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="ford":
+		if e is InputEventMouse:ford.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:ford.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="travel_bundle":
 		if e is InputEventMouse:travel_bundle.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:travel_bundle.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
@@ -1333,6 +1354,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
+	if screen=="pause" and world.has("ford_crossing") and k in [KEY_ESCAPE,KEY_Q]:screen="ford";return
 	if screen=="skiff_pause" and k in [KEY_ESCAPE,KEY_Q]:screen="river_skiff";return
 	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
 		screen="title" if screen=="overwrite" else "walk";focus=0;return

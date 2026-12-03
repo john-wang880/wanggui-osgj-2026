@@ -90,6 +90,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id in g.ford.IDS:return "E　踩上桥下的汀步"
 	if b.id=="bundle_chest":return "E　打开箱子，收拾包袱"
 	if b.id=="chestnut_yoke":return "E　挑一担菱角"
 	if b.id=="loose_caltrop":return "E　拣起红菱"
@@ -703,6 +704,7 @@ func overlay()->void:
 		"cat_greeting":g.cat_greeting.draw(self,g)
 		"caltrop_yoke":g.chestnuts.draw(self,g)
 		"travel_bundle":g.travel_bundle.draw(self,g)
+		"ford":g.ford.hud(self)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)
 		"tide_window":g.tide_window.draw(self,g)

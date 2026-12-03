@@ -1,0 +1,206 @@
+extends RefCounted
+
+const BLOCK:=preload("res://assets/ford_block.webp")
+const PEBBLE:=preload("res://assets/ford_pebble.webp")
+const RAFT:=preload("res://assets/ford_raft.webp")
+const IDS:=["ford_west","ford_east"]
+const WEST:=0
+const RAFT_ID:=4
+const EAST:=8
+const POINTS:=[Vector2(526,643),Vector2(584,653),Vector2(628,621),Vector2(682,640),Vector2(756,649),Vector2(830,645),Vector2(879,620),Vector2(927,644),Vector2(977,647),Vector2(629,677),Vector2(876,677)]
+const NAMES:=["西岸","岸脚石","低石","旧桥墩","竹排","旧桥墩","低石","岸脚石","东岸","青苔石","青苔石"]
+const WIDTH:=[42,46,40,51,66,50,41,42,43,43,44]
+const PAUSE:=Rect2(821,18,111,34)
+const FLIGHT:=.48
+
+var node:=WEST
+var origin:=WEST
+var target:=1
+var direction:=1
+var age:=0.0
+var charge:=-1.0
+var flight:=-1.0
+var returning:=false
+var start:=Vector2.ZERO
+var landing:=Vector2.ZERO
+var rise:=0.0
+var note:=""
+var splash:=Vector2.ZERO
+var ripple:=1.0
+
+func stone(i:int,t:float)->Vector2:
+	var base:Vector2=POINTS[i]
+	if i==RAFT_ID:return base+Vector2(sin(t*.72)*48,cos(t*.72)*7)
+	return base
+
+func swamped(i:int,t:float)->bool:
+	return i in [2,6] and sin(t*1.05+i*1.6)>.82
+
+func hit(p:Vector2,t:float)->int:
+	for i in POINTS.size():
+		var gap:=p-stone(i,t)
+		if Vector2(gap.x,gap.y*1.75).length()<WIDTH[i]*.57:return i
+	return -1
+
+func entrance(g,p:Vector2)->String:
+	if g.room!="street":return ""
+	var id:=hit(p,g.age)
+	if id<0:return ""
+	var side:=0 if g.hero.x<748 else 1
+	if id in [WEST,1]:side=0
+	elif id in [EAST,7]:side=1
+	return IDS[side]
+
+func default_target()->int:
+	if node==9:return 3 if direction>0 else 1
+	if node==10:return 7 if direction>0 else 5
+	return clampi(node+direction,WEST,EAST)
+
+func begin(g,from:int)->void:
+	if g.walking_with_father():
+		g.say("爹","这些墩脚得跳。我脚上还缠着布呢，咱俩沿上面的石桥过。");return
+	if g.chestnuts.carrying(g):
+		g.say("阿澄","两头的菱角还在晃。我先把担子放到岸上，再下去。");return
+	origin=WEST if from==0 else EAST
+	node=origin;direction=1 if origin==WEST else -1;age=fposmod(g.age,180.0)
+	setup(g);record(g)
+
+func setup(g)->void:
+	target=default_target();clear_jump();note="桥脚露出来了。正中的水道里，有张系着红结的竹排。"
+	g.hero=stone(node,age);g.previous_hero=g.hero;g.drawn_hero=g.hero
+	g.screen="ford";g.moving=false;g.scene_walk.stop()
+
+func restore(g)->void:
+	var saved:Dictionary=g.world.ford_crossing
+	origin=EAST if int(saved.get("from",WEST))==EAST else WEST
+	node=clampi(int(saved.get("stone",origin)),0,POINTS.size()-1)
+	direction=1 if int(saved.get("direction",1))>=0 else -1
+	age=float(saved.get("age",0))
+	if not is_finite(age):age=0
+	setup(g);g.cam=g.camera_target()
+
+func clear_jump()->void:
+	charge=-1;flight=-1;rise=0;returning=false;ripple=1
+
+func record(g)->void:
+	g.world["ford_crossing"]={"from":origin,"stone":node,"direction":direction,"age":age}
+	g.persist()
+
+func leave(g,bank:int)->void:
+	var crossed:=origin!=bank
+	g.world.erase("ford_crossing");clear_jump()
+	if crossed:g.fact("old_ford")
+	g.hero=POINTS[bank];g.previous_hero=g.hero;g.drawn_hero=g.hero
+	g.screen="walk";g.chosen_spot="";g.facing=2 if bank==EAST else 1
+	g.alert("脚下又是整片石板了。茶铺的檐角就在东岸。" if crossed and bank==EAST else ("过来了，西渡的红桩就在前面。" if crossed else "踏回岸上的石板。"),2.5)
+	g.persist()
+
+func pause(g)->void:
+	charge=-1;g.screen="pause";g.focus=0;record(g)
+
+func turn(g,sign_:int)->void:
+	if flight>=0 or charge>=0:return
+	direction=sign_;target=default_target()
+	g.facing=2 if sign_>0 else 1;note=""
+
+func choose(i:int)->void:
+	if flight>=0 or charge>=0 or i<0 or i==node:return
+	target=i;direction=1 if POINTS[i].x>POINTS[node].x else -1;note=""
+
+func reach()->float:
+	return lerpf(19,91,clampf(charge/.67,0,1))
+
+func footprint()->Vector2:
+	var foot:=stone(node,age)
+	return foot+foot.direction_to(stone(target,age+FLIGHT))*reach()
+
+func press(g,down:bool)->void:
+	if flight>=0 or target==node:return
+	if down:
+		charge=0;note="";g.facing=2 if stone(target,age).x>stone(node,age).x else 1
+	elif charge>=0:
+		start=stone(node,age);landing=footprint();charge=-1;flight=0
+		g.play_foley(preload("res://assets/step_stone.wav"))
+
+func key(g,k:Key,down:bool)->void:
+	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:press(g,down);return
+	if not down:return
+	match k:
+		KEY_ESCAPE:pause(g)
+		KEY_LEFT,KEY_A:turn(g,-1)
+		KEY_RIGHT,KEY_D:turn(g,1)
+		KEY_UP,KEY_W,KEY_DOWN,KEY_S:
+			if node in [1,3] and ((node==1)==(direction>0)):choose(9 if k in [KEY_DOWN,KEY_S] else 2)
+			elif node in [5,7] and ((node==5)==(direction>0)):choose(10 if k in [KEY_DOWN,KEY_S] else 6)
+
+func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if e.pressed:
+		if PAUSE.has_point(p):pause(g);return
+		var i:=hit(g.cam+p/g.zoom_factor,age)
+		if i<0 or i==node:return
+		choose(i)
+	press(g,e.pressed)
+
+func tick(g,dt:float)->void:
+	age+=dt;ripple=minf(1,ripple+dt*1.7)
+	if charge>=0:charge+=dt
+	if flight<0:
+		g.hero=stone(node,age);return
+	flight=minf(1,flight+dt/FLIGHT)
+	g.hero=start.lerp(landing,flight);rise=sin(flight*PI)*(11 if returning else 29)
+	if flight<1:return
+	var to:=stone(target,age)
+	if returning:
+		flight=-1;returning=false;rise=0;g.hero=stone(node,age);return
+	var gap:Vector2=g.hero-to
+	var landed:bool=Vector2(gap.x,gap.y*1.55).length()<WIDTH[target]*.43
+	if not landed or swamped(target,age):
+		note="浪还盖着石面，等它退下或改踩高处。" if landed else "鞋尖擦到了水。看落脚的水纹，往石面上送。"
+		splash=g.hero;ripple=0;returning=true
+		start=g.hero;landing=stone(node,age);flight=0;g.play_foley(preload("res://assets/water_dip.wav"));return
+	node=target;flight=-1;g.hero=to;rise=0
+	g.play_foley(preload("res://assets/board_settle.wav") if node==RAFT_ID else preload("res://assets/step_stone.wav"))
+	if node in [WEST,EAST]:leave(g,node);return
+	target=default_target();record(g)
+	note="脚下的竹排会走。等它荡近另一头的墩脚，再起跳。" if node==RAFT_ID else ""
+
+func ring(v,p:Vector2,r:float,color:Color)->void:
+	v.draw_set_transform(p,0,Vector2(1,.49))
+	v.draw_arc(Vector2.ZERO,r,0,TAU,32,color,1.5,true);v.draw_set_transform(Vector2.ZERO)
+
+func draw_world(v,g)->void:
+	var crossing:bool=g.world.has("ford_crossing")
+	var t:=age if crossing else float(g.age)
+	for i in POINTS.size():
+		var foot:=stone(i,t)
+		var w:float=WIDTH[i]
+		var h:=w*(.46 if i==RAFT_ID else .52)
+		var covered:=swamped(i,t)
+		var tex:=RAFT if i==RAFT_ID else (PEBBLE if i in [2,6,9,10] else BLOCK)
+		var box:=Rect2(foot-Vector2(w*.5,h*.54),Vector2(w,h))
+		v.draw_texture_rect(tex,Rect2(box.position+Vector2(3,3),box.size),false,Color("#304a4677"))
+		v.draw_texture_rect(tex,box,false,Color("#95c6b3ba") if covered else Color("#edeee1"))
+		if covered or i==RAFT_ID:
+			v.draw_arc(foot+Vector2(0,5),w*.53,.17,1.05,14,Color("#e1f0dba0"),1.2,true)
+	if not crossing or g.screen!="ford":return
+	ring(v,stone(target,t),WIDTH[target]*.49,Color("#f6e6b69e"))
+	if charge>=0:
+		var mark:=footprint()
+		ring(v,mark,7,Color("#ffe2a7"))
+		v.draw_circle(mark,2,Color("#fff1c8"))
+	if flight>=0:ring(v,g.hero,7,Color("#3b575ca4"))
+	if ripple<1:ring(v,splash,5+17*ripple,Color(.88,.95,.88,1-ripple))
+
+func hud(v)->void:
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,268,64),false)
+	v.label_text(Vector2(26,41),"西渡 · 桥下汀步",24,v.CREAM,true)
+	v.draw_rect(PAUSE,Color("#2d453ce0"));v.center(PAUSE.get_center()+Vector2(0,5),"歇脚  Esc",15,v.CREAM)
+	v.rect(0,461,960,79,Color("#293e36ed"))
+	var words:=note
+	if words=="":
+		if charge>=0:words="看水纹落到哪儿，松手起跳。"
+		elif swamped(target,age):words="低石让浪盖住了。高些的青苔石还露着。"
+		else:words="下一脚 · "+str(NAMES[target])
+	v.label_text(Vector2(29,491),words,18,v.CREAM)
+	v.label_text(Vector2(29,520),"按住要去的石面，松手跳　　← → 选方向　↑ ↓ 选岔路　按住空格起跳",15,v.DIM)
