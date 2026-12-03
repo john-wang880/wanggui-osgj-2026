@@ -94,7 +94,7 @@ func set_room()->void:
 			if b.id in GUEST_REGIONS or b.id=="xiaoman":actor.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			actor.set_meta("home_pos",b.p);actor.kind="teaman" if b.id=="board_helper" else b.id;actor.size_factor=factor;actor.position=b.p
 			crowd.add_child(actor);actor.pose(0,0,false);actor.place_on_surface(scene_room)
-	effects.g=g;effects.visible=scene_room in ["street","marsh","mill"]
+	effects.g=g;effects.visible=scene_room in ["street","marsh","mill"];effects.queue_redraw()
 	static_state=-1
 
 func sync()->void:
@@ -175,7 +175,7 @@ func sync()->void:
 			if actor.kind=="xiaoman" and (g.screen=="talk" or actor.kind==g.greeting.speaker):actor.scale.x=-1 if d.x<0 else 1
 			actor.pose(dir,0,false)
 	last_greeting=g.greeting.speaker
-	if effects.visible and (g.screen in ["crossing","arriving"] or (scene_room=="street" and g.screen in ["walk","talk"]) or (scene_room=="marsh" and (g.bird_time>0 or g.bird_just_landed)) or last_screen!=g.screen):effects.queue_redraw()
+	if effects.visible and (g.screen in ["crossing","arriving"] or (scene_room=="street" and g.screen in ["walk","talk"]) or (scene_room=="marsh" and (g.bird_time>0 or g.bird_just_landed or g.punt.aboard(g))) or last_screen!=g.screen):effects.queue_redraw()
 	last_screen=g.screen
 
 func sketch_fixtures()->void:

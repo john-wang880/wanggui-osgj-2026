@@ -6,7 +6,9 @@ func _draw()->void:
 		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))
 		if g.world.get("rescued",false) and g.notes.has("paper_boat"):paper_skiff(Vector2(534+sin(g.age*.52)*6,713+cos(g.age)*2))
 	elif g.room=="mill" and g.screen=="crossing":boat_at(Vector2(1286,750)+departure_offset(g.crossing_time))
-	elif g.room=="marsh" and g.bird_time>0:bird_flight()
+	elif g.room=="marsh":
+		g.punt.draw_world(self,g)
+		if g.bird_time>0:bird_flight()
 
 func paper_skiff(p:Vector2)->void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2(-13,-3),p+Vector2(0,-1),p+Vector2(12,-6),p+Vector2(6,5),p+Vector2(-6,5)]),Color("#f3dc9f"))

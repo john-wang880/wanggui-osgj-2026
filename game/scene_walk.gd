@@ -33,7 +33,10 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
-	if g.room=="marsh" and g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
+	if g.room=="marsh":
+		var berth:String=g.punt.target(g,place)
+		if berth!="":return berth
+		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
 		if g.west_catch.WORLD_BRANCH.has_point(place):return "drift_west"
@@ -67,9 +70,10 @@ func hover(g,at:Vector2)->void:
 
 func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
+	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
+	if g.punt.aboard(g):g.punt.click(g,at);return
 	if Rect2(847,492,95,30).has_point(at):
 		stop();g.screen="keyboard";return
-	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
 	stop()
 	hover_id=""
 	var place:Vector2=g.cam+at/g.zoom_factor
@@ -101,6 +105,9 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id in g.punt.IDS:
+		var pier:int=g.punt.IDS.find(spot_id)
+		stop();g.punt.board(g,pier);return true
 	if spot_id=="blind":
 		stop();g.reed_hide.open(g);return true
 	if spot_id=="drift_west":

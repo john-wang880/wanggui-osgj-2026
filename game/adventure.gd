@@ -5,6 +5,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var punt:=preload("res://reed_punt.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
@@ -279,8 +280,12 @@ func begin(fresh:bool)->void:
 	hint_level=0;hint_topic="";motion_time=0;beat=0;hold=false;running=false
 	room=v.get("room","home")
 	var at:Vector2=v.get("pos",Map.SPAWN[room])
+	punt.reset()
+	if world.get("punt_aboard",false) and (room!="marsh" or not punt.floatable(at)):
+		world.erase("punt_aboard")
+		if room=="marsh":at=punt.POSTS[punt.dock(world)]
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
-	enter(room,at if Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
+	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
 	if world.get("boarding",false):Mill.land(self);return
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
@@ -294,6 +299,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	scene_view.scene_room=""
 	if room!=target:board.reset_motion()
 	if target!="hinge":world.erase("board_from")
+	if target!="marsh":world.erase("punt_aboard")
 	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
 	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
 	hotspots=Map.objects(room,world);local_spots.clear()
@@ -301,6 +307,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if walking_with_father():
 		reset_companion(p)
 		if companion is Dictionary and not companion.is_empty():restore_companion(companion)
+	if punt.aboard(self):punt.seat_companion(self)
 	bird_time=0;bird_just_landed=false;cat_jump=0
 	zoom_factor=.94 if room in Map.OUTDOORS else 1.08
 	steps.stream=preload("res://assets/step_stone.wav") if room in Map.OUTDOORS and room!="shed" else preload("res://assets/step_wood.wav")
@@ -413,6 +420,7 @@ func _physics_process(dt:float)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
+	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
 	var step:=v*travel
 	if v.length_squared()<.01:
@@ -454,6 +462,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
@@ -487,7 +496,7 @@ func _process(dt:float)->void:
 			bird_time=maxf(0,bird_time-dt)
 			if bird_time<=0:
 				bird_just_landed=true
-		if screen=="walk" and guide_target!="" and Guide.room_for(self,guide_target)==room:
+		if screen=="walk" and not punt.aboard(self) and guide_target!="" and Guide.room_for(self,guide_target)==room:
 			var point:Dictionary=guided_spot()
 			var arrived:bool=false
 			if guide_target==Mark.ID:
@@ -632,9 +641,11 @@ func detail(id:String)->void:
 	elif id in ["home","tea","exit"]:alert("靠近门口按 E，"+str(local_spots[id].label)+"。")
 	elif id=="gateback":say("阿澄","门闩就在手边，抬起来就能回水街。" if not world.gate_open else "过了这道门，就是东岸水街。")
 func interact()->void:
+	if punt.aboard(self):punt.disembark(self);return
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id in punt.IDS:punt.board(self,punt.IDS.find(id));return
 	if id=="ferry_board":
 		var raised:bool=world.get("ferry_board_up",false)
 		if raised:world.erase("ferry_board_up")
@@ -1047,6 +1058,9 @@ func _input(e:InputEvent)->void:
 		elif k==KEY_H:show_hint(journal_page==0)
 		return
 	if screen=="walk":
+		if punt.aboard(self) and k not in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_G]:
+			if k in [KEY_E,KEY_SPACE,KEY_ENTER]:punt.disembark(self)
+			return
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:

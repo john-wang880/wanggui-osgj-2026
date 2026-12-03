@@ -59,6 +59,7 @@ const ENTRIES={
 	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
 	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
 	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"punt_landing":["亲手撑过芦湾","亲身经历","hide","blind","芦湾听鸟棚"],
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
 	"paper_boat":["豆子的纸船","亲眼所见","mill","sheet","纸坊抄纸槽"],
@@ -120,6 +121,9 @@ static func click_page(g,at:Vector2,button:MouseButton)->bool:
 
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
+	if id=="punt_landing":
+		var to:=clampi(int(g.world.get("punt_to",0)),0,2)
+		return [ENTRIES[id][0],ENTRIES[id][1],"hide",g.punt.IDS[to],str(g.punt.NAMES[to])+"的小排桩"]
 	if id=="tide_print" and g.rubbing.saved(g.world).is_empty() and not g.rubbing.saved(g.world,"tide_shop_print").is_empty():
 		return ["夹在纸页里的石尺","留在茶铺","tea","tea_paper","茶柜木夹"]
 	if id=="wrongwater" and not g.world.has("float_gutter_mark"):return ["漂进大河的木片","亲手试过","bridge","ditch","东岸雨沟"]
@@ -137,6 +141,7 @@ static func text_for(g,id:String)->String:
 	if id=="egret" and g.world.has("egret_bank"):
 		var bank:=clampi(int(g.world.egret_bank),0,2)
 		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
+	if id=="punt_landing":return g.punt.journal(g.world)
 	if id=="first_bites":return g.serving.journal(g.world)
 	if id=="tide_witness":return g.tide_inquiry.journal(g.world)
 	if id=="tide_letter":

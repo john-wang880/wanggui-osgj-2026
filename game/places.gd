@@ -1,4 +1,5 @@
 extends RefCounted
+const Punt=preload("res://reed_punt.gd")
 const Court=preload("res://drying_court.gd")
 const Hinge=preload("res://hinge_lane.gd")
 const Quay=preload("res://inner_quay.gd")
@@ -55,6 +56,9 @@ static func objects(room:String,world:Dictionary)->Array:
 	for b in Mill.guests(room,world):result.append(point(b[0],b[1],b[2],b[3],true))
 	if room=="alley" and world.get("crew",false) and not world.get("rescued",false):result=result.filter(func(b):return b.id!="adu")
 	if room=="street" and world.get("crew",false) and not world.get("rescued",false):result=result.filter(func(b):return b.id!="boatwoman")
+	if room=="marsh":
+		for i in Punt.IDS.size():
+			result.append(point(Punt.IDS[i],Punt.POSTS[i].x,Punt.POSTS[i].y,Punt.NAMES[i]+"的小排桩"))
 	if room=="home":
 		if world.get("father_home",false):result=result.filter(func(b):return b.id!="chair")
 		if Supper.where(world)!="table":result.append(point("rice_bench",Supper.BENCH.x,Supper.BENCH.y,"门边的矮凳"))
