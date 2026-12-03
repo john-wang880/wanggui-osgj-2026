@@ -15,6 +15,9 @@ func pin(who:int,place:int)->void:
 	var motion:=InputEventMouseMotion.new();motion.position=g.renderer.get_global_transform_with_canvas()*target;root.push_input(motion,true)
 	mouse(target,false)
 
+func touch_piling()->void:
+	approach("witness_post");tap(KEY_E);click_book(Vector2(485,217));tap(KEY_ESCAPE)
+
 func run()->void:
 	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
 	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("witness-%d.cfg"%Time.get_ticks_usec())
@@ -32,7 +35,7 @@ func run()->void:
 	tap(KEY_F);tap(KEY_DOWN);tap(KEY_E)
 	check(g.notes.has("witness_west") and g.local_spots.has("witness_post"),"a supported inference opens an actual check on the bank")
 	tap(KEY_G);check(g.screen=="walk" and g.guided_spot().id=="witness_post","use the inset to route to the actual piling")
-	use("witness_post");check(g.notes.has("bare_piling"),"touch the old grooves at the marked spot")
+	touch_piling();check(g.notes.has("bare_piling"),"touch the old grooves at the marked spot")
 	await reenter();page=g.testimony;tap(KEY_TAB)
 	click_book(page.BOOK.get_center())
 	check(g.screen=="witness_chart" and page.places(g)==[0,1,-1] and g.notes.has("bare_piling"),"resume the same map from the field journal after a restart")
@@ -48,7 +51,7 @@ func run()->void:
 	use("exit");check(g.guided_spot().id=="outlet","the route ends at the street's physical water outlet")
 	g.hush();g.writer.poll(true);await create_timer(.24).timeout;cleanup();await create_timer(.24).timeout
 	chapter_file=dest.path_join("piling-first-%d.cfg"%Time.get_ticks_usec())
-	spawn();tap(KEY_ENTER);use("exit");use("witness_post")
+	spawn();tap(KEY_ENTER);use("exit");touch_piling()
 	check(g.notes.has("bare_piling") and not g.notes.has("mooring") and not g.notes.has("witness_west"),"the same piling can be found before any witness speaks")
 	choose_at("boatwoman","问沈娘那根空桩系过谁的船");check(g.notes.has("mooring"),"ask about the empty post by following one's own observation")
 	g.hush();g.writer.poll(true);await create_timer(.24).timeout;cleanup();await create_timer(.23).timeout

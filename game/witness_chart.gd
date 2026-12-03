@@ -98,9 +98,7 @@ func travel(g,id:String)->void:
 	g.alert("路签 · "+g.route_name(),2.2);g.persist()
 
 func inspect_post(g)->void:
-	g.fact("bare_piling");g.source="witness_post"
-	g.say("阿澄","掌心摸到木头上两道老槽。从桩头摸到桩脚，一寸缆绳也没有。","沈娘说的就是这根。爹离了家，船却没系回老地方。" if g.notes.has("witness_west") else "是谁在这里系过船？沈娘常在附近收缆，她兴许知道。")
-	g.persist()
+	g.piling.open(g)
 
 func pointer(g,e:InputEvent,at:Vector2)->void:
 	if e is InputEventMouseMotion:finger=at;return

@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["piling_print","piling_reader"]:
+		g.piling.impression(self,card,g.piling.masks(g));return
 	if id=="tide_letter":
 		var letter:Dictionary=g.rubbing.tide_letter(g.world)
 		if not letter.is_empty():
@@ -144,7 +146,8 @@ func note_list()->void:
 	draw_line(Vector2(340,224),Vector2(854,224),RULE,1)
 	journal_body(Vector2(341,265),g.Notebook.text_for(g,id),510,20,PEN,33)
 	if info[4]!="":journal_label(Vector2(340,399),"重访处  ·  "+str(info[4]),16,FADED)
-	if g.testimony.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  摊开见闻图")
+	if g.piling.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  展开缆痕拓片")
+	elif g.testimony.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  摊开见闻图")
 	var button:Rect2=g.Notebook.FOLD_BUTTON
 	draw_rect(button,Color("#d4c8ae"))
 	journal_label(button.position+Vector2(13,25),"F  展平这一页" if id==g.folded_note else ("F  把折角移来" if g.folded_note!="" else "F  折起这一页"),16,PEN)

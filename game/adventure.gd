@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
 var shared_tea:=preload("res://shared_tea.gd").new()
@@ -304,6 +305,7 @@ func _notification(what:int)->void:
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
+		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
@@ -575,6 +577,7 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	age+=dt
 	whistle.tick(self,dt)
+	if screen=="piling_rubbing" and piling.direction!=0:piling.tick(self,dt);renderer.queue_redraw()
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
@@ -1060,6 +1063,11 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="piling_rubbing":
+		if e is InputEventMouse:piling.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:piling.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="witness_chart":
 		if e is InputEventMouse:testimony.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:testimony.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
@@ -1267,7 +1275,8 @@ func _input(e:InputEvent)->void:
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
-			if e.button_index==MOUSE_BUTTON_LEFT and testimony.entry(self) and testimony.BOOK.has_point(at):testimony.open(self,"journal")
+			if e.button_index==MOUSE_BUTTON_LEFT and piling.entry(self) and testimony.BOOK.has_point(at):piling.open(self,"journal")
+			elif e.button_index==MOUSE_BUTTON_LEFT and testimony.entry(self) and testimony.BOOK.has_point(at):testimony.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
 			elif not Notebook.click_page(self,at,e.button_index):return
@@ -1405,6 +1414,7 @@ func _input(e:InputEvent)->void:
 		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 		elif reading_hint and k==KEY_R:reading_hint=false
+		elif journal_page==0 and not reading_hint and k==KEY_B and piling.entry(self):piling.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
 		elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()

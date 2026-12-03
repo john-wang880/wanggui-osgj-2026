@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"piling_print":"薄纸贴在空桩上。用炭从一边擦到另一边，上下留下两道白印。下面那道宽得多。",
+	"piling_reader":"沈娘说，她用细绳拴小划子，留下上头的窄印。爹的船使粗缆，常在下头那道宽印里系稳。",
 	"dry_tea_note":"檐水落在石板上，茶伯接过字条时，「桂花」两个字还清楚。",
 	"osmanthus_home":"我把茶伯包的桂花带回娘身边。她说要在热饭里留一撮，叫一家人都尝得到。",
 	"gate_fish":"格门的横木抬起后，灯下显出一条炭笔小鱼，尾巴旁多了个点。",
@@ -147,6 +149,7 @@ static func entries(g,id:String)->Array:
 			return [["进茶铺","totea"]] if w.shortcut else [["从巷侧解开挂钩","unbolt"]]
 		"boatwoman":
 			var a:Array=[["问起西渡的木托","askfloat"],["问长钩怎么借","askhook"]]
+			if g.notes.has("piling_print"):a.push_front(["把桩上的缆痕拓片给沈娘看","read_piling"])
 			if g.notes.has("bare_piling") and not g.notes.has("mooring"):a.push_front(["问沈娘那根空桩系过谁的船","askfloat"])
 			if w.lamp:a.push_front(["把旧灯递给沈娘看","showlamp"])
 			return a
@@ -247,6 +250,8 @@ static func run(g,a:String)->void:
 		"reach":g.say("阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。")
 		"high":g.say("阿澄","钩尖只能扫到水。从这级高岸探过去，够不着。")
 		"racklook":g.say("阿澄","长钩挂过的地方有一道干印。干布下面还压着一包火种。")
+		"read_piling":
+			g.fact("piling_reader");g.say("沈娘","上头浅浅一线，是我那条小划子的细绳磨的。","你爹使的是粗缆。看，贴着下头那道宽印系，船才不晃。")
 		"askfloat":
 			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
 		"askhook":g.say("沈娘","用吧。钩柄搭在台上。有东西够不着的时候，下一级木阶，脚要踩实。")
