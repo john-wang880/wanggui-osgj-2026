@@ -24,6 +24,7 @@ const FACTS={
 }
 
 static func open_knot(g)->void:
+	g.ribbon.prepare()
 	g.knot_pick=g.world.get("float_knot",0);g.knot_flipped=false;g.screen="float_knot"
 	g.renderer.queue_redraw()
 
@@ -31,13 +32,21 @@ static func knot_name(k:int)->String:
 	return "双尾结" if k==1 else "长尾歪结"
 
 static func knot_key(g,k:Key)->void:
+	if g.ribbon.dragging and k!=KEY_ESCAPE:return
 	match k:
-		KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:g.knot_pick=1-g.knot_pick
+		KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:
+			g.ribbon.dragging=false;g.ribbon.tied=true
+			g.knot_pick=1-g.knot_pick
+			g.ribbon.feedback="两头一样长。" if g.knot_pick==1 else "把一头多留一截。"
 		KEY_R:g.knot_flipped=not g.knot_flipped
 		KEY_ESCAPE:g.screen="walk"
-		KEY_E,KEY_ENTER:
-			g.world.rag=true;g.world["float_knot"]=g.knot_pick;g.active="float";g.screen="walk"
-			g.alert(("这块备用木片系好了。水上那块还是原来的系法。" if g.world.drift=="moving" else "我系了个"+knot_name(g.knot_pick)+"。站在渠沿，按 E 松手。"),3.4);g.persist()
+		KEY_E,KEY_ENTER:take_knot(g)
+
+static func take_knot(g)->void:
+	g.ribbon.prepare()
+	g.world.rag=true;g.world["float_knot"]=g.knot_pick;g.active="float";g.screen="walk"
+	g.alert("备用木片系好了。水上那块还是原来的系法。" if g.world.drift=="moving" else "系好了。点渠口的木沿，手里的木浮就能下水。",3.4)
+	g.persist()
 
 static func slabs(g)->void:
 	if course(g)==NORTH and g.world.drift=="moving" and duration(NORTH)-g.float_left<MOUTH_TIME:

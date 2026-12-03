@@ -3,6 +3,8 @@ extends RefCounted
 var destination:=Vector2.INF
 var spot_id:=""
 var by_serving_dishes:=false
+var by_red_strip:=false
+var hover_red_strip:=false
 var hover_id:=""
 var points:=PackedVector2Array()
 var next:=0
@@ -11,6 +13,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id=""
 	by_serving_dishes=false
+	by_red_strip=false
 	points.clear()
 	next=0
 
@@ -32,6 +35,7 @@ func target_at(g,place:Vector2)->String:
 	if person!="":return person
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		if g.ribbon.WORLD_INLET.has_point(place):return "inlet"
 		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
 		if Rect2(434,602,56,42).has_point(place):return "rack"
@@ -53,7 +57,9 @@ func hover(g,at:Vector2)->void:
 	var over_map:bool=g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at)
 	if not over_map and not g.minimap.expanded and not g.hold and not Rect2(847,492,95,30).has_point(at):
 		id=target_at(g,g.cam+at/g.zoom_factor)
-	if id!=hover_id:
+	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
+	if id!=hover_id or over_strip!=hover_red_strip:
+		hover_red_strip=over_strip
 		hover_id=id
 		g.renderer.queue_redraw()
 
@@ -66,6 +72,7 @@ func click(g,at:Vector2)->void:
 	hover_id=""
 	var place:Vector2=g.cam+at/g.zoom_factor
 	spot_id=target_at(g,place)
+	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
 	if spot_id=="" and not g.can_stand(place):
 		g.alert("那儿落不了脚。",1.2)
@@ -92,6 +99,8 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if by_red_strip:
+		stop();g.Channel.open_knot(g);return true
 	if spot_id=="plank":
 		stop();g.bridge_trial.open(g);return true
 	if spot_id=="bridge" and not g.walking_with_father():
@@ -145,6 +154,7 @@ func draw(view,g)->void:
 		if hover_id=="rice_bench":anchor.y-=25
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"
 		if hover_id=="plank":words="俯身辨一辨响声"
 		if hover_id=="bridge":words="扶栏听两声"
 		if hover_id=="perch":words="蹲下给橘子挪地方"

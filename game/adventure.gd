@@ -1,5 +1,6 @@
 extends Node2D
 const Channel=preload("res://float_channel.gd")
+var ribbon:=preload("res://float_ribbon.gd").new()
 var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
@@ -245,6 +246,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
+		ribbon.dragging=false
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
@@ -814,6 +816,10 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="float_knot" and e is InputEventMouse:
+		if ribbon.input(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="bridge_trial":
 		if e is InputEventMouse:bridge_trial.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:

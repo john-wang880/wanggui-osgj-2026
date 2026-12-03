@@ -641,18 +641,6 @@ func supper_scene()->void:
 	front_menu()
 	label_text(Vector2(44,472),"W / S 选择　 E 确认",14,MINT)
 
-func knot_page()->void:
-	draw_texture_rect_region(FITTINGS,Rect2(0,0,960,398),Rect2(60,390,690,308))
-	draw_rect(Rect2(0,0,960,398),Color("#182b2a39"))
-	channel_piece(Vector2(485,191),462,g.knot_pick,g.knot_flipped)
-	rect(0,394,960,146,Color("#182f2ff9"))
-	label_text(Vector2(35,427),"北渠 · 系一道记号",19,GOLD,true)
-	var name_:String=g.Channel.knot_name(g.knot_pick)
-	var info:="这一面有一道劈痕，拇指刚好能卡住。" if g.knot_flipped else ("留两截短尾，木片翻身也认得。" if g.knot_pick==1 else "长尾斜斜地垂下来，沾了水会贴住木头。")
-	label_text(Vector2(35,466),name_+"　　"+info,21,CREAM)
-	label_text(Vector2(35,511),"A / D　试另一种系法　　 R　翻面　　 E　系好拿起",16,MINT)
-	label_text(Vector2(824,511),"Esc　放回",15,MINT)
-
 func overlay()->void:
 	match g.screen:
 		"samples":g.Samples.draw(self,g)
@@ -665,7 +653,7 @@ func overlay()->void:
 		"lamp_marks":g.lamp_marks.draw(self,g)
 		"landing_lamp":lamp_page()
 		"lamp_fit":fit_page()
-		"float_knot":knot_page()
+		"float_knot":g.ribbon.draw(self,g)
 		"board_pin":hinge_pin_page()
 		"rubbing":g.rubbing.Art.paint(self,g)
 		"cat_stool":g.cat_stool.draw(self,g)
