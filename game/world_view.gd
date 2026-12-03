@@ -210,6 +210,7 @@ func sketch_fixtures()->void:
 func _draw()->void:
 	if g==null:return
 	match scene_room:
+		"home":g.home_window.cord(self)
 		"street":
 			street_fixtures()
 			if g.world.get("rescued",false):

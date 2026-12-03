@@ -68,7 +68,7 @@ static func objects(room:String,world:Dictionary)->Array:
 static func base_objects(room:String,_world:Dictionary)->Array:
 	match room:
 		"shed":return [point("shed_west",55,555,"沿石阶回西渡"),point("shed_east",1470,688,"循蓝布去南市"),point("shed_net",766,707,"晾网的下纲"),point("shed_table",929,279,"沈娘的修网台"),point("shed_boat",1038,521,"池边的小扁舟")]
-		"home":return [point("mother",464,471,"阿芸",true),point("chair",558,528,"空着的椅子"),point("exit",383,952,"推门去水街")]
+		"home":return [point("mother",464,471,"阿芸",true),point("chair",558,528,"空着的椅子"),point("home_window",338,419,"从后窗望西渡"),point("exit",383,952,"推门去水街")]
 		"tea":return [point("teaman",391,483,"茶伯",true),point("backdoor",164,450,"茶铺后门"),point("kettle",612,440,"灶上的茶"),point("exit",383,952,"出茶铺")]
 		"street":return [
 			point("into_shed",61,549,"从西渡进船娘棚屋"),point("perch",96,480,"网棚高架"),point("basket",Wharf.BASKET_DRY.x if _world.get("basket_aside",false) else Wharf.BASKET_BLOCK.x,Wharf.BASKET_DRY.y if _world.get("basket_aside",false) else Wharf.BASKET_BLOCK.y,"盘绳的空篓"),point("stool",Wharf.FAR_STOOL.x if _world.get("stool_at","")=="far" else Wharf.STOOL.x,Wharf.STOOL.y,"刻着爪痕的矮凳"),point("net_pass",44,463,"网棚小路"),

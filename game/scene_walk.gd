@@ -51,6 +51,7 @@ func target_at(g,place:Vector2)->String:
 				return "scoop_post" if g.world.get("landing_in_net",false) and g.active!="hook" else "lamp"
 			if Rect2(g.landing.HOOP-Vector2(21,11),Vector2(42,22)).has_point(place):return "scoop_post"
 	if g.room=="home":
+		if g.home_window.WINDOW.has_point(place) or g.home_window.CORD.has_point(place):return "home_window"
 		if g.local_spots.has("rice_bench") and Rect2(g.Map.Supper.BENCH-Vector2(28,43),Vector2(56,43)).has_point(place):return "rice_bench"
 		if g.local_spots.has("chair") and Rect2(g.Map.Supper.TABLE-Vector2(65,108),Vector2(130,109)).has_point(place):return "chair"
 	if g.room=="street" and not g.world.get("cat_home",false) and Rect2(g.Wharf.PERCH-Vector2(21,31),Vector2(42,36)).has_point(place):return "perch"

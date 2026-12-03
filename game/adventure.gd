@@ -7,6 +7,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
+var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
@@ -253,6 +254,7 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
+		home_window.grip=false
 		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
@@ -467,6 +469,7 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	age+=dt
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
+	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
@@ -567,6 +570,8 @@ func choices(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
+		options.append(["问起窗里瞧见的西渡","sill_ferry"])
 	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
 	if id=="teaman":
 		options.append(["从后窗看见的是谁？","quay:witness"])
@@ -659,6 +664,7 @@ func interact()->void:
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
+	if id=="home_window":home_window.open(self);return
 	if room=="home" and Map.Supper.handle(self,id):return
 	if room=="court" and id.begins_with("yard_"):Map.Court.act(self,id);return
 	if room=="hinge" and id.begins_with("board_"):board.act(self,id);return
@@ -847,6 +853,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="home_window" and e is InputEventMouse:
+		home_window.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="net_mend" and e is InputEventMouse:
 		net_mend.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -979,6 +988,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="home_window":home_window.key(self,k);return
 	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return
 	if screen=="paper_boat":paper_boat.key(self,k);return

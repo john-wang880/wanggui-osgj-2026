@@ -59,6 +59,8 @@ const ENTRIES={
 	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
 	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
 	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"sill_woman":["窗外的沈娘","隔窗亲见","west","boatwoman","西渡木埠"],
+	"sill_float":["窗外的一点亮","隔窗亲见","west","lamp","西渡低阶"],
 	"mill_stair":["脚下的检修道","亲自走过","alley","landing","后巷石阶"],
 	"mended_net":["一眼朱线","亲手试过","marsh","net","南堤晒网架"],
 	"needle_home":["晒网架上的朱线","亲手试过","marsh","net","南堤晒网架"],
@@ -144,6 +146,8 @@ static func text_for(g,id:String)->String:
 	if id=="egret" and g.world.has("egret_bank"):
 		var bank:=clampi(int(g.world.egret_bank),0,2)
 		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
+	if id=="sill_woman":return "我把身子挪过木棂，看见沈娘在西渡埠头望着水面。出门就能去找她。"
+	if id=="sill_float":return "对岸窗子的倒影散成碎光。西渡低阶那一点却跟着一块木托一起晃，岸边的人兴许知道它的来历。"
 	if id=="mill_stair":return "靠墙的草鞋印绕开两处泛白的石头，到了拐角就看不见了。我自己走上去，才认出墙后的晾纸架。"
 	if id=="mended_net":return "把两处断头兜在同一个旧结上，给它留出一眼水的余地。新补的那段朱线，隔着芦花也认得出来。"
 	if id=="needle_home":return "湾心漂着一把吊朱线的木梭。我在水上把它捞起来，挂回了南堤晒网架上的旧木钉。"

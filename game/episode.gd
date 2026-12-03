@@ -128,6 +128,10 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="sill_ferry":
+		var reply:="我刚在石阶上看水。雨后别踩最下面那块，来，站我这边。"
+		if g.notes.has("sill_float"):reply="你认得倒影和真东西了。木托贴着低阶来回漂，钩子就在借用台。" if not w.lamp else "你瞧见的木托，就是后来捞上来的这盏灯。"
+		g.say("沈娘",reply);return
 	if a=="ferry_reply":
 		g.say("沈娘","前两下是叫人，等一等，再敲一下是应声。你爹撑船时，也认得这三下。")
 		return
