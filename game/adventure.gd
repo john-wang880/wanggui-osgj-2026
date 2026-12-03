@@ -5,6 +5,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
@@ -246,6 +247,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
+		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
@@ -449,6 +451,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
 		bridge_trial.tick(self,dt);renderer.queue_redraw()
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
@@ -593,7 +596,7 @@ func detail(id:String)->void:
 	if id=="inlet" and world.rag:Channel.open_knot(self);return
 	if id=="channel_slabs":Channel.slabs(self);return
 	if id=="channel_south":say("阿澄","低阶上有一道水留下的白印。下面的浅窝能兜住漂来的东西。");return
-	if id=="drift_west":say("阿澄","一簇细枝卡在岸桩上，黄叶翻了个面，又被水推回来。");return
+	if id=="drift_west":west_catch.open(self);return
 	if id=="outlet" and Channel.at_mouth(self):Channel.outlet(self);return
 	if id in ["quay_tag","quay_bench","tea_sill"]:quay.open(self,id);return
 	if id in ["quay_gate","alley_quay"]:
@@ -816,6 +819,9 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="west_catch" and e is InputEventMouse:
+		if west_catch.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled();return
 	if screen=="float_knot" and e is InputEventMouse:
 		if ribbon.input(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -930,6 +936,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return
 	if screen=="lamp_marks":lamp_marks.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
@@ -1030,7 +1037,7 @@ func _input(e:InputEvent)->void:
 				var b:=closest()
 				if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
 					source=b.id;Sketch.see(self,b.id)
-				elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id!="plank")):
+				elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id not in ["plank","drift_west"])):
 					knocking.toggle(self)
 				elif not b.is_empty():source=b.id;detail(b.id)
 			KEY_Q:screen="bag";focus=maxi(0,menu_items().find(Story.ITEMS[active]))

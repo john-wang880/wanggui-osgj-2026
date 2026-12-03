@@ -22,7 +22,7 @@ func run()->void:
 	check(is_equal_approx(left,g.float_left) and g.world.float_run_knot==1,"restore travelling wood and its own knot")
 	use("channel_slabs");use("tea");g._process(18);use("exit");approach("drift_west")
 	check(g.world.float_rest_north and not g.notes.has("water") and not g.notes.has("float_mouth"),"return after missing the entire journey")
-	checkpoint(".west");await capture("西渡拦枝留住木浮");tap(KEY_E);finish_talk()
+	checkpoint(".west");await capture("西渡拦枝留住木浮");tap(KEY_E);tap(KEY_E);tap(KEY_E);finish_talk()
 	check(g.notes.has("float_west") and g.notes.has("water") and not g.notes.has("float_mouth"),"collect the double tail without reporting unseen events")
 	tap(KEY_TAB);check(g.current_note()=="water","latest conclusion");tap(KEY_E)
 	check(g.guide_note=="water" and g.guided_spot().id=="drift_west","journal pins the actual recovery place")
@@ -42,7 +42,7 @@ func run()->void:
 	check(g.guided_spot().get("id","")=="channel_south","pin the lower step rather than the upper rain gutter")
 	g.persist();g.writer.poll(true);cleanup();spawn();tap(KEY_ENTER)
 	check(g.guide_note=="wrongwater" and g.guided_spot().get("id","")=="channel_south","southern bookmark survives opening the game again")
-	use("drift_west");check(not g.world.float_rest_north and not g.world.gate_open,"retrieve earlier run after two independent experiments")
+	recover_west_float();check(not g.world.float_rest_north and not g.world.gate_open,"retrieve earlier run after two independent experiments")
 	g.hush();await create_timer(.15).timeout;cleanup();await create_timer(.15).timeout
 	chapter_file=dest.path_join("old-catch.cfg")
 	var legacy:=ProjectSettings.globalize_path("res://../实机/v0.3.1/v0.3.0_存档样例.cfg")

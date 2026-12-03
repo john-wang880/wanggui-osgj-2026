@@ -114,6 +114,7 @@ static func release_marked(g,from:String)->void:
 		g.screen="walk";g.alert("上回那道红布还在水上。明沟边另搁着没系布的木片。",3.8);return
 	if g.world.get("float_rest_"+from,false):
 		g.screen="walk";g.alert("上一块还在西渡拦枝上。" if from==NORTH else "上一块还在南埠石阶旁。捡回来就能再试。",3.5);return
+	if from==NORTH:g.world.erase("float_west_loose")
 	g.world["float_run_knot"]=g.world.get("float_knot",0)
 	g.world["float_course"]=from;g.world.drift="moving";g.float_left=duration(from)
 	g.screen="walk";g.play_foley(RUN)
@@ -150,14 +151,18 @@ static func take_out(g)->void:
 		if not g.notes.has("float_out"):g.world["float_out_mark"]=g.world.get("float_knot_out",0)
 		g.fact("float_out");g.say("阿澄","这块系着"+knot_name(g.world.get("float_knot_out",0))+"。我在墙脚松的手，水把它推到了南埠。");g.persist()
 
+static func collect_west(g)->void:
+	if not g.world.get("float_rest_north",false) or not g.world.get("float_west_loose",false):return
+	if not g.notes.has("water"):g.world["float_proof_site"]="west"
+	if not g.notes.has("float_west"):g.world["float_west_mark"]=g.world.get("float_knot_north",0)
+	g.fact("float_west");g.fact("water")
+	g.world["float_rest_north"]=false
+	g.world.erase("float_west_loose")
+	if course(g)==NORTH and g.world.drift=="caught":g.world.drift="none"
+	g.say("阿澄","枝杈里挂着我的"+knot_name(g.world.get("float_knot_north",0))+"。我把木片取了回来。","从茶铺北侧放下去，原来水能把它送到西渡。");g.persist()
+
 static func west(g)->void:
-	if g.world.get("float_rest_north",false):
-		if not g.notes.has("water"):g.world["float_proof_site"]="west"
-		if not g.notes.has("float_west"):g.world["float_west_mark"]=g.world.get("float_knot_north",0)
-		g.fact("float_west");g.fact("water")
-		g.world["float_rest_north"]=false
-		if course(g)==NORTH and g.world.drift=="caught":g.world.drift="none"
-		g.say("阿澄","枝杈里挂着我的"+knot_name(g.world.get("float_knot_north",0))+"。我把木片取了回来。","从茶铺北侧放下去，原来水能把它送到西渡。");g.persist()
+	if g.world.get("float_rest_north",false):g.west_catch.open(g)
 	elif g.world.drift=="moving" and course(g)==NORTH:
 		g.say("阿澄","细枝顺着回水轻轻晃。下来的木片会搁在这里。")
 	else:g.say("阿澄","水推着岸边的细枝，黄叶在杈口打转。")

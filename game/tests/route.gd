@@ -22,6 +22,11 @@ func read_lamp_dent()->void:
 	check(g.screen=="lamp_marks","the repair is on the underside")
 	tap(KEY_E);tap(KEY_RIGHT);tap(KEY_E);finish_talk()
 
+func recover_west_float()->void:
+	use("drift_west")
+	check(g.screen=="west_catch","kneel at the caught float")
+	tap(KEY_E);tap(KEY_E);finish_talk()
+
 func choose_at(id:String,caption:String)->void:
 	if not approach(id):return
 	tap(KEY_E);pick(caption)
@@ -112,7 +117,7 @@ func run()->void:
 	choose_at("teaman","问桥东的响声")
 	g._process(18);check(g.world.drift=="caught","delayed float retained offscreen")
 	use("backdoor");check(g.room=="tea","shortcut closed from tea side")
-	use("exit");use("drift_west");check(not g.notes.has("float_mouth"),"offscreen travel did not invent an eyewitness")
+	use("exit");recover_west_float();check(not g.notes.has("float_mouth"),"offscreen travel did not invent an eyewitness")
 	check(g.notes.has("water") and not g.world.gate_open and not g.notes.has("report"),"experiment only reveals water connection")
 	tap(KEY_Q);pick("长钩");use("gateface");check(not g.world.gate_open,"solid panel blocks hook")
 	if approach("gate"):

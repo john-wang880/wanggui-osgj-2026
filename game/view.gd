@@ -648,6 +648,7 @@ func overlay()->void:
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
+		"west_catch":g.west_catch.draw(self,g)
 		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)

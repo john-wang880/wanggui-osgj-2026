@@ -41,7 +41,7 @@ func run()->void:
 	key(KEY_E,false);check(g.notes.has("plank") and g.Hints.topic(g)!="plank","no repeated solved plank")
 	beside("street","inlet");expect_topic("float");tap(KEY_E);pick("取木片，系一条红布");tap(KEY_E);expect_topic("launch")
 	tap(KEY_E);finish_talk();expect_topic("drifting")
-	g._process(18);beside("street","outlet");expect_topic("westcatch");approach("drift_west");tap(KEY_E);finish_talk();beside("street","outlet");expect_topic("gate")
+	g._process(18);beside("street","outlet");expect_topic("westcatch");recover_west_float();beside("street","outlet");expect_topic("gate")
 	beside("street","rack");tap(KEY_E);pick("拿起借用台上的长钩")
 	beside("street","lamp");expect_topic("low");equip("空手");expect_topic("equip_hook")
 	equip("长钩");tap(KEY_E);tap(KEY_E);g._process(.7);tap(KEY_A);tap(KEY_E);g._process(1.1);tap(KEY_ESCAPE);expect_topic("lamp")

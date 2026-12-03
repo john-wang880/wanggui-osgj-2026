@@ -35,6 +35,7 @@ func target_at(g,place:Vector2)->String:
 	if person!="":return person
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		if g.west_catch.WORLD_BRANCH.has_point(place):return "drift_west"
 		if g.ribbon.WORLD_INLET.has_point(place):return "inlet"
 		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
@@ -99,6 +100,8 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id=="drift_west":
+		stop();g.west_catch.open(g);return true
 	if by_red_strip:
 		stop();g.Channel.open_knot(g);return true
 	if spot_id=="plank":
@@ -155,6 +158,7 @@ func draw(view,g)->void:
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
 		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"
+		if hover_id=="drift_west":words="蹲下看看拦枝"
 		if hover_id=="plank":words="俯身辨一辨响声"
 		if hover_id=="bridge":words="扶栏听两声"
 		if hover_id=="perch":words="蹲下给橘子挪地方"

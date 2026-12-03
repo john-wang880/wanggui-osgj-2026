@@ -90,11 +90,11 @@ func ribbon(view,a:Vector2,b:Vector2,bend:Vector2,width:float)->void:
 		var edge:=top[-1].lerp(bottom[-1],i/4.0)
 		view.draw_line(edge,edge+strand*(2+(i*3)%5),Color("#c17a61"),1.2,true)
 
-func knot(view,pick:int)->void:
-	var a:=BIND+Vector2(4,26)
+func knot(view,pick:int,bind:=BIND)->void:
+	var a:=bind+Vector2(4,26)
 	ribbon(view,a,a+Vector2(104 if pick==0 else 57,68 if pick==0 else 42),Vector2(13,-6),7)
 	ribbon(view,a,a+Vector2(-17 if pick==0 else -37,22 if pick==0 else 60),Vector2(-11,8),6)
-	ribbon(view,BIND-Vector2(12,38),a,Vector2(4,-1),9)
+	ribbon(view,bind-Vector2(12,38),a,Vector2(4,-1),9)
 	var bundle:=PackedVector2Array([a+Vector2(-11,-4),a+Vector2(-4,-10),a+Vector2(9,-7),a+Vector2(11,0),a+Vector2(3,7),a+Vector2(-7,5)])
 	view.draw_colored_polygon(bundle,Color("#a04937"))
 	view.draw_polyline(PackedVector2Array([bundle[0],bundle[1],bundle[2]]),Color("#cf8970"),2,true)
