@@ -172,6 +172,7 @@ static func act(g,verb:String)->void:
 			var in_net:bool=w.get("landing_in_net",false)
 			if missing_lamp:w["landing_method"]="boatwoman"
 			w.erase("landing_in_net");w.erase("landing_partner")
+			w.erase("lamp_handle_dry")
 			w["crew"]=true;w.hook=true;w.lamp=true;w.lit=true;w.wick=true;g.fact("mill_crew")
 			g.enter("mill",Vector2(865,595),2);g.source="boatwoman"
 			g.say("沈娘","阿渡带夹具，我从外河撑船。你上来，替我看着前头那根桩。", ("你送进网里的旧灯，我收了缆带来。灯芯点好了。" if in_net else "西渡桩边的旧灯我顺手捞了，芯也点着了。长钩就在你手边。") if missing_lamp else "灯芯点好了，长钩也带来了。咱们就靠在外侧。")

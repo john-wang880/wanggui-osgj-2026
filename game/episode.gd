@@ -71,7 +71,7 @@ static func entries(g,id:String)->Array:
 	var w:Dictionary=g.world
 	match id:
 		"rack":
-			var a:Array=[["擦干灯把，借火点灯","light"]] if w.lamp and not w.lit else []
+			var a:Array=[["擦干灯把，借火点灯","light"]] if g.fit.carried(w) and not w.lit else []
 			if not w.hook:a.append(["拿起借用台上的长钩","borrow"])
 			a.append(["看台上的干布和火种","racklook"])
 			return a
@@ -164,8 +164,7 @@ static func run(g,a:String)->void:
 		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
 		"showlamp":
 			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
-		"light":
-			w.wick=true;w.lit=true;g.say("阿澄","布擦过灯把，借一点火。灯芯亮起来了。","把灯带上吧，墙缝里也能看得清。")
+		"light":g.lamp_bench.open(g)
 		"mounted":g.say("阿澄","旧灯还挂在纸坊的灯座上。要拿回来，得回那里。")
 		"reach":g.say("阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。")
 		"high":g.say("阿澄","钩尖只能扫到水。从这级高岸探过去，够不着。")
