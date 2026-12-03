@@ -17,6 +17,12 @@ func pick(caption:String)->void:
 	if n<0:return
 	while g.focus!=n:tap(KEY_S)
 	tap(KEY_E);finish_talk()
+func lift_alley_bar()->void:
+	check(g.screen=="lattice_gate","the hook reaches through the lattice")
+	tap(KEY_LEFT);tap(KEY_E)
+	for i in 3:tap(KEY_UP)
+	tap(KEY_ESCAPE)
+
 func haul_through_posts()->void:
 	check(g.screen=="net_haul","hold the blue end opposite the ferrier")
 	if g.screen!="net_haul":return
@@ -139,7 +145,7 @@ func run()->void:
 		tap(KEY_ESCAPE);key(KEY_D,true);g._physics_process(.1);key(KEY_D,false);tap(KEY_ESCAPE)
 		check(g.hero==flash,"pause blocks movement")
 		check(not g.can_stand(Vector2(1454,404)),"closed gate blocks feet")
-		tap(KEY_E);finish_talk();check(g.can_stand(Vector2(1454,404)),"open gate changes collision")
+		tap(KEY_E);lift_alley_bar();check(g.can_stand(Vector2(1454,404)),"open gate changes collision")
 		choose_at("gate","穿过格门")
 	g._process(.1)
 	check(g.room=="alley" and g.minimap.room=="alley" and g.minimap.gate_open,"enter backyard and update local gate")
@@ -156,7 +162,7 @@ func run()->void:
 	tap(KEY_ENTER);check(g.world.shortcut and g.world.gate_open and g.notes.has("water") and g.room=="mill" and g.seen_end,"reload preserved independent fields")
 	choose_at("mill_exit","沿窄阶回后巷");use("gateback");use("home");choose_at("mother","告诉娘阿渡捎来的消息");check(g.told.has("mother"),"local report delivered")
 	cleanup();chapter_file=dest.path_join("direct-%d.cfg"%Time.get_ticks_usec());spawn();tap(KEY_ENTER)
-	use("exit");choose_at("rack","拿起借用台上的长钩");use("gate")
+	use("exit");choose_at("rack","拿起借用台上的长钩");use("gate");lift_alley_bar()
 	choose_at("gate","穿过格门");choose_at("adu","问他从哪儿来")
 	check(g.room=="alley" and g.notes.has("report") and not g.world.rag and not g.notes.has("water") and not g.world.identified,"direct solution without lamp, experiment, or testimony gate")
 	choose_at("landing","沿脚印走到检修道口")

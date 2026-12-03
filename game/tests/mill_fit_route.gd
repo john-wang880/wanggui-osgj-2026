@@ -3,7 +3,7 @@ extends "res://tests/mill_route.gd"
 const FIT:="把木托放回去试试"
 
 func enter_from_gate()->void:
-	use("gate")
+	use("gate");lift_alley_bar()
 	choose_at("gate","穿过格门")
 	choose_at("landing","沿脚印走到检修道口")
 

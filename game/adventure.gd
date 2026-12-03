@@ -33,6 +33,7 @@ var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
 var whistle:=preload("res://family_whistle.gd").new()
+var lattice_gate:=preload("res://lattice_gate.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
 var wayslip:=preload("res://wayside_slip.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
@@ -292,6 +293,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		whistle.quiet();renderer.queue_redraw()
+		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
 		if screen=="family_map":family_map.cancel()
 		if screen=="travel_bundle":travel_bundle.cancel()
@@ -687,6 +689,7 @@ func choices(id:String)->void:
 	whistle.menu(self,id)
 	wayslip.menu(self,id)
 	tea_counter.menu(self,id)
+	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
@@ -1006,6 +1009,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="lattice_gate":
+		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="tea_counter":
 		if e is InputEventMouse:tea_counter.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:tea_counter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"gate_fish":"格门的横木抬起后，灯下显出一条炭笔小鱼，尾巴旁多了个点。",
+	"gate_fish_child":"豆子说画尾巴时炭头断了。画在格门上的小鱼，是他小时候留下的。",
 	"tea_at_counter":"茶伯端起我冲的半盏清茶，说爹也总留一边碗沿给他端。",
 	"tea_for_mother":"我从茶铺带回一碗盖好的热茶，亲手递给娘。",
 	"tea_for_ferrier":"我把亲手冲的茶递给沈娘，等她收了缆再喝。",
@@ -130,7 +132,7 @@ static func entries(g,id:String)->Array:
 			if w.get("float_rest_out",false):a.push_front(["拾起从墙脚漂来的红布","ditchsouth"])
 			return a
 		"gate":
-			if w.gate_open:return [["穿过格门","enteralley"]]
+			if w.gate_open:return [["穿过格门","enteralley"],["再看看木闩后头","gatepeek"]]
 			return [["试着推门","push"],["凑近格孔","gatepeek"]]
 		"bolt":
 			return [["进茶铺","totea"]] if w.shortcut else [["从巷侧解开挂钩","unbolt"]]
@@ -259,9 +261,9 @@ static func run(g,a:String)->void:
 		"ditchlook":g.Channel.check_south(g)
 		"ditchsouth":g.Channel.take_out(g)
 		"push":g.say("阿澄","门只让出一条缝。横闩抵在里面，我的手伸不进去。")
-		"gatepeek":g.say("阿澄","门闩就在格孔后面。孔到横闩之间没有遮挡。")
-		"unlock":
-			w.gate_open=true;g.fact("gate");g.motion="gate";g.motion_time=.9;g.say("阿澄","钩尖穿过格孔，往上一挑。咯哒——闩落下来了。")
+		"gatepeek","unlock":g.lattice_gate.open(g)
+		"lattice:child":
+			g.fact("gate_fish_child");g.say("豆子","那是我小时候画的！画尾巴的时候，炭头断啦，就多了一个点。","那时候木闩还在我头顶。现在我伸手就摸得到。")
 		"enteralley":g.enter("alley",Vector2(152,717),2)
 		"unbolt":w.shortcut=true;g.fact("path");g.say("阿澄","原来是个挂钩。轻轻一抬，茶铺的后门就能往两边走了。")
 		"totea":g.enter("tea",Vector2(204,500),0)
