@@ -57,6 +57,7 @@ func enter(g)->void:
 	capture_state(g)
 
 func invite(g)->void:
+	g.world.erase("shuttle_invited")
 	g.world["mother_walk"]={"room":"home","at":HOME[0],"leg":1}
 	enter(g);g.greeting.clear();g.refresh_sketch_spots()
 	g.say("阿芸","你爹还没回来。走，陪娘到西渡问问打这里过的船。","娘把红手巾搁到我手里，先往门边走。");g.persist()
@@ -77,6 +78,7 @@ func act(g,id:String)->void:
 		"invite":invite(g)
 		"hand":g.screen="walk";hand.take(g)
 		"back":
+			g.world.erase("shuttle_invited")
 			g.hoop.volley.end(g)
 			if location in ["street","tea"]:
 				if mode in ["hand","waiting"]:

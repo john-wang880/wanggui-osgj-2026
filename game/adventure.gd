@@ -753,6 +753,7 @@ func prepare_options(id:String)->void:
 	tea_counter.menu(self,id)
 	shared_tea.menu(self,id)
 	if id=="mother" and notes.has("shuttle_ring"):options.append(["告诉娘毽子落进粉圈了","shuttle:mother"])
+	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
 	skiff.post.menu(self,id)

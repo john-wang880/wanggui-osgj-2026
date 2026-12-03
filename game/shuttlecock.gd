@@ -13,6 +13,8 @@ const RIGHT:=Rect2(774,481,157,42)
 const LIMITS:=Vector2(65,895)
 const GRAVITY:=505.
 const RINGS:=[248.,708.]
+var partner:=preload("res://shuttle_partner.gd").new()
+var duet:=false
 var held:Dictionary={}
 var destination:=INF
 var pickup:=false
@@ -22,10 +24,12 @@ var stride:=0.
 var hint:=""
 var moving:=false
 
-func work(g)->Dictionary:return g.world.get("shuttle_play",{})
+func work(g)->Dictionary:return g.world.get(partner.TABLE if duet else "shuttle_play",{})
 
 func open(g)->void:
-	if not g.world.has("shuttle_play"):
+	duet=partner.present(g)
+	if duet:partner.join(g)
+	elif not g.world.has("shuttle_play"):
 		g.world["shuttle_play"]={"phase":"hand","player":254.,"x":275.,"h":82.,"vx":0.,"vh":0.,"face":1,"count":0,"goal":1}
 	g.scene_walk.stop();g.screen="shuttlecock"
 	rest();pose_time=0;hint=""
@@ -40,6 +44,7 @@ func serve(g,side:int)->void:
 	var w:=work(g)
 	w.phase="air";w.face=side;w.x=w.player+side*23.;w.h=89.;w.vh=129.;w.vx=side*11.;w.count=0
 	w.goal=1 if w.player<(RINGS[0]+RINGS[1])*.5 else 0
+	if duet:partner.start(w)
 	hint="看铜钱底下的影子。等毽子落回腿边，再抬脚。"
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
 
@@ -58,13 +63,16 @@ func strike(g,side:int)->void:
 	if offset < -13. or offset > 93.:
 		hint="还隔着一步。追上铜钱底下的影子。";return
 	w.vx=side*(147. if moving else 108.);w.vh=367.;w.count+=1
-	g.world["shuttle_best"]=maxi(int(g.world.get("shuttle_best",0)),w.count)
-	hint="";g.play_foley(preload("res://assets/pin_bump.wav"));g.persist()
+	hint=""
+	if duet:partner.sent(g,w,side)
+	else:g.world["shuttle_best"]=maxi(int(g.world.get("shuttle_best",0)),w.count)
+	g.play_foley(preload("res://assets/pin_bump.wav"));g.persist()
 
 func land(g,w:Dictionary)->void:
 	w.phase="ground";w.h=0.;w.vh=0.;w.vx=0.
 	g.play_foley(preload("res://assets/step_stone.wav"))
-	if w.count>0 and absf(w.x-float(RINGS[w.goal]))<=44:
+	if duet:hint=partner.dropped(w)
+	elif w.count>0 and absf(w.x-float(RINGS[w.goal]))<=44:
 		g.world["shuttle_rings"]=int(g.world.get("shuttle_rings",0))+1
 		g.fact("shuttle_ring");hint="铜钱落进粉圈了！从这头抛起，试着踢回去。"
 	else:hint="羽毛倒在石板上。走过去把它捡起来。"
@@ -92,8 +100,11 @@ func advance(g,dt:float)->void:
 		w.x+=w.vx*span;w.h+=w.vh*span-.5*GRAVITY*span*span;w.vh-=GRAVITY*span
 		if w.x<LIMITS.x or w.x>LIMITS.y:
 			w.x=clampf(w.x,LIMITS.x,LIMITS.y);w.vx*=-.4
+		if duet:partner.tick(g,w,span)
 		if w.h<=0:land(g,w)
-	elif w.phase=="hand":w.x=w.player+w.face*23.;w.h=89.
+	else:
+		if duet:partner.tick(g,w,span)
+		if w.phase=="hand":w.x=w.player+w.face*23.;w.h=89.
 	g.renderer.queue_redraw()
 
 func key(g,k:Key,down:bool)->void:
@@ -193,22 +204,26 @@ func actor(v,w:Dictionary)->void:
 func draw(v,g)->void:
 	var w:=work(g)
 	v.draw_texture_rect(YARD,Rect2(0,0,960,540),false)
-	for i in 2:chalk(v,RINGS[i],i==w.goal)
+	if duet:partner.draw(v,self,w)
+	else:
+		for i in 2:chalk(v,RINGS[i],i==w.goal)
 	shadow(v,Vector2(w.x,GROUND+1),lerpf(9.,16.,minf(w.h/225.,1.)),lerpf(.16,.05,minf(w.h/225.,1.)))
 	actor(v,w);flight_trace(v,w)
 	var tilt:=clampf(w.vx*.0024+w.vh*.0006,-.57,.57) if w.phase=="air" else (.98 if w.phase=="ground" else -.08)
 	plume(v,Vector2(w.x,GROUND-w.h-3),tilt,1.2)
 	var shade:=Color("#20352de6")
 	v.draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(346,0),Vector2(346,86),Vector2(0,86)]),PackedColorArray([shade,Color(shade,0),Color(shade,0),Color(shade,0)]))
-	v.label_text(Vector2(25,39),"门前踢花毽",23,v.CREAM,true)
+	v.label_text(Vector2(25,39),"和娘对踢花毽" if duet else "门前踢花毽",23,v.CREAM,true)
 	var record_:=int(g.world.get("shuttle_best",0))
-	if record_>0:v.label_text(Vector2(27,62),"这趟 %d　·　最多连踢 %d"%[w.count,record_],14,v.CREAM)
+	if duet and g.world.get("shuttle_duet_best",0)>0:
+		v.label_text(Vector2(27,62),"这一趟接回 %d 次　·　最多 %d 次"%[w.passes,int(g.world.get("shuttle_duet_best",0))],14,v.CREAM)
+	elif not duet and record_>0:v.label_text(Vector2(27,62),"这趟 %d　·　最多连踢 %d"%[w.count,record_],14,v.CREAM)
 	v.draw_rect(EXIT,Color("#2c4038ed"));v.center(EXIT.get_center()+Vector2(0,5),"Esc　回水街",14,v.CREAM)
 	v.rect(0,470,960,70,Color("#2a3c34f2"))
 	var caption:=hint
 	if caption=="":
 		match w.phase:
-			"hand":caption="抛起花毽，把它一路踢进对面的粉圈。"
+			"hand":caption="娘把地方让出来了。朝她那边抛起，接着往右踢。" if duet else "抛起花毽，把它一路踢进对面的粉圈。"
 			"air":caption="追着影子走，等毽子落回腿边再踢。"
 			"ground":caption="点地上的花毽，拾起来接着玩。"
 	v.label_text(Vector2(24,497),caption,16,v.CREAM)

@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"shuttle_duet":"我把门前的花毽踢给娘。她挪开两步，脚一挑，铜钱就从她那一头飞回来。我赶上去，把这一脚也接住了。",
 	"shuttle_ring":"娘把鸡毛扎在穿孔的铜钱上，绑成花毽。我追着它的影子一路踢过去，红羽毛正倒在门前的粉圈里。",
 	"vat_made":"两手托着帘子入水。换方向荡，浆才薄薄铺匀，平着提起来让水沥尽。湿纸一寸寸留在蓝毡上，帘里那尾鱼也跟着进了纸。",
 	"vat_ferrier":"我把自己抄的纸送给沈娘。她举到光下看了一眼，说裁候船条时要顺着帘纹下刀。",
@@ -193,6 +194,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="shuttle:invite":g.jianzi.partner.invite(g);return
+	if a=="shuttle:rest":g.jianzi.partner.rest(g);return
 	if a=="shuttle:mother":
 		g.say("阿芸","真进去了？从前你爹教你踢，毽子总掉到我择菜的匾里。那两道粉圈，就是他蹲下画的。");return
 	if a=="vat:gift":g.vat.give(g,false);return

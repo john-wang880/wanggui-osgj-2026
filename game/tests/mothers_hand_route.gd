@@ -53,7 +53,12 @@ func run()->void:
 		chapter_file=dest.path_join("mother-homeward-%d.cfg"%Time.get_ticks_usec())
 		spawn();tap(KEY_ENTER);choose_at("mother","牵娘的手，我来带路");use("exit")
 		stroll(Vector2(421,516));stroll(Vector2(614,518));walk_time(.65)
-		choose_at("mother","我自己去找，娘先回家吧");trip=g.mother_walk
+		# She keeps walking at our shoulder. Select her from the nearby people
+		# and objects instead of approaching the point she just walked past.
+		for i in g.hotspots.size():
+			if g.closest().get("id","")=="mother":break
+			tap(KEY_F)
+		tap(KEY_E);pick("我自己去找，娘先回家吧");trip=g.mother_walk
 		check(trip.mode=="homeward","she can take her own route home from a detour")
 		for i in 1300:
 			walk_time(.025)
