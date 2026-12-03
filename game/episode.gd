@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"greens_boat":"菜船阿婆从纸坊水口下来。她说晒纸墙前漂着一道碎纸丝，小划子能进去。",
+	"bamboo_boat":"竹行船工送竹经过茶铺后窗，看见内埠停着一条青边篷船。隔着篷，看不见乘船的人。",
 	"ferry_helm":"苇尖和残桥往身后退。我把一船人慢慢送到西渡的红灯下，放平了手里的桨。",
 	"steamed_carp":"西渡钓来的银鲫上了竹笼。等汽细下来，揭盖，连同葱姜一块端到家里的桌边。",
 	"quay_carp":"漂尖先点了两下，接着整个沉了。鱼挣的时候松些线，一尾银鲫便慢慢游到了脚边。",
@@ -166,6 +168,7 @@ static func run(g,a:String)->void:
 		var slip:Dictionary=g.rubbing.saved(w,"tide_shop_print")
 		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))
 		return
+	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
 	if a=="skiff:borrow":g.skiff.open(g);return
 	if a=="mooring:practice":g.mooring.open(g,false);return
 	if a=="board:invite":g.board.invite(g);return

@@ -5,6 +5,8 @@ const PITCH:=39
 const WIDTH:=327
 
 static func partner(g)->Dictionary:
+	if g.source=="market_vendor" and g.mother_walk.afloat():
+		return {"id":"market_vendor","label":g.speaker,"p":g.mother_walk.boat_position()+Vector2(38,-6),"person":true}
 	var person:Dictionary=g.local_spots.get(g.source,{})
 	if not person.get("person",false):return {}
 	var foot:Vector2=(person.p-g.cam)*g.zoom_factor

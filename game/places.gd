@@ -38,6 +38,13 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 	return {"id":id,"p":Vector2(x,y),"label":label,"person":person}
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
+	var outing:Dictionary=world.get("mother_walk",{})
+	if outing.get("room","")==room and room in ["home","street"]:
+		var at:Vector2=outing.at
+		if room=="street":result.append(point("mother",at.x,at.y,"阿芸",true))
+		else:
+			for b in result:
+				if b.id=="mother":b.p=at
 	if room=="home":result.append(point(Heel.HOME_ID,Heel.HOME_FOOT.x,Heel.HOME_FOOT.y,"看看门槛里的泥印"))
 	elif room=="street":result.append(point(Heel.WEST_ID,Heel.WEST_FOOT.x,Heel.WEST_FOOT.y,"辨认岔开的鞋印"))
 	if room=="street":

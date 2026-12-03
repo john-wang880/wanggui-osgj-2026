@@ -3,6 +3,7 @@ func _draw()->void:
 	if g==null:return
 	if g.room=="street":
 		street_motion()
+		g.mother_walk.draw_boat(self)
 		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))
 		if g.world.get("rescued",false) and g.notes.has("paper_boat"):paper_skiff(Vector2(534+sin(g.age*.52)*6,713+cos(g.age)*2))
 	elif g.room=="mill" and g.screen=="crossing":boat_at(Vector2(1286,750)+departure_offset(g.crossing_time))

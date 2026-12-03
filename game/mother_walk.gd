@@ -1,0 +1,217 @@
+extends RefCounted
+
+const GREENS:=preload("res://assets/market_greens_boat.webp")
+const BAMBOO:=preload("res://assets/market_bamboo_boat.webp")
+const GREENS_TIED:=preload("res://assets/market_greens_tied.webp")
+const BAMBOO_TIED:=preload("res://assets/market_bamboo_tied.webp")
+const CLOTH:=preload("res://assets/window_wave.webp")
+const HOME:=[Vector2(464,471),Vector2(441,558),Vector2(407,665),Vector2(411,811),Vector2(409,912)]
+const STREET:=[Vector2(328,432),Vector2(380,496),Vector2(428,527),Vector2(495,551),Vector2(494,598),Vector2(459,651)]
+const BERTH:=Vector2(598,663)
+const PERIOD:=11.5
+const ACTION:=Rect2(737,447,205,35)
+
+var location:=""
+var foot:=Vector2.ZERO
+var previous:=Vector2.ZERO
+var leg:=0
+var facing:=0
+var stride:=0.0
+var moving:=false
+var mode:="lead"
+var age:=1.0
+var from:=Vector2.ZERO
+var travel:=0.0
+var raised:=0.0
+
+func eligible(g)->bool:
+	return not g.world.get("met_father",false) and not g.world.get("crew",false) and not g.world.get("rescued",false)
+
+func capture_state(g)->void:
+	if location!=g.room or location=="":return
+	g.world["mother_walk"]={"room":location,"at":foot,"leg":leg,"mode":mode,"facing":facing,"age":age,"from":from,"travel":travel}
+
+func enter(g)->void:
+	var save:Dictionary=g.world.get("mother_walk",{})
+	location="";moving=false;raised=0;stride=0
+	if save.is_empty():return
+	var same:bool=save.get("room","")==g.room
+	if not eligible(g) or not (same or (save.get("room","")=="home" and g.room=="street")):
+		g.world.erase("mother_walk");return
+	if g.room not in ["street","home"]:g.world.erase("mother_walk");return
+	location=g.room
+	var route:Array=HOME if location=="home" else STREET
+	foot=save.get("at",route[0]) if same else route[0]
+	if not g.Map.on_floor(location,foot,g.world):foot=route[0]
+	previous=foot;leg=clampi(int(save.get("leg",1)) if same else 1,0,route.size())
+	mode=save.get("mode","lead") if same else "lead";facing=int(save.get("facing",0))
+	age=fposmod(float(save.get("age",1)),PERIOD*2);from=save.get("from",BERTH);travel=clampf(float(save.get("travel",0)),0,1)
+	capture_state(g)
+
+func invite(g)->void:
+	g.world["mother_walk"]={"room":"home","at":HOME[0],"leg":1}
+	enter(g);g.greeting.clear();g.refresh_sketch_spots()
+	g.say("阿芸","你爹还没回来。走，陪娘到西渡问问打这里过的船。","娘把红手巾搁到我手里，先往门边走。");g.persist()
+
+func menu(g)->void:
+	if g.source!="mother":return
+	if location=="":
+		if g.room=="home" and eligible(g):g.options.append(["陪娘去西渡问船","motherwalk:invite"])
+		return
+	if g.room=="street":g.options=[]
+	g.options.push_front(["问娘在看什么" if leg>=STREET.size() and location=="street" else "跟娘说句话","motherwalk:ask"])
+	if mode!="back":g.options.append(["我自己去找，娘先回家吧","motherwalk:back"])
+
+func act(g,id:String)->void:
+	match id:
+		"invite":invite(g)
+		"back":
+			if location=="street":
+				mode="back";leg=clampi(leg-1,0,STREET.size()-1)
+			else:clear_walk(g)
+			g.say("阿芸","好，我回去温着饭。你见着你爹，叫他别急着走。");g.persist()
+		"ask":
+			var line:="我走慢些。你来开门，我们从门前那条石路下去。"
+			if location=="street":
+				if mode=="back":line="娘认得路。你去吧，灶上的饭我还得看着。"
+				elif mode=="lead":line="过了沈娘那张木凳，再往下走几级。站低些，船上人才好回话。"
+				elif mode=="tied":line="靠上来了。你自己问一声吧。"
+				elif g.notes.has("greens_boat"):line="河上不止一条路。那船上载的东西不同，走过的埠头也不同。"
+				else:line="看那船上装的是什么？卖菜的阿婆从上游来，等她近些，把手巾扬起来。"
+			g.say("阿芸",line)
+
+func clear_walk(g)->void:
+	location="";moving=false;g.world.erase("mother_walk");g.greeting.clear();g.refresh_sketch_spots();g.persist()
+
+func kind()->int:return floori(age/PERIOD)%2
+
+func afloat()->bool:
+	return location=="street" and mode in ["watch","coming","tied","leaving"]
+
+func boat_position()->Vector2:
+	if mode=="tied":return BERTH
+	if mode=="coming":return from.bezier_interpolate(Vector2(maxf(from.x,692),from.y-10),BERTH+Vector2(60,0),BERTH,smoothstep(0,1,travel))
+	if mode=="leaving":return BERTH.bezier_interpolate(Vector2(608,672),Vector2(656,610),Vector2(681,558),travel)
+	var t:=fposmod(age,PERIOD)/PERIOD
+	return Vector2(727,906).bezier_interpolate(Vector2(696,816),Vector2(659,669),Vector2(690,555),t)
+
+func step(g,dt:float)->void:
+	moving=false
+	if location=="" or g.screen!="walk":return
+	var span:=minf(dt,.15)
+	previous=foot
+	if raised>0:
+		raised=maxf(0,raised-span);g.renderer.queue_redraw()
+	if mode in ["lead","back"]:
+		var route:Array=HOME if location=="home" else STREET
+		if mode=="lead" and (leg>=route.size() or foot.distance_to(g.hero)>147):return
+		var target:Vector2=route[leg]
+		var next:=foot.move_toward(target,span*91)
+		if next.distance_to(g.hero)<24 and next.distance_to(g.hero)<foot.distance_to(g.hero):
+			if target.distance_to(g.hero)<24:return
+			var away:Vector2=g.hero.direction_to(foot)
+			var tangent:=away.orthogonal()
+			if tangent.dot(foot.direction_to(target))<0:tangent=-tangent
+			next=foot+(tangent+away*.22).normalized()*span*91
+			if not g.Map.on_floor(location,next,g.world):return
+		foot=next
+		var delta:=foot-previous
+		moving=delta.length_squared()>.0001
+		if moving:
+			facing=(2 if delta.x>0 else 1) if absf(delta.x)>absf(delta.y) else (0 if delta.y>0 else 3)
+			stride+=delta.length()
+			g.local_spots.mother.p=foot
+			if g.greeting.speaker=="mother":g.renderer.queue_redraw()
+		if foot!=target:return
+		if mode=="back":
+			if leg==0:clear_walk(g);return
+			leg-=1
+		else:
+			leg+=1
+			if location=="street" and leg==route.size():
+				mode="watch";facing=2;g.alert("娘在低阶上停下来，把手巾往河面扬了扬。",3.4)
+		g.persist();return
+	if mode=="watch":age=fposmod(age+span,2*PERIOD)
+	elif mode in ["coming","leaving"]:
+		travel=minf(1,travel+span/(2.6 if mode=="coming" else 3.4))
+		if travel==1:
+			if mode=="coming":mode="tied";g.alert("船擦着石阶停下来。近前就能说话了。",2.8)
+			else:age=fposmod((kind()+1)*PERIOD,2*PERIOD);mode="watch"
+			g.persist()
+
+func on_step(g)->bool:
+	return afloat() and g.hero.distance_to(STREET[-1])<90
+
+func hailed(g)->void:
+	if not on_step(g):
+		g.alert("再往低阶走几步，娘在岸边等我。",2);return
+	if mode=="tied":
+		var vegetable:=kind()==0
+		g.fact("greens_boat" if vegetable else "bamboo_boat")
+		mode="leaving";travel=0;g.source="market_vendor"
+		if vegetable:g.say("卖菜阿婆","你问上游？我从旧纸坊水口下来的。水里有一道白纸丝，逆着它就能到晒纸墙。","你爹？我没瞧清谁在墙根。西渡的小划子浅，进得去那条汊。")
+		else:g.say("竹行船工","陈家那道青篷边？我送竹子经过茶铺后窗，看见内埠停着这样一条船。","篷底下坐的是谁，我可没看见。你若要看船牌，从茶铺西墙绕过去。")
+		g.persist();return
+	if mode!="watch":return
+	raised=1.2
+	if boat_position().distance_to(g.hero)>255 or boat_position().y<594:
+		g.alert("手巾举起来了。离低阶还有些远，船家没看见。",1.6);return
+	from=boat_position();travel=0;mode="coming"
+	g.play_foley(preload("res://assets/water_dip.wav"));g.alert("桨在水里一横。船家看见我的手巾了。",2.0);g.persist()
+
+func click_boat(g,at:Vector2)->bool:
+	if not afloat():return false
+	var local:=(at-boat_position()).rotated(-boat_angle())
+	if Rect2(-34,-56,68,113).has_point(local):
+		hailed(g);return true
+	return false
+
+func boat_angle()->float:
+	if mode=="coming":return lerpf(-.09,-1.41,smoothstep(0,1,travel))
+	if mode=="tied":return -1.41
+	if mode=="leaving":return lerpf(-1.41,.05,smoothstep(0,.6,travel))
+	return -.09
+
+func draw_boat(v)->void:
+	if not afloat():return
+	var p:=boat_position()
+	var angle:=boat_angle()
+	var scale_:=(1-smoothstep(0,.22,travel)) if mode=="leaving" else 1.0
+	var tex:Texture2D=GREENS if kind()==0 else BAMBOO
+	var sz:=Vector2(111.0*tex.get_width()/tex.get_height(),111)
+	var alpha:=clampf((p.y-555)/48,0,1)
+	var bob:=sin(age*2.2+travel*3)*.9
+	v.draw_set_transform(p+Vector2(0,bob),angle,Vector2.ONE)
+	var box:=Rect2(-sz*.5,sz)
+	var broadside:=1.0 if mode=="tied" else 0.0
+	if mode=="coming":broadside=smoothstep(.52,.77,travel)
+	if mode=="leaving":broadside=1.0-smoothstep(.12,.32,travel)
+	if mode!="tied":
+		for side in [-1,1]:
+			var line:=PackedVector2Array([Vector2(11*side,24),Vector2(15*side,41),Vector2((18+scale_*3)*side,54)])
+			v.draw_polyline(line,Color(.90,.95,.86,.5*alpha),1.2,true)
+	v.draw_texture_rect(tex,Rect2(box.position+Vector2(3,2),sz),false,Color(.16,.26,.21,alpha*.31*(1-broadside)))
+	v.draw_texture_rect(tex,box,false,Color(1,1,1,alpha*(1-broadside)))
+	if broadside>0:
+		var tied:Texture2D=GREENS_TIED if kind()==0 else BAMBOO_TIED
+		var size_:=Vector2(122,122.0*tied.get_height()/tied.get_width())
+		v.draw_set_transform(p+Vector2(0,bob),0,Vector2.ONE)
+		var side_box:=Rect2(Vector2(-size_.x*.5,12-size_.y),size_)
+		v.draw_texture_rect(tied,Rect2(side_box.position+Vector2(1,3),size_),false,Color(.13,.25,.18,alpha*broadside*.40))
+		v.draw_texture_rect(tied,side_box,false,Color(1,1,1,alpha*broadside))
+	v.draw_set_transform(Vector2.ZERO)
+
+func draw_hand(v,g)->void:
+	if raised<=0 or not on_step(g):return
+	var p:Vector2=(g.hero-g.cam)*g.zoom_factor
+	var t:=1-raised/1.2
+	v.draw_set_transform(p+Vector2(14,-55)*g.zoom_factor,-.32+.65*sin(t*PI*3),Vector2.ONE*g.zoom_factor)
+	v.draw_texture_rect(CLOTH,Rect2(0,-35,43,38),false)
+	v.draw_set_transform(Vector2.ZERO)
+
+func prompt(v,g)->void:
+	if not on_step(g):return
+	draw_hand(v,g)
+	if mode not in ["tied","watch"]:return
+	v.draw_rect(ACTION,Color("#355046ed"))
+	v.center(ACTION.get_center()+Vector2(0,6),"C　问问船家" if mode=="tied" else "C　向过船扬手巾",16,v.CREAM)

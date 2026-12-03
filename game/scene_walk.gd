@@ -82,7 +82,10 @@ func click(g,at:Vector2)->void:
 		stop();g.screen="keyboard";return
 	stop()
 	hover_id=""
+	if g.mother_walk.on_step(g) and g.mother_walk.ACTION.has_point(at):
+		g.mother_walk.hailed(g);return
 	var place:Vector2=g.cam+at/g.zoom_factor
+	if g.mother_walk.click_boat(g,place):return
 	spot_id=target_at(g,place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x

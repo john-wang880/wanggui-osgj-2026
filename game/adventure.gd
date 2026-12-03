@@ -80,6 +80,7 @@ const Chart=preload("res://town_chart.gd")
 const Conversation=preload("res://conversation_panel.gd")
 const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
+var mother_walk:=preload("res://mother_walk.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
 var scene_walk:=preload("res://scene_walk.gd").new()
@@ -257,6 +258,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	mother_walk.capture_state(self)
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
 	if folded_note!="":data["folded_note"]=folded_note
 	if sync_to_display!=DEFAULT_DISPLAY_SYNC:data["display_sync"]=sync_to_display
@@ -347,6 +349,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!="marsh":world.erase("punt_aboard")
 	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
 	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
+	mother_walk.enter(self)
 	hotspots=Map.objects(room,world);local_spots.clear()
 	for b in hotspots:local_spots[b.id]=b
 	if walking_with_father():
@@ -363,6 +366,7 @@ func refresh_sketch_spots()->void:
 	hotspots=Map.objects(room,world);local_spots.clear()
 	for b in hotspots:local_spots[b.id]=b
 	if walking_with_father():local_spots.father.p=follow_foot
+	if mother_walk.location==room and local_spots.has("mother"):local_spots.mother.p=mother_walk.foot
 	scene_view.scene_room=""
 	renderer.queue_redraw()
 
@@ -375,6 +379,7 @@ func can_stand(p:Vector2)->bool:
 	if not Map.on_floor(room,p,world):return false
 	for b in hotspots:
 		if b.id=="father" and walking_with_father():continue
+		if b.id=="mother" and mother_walk.location==room and p.distance_squared_to(b.p)>hero.distance_squared_to(b.p):continue
 		if b.person and p.distance_squared_to(b.p)<21*21:return false
 	return true
 const REACH_SQUARED:=78.0*78.0
@@ -464,6 +469,7 @@ func _physics_process(dt:float)->void:
 	if screen!="walk" or hold or minimap.aiming:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
+	mother_walk.step(self,dt)
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
@@ -622,6 +628,7 @@ func advance()->void:
 	if follow!="":choices(follow)
 func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
+	mother_walk.menu(self)
 	if id=="mother" and room=="home" and steamer.available(world):
 		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
 	if id=="tea_paper":
@@ -1224,6 +1231,8 @@ func _input(e:InputEvent)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
+			KEY_C:
+				if mother_walk.afloat():mother_walk.hailed(self)
 			KEY_V:Sketch.turn_pocket(self)
 			KEY_F1:release_plank();screen="keyboard";moving=false
 			KEY_G:release_plank();open_chart()

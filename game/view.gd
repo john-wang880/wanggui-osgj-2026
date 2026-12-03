@@ -282,6 +282,7 @@ func hud()->void:
 		draw_key(Vector2(26,497),"WASD",47)
 		label_text(Vector2(83,514),"走动　或点地面、点人",16,CREAM)
 	nearby();passing_words()
+	g.mother_walk.prompt(self,g)
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
 	var size:=lamp.get_size()*height/lamp.get_height()

@@ -20,6 +20,7 @@ var kitchen:=Node2D.new()
 var dinner_table:=KitchenPiece.new()
 var bowl_bench:=KitchenPiece.new()
 var carried_bowl:=KitchenPiece.new()
+var mother_actor:Node2D
 var hero_actor:=Resident.new()
 var scene_room:=""
 var static_state:=-1
@@ -71,6 +72,7 @@ func set_plate() -> void:
 	painted_plate.scale = Vector2(g.Map.SIZE[scene_room]) / region.size
 
 func set_room()->void:
+	mother_actor=null
 	for actor in crowd.get_children():
 		if actor is Resident and actor!=hero_actor:
 			crowd.remove_child(actor);actor.queue_free()
@@ -94,6 +96,7 @@ func set_room()->void:
 			if b.id in GUEST_REGIONS or b.id=="xiaoman":actor.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			actor.set_meta("home_pos",b.p);actor.kind="teaman" if b.id=="board_helper" else b.id;actor.size_factor=factor;actor.position=b.p
 			crowd.add_child(actor);actor.pose(0,0,false);actor.place_on_surface(scene_room)
+			if b.id=="mother":mother_actor=actor
 	effects.g=g;effects.visible=scene_room in ["street","marsh","mill"];effects.queue_redraw()
 	static_state=-1
 
@@ -159,6 +162,12 @@ func sync()->void:
 			actor.position=g.previous_foot.lerp(g.follow_foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else g.follow_foot
 			actor.place_on_surface(scene_room)
 			if g.screen=="walk":actor.pose(g.follow_facing,floori(g.walk_time*6)%4 if walking else 0,false)
+	if mother_actor!=null and g.mother_walk.location==scene_room:
+		var outing=g.mother_walk
+		var walking:bool=outing.moving and g.screen=="walk"
+		mother_actor.position=outing.previous.lerp(outing.foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else outing.foot
+		mother_actor.place_on_surface(scene_room)
+		mother_actor.pose(outing.facing,floori(outing.stride/14)%4 if walking else 0,false)
 	if state!=static_state:
 		static_state=state;queue_redraw()
 	destination.visible=g.screen=="walk" and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room

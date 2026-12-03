@@ -41,6 +41,9 @@ func update(g,dt:float)->void:
 	var id:="xiaoman" if g.room=="market" else ("boatwoman" if g.room=="street" else "")
 	if g.room=="home" and not g.world.get("met_father",false) and not g.notes.has("departure") and not g.world.lamp:id="mother"
 	if g.local_spots.has("douzi") and g.world.get("rescued",false) and g.hero.distance_squared_to(g.local_spots.douzi.p)<104*104:id="douzi"
+	if g.mother_walk.location==g.room:
+		if g.hero.distance_to(g.mother_walk.foot)<130:id="mother"
+		elif id=="mother":return
 	if id.is_empty() or not g.local_spots.has(id):return
 	var feet:Vector2=g.local_spots[id].p
 	if g.hero.distance_squared_to(feet)>152*152:return
@@ -50,6 +53,13 @@ func update(g,dt:float)->void:
 		elif not g.world.get("sketch_started",false):cue="娘，我画的桥怎么像条鱼？"
 		elif g.Sketch.knows_both(g):cue="你回来啦。快把纸摊开！"
 		else:cue="我在船里看见的，就是这个样子。"
+	elif id=="mother" and g.mother_walk.location==g.room:
+		if g.mother_walk.mode=="back":cue="别急，娘认得回去的路。"
+		elif g.room=="home":cue="我在门边等你。咱们去认一认过路的船。"
+		elif g.mother_walk.mode=="lead":cue="走这边。低阶离船近，喊一声能听见。"
+		elif g.mother_walk.mode=="watch":cue="等菜船近些，就能问这一路的水情。" if g.mother_walk.kind()==0 else "那船装着竹料，桨边盖着一角蓝布。"
+		elif g.mother_walk.mode=="tied":cue="船家停了桨。阿澄，你来问吧。"
+		else:return
 	elif id=="mother":
 		cue="筷子齐了，还差你爹的碗。" if not g.notes.has("rice_saved") else "他一回来，正好坐这儿吃。"
 	elif id=="boatwoman":
