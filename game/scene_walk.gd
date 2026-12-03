@@ -33,6 +33,8 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
+	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,36),Vector2(162,55)).has_point(place):return "chestnut_yoke"
 	var heel:String=g.heel_trail.target(g.room,place)
 	if heel!="":return heel
 	if g.skiff.visible_hull(g,place):return "river_skiff"
@@ -82,6 +84,7 @@ func click(g,at:Vector2)->void:
 		stop();g.screen="keyboard";return
 	stop()
 	hover_id=""
+	if g.chestnuts.carrying(g) and g.chestnuts.BUTTON.has_point(at):g.chestnuts.action(g);return
 	if g.bell_cat.can_ring(g) and g.bell_cat.mode not in ["peek","emerge"] and g.bell_cat.ACTION.has_point(at):g.bell_cat.ring(g);return
 	if g.market_lock.return_trip(g) and g.mother_walk.ACTION.has_point(at):
 		g.market_lock.home(g);return

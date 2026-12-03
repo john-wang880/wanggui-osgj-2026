@@ -38,6 +38,7 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 	return {"id":id,"p":Vector2(x,y),"label":label,"person":person}
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
+	for b in preload("res://caltrop_yoke.gd").spots(room,world):result.append(point(b[0],b[1].x,b[1].y,b[2]))
 	var outing:Dictionary=world.get("mother_walk",{})
 	if outing.get("room","")==room and room in ["home","street"]:
 		var at:Vector2=outing.at

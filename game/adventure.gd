@@ -31,6 +31,7 @@ var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
@@ -281,6 +282,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		if screen=="caltrop_yoke":chestnuts.drag_side=-1
 		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
@@ -331,6 +333,7 @@ func begin(fresh:bool)->void:
 	room=v.get("room","home")
 	var at:Vector2=v.get("pos",Map.SPAWN[room])
 	punt.reset()
+	chestnuts.reset_swing()
 	if world.get("punt_aboard",false) and (room!="marsh" or not punt.floatable(at)):
 		world.erase("punt_aboard")
 		if room=="marsh":at=punt.POSTS[punt.dock(world)]
@@ -348,6 +351,7 @@ func begin(fresh:bool)->void:
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	show_first_steps=false
+	chestnuts.leaving(self,target)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
 	scene_walk.stop();scene_walk.hover_id=""
@@ -486,10 +490,12 @@ func _physics_process(dt:float)->void:
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
+	if chestnuts.carrying(self):travel*=.83
 	var step:=v*travel
 	if v.length_squared()<.01:
 		step=scene_walk.step(self,travel)
 		if step.is_zero_approx():
+			chestnuts.motion(self,Vector2.ZERO,dt)
 			if room=="hinge":board.pressing=false
 			return
 		v=step.normalized()
@@ -503,6 +509,7 @@ func _physics_process(dt:float)->void:
 	if room=="alley" and Map.Stair.after_step(self,before):return
 	if show_first_steps and hero.distance_squared_to(Map.SPAWN.home)>24*24:
 		show_first_steps=false;renderer.queue_redraw()
+	chestnuts.motion(self,hero-before,dt)
 	var d:=before.distance_to(hero)
 	if scene_walk.destination.is_finite() and d<.001:
 		scene_walk.stop();alert("前头挡住了。",1.2)
@@ -539,6 +546,8 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="caltrop_yoke":
+		chestnuts.tilt=move_toward(chestnuts.tilt,chestnuts.imbalance(chestnuts.record(world)),minf(dt,.1)*.75);renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
@@ -646,6 +655,7 @@ func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
+	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
 		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
 	if id=="tea_paper":
@@ -740,6 +750,8 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id=="chestnut_yoke":chestnuts.unpack(self);return
+	if id=="loose_caltrop":chestnuts.pickup(self);return
 	if id=="river_skiff":skiff.from_bank(self);return
 	if id in punt.IDS:punt.board(self,punt.IDS.find(id));return
 	if id=="ferry_board":
@@ -945,6 +957,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="caltrop_yoke":
+		if e is InputEventMouse:chestnuts.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:chestnuts.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="cat_greeting":
 		if e is InputEventMouse:cat_greeting.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:cat_greeting.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1268,6 +1285,7 @@ func _input(e:InputEvent)->void:
 			KEY_T:
 				if market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
+			KEY_J:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)
 			KEY_C:

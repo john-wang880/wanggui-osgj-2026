@@ -14,6 +14,8 @@ var shed_net:=preload("res://hanging_net.gd").new()
 var yard_group:=Node2D.new()
 var yard_cloth:=preload("res://drying_props.gd").new()
 var yard_baskets:=preload("res://drying_props.gd").new()
+var chestnut_load:=preload("res://caltrop_load_view.gd").new()
+var chestnut_loose:=preload("res://caltrop_load_view.gd").new()
 var cart_actor:=preload("res://measure_cart_art.gd").new()
 const KitchenPiece=preload("res://kitchen_piece.gd")
 var kitchen:=Node2D.new()
@@ -53,6 +55,7 @@ func _ready()->void:
 	bowl_bench.piece="bench";bowl_bench.position=g.Map.Supper.BENCH;kitchen.add_child(bowl_bench)
 	carried_bowl.piece="carried";carried_bowl.visible=false;hero_actor.add_child(carried_bowl)
 	cart_actor.visible=false;crowd.add_child(cart_actor)
+	for prop in [chestnut_load,chestnut_loose]:prop.visible=false;crowd.add_child(prop)
 	yard_group.y_sort_enabled=true;yard_group.visible=false;crowd.add_child(yard_group)
 	yard_cloth.role="cloth";yard_baskets.role="basket";yard_group.add_child(yard_cloth);yard_group.add_child(yard_baskets)
 
@@ -107,6 +110,10 @@ func sync()->void:
 	var origin:Vector2=-g.cam*g.zoom_factor
 	if position!=origin:position=origin
 	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
+	chestnut_load.sync(g,false);chestnut_loose.sync(g,true)
+	var hero_kind:="acheng_yoke" if chestnut_load.on_shoulder else "acheng"
+	if hero_actor.kind!=hero_kind:
+		hero_actor.kind=hero_kind;hero_actor.queue_redraw();hero_actor.reflected.queue_redraw()
 	var state:=int(g.world.hook) | (int(g.world.gate_open)<<1) | (int(g.world.shortcut)<<2) | (int(g.world.get("gangway",false))<<3) | (int(g.world.get("dyeturn",false))<<4) | (int(g.notes.has("egret") and g.bird_time<=0)<<5) | (int(g.notes.has("gauge"))<<6) | (int(g.world.get("towpath",false))<<7)
 	if scene_room=="home":
 		var place:String=g.Map.Supper.where(g.world)

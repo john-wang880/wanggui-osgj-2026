@@ -90,6 +90,8 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id=="chestnut_yoke":return "E　挑一担菱角"
+	if b.id=="loose_caltrop":return "E　拣起红菱"
 	var id:String=b.id
 	if id.begins_with("yard_"):return "E　"+g.Map.Court.name_for(g,id)
 	if g.Sketch.LOOKOUTS.has(id):return "R　照着草图看"
@@ -284,6 +286,7 @@ func hud()->void:
 	nearby();passing_words()
 	g.mother_walk.prompt(self,g)
 	g.bell_cat.hud(self,g)
+	g.chestnuts.hud(self,g)
 	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
@@ -696,6 +699,7 @@ func overlay()->void:
 		"rubbing":g.rubbing.Art.paint(self,g)
 		"cat_stool":g.cat_stool.draw(self,g)
 		"cat_greeting":g.cat_greeting.draw(self,g)
+		"caltrop_yoke":g.chestnuts.draw(self,g)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)
 		"tide_window":g.tide_window.draw(self,g)

@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"caltrop_quay":["从灶边挑来的红菱","亲手送过","west","rack","西渡借用台"],
 	"cat_hand":["指节上的猫胡须","亲眼所见","street","perch","西渡网棚"],
 	"bell_kitten":["染布后面还有一双耳朵","亲眼所见","market","dyer","染坊晾布架"],
 	"letter_print":["爹落款的平安家书","亲手印过","home","mother","家里的阿芸"],
