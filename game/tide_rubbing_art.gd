@@ -67,6 +67,7 @@ static func compare(view, g) -> void:
 	var caption := "誊一张水尺笺"
 	if g.rubbing.matches_letter(g.world):caption = "已誊入手记"
 	elif not g.rubbing.tide_letter(g.world).is_empty():caption = "重誊水尺笺"
+	_button(view, g.tide_window.ENTER, "F", "拿到窗前叠看", false)
 	_button(view, COPY_COMPARISON, "R", caption, false)
 	_button(view, CLOSE_COMPARISON, "E", "收起拓片", true)
 
@@ -172,12 +173,12 @@ static func _onto(card:Rect2, site:Rect2, point:Vector2) -> Vector2:
 	return card.position + (point - site.position) / site.size * card.size
 
 # The journal calls this with the two values actually saved. An untouched band stays bare.
-static func impression(view, card:Rect2, slot:int, mask:int) -> void:
+static func impression(view, card:Rect2, slot:int, mask:int, paper_opacity:float=1.0) -> void:
 	if card.size.x < 1 or card.size.y < 1:
 		return
 	var site := sheet_rect(slot)
 	var scale_ := minf(card.size.x / site.size.x, card.size.y / site.size.y)
-	view.draw_colored_polygon(_paper_outline(card), PAPER)
+	view.draw_colored_polygon(_paper_outline(card), Color(PAPER, paper_opacity))
 	for i in 21:
 		var pos := Vector2((i * 41 % 97 + 1) / 100.0, (i * 23 % 79 + 11) / 100.0)
 		var fiber := card.position + pos * card.size
