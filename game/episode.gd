@@ -129,6 +129,10 @@ static func run(g,a:String)->void:
 	g.last_action=a
 	if a=="show_rubbing":g.rubbing.show_to_keeper(g);return
 	if a in ["pin_rubbing","take_rubbing"]:g.rubbing.exchange(g,a=="pin_rubbing");return
+	if a=="compare_rubbings":
+		g.screen="compare_rubbings"
+		g.play_foley(preload("res://assets/paper_rustle.wav"))
+		return
 	if a=="see_rubbing":
 		var slip:Dictionary=g.rubbing.saved(w,"tide_shop_print")
 		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))

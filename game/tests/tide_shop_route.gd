@@ -28,6 +28,7 @@ func make_print(level:int,strokes:Array,expected:Dictionary)->void:
 
 func run()->void:
 	dest=OS.get_cmdline_user_args()[0]
+	graphics=OS.get_cmdline_user_args().has("graphics")
 	DirAccess.make_dir_recursive_absolute(dest)
 	chapter_file=dest.path_join("tide-shop-%d.cfg"%Time.get_ticks_usec())
 	spawn();tap(KEY_ENTER)
@@ -61,6 +62,7 @@ func run()->void:
 	check(g.told.has("saw_tide_print") and bag().is_empty() and cabinet()==first and g.guide_note==BOOK and g.local_spots.has("tea_paper"),"reload preserves the one print and exact revisit")
 	approach("tea_paper");tap(KEY_E)
 	check(g.menu_items()[0]=="看柜边这张拓片","inspect action appears on the physical clip")
+	check(not g.menu_items().has("把两张拓片并排看"),"a single sheet cannot be compared")
 	tap(KEY_E)
 	check(g.screen=="talk" and not g.lines.is_empty() and g.lines[0]==g.rubbing.describe(1,28),"inspecting the mounted sheet describes the original ink marks")
 	finish_talk()
@@ -71,10 +73,24 @@ func run()->void:
 	make_print(2,[KEY_D,KEY_D],second)
 	check(cabinet()==first and bag()==second,"making a second distinct sheet leaves the first on the counter")
 	use("north_e");use("tea")
+	choose_at("tea_paper","把两张拓片并排看")
+	check(g.screen=="compare_rubbings" and cabinet()==first and bag()==second,"comparison opens with the two original sheets")
+	await capture("tea-counter-rubbings")
+	tap(KEY_ESCAPE)
+	check(g.screen=="walk" and cabinet()==first and bag()==second,"putting the two sheets away preserves ownership")
 	choose_at("teaman","与柜边那张换一换")
 	check(cabinet()==second and bag()==first,"keeper exchanges the exact slot and rubbing bands")
 	await reopen_shop_save(chapter_file)
 	check(cabinet()==second and bag()==first,"two distinct sheets survive a restart")
+	choose_at("tea_paper","把两张拓片并排看")
+	var click:=InputEventMouseButton.new()
+	click.button_index=MOUSE_BUTTON_LEFT
+	click.position=g.renderer.get_global_transform_with_canvas()*g.rubbing.Art.CLOSE_COMPARISON.get_center()
+	click.pressed=true
+	root.push_input(click,true)
+	click.pressed=false
+	root.push_input(click,true)
+	check(g.screen=="walk" and cabinet()==second and bag()==first,"mouse closes the comparison after reloading exchanged sheets")
 	choose_at("tea_paper","用手记里的拓片来换")
 	check(cabinet()==first and bag()==second,"counter can exchange the two originals back")
 	await reopen_shop_save(pinned_only)

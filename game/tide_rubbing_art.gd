@@ -11,6 +11,7 @@ const WATER_HEIGHT := 263.0
 const TRAY := Rect2(637, 138, 278, 61)
 const MAIN_BUTTON := Rect2(695, 398, 208, 37)
 const ALT_BUTTON := Rect2(695, 444, 208, 32)
+const CLOSE_COMPARISON := Rect2(752, 478, 150, 40)
 const INK := Color("#283d37")
 const GOLD := Color("#efbf79")
 const PAPER := Color("#eee3c6")
@@ -42,6 +43,27 @@ static func paint(view, g) -> void:
 			impression(view, TRAY, slot, 0)
 			_turned_corner(view, TRAY)
 	_draw_controls(view, g)
+
+# Both sheets use the same stone scale, even when the player set them at different heights.
+static func compare(view, g) -> void:
+	view.draw_rect(Rect2(34, 28, 892, 500), Color("#203731f8"))
+	view.label_text(Vector2(65, 74), "茶柜边的两张拓片", 28, PAPER, true)
+	view.draw_line(Vector2(65, 92), Vector2(895, 92), Color("#859788"), 1)
+	var scale_factor := 340.0 / STONE_PAPER.size.x
+	var top := 167.0
+	for level in 3:
+		var y := top + (level * ROW_STEP + STONE_PAPER.size.y * 0.5) * scale_factor
+		view.draw_line(Vector2(70, y), Vector2(890, y), Color("#768a796b"), 1)
+		view.center(Vector2(480, y + 6), ["上段", "中段", "下段"][level], 15, PALE)
+	for index in 2:
+		var x := 79.0 if index == 0 else 541.0
+		var slip:Dictionary = g.rubbing.saved(g.world, "tide_shop_print" if index == 0 else "tide_print")
+		view.label_text(Vector2(x, 135), "柜边木夹" if index == 0 else "随身手记", 20, GOLD, true)
+		var sheet := Rect2(Vector2(x, top + slip.slot * ROW_STEP * scale_factor), STONE_PAPER.size * scale_factor)
+		_paper_shadow(view, sheet)
+		impression(view, sheet, slip.slot, slip.mask)
+		view.wrapped_text(Vector2(x, 422), g.rubbing.describe(slip.slot, slip.mask), 343, 16, PAPER, 22)
+	_button(view, CLOSE_COMPARISON, "E", "收起拓片", true)
 
 static func _draw_shore(view) -> void:
 	# The water contact is at 82% in the original print. Keep that edge under the gauge's lowest tick.

@@ -491,6 +491,8 @@ func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
 	if id=="tea_paper":
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
+		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
+			options.append(["把两张拓片并排看","compare_rubbings"])
 	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
 	if id=="teaman":
 		options.append(["从后窗看见的是谁？","quay:witness"])
@@ -760,6 +762,8 @@ func _input(e:InputEvent)->void:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
+		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT and rubbing.Art.CLOSE_COMPARISON.has_point(at):
+			screen="walk"
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif screen=="interact" and source in ["gauge","tea_paper"] and e.button_index==MOUSE_BUTTON_LEFT:
@@ -788,6 +792,9 @@ func _input(e:InputEvent)->void:
 	if screen=="quay_detail":quay.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
+	if screen=="compare_rubbings":
+		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE,KEY_Q]:screen="walk"
+		return
 	if screen=="rubbing":rubbing.key(self,k);return
 	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
 	if screen=="sketch":Sketch.on_key(self,k);return
