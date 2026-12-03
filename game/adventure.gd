@@ -13,6 +13,7 @@ var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
+var steamer:=preload("res://carp_steamer.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
@@ -210,6 +211,7 @@ func hush()->void:
 func shutdown()->void:
 	if closing:return
 	if screen=="river_skiff":skiff.keep(self)
+	if screen=="carp_steamer":steamer.keep(self)
 	if screen=="ferry_cargo":ferry_cargo.keep(self)
 	if screen=="ferry_mooring":mooring.keep(self)
 	closing=true;persist();hush();set_process(false);set_physics_process(false)
@@ -266,6 +268,7 @@ func _notification(what:int)->void:
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
+		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
 		heel_trail.drag=""
 		home_window.grip=false
@@ -496,6 +499,7 @@ func _process(dt:float)->void:
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
+	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
@@ -602,6 +606,8 @@ func advance()->void:
 	if follow!="":choices(follow)
 func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
+	if id=="mother" and room=="home" and steamer.available(world):
+		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
 	if id=="tea_paper":
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
@@ -899,6 +905,13 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="carp_steamer":
+		if e is InputEventMouse:steamer.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:steamer.key(self,code,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="quay_fishing":
 		if e is InputEventMouse:fishing.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey:

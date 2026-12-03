@@ -32,11 +32,16 @@ static func next_seat(world:Dictionary)->int:
 		if portion(world,seat)<0:return seat
 	return -1
 
+static func dish_name(world:Dictionary,dish:int,seat:int=-1)->String:
+	if dish!=2:return DISHES[dish]
+	if seat<0:return "西渡蒸鲫" if world.get("carp_on_table",false) else DISHES[dish]
+	return "西渡蒸鲫" if seat in world.get("quay_fish_seats",[]) else DISHES[dish]
+
 static func journal(world:Dictionary)->String:
 	var lines:=PackedStringArray()
 	for seat in FAMILY.size():
 		var dish:=portion(world,seat)
-		if dish>=0:lines.append(FAMILY[seat]+"碗里的第一筷是"+DISHES[dish]+"。")
+		if dish>=0:lines.append(FAMILY[seat]+"碗里的第一筷是"+dish_name(world,dish,seat)+"。")
 	return "".join(lines)
 
 func open(g)->void:
@@ -58,6 +63,10 @@ func confirm(g)->void:
 		tray[FAMILY[focus]]=held
 		g.world["first_bites"]=tray
 		words=ANSWERS[focus][held]
+		if held==2 and g.world.get("carp_on_table",false):
+			var served:Array=g.world.get("quay_fish_seats",[]).duplicate()
+			served.append(focus);g.world["quay_fish_seats"]=served
+			words=["爹尝了一口：「西渡石阶下的吧？你小的时候，就在我身边等着漂沉。」","娘笑着把鱼肉拨散：「你钓的，你看着火蒸的。这回我就坐着吃了。」","鱼肉和姜丝一起进了嘴。阿澄想起漂尖沉下去时，手心那一下轻轻的劲。"][focus]
 		if focus==0 and g.notes.has("rice_saved"):words="爹把早上留好的青碗往前送了送。"+words
 		g.fact("first_bites")
 		g.persist()
@@ -91,15 +100,16 @@ func draw(v,g)->void:
 	var done:=next_seat(g.world)<0
 	v.draw_rect(Rect2(34,30,892,484),Color("#273a32fc"))
 	v.label_text(Vector2(72,80),"桌上的第一筷",29,v.CREAM,true)
-	var prompt:String="夹一筷  ·  "+DISHES[focus] if held<0 else "把"+DISHES[held]+"夹给"+FAMILY[focus]
+	var prompt:String="夹一筷  ·  "+dish_name(g.world,focus) if held<0 else "把"+dish_name(g.world,held)+"夹给"+FAMILY[focus]
 	v.label_text(Vector2(535,78),"一家人都动了筷子" if done else prompt,21,v.GOLD,true)
 	v.draw_texture_rect_region(MEAL,PHOTO,CROP)
 	for seat in FAMILY.size():
 		var dish:=portion(g.world,seat)
 		if dish<0:continue
 		var bowl:=screen_point(BOWL_AT[seat])
-		v.draw_rect(Rect2(bowl+Vector2(-26,20),Vector2(52,22)),Color("#273a32eb"))
-		v.center(bowl+Vector2(0,37),DISHES[dish],14,v.CREAM)
+		var width:=66 if dish_name(g.world,dish,seat)=="西渡蒸鲫" else 52
+		v.draw_rect(Rect2(bowl+Vector2(-width*.5,20),Vector2(width,22)),Color("#273a32eb"))
+		v.center(bowl+Vector2(0,37),dish_name(g.world,dish,seat),14,v.CREAM)
 	if not done:
 		var at:=screen_point(DISH_AT[focus] if held<0 else BOWL_AT[focus])
 		for dx in [0,7]:
