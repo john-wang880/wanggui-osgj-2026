@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var glance:=preload("res://scene_glance.gd").new()
 var rice:=preload("res://rice_wrap.gd").new()
 var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
@@ -206,7 +207,8 @@ func _ready()->void:
 	main_save_path=save_path
 	writer.path=ProjectSettings.globalize_path(save_path)
 	scene_view.g=self;add_child(scene_view);scene_view.hide()
-	renderer.g=self;renderer.z_index=2;add_child(renderer)
+	glance.z_index=2;add_child(glance)
+	renderer.g=self;renderer.z_index=3;add_child(renderer)
 	minimap.g=self;minimap.z_index=1;add_child(minimap);minimap.hide()
 	for n in [music,steps,sound,knocking,whistle]:add_child(n)
 	music.stream=preload("res://assets/water_night.ogg");music.stream.loop=true;music.volume_db=-18;music.play()
@@ -308,6 +310,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
 		scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
@@ -1107,6 +1110,7 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
 	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):

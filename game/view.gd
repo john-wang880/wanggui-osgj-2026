@@ -242,10 +242,11 @@ func keyboard_page()->void:
 	var box:=Rect2(197,65,566,410)
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
+	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X","环顾家中、柳桥或茶铺，端详再走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
 	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
+	var pitch:=mini(27,floori(251./maxi(1,keys.size()-1)))
 	for i in keys.size():
-		var y:=145+i*27
+		var y:=145+i*pitch
 		label_text(Vector2(232,y),keys[i][0],16,PEN,true)
 		label_text(Vector2(420,y),keys[i][1],16,PEN)
 	draw_line(Vector2(231,407),Vector2(729,407),RULE,1)
@@ -265,6 +266,7 @@ func hud()->void:
 		draw_rect(Rect2(19,15,150,38),Color("#142b41ef"));rect(19,15,3,38,GOLD)
 		label_text(Vector2(31,41),place,21,CREAM,true)
 
+	if g.glance.available(g):g.glance.button(self)
 	var direction:String=g.Guide.cue(g)
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
@@ -686,6 +688,7 @@ func overlay()->void:
 	match g.screen:
 		"samples":g.Samples.draw(self,g)
 		"keyboard":keyboard_page()
+		"scene_glance":g.glance.draw(self,g)
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
