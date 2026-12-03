@@ -90,10 +90,14 @@ static func disembark_point(end:Vector2,id:String,t:float)->Vector2:
 static func departure_offset(t:float)->Vector2:
 	return Vector2(128,30)*smoothstep(5.0,6.5,t)
 
-static func boarding_point(start:Vector2,id:String,t:float)->Vector2:
+static func boarding_point(start:Vector2,id:String,t:float,seats:Array=[])->Vector2:
 	var wait_:float={"father":0.0,"adu":.06,"chengsu":1.0,"douzi":1.08}.get(id,0.0)
 	var f:=clampf((t-wait_)/3.85,0,1)
 	var seat:Vector2={"father":Vector2(1251,742),"adu":Vector2(1241,749),"chengsu":Vector2(1284,741),"douzi":Vector2(1299,747)}[id]
+	if seats.size()==4:
+		var index:=seats.find(id)
+		if index>=0:seat=Vector2(1242+index*20,744-index)
+		elif id=="adu":seat=Vector2(1317,748)
 	var side:Vector2={"father":Vector2(-10,-2),"adu":Vector2(13,6),"chengsu":Vector2(-11,-7),"douzi":Vector2(15,5)}[id]
 	var line:Array[Vector2]=[start,Vector2(1108,616)+side,Vector2(1116,703)+side,Vector2(1220,711)+side,seat]
 	var spans:=[0.0,.53,.67,.87,1.0]

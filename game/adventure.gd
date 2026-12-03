@@ -15,6 +15,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
+var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
@@ -480,6 +481,8 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="ferry_seats" and ferry_seats.progress<1:
+		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
 	if screen=="net_haul" and net_haul.glide<1:
 		net_haul.glide=minf(1,net_haul.glide+dt/.36);renderer.queue_redraw()
 	if screen=="landing_lamp":
@@ -903,6 +906,9 @@ func _input(e:InputEvent)->void:
 		cat_stool.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled()
 		return
+	if screen=="ferry_seats" and e is InputEventMouse:
+		ferry_seats.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="net_haul" and e is InputEventMouse:
 		net_haul.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1003,6 +1009,7 @@ func _input(e:InputEvent)->void:
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return
 	if screen=="lamp_marks":lamp_marks.key(self,k);return
+	if screen=="ferry_seats":ferry_seats.key(self,k);return
 	if screen=="net_haul":net_haul.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return

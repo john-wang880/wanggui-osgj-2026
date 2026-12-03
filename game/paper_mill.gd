@@ -101,7 +101,10 @@ static func people_talk(g,id:String)->Array:
 				return [["爹，脚还疼吗？","mill:meet"],["我找你好久了","mill:found"],["问起那盏旧灯","mill:lamp_story"]]
 			"chengsu":return [["问程素要带什么","mill:parcel"]]
 			"douzi":return [["蹲到豆子身边看台阶","mill:child_view"]]
-			"boatwoman":return [["可以接人了","mill:board"],["从船头看看灯","mill:boat_view"]]
+			"boatwoman":
+				var options:Array=[["可以接人了","mill:board"],["从船头看看灯","mill:boat_view"]]
+				if ready(g.world) and g.world.get("lamp_seat","bag")=="low":options.push_front(["我来安排船上的座位","mill:seats"])
+				return options
 			"adu":return [["请阿渡看看接台","mill:inspect"]]
 	if id=="boatwoman" and g.room=="street" and g.world.get("met_father",false) and not g.world.get("crew",false):
 		return [["请沈娘从外河接人","mill:summon"]]
@@ -190,11 +193,13 @@ static func act(g,verb:String)->void:
 		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
 		"child_view","boat_view":
 			g.look_view=verb;g.screen="sightline"
-		"board":
+		"board","seats":
 			if w.get("rescued",false):return
 			if not ready(w):g.say("陈和","我能扶栏。可这中间要是少一级，就得有人把我背过去。")
 			elif w.get("lamp_seat","bag")!="low":g.say("豆子","娘，你先别走。坡最下面那一级，我还没看见。")
+			elif verb=="seats":g.ferry_seats.open(g)
 			else:
+				w.erase("ferry_seat_draft")
 				w["boarding"]=true;g.crossing_time=0;g.screen="crossing";g.notice_time=0
 		"home":g.enter("home",Vector2(468,617),3);g.source="mother";g.say("阿芸","鞋留在门口。人都进来，让我好好看看。")
 		"ashore":
@@ -207,6 +212,8 @@ static func act(g,verb:String)->void:
 						_:g.say("豆子","看，纸船真的漂起来了！" if g.notes.has("paper_boat") else "阿澄姐，岸一动也不动。船刚才还摇呢。")
 				"chengsu":
 					if not w.get("sketch_site","").is_empty():g.say("程素","这回不用我说了。你问他在哪儿上的岸，他自己就把你领到最后一张。")
+					elif g.ferry_seats.valid_layout(w.get("ferry_seating",[])):
+						g.say("程素","刚刚挨着我坐，他一路都在捏我这只袖口。你看，捏得一道褶子。" if w.ferry_seating.find("douzi")<w.ferry_seating.find("chengsu") else "挨着我那一路，他攥的都是我这只手。到了岸上才放开。")
 					else:g.say("程素","等他把这半块饼吃完，我就带他回家。")
 				"adu":g.say("阿渡","夹具带回来了。陈叔也回来了。")
 				_:g.say("沈娘","缆绳系好了。送你爹回家吧。")

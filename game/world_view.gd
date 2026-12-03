@@ -140,7 +140,7 @@ func sync()->void:
 		for actor in crowd.get_children():
 			if actor==hero_actor or not actor is Resident:continue
 			if actor.kind in ["father","chengsu","douzi","adu"]:
-				actor.position=boarding_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
+				actor.position=boarding_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time,g.world.get("ferry_seating",[]))
 				actor.place_on_surface(scene_room)
 				actor.pose(2,floori(g.crossing_time*5)%4 if g.crossing_time<4.6 else 0,false)
 			elif actor.kind=="boatwoman":actor.position=Vector2(1334,735)+departure_offset(g.crossing_time)
