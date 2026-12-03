@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var vat:=preload("res://paper_vat.gd").new()
 var ticket_light:=preload("res://ticket_light.gd").new()
 var glance:=preload("res://scene_glance.gd").new()
 var rice:=preload("res://rice_wrap.gd").new()
@@ -309,8 +310,10 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		vat.paused=true;vat.drag=""
+		if screen=="paper_vat":persist()
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
@@ -599,6 +602,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	vat.advance(self,dt)
 	age+=dt
 	whistle.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
@@ -734,7 +738,7 @@ func advance()->void:
 	if follow!="":choices(follow)
 func prepare_options(id:String)->void:
 	source=id;options=Story.entries(self,id)
-	stub.menu(self,id);rice.menu(self,id)
+	stub.menu(self,id);rice.menu(self,id);vat.menu(self,id)
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
@@ -801,6 +805,7 @@ func door(id:String)->void:
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
 	if id==kite.ID:kite.borrow(self);return
+	if id==vat.ID:vat.open(self);return
 	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id==stub.ID:stub.take(self);return
@@ -879,6 +884,7 @@ func interact()->void:
 		persist()
 		return
 	if id==kite.ID:kite.borrow(self);return
+	if id==vat.ID:vat.open(self);return
 	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id=="fishing_rod":fishing.open(self);return
@@ -940,6 +946,7 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
 	var a:Array=["空手"]
+	if vat.owns(self):a.append(vat.ITEM)
 	if rice.parcel(self):a.append(rice.ITEM)
 	if world.get("swallow_kite",false):a.append(kite.ITEM)
 	if world.get("oil_umbrella",false):a.append(Story.ITEMS.umbrella)
@@ -960,6 +967,7 @@ func carried_items()->Array:
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==vat.ITEM:vat.inspect(self);return
 	if item==rice.ITEM:rice.inspect(self);return
 	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
 	if item==seeds.POCKET:
@@ -1129,6 +1137,11 @@ func _input(e:InputEvent)->void:
 	if screen=="stone_skip":
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="paper_vat":
+		if e is InputEventMouse:vat.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:vat.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ticket_light":

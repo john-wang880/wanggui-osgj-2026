@@ -2,6 +2,7 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"自己抄的鱼纹纸":preload("res://assets/piling_paper.webp"),
 	"荷叶粢饭团":preload("res://assets/rice_roll_packet.webp"),
 	"桥头的纸燕":preload("res://assets/swallow_kite.webp"),
 	"爹留下的渡条":preload("res://assets/ferry_ticket_home.webp"),
@@ -17,6 +18,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"自己抄的鱼纹纸":"从旧纸坊的蓝毡上揭下来的。豆子能拿来折船，沈娘能裁成渡条。",
 	"荷叶粢饭团":"自己铺米、折叶包好的粢饭。带给家人，或递给豆子尝尝。",
 	"桥头的纸燕":"娘糊的沙燕，翅下两根细竹弯得恰好。在柳桥上迎着东风跑，等线紧了再松开。",
 	"桂花油纸伞":"伞面画着一枝桂花。出门能挡从屋檐上斜落的水。",

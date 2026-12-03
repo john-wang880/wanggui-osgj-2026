@@ -36,6 +36,7 @@ func target_at(g,place:Vector2)->String:
 	if person!="":return person
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,36),Vector2(162,55)).has_point(place):return "chestnut_yoke"
+	if g.room=="mill" and g.vat.PROP.has_point(place):return g.vat.ID
 	var heel:String=g.heel_trail.target(g.room,place)
 	if heel!="":return heel
 	if g.skiff.visible_hull(g,place):return "river_skiff"

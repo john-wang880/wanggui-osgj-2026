@@ -4,6 +4,9 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"vat_made":"两手托着帘子入水。换方向荡，浆才薄薄铺匀，平着提起来让水沥尽。湿纸一寸寸留在蓝毡上，帘里那尾鱼也跟着进了纸。",
+	"vat_ferrier":"我把自己抄的纸送给沈娘。她举到光下看了一眼，说裁候船条时要顺着帘纹下刀。",
+	"vat_boat":"这尾鱼是我从浆里荡出来的。豆子把纸折成小船时，我才想起它最早只贴在竹帘上。",
 	"ticket_fibre":"渡条举到亮处，斜持着看，纸里的细丝分成两叉，像一截鱼尾。那道纹和纸上的朱印不一样。",
 	"ticket_stock":"沈娘说，旧纸坊从抄好的纸边裁出这一摞渡条。同一张帘抄出来的纸，迎光时都能见到细丝里的一尾鱼。",
 	"rice_packed":"从笼里取一捧热米，横着铺在叶子上，左右向里一折。我自己包的粢饭，揣在身上还暖。",
@@ -189,6 +192,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="vat:gift":g.vat.give(g,false);return
+	if a=="vat:boat":g.vat.give(g,true);return
 	if a=="ricewrap:give":g.rice.give(g,g.source);return
 	if a=="ricewrap:make":g.rice.open(g);return
 	if a=="guest_ticket:guest":g.stub.witness(g,g.source);return

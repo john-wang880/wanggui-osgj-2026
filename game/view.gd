@@ -92,6 +92,7 @@ const ACTIONS={
 
 func nearby_caption(b:Dictionary)->String:
 	if b.id==g.kite.ID:return "E　拿起娘糊的纸燕"
+	if b.id==g.vat.ID:return "E　到浆槽边抄纸"
 	if b.id==g.rice.ID:return "E　看看桌上的粢饭"
 	if b.id==g.skipping.ID:return "E　拣片石头打水漂"
 	if b.id=="witness_post":return "E　摸摸桩上的旧缆槽"
@@ -737,6 +738,7 @@ func overlay()->void:
 		"eaves_garden":g.garden.draw(self,g)
 		"balsam_pod":g.seeds.draw(self,g)
 		"rice_wrap","rice_parcel":g.rice.draw(self,g)
+		"paper_vat":g.vat.draw(self,g)
 		"ticket_light":g.ticket_light.draw(self,g)
 		"ferry_tickets":g.stub.draw(self,g)
 		"balsam_sow":g.seeds.draw_sow(self,g)

@@ -79,7 +79,7 @@ static func guests(room:String,w:Dictionary)->Array:
 
 static func spots()->Array:
 	return [
-		["sheet",630,261,"纸槽边的余纸"],["mill_exit",75,585,"沿检修道回后巷"],["frame",291,564,"石阶上的纸框"],
+		["sheet",630,261,"纸槽边的余纸"],["vat_work",595,289,"窗下的抄纸槽"],["mill_exit",75,585,"沿检修道回后巷"],["frame",291,564,"石阶上的纸框"],
 		["iron",574,630,"门槽上的断钩"],["longboard",1035,644,"长板与支撑槽"],
 		["shortboard",915,632,"短板与跳板槽"],["clasp",975,720,"侧台铁环"],
 		["lightstand",1182,632,"高钩与矮灯座"],["prow",1305,598,"船头看台阶"]]
@@ -131,7 +131,7 @@ static func entries(g,id:String)->Array:
 		people.append(["陪豆子到水边放纸船","mill:paper_current"])
 	if not people.is_empty():return people
 	match id:
-		"sheet":return [["把纸角迎着光转一转","mill:raise_sheet"]]
+		"sheet":return [["把纸角迎着光转一转","mill:raise_sheet"],["把竹帘放进纸槽学抄纸","mill:vat"]]
 		"mill_exit":return [["沿窄阶回后巷","mill:leave"]]
 		"frame":return [["沿墙走过石阶","mill:step"]] if w.get("frame_dry",false) else [["把空框立到墙根干印处","mill:dry"],["平放在门扇旁","mill:wet"]]
 		"iron":
@@ -159,6 +159,7 @@ static func act(g,verb:String)->void:
 		"wet","dry","support","span","work","slope":g.play_foley(preload("res://assets/wood_slide.wav"))
 		"fold","raise_sheet":g.play_foley(preload("res://assets/paper_rustle.wav"))
 	match verb:
+		"vat":g.vat.open(g)
 		"fit":g.fit.open(g)
 		"raise_sheet":g.paper_tilt=0;g.screen="paper"
 		"show_egret":g.fieldbook.album(g,"child")

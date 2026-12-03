@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["vat_made","vat_ferrier","vat_boat"]:
+		draw_texture_rect(g.vat.TABLE,card,false);draw_texture_rect(g.vat.SCREEN,Rect2(card.position+card.size*Vector2(.17,.32),card.size*Vector2(.46,.47)),false);return
 	if id in ["ticket_fibre","ticket_stock"]:
 		draw_texture_rect(g.ticket_light.WINDOW,card,false)
 		draw_texture_rect_region(g.stub.HOME,Rect2(card.position+card.size*Vector2(.16,.21),card.size*Vector2(.65,.61)),Rect2(0,0,346,255));return

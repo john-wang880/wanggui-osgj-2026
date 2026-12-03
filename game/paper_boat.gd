@@ -41,6 +41,7 @@ func pocket(g)->void:
 	if not g.world.get("boat_open",false) or not g.world.get("kept_paper",false):return
 	g.world["paper_boat_face"]="outside" if g.world.get("boat_fish_out",false) else "inside"
 	for k in ["boat_open","boat_fish_out","kept_paper"]:g.world.erase(k)
+	if g.world.get("folding_vat_paper",false):g.world.erase("folding_vat_paper");g.fact("vat_boat")
 	g.fact("paper_boat");g.play_foley(RUSTLE)
 	g.say("豆子","等到了水边，我叫它先下去。","他捏着两头，把纸船轻轻收进袖口。")
 	g.persist()
