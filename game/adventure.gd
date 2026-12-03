@@ -80,6 +80,7 @@ const Chart=preload("res://town_chart.gd")
 const Conversation=preload("res://conversation_panel.gd")
 const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
+var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
@@ -262,6 +263,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	bell_cat.capture(self)
 	mother_walk.capture_state(self)
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
 	if folded_note!="":data["folded_note"]=folded_note
@@ -356,6 +358,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!="marsh":world.erase("punt_aboard")
 	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
 	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
+	bell_cat.enter(self)
 	mother_walk.enter(self)
 	hotspots=Map.objects(room,world);local_spots.clear()
 	for b in hotspots:local_spots[b.id]=b
@@ -476,6 +479,7 @@ func _physics_process(dt:float)->void:
 	if screen!="walk" or hold or minimap.aiming:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
+	bell_cat.step(self,dt)
 	mother_walk.step(self,dt)
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if punt.aboard(self):punt.move(self,dt,v);return
@@ -1256,6 +1260,8 @@ func _input(e:InputEvent)->void:
 			KEY_T:
 				if market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
+			KEY_B:
+				if bell_cat.can_ring(self):bell_cat.ring(self)
 			KEY_C:
 				if mother_walk.afloat():mother_walk.hailed(self)
 			KEY_V:Sketch.turn_pocket(self)

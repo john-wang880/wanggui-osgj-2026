@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"bell_kitten":"我把铜铃摇给橘子听，带它穿过网棚小门。染坊布下一只灰猫探出头来，等我退开才肯坐到它身边。",
 	"letter_print":"我挑木印蘸了颜色，在纸坊印下一封平安信。爹把名字写在我的印子旁。",
 	"letter_home":"我把带爹落款的画信摊在家里，娘仔细看了我印的花样。",
 	"market_lock":"阿婆载我到纸坊水口。打开小水口，等菜船和石壁白痕齐高，闸绳就收得动了。",

@@ -25,10 +25,13 @@ static func entries(g,id:String)->Array:
 		"perch":
 			if w.get("cat_home",false):
 				if not w.get("bell",false):return [["捡起布卷旁的铜铃","wharf:bell"]]
-				return [["蹲下看看橘子","wharf:nap"]]
+				if g.bell_cat.room!="" and g.bell_cat.room!="street":return [["看看篓旁的小爪印","wharf:tracks"]]
+				return [["蹲下看看橘子","wharf:nap"],["轻摇铜铃，带橘子走走","wharf:listen"]]
 			return [["轻声叫它","wharf:call"],["看看它在盯哪里","wharf:paws"],["蹲下给橘子挪地方","wharf:arrange"]]
 		"basket":
-			if w.get("cat_home",false):return [["看看篓边的猫","wharf:nap"]]
+			if w.get("cat_home",false):
+				if g.bell_cat.room!="" and (g.bell_cat.room!="street" or g.bell_cat.foot.distance_to(MAT)>48):return [["看看篓旁的小爪印","wharf:tracks"]]
+				return [["看看篓边的猫","wharf:nap"]]
 			if w.get("basket_aside",false):return [["看看干地上的绳篓","wharf:basket_ok"]]
 			return [["把篓搬到门边干地","wharf:move_basket"],["先搁在过道中间","wharf:doorway"]]
 		"stool":
@@ -41,6 +44,8 @@ static func entries(g,id:String)->Array:
 	return []
 
 static func observe(g,id:String)->void:
+	if g.bell_cat.room!="" and id in ["perch","basket"] and (g.bell_cat.room!="street" or g.bell_cat.foot.distance_to(MAT)>48):
+		g.say("阿澄","布卷和空篓还在这里。石板上有几枚小小的爪印。");return
 	if g.world.get("cat_home",false) and id in ["net_pass","dye_pass"]:
 		g.say("阿澄","网架折进墙角了。透过小门，能看见另一头街上的人。");return
 	if id=="perch" and g.world.get("cat_home",false):g.say("阿澄","橘子把爪子全收进肚皮下，耳朵还朝着人的脚步。");return
@@ -74,6 +79,8 @@ static func act(g,verb:String)->void:
 				place_stool(g,correct)
 				g.say("阿澄","四只凳脚落进了旧印。橘子探出前爪，又看了看我的脚。" if correct else "橘子伸了伸爪子。这边离架子还是太远。")
 		"retreat":g.alert("橘子望着凳前的空地。往旁边让几步。")
+		"tracks":g.say("阿澄","爪印到了门槛就往外折。它跟我走过这道染坊小门。" if g.bell_cat.room=="market" else "爪子踩到过道上去了。铃摇过的地方，泥点也跟了一路。")
+		"listen":g.bell_cat.start(g);return
 		"nap":g.say("阿澄","我还以为你舍不得那块布。原来你惦记着空篓旁边这片太阳。")
 		"warm":g.say("阿澄","凳面晒得暖和，灰上面多了两枚小爪印。")
 		"bell":
@@ -81,6 +88,7 @@ static func act(g,verb:String)->void:
 				w["bell"]=true;g.fact("cat_bell")
 				g.play_foley(preload("res://assets/little_bell.wav"));g.say("阿澄","叮。橘子抬了抬耳朵，又把下巴搁回去了。","铃上缠着沈娘的蓝线。我先收好。")
 		"cross":
+			g.bell_cat.through_gate(g,"market" if g.room=="street" else "street")
 			if g.room=="street":g.enter("market",Vector2(211,458),2)
 			else:g.enter("street",Vector2(71,495),2)
 		"pass_closed":observe(g,g.source)

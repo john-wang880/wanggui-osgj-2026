@@ -68,7 +68,6 @@ func run_piece(course:String,left:float,knot:int)->void:
 		draw_polyline(PackedVector2Array([pos+trail*17+side*1.6,pos+trail*4,pos+trail*17-side*1.6]),Color("#c4d3b6ba"),1.2,true)
 	channel_piece(pos,29 if knot>=0 else 21,knot)
 
-const CAT_SPRITE=preload("res://assets/ferry_cat.png")
 func net_shed()->void:
 	var w:Dictionary=g.world
 	var tucked:bool=w.get("cat_home",false)
@@ -99,19 +98,20 @@ func net_shed()->void:
 		draw_arc(Vector2(90,447),2.5,PI,TAU,10,GOLD,1,true)
 
 func wharf_cat()->void:
+	if g.bell_cat.room!="":return
 	if g.cam.x>270:return
 	var p:Vector2=g.Wharf.PERCH
-	var dir:=0
+	var perched:=true
 	if g.world.get("cat_home",false):
-		p=g.Wharf.MAT;dir=1
+		p=g.Wharf.MAT;perched=false
 		if g.cat_jump>0:
 			var t:=clampf(1-g.cat_jump/1.45,0,1)
 			var first:=t<.48
 			var u:=t/.48 if first else (t-.48)/.52
 			var seat:Vector2=g.Wharf.STOOL-Vector2(0,12)
 			p=g.Wharf.PERCH.lerp(seat,u) if first else seat.lerp(g.Wharf.MAT,u)
-			p.y-=sin(PI*u)*(21 if first else 16);dir=1
-	draw_texture_rect_region(CAT_SPRITE,Rect2(p-Vector2(21,31),Vector2(42,35)),Rect2(0,dir*38,44,38))
+			p.y-=sin(PI*u)*(21 if first else 16)
+	g.bell_cat.cat_at(self,g.bell_cat.STEPS[0] if g.cat_jump>0 else g.bell_cat.SIT,p,39.0 if perched else 40.0,not perched)
 
 # The waiting paddle turns on the peg fastened to the bridge abutment.
 func ferry_board()->void:

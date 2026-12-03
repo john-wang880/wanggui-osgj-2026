@@ -283,6 +283,7 @@ func hud()->void:
 		label_text(Vector2(83,514),"走动　或点地面、点人",16,CREAM)
 	nearby();passing_words()
 	g.mother_walk.prompt(self,g)
+	g.bell_cat.hud(self,g)
 	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")

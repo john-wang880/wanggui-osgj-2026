@@ -1,6 +1,7 @@
 extends "res://mill_art.gd"
 func _draw()->void:
 	if g==null:return
+	g.bell_cat.draw(self,g)
 	if g.room=="street":
 		street_motion()
 		g.mother_walk.draw_boat(self)
