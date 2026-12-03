@@ -1,0 +1,107 @@
+extends RefCounted
+
+const SLEEVES:=preload("res://assets/joined_hands.webp")
+const BRIDGE:=Vector2(741,513)
+const BUTTON:=Rect2(819,406,123,33)
+const GAP:=35.0
+const SPEED:=137.0
+var side:=1.0
+var links:=preload("res://walkable_links.gd").new()
+var people:=PackedVector2Array()
+var home_route:=preload("res://walking_route.gd").new()
+var home_steps:=PackedVector2Array()
+
+func joined(g)->bool:
+	return g.mother_walk.location==g.room and g.mother_walk.mode=="hand"
+
+func lets_pass(g)->bool:
+	return g.mother_walk.location==g.room and g.mother_walk.mode in ["hand","waiting","homeward"]
+
+func can_offer(g)->bool:
+	if g.screen!="walk" or g.minimap.expanded or not g.local_spots.has("mother") or not g.mother_walk.eligible(g):return false
+	var trip=g.mother_walk
+	if trip.location!="" and trip.mode not in ["hand","waiting","lead"]:return false
+	return joined(g) or g.hero.distance_to(g.local_spots.mother.p)<80
+
+func configure(g)->void:
+	links.configure(g);people.clear()
+	for guest in g.Map.objects(g.room,g.world):
+		if guest.person and guest.id!="mother":people.append(guest.p)
+
+func restore(g,save:Dictionary,same:bool)->void:
+	var trip=g.mother_walk
+	side=-1 if float(save.get("side",1))<0 else 1
+	configure(g)
+	if not same and trip.mode=="hand":
+		var beside:Vector2=g.hero+Vector2(side*GAP,4)
+		trip.foot=beside if links.clear(g,g.hero,beside,people) else g.hero
+		trip.previous=trip.foot
+
+func take(g)->void:
+	var trip=g.mother_walk
+	if joined(g):
+		trip.mode="waiting";trip.moving=false;trip.capture_state(g);g.refresh_sketch_spots();g.persist()
+		g.alert("娘松开手，留在这儿等我。",1.7);return
+	configure(g)
+	if not links.clear(g,g.local_spots.mother.p,g.hero,people):
+		g.alert("隔着东西，够不着娘的手。",1.7);return
+	if trip.location=="":
+		trip.location=g.room;trip.foot=g.local_spots.mother.p;trip.previous=trip.foot
+		trip.leg=1;trip.facing=0;trip.age=1;trip.travel=0;trip.from=trip.BERTH
+	side=1 if trip.foot.x>=g.hero.x else -1
+	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
+	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
+	g.alert("娘把手递过来。咱们去西渡低阶看看过路船。",3.1)
+
+func step(g,dt:float)->void:
+	var trip=g.mother_walk
+	var target:Vector2=g.hero+Vector2(side*GAP,4)
+	# Tuck in behind the player at a wall or a narrow bend.
+	if not links.clear(g,trip.foot,target,people):
+		target=trip.foot.move_toward(g.hero,maxf(0,trip.foot.distance_to(g.hero)-GAP))
+	var next:Vector2=trip.foot.move_toward(target,dt*(SPEED+50))
+	if links.clear(g,trip.foot,next,people):
+		trip.move_foot(g,next)
+	if trip.foot.distance_to(g.hero)>92:
+		trip.mode="waiting";trip.moving=false;g.persist()
+		g.alert("过不去，娘在这边等我。",2);return
+	if g.room!="street":return
+	if g.hero.distance_to(trip.STREET[-1])<52 and trip.foot.distance_to(trip.STREET[-1])<65:
+		trip.mode="watch";trip.leg=trip.STREET.size();trip.facing=2;trip.moving=false;g.fact("hand_to_ferry");g.persist()
+		g.alert("娘松开手，指着河上的菜船。",2.8)
+	elif not g.notes.has("hand_bridge") and g.hero.distance_to(BRIDGE)<65 and trip.foot.distance_to(BRIDGE)<83:
+		g.fact("hand_bridge");g.persist();g.source="mother";g.say("阿芸","小时候你不敢过这座桥。你爹牵着你，每走一步，就让你数一块石板。","今天换你领娘走。")
+
+func walk_home(g,dt:float)->void:
+	var trip=g.mother_walk
+	home_route.configure(g,"mother")
+	if not home_route.built:home_route.fill_slice(g);return
+	if home_steps.is_empty():
+		home_steps=home_route.find_path(g,{"id":g.Mark.ID,"p":trip.STREET[0]},trip.foot)
+		if home_steps.is_empty():return
+	var goal:=home_steps[0]
+	trip.move_foot(g,trip.foot.move_toward(goal,91*dt))
+	if trip.foot==goal:home_steps.remove_at(0)
+	if trip.foot.distance_to(trip.STREET[0])<1:trip.clear_walk(g)
+
+func button_text(g)->String:return "松开手" if joined(g) else "牵娘的手"
+
+func prompt(v,g)->void:
+	if not can_offer(g):return
+	v.draw_rect(BUTTON,Color("#273b35ed"))
+	v.draw_texture_rect(SLEEVES,Rect2(BUTTON.position+Vector2(6,9),Vector2(30,12)),false)
+	v.label_text(BUTTON.position+Vector2(41,22),"U "+button_text(g),14,v.CREAM)
+
+func pose(sprite:Sprite2D,g,mother:Vector2,hero:Vector2)->void:
+	var factor:=1.0 if g.room=="street" else 1.15
+	var delta:=hero-mother
+	var sign_x:=1.0 if delta.x>=0 else -1.0
+	var a:=mother+Vector2(sign_x*7,-48)*factor
+	var b:=hero+Vector2(-sign_x*7,-46)*factor
+	var line:=b-a
+	sprite.visible=line.length()>5 and delta.length()<62
+	if not sprite.visible:return
+	sprite.position=(a+b)*.5
+	sprite.rotation=line.angle() if sign_x>0 else (-line).angle()
+	sprite.flip_h=sign_x<0
+	sprite.scale=Vector2(clampf(line.length()+3,8,42)/SLEEVES.get_width(),11*factor/SLEEVES.get_height())

@@ -25,6 +25,7 @@ var kitchen:=Node2D.new()
 var dinner_table:=KitchenPiece.new()
 var bowl_bench:=KitchenPiece.new()
 var carried_bowl:=KitchenPiece.new()
+var joined_sleeves:=Sprite2D.new()
 var mother_actor:Node2D
 var hero_actor:=Resident.new()
 var scene_room:=""
@@ -56,6 +57,7 @@ func _ready()->void:
 	bedside_whistle.texture=g.whistle.WOOD;bedside_whistle.centered=false;bedside_whistle.position=g.whistle.BED.position
 	bedside_whistle.scale=g.whistle.BED.size/bedside_whistle.texture.get_size();bedside_whistle.visible=false;crowd.add_child(bedside_whistle)
 	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
+	joined_sleeves.texture=g.mother_walk.hand.SLEEVES;joined_sleeves.visible=false;joined_sleeves.z_index=1;crowd.add_child(joined_sleeves)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
 	dinner_table.piece="table";dinner_table.position=g.Map.Supper.TABLE;kitchen.add_child(dinner_table)
@@ -190,6 +192,9 @@ func sync()->void:
 		mother_actor.position=outing.previous.lerp(outing.foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else outing.foot
 		mother_actor.place_on_surface(scene_room)
 		mother_actor.pose(outing.facing,floori(outing.stride/14)%4 if walking else 0,false)
+		if g.mother_walk.hand.joined(g) and g.screen in ["walk","talk","interact"]:outing.hand.pose(joined_sleeves,g,mother_actor.position,g.drawn_hero)
+		else:joined_sleeves.visible=false
+	else:joined_sleeves.visible=false
 	if state!=static_state:
 		static_state=state;queue_redraw()
 	destination.visible=g.screen=="walk" and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room

@@ -11,6 +11,7 @@ const BERTH:=Vector2(598,663)
 const PERIOD:=11.5
 const ACTION:=Rect2(737,447,205,35)
 
+var hand:=preload("res://mothers_hand.gd").new()
 var location:=""
 var foot:=Vector2.ZERO
 var previous:=Vector2.ZERO
@@ -30,13 +31,19 @@ func eligible(g)->bool:
 func capture_state(g)->void:
 	if location!=g.room or location=="":return
 	g.world["mother_walk"]={"room":location,"at":foot,"leg":leg,"mode":mode,"facing":facing,"age":age,"from":from,"travel":travel}
+	if mode in ["hand","waiting"]:g.world.mother_walk["side"]=hand.side
 
 func enter(g)->void:
 	var save:Dictionary=g.world.get("mother_walk",{})
-	location="";moving=false;raised=0;stride=0
+	location="";moving=false;raised=0;stride=0;hand.home_steps.clear()
 	if save.is_empty():return
 	var same:bool=save.get("room","")==g.room
-	if not eligible(g) or not (same or (save.get("room","")=="home" and g.room=="street")):
+	if eligible(g) and save.get("mode","") in ["hand","waiting"] and not same:
+		if save.mode=="waiting":return
+		if g.room not in ["street","home"]:
+			save["mode"]="waiting";return
+	var together:bool=save.get("mode","")=="hand" and g.room in ["street","home"]
+	if not eligible(g) or not (same or together or (save.get("room","")=="home" and g.room=="street")):
 		g.world.erase("mother_walk");return
 	if g.room not in ["street","home"]:g.world.erase("mother_walk");return
 	location=g.room
@@ -44,8 +51,9 @@ func enter(g)->void:
 	foot=save.get("at",route[0]) if same else route[0]
 	if not g.Map.on_floor(location,foot,g.world):foot=route[0]
 	previous=foot;leg=clampi(int(save.get("leg",1)) if same else 1,0,route.size())
-	mode=save.get("mode","lead") if same else "lead";facing=int(save.get("facing",0))
+	mode=save.get("mode","lead") if same or together else "lead";facing=int(save.get("facing",0))
 	age=fposmod(float(save.get("age",1)),PERIOD*2);from=save.get("from",BERTH);travel=clampf(float(save.get("travel",0)),0,1)
+	if mode in ["hand","waiting"]:hand.restore(g,save,same)
 	capture_state(g)
 
 func invite(g)->void:
@@ -56,24 +64,31 @@ func invite(g)->void:
 func menu(g)->void:
 	if g.source!="mother":return
 	if location=="":
-		if g.room=="home" and eligible(g):g.options.append(["陪娘去西渡问船","motherwalk:invite"])
+		if g.room=="home" and eligible(g):
+			g.options.append(["陪娘去西渡问船","motherwalk:invite"]);g.options.append(["牵娘的手，我来带路","motherwalk:hand"])
 		return
 	if g.room=="street":g.options=[]
 	g.options.push_front(["问娘在看什么" if leg>=STREET.size() and location=="street" else "跟娘说句话","motherwalk:ask"])
-	if mode!="back":g.options.append(["我自己去找，娘先回家吧","motherwalk:back"])
+	if mode in ["lead","hand","waiting"]:g.options.append(["松开手，在这里等我" if mode=="hand" else "牵娘的手，我来带路","motherwalk:hand"])
+	if mode not in ["back","homeward"]:g.options.append(["我自己去找，娘先回家吧","motherwalk:back"])
 
 func act(g,id:String)->void:
 	match id:
 		"invite":invite(g)
+		"hand":g.screen="walk";hand.take(g)
 		"back":
 			if location=="street":
-				mode="back";leg=clampi(leg-1,0,STREET.size()-1)
+				if mode in ["hand","waiting"]:
+					mode="homeward";hand.home_steps.clear()
+				else:mode="back";leg=clampi(leg-1,0,STREET.size()-1)
 			else:clear_walk(g)
 			g.say("阿芸","好，我回去温着饭。你见着你爹，叫他别急着走。");g.persist()
 		"ask":
 			var line:="我走慢些。你来开门，我们从门前那条石路下去。"
 			if location=="street":
-				if mode=="back":line="娘认得路。你去吧，灶上的饭我还得看着。"
+				if mode in ["back","homeward"]:line="娘认得路。你去吧，灶上的饭我还得看着。"
+				elif mode=="hand":line="你带路。桥上能望见水，低阶才好问船。"
+				elif mode=="waiting":line="我就在这儿。回来时，把手给娘。"
 				elif mode=="lead":line="过了沈娘那张木凳，再往下走几级。站低些，船上人才好回话。"
 				elif mode=="tied":line="靠上来了。你自己问一声吧。"
 				elif g.notes.has("greens_boat"):line="河上不止一条路。那船上载的东西不同，走过的埠头也不同。"
@@ -102,6 +117,8 @@ func step(g,dt:float)->void:
 	previous=foot
 	if raised>0:
 		raised=maxf(0,raised-span);g.renderer.queue_redraw()
+	if mode=="hand":hand.step(g,span);return
+	if mode=="homeward":hand.walk_home(g,span);return
 	if mode in ["lead","back"]:
 		var route:Array=HOME if location=="home" else STREET
 		if mode=="lead" and (leg>=route.size() or foot.distance_to(g.hero)>147):return
@@ -114,14 +131,7 @@ func step(g,dt:float)->void:
 			if tangent.dot(foot.direction_to(target))<0:tangent=-tangent
 			next=foot+(tangent+away*.22).normalized()*span*91
 			if not g.Map.on_floor(location,next,g.world):return
-		foot=next
-		var delta:=foot-previous
-		moving=delta.length_squared()>.0001
-		if moving:
-			facing=(2 if delta.x>0 else 1) if absf(delta.x)>absf(delta.y) else (0 if delta.y>0 else 3)
-			stride+=delta.length()
-			g.local_spots.mother.p=foot
-			if g.greeting.speaker=="mother":g.renderer.queue_redraw()
+		move_foot(g,next)
 		if foot!=target:return
 		if mode=="back":
 			if leg==0:clear_walk(g);return
@@ -142,6 +152,16 @@ func step(g,dt:float)->void:
 			if mode=="coming":mode="tied";g.alert("船擦着石阶停下来。近前就能说话了。",2.8)
 			else:age=fposmod((kind()+1)*PERIOD,2*PERIOD);mode="watch"
 			g.persist()
+
+func move_foot(g,next:Vector2)->void:
+	foot=next
+	var delta:=foot-previous
+	moving=delta.length_squared()>.0001
+	if moving:
+		facing=(2 if delta.x>0 else 1) if absf(delta.x)>absf(delta.y) else (0 if delta.y>0 else 3)
+		stride+=delta.length()
+		g.local_spots.mother.p=foot
+		if g.greeting.speaker=="mother":g.renderer.queue_redraw()
 
 func on_step(g)->bool:
 	return afloat() and g.hero.distance_to(STREET[-1])<90
@@ -215,6 +235,7 @@ func draw_hand(v,g)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func prompt(v,g)->void:
+	hand.prompt(v,g)
 	if not on_step(g):return
 	draw_hand(v,g)
 	if mode not in ["tied","watch","offer"]:return

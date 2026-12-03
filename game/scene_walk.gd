@@ -88,6 +88,7 @@ func click(g,at:Vector2)->void:
 		stop();g.screen="keyboard";return
 	stop()
 	hover_id=""
+	if g.mother_walk.hand.can_offer(g) and g.mother_walk.hand.BUTTON.has_point(at):g.mother_walk.hand.take(g);return
 	if g.chestnuts.carrying(g) and g.chestnuts.BUTTON.has_point(at):g.chestnuts.action(g);return
 	if g.bell_cat.can_ring(g) and g.bell_cat.mode not in ["peek","emerge"] and g.bell_cat.ACTION.has_point(at):g.bell_cat.ring(g);return
 	if g.market_lock.return_trip(g) and g.mother_walk.ACTION.has_point(at):

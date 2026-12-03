@@ -364,6 +364,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	whistle.quiet()
 	show_first_steps=false
 	chestnuts.leaving(self,target)
+	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
 	scene_walk.stop();scene_walk.hover_id=""
@@ -408,7 +409,7 @@ func can_stand(p:Vector2)->bool:
 	if not Map.on_floor(room,p,world):return false
 	for b in hotspots:
 		if b.id=="father" and walking_with_father():continue
-		if b.id=="mother" and mother_walk.location==room and p.distance_squared_to(b.p)>hero.distance_squared_to(b.p):continue
+		if b.id=="mother" and mother_walk.location==room and (mother_walk.hand.lets_pass(self) or p.distance_squared_to(b.p)>hero.distance_squared_to(b.p)):continue
 		if b.person and p.distance_squared_to(b.p)<21*21:return false
 	return true
 const REACH_SQUARED:=78.0*78.0
@@ -503,6 +504,7 @@ func _physics_process(dt:float)->void:
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
+	if mother_walk.hand.joined(self):travel=mother_walk.hand.SPEED*dt
 	if chestnuts.carrying(self):travel*=.83
 	var step:=v*travel
 	if v.length_squared()<.01:
@@ -1337,6 +1339,8 @@ func _input(e:InputEvent)->void:
 			KEY_T:
 				if market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
+			KEY_U:
+				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
 			KEY_J:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)

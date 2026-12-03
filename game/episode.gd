@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"hand_bridge":"小的时候爹牵我数桥板，今天我牵娘上桥，她又提起这件事。",
+	"hand_to_ferry":"这回是我领娘下到西渡低阶。娘把手松开，我们一起看河上过来的船。",
 	"whistle_father":"我吹一低一高，旧纸坊有人从另一头应了一高一低。那是我家里约好的哨声。",
 	"map_lamp_thread":"娘记得爹要去西渡，补过的旧灯也从西渡捞起来。灯到过那里，后面的路还得再问。",
 	"map_sound_thread":"茶伯隔墙听见两下，我在桥边按住木片，两响就停了。这条线连的是水拍桩的声音。",

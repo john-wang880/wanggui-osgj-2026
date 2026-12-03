@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"hand_bridge":["牵着娘数桥板","亲历","bridge","bridge","桥心的石板"],
+	"hand_to_ferry":["我领娘下到低阶","亲历","west","boatwoman","西渡低阶"],
 	"whistle_father":["纸坊那头传回两声哨","亲耳听见","mill","father","家里约好的声音"],
 	"map_lamp_thread":["河图上西渡的两个记号","与娘对过","home","mother","家里的河图"],
 	"map_sound_thread":["隔墙的两响从桥脚来","与娘对过","home","mother","家里的河图"],

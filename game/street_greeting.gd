@@ -54,7 +54,9 @@ func update(g,dt:float)->void:
 		elif g.Sketch.knows_both(g):cue="你回来啦。快把纸摊开！"
 		else:cue="我在船里看见的，就是这个样子。"
 	elif id=="mother" and g.mother_walk.location==g.room:
-		if g.mother_walk.mode=="back":cue="别急，娘认得回去的路。"
+		if g.mother_walk.mode=="hand":cue="你带娘走。认得西渡那几级石阶吗？"
+		elif g.mother_walk.mode=="waiting":cue="我在这儿。你看好了，咱们再走。"
+		elif g.mother_walk.mode=="back":cue="别急，娘认得回去的路。"
 		elif g.room=="home":cue="我在门边等你。咱们去认一认过路的船。"
 		elif g.mother_walk.mode=="lead":cue="走这边。低阶离船近，喊一声能听见。"
 		elif g.mother_walk.mode=="watch":cue="等菜船近些，就能问这一路的水情。" if g.mother_walk.kind()==0 else "那船装着竹料，桨边盖着一角蓝布。"
