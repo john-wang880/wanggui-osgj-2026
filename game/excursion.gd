@@ -87,6 +87,7 @@ static func entries(g,id:String)->Array:
 		"blind":return [["靠着棚柱静静看水面","birdwatch"],["看看棚下的苇丛","look_south"]]
 		"net":
 			var rows:=[["翻看网眼","read_net"]]
+			if g.Needle.state(g)=="returned":rows.push_front(["摸摸补过的网眼" if g.notes.has("mended_net") else "用朱线补一眼网","mend_net"])
 			if g.Needle.state(g)=="carried":rows.push_front(["把朱线网梭挂回木钉","hang_needle"])
 			return rows
 		"southbridge":return [["从桥顶辨方向","look_south"]]
@@ -115,6 +116,7 @@ static func act(g,action:String)->void:
 		"tension":g.say("阿澄","绳套吃住了力。脚踩上去，跳板只是轻轻晃了一下。")
 		"birdwatch":g.reed_hide.open(g)
 		"reedwind":g.say("阿澄","风从左边压过去。一片芦花先低了头，后头的才跟着低下去。")
+		"mend_net":g.net_mend.open(g)
 		"hang_needle":g.Needle.hang_up(g)
 		"read_net":
 			if g.Needle.state(g)=="returned":g.say("阿澄","几道朱线在风里轻轻晃。网梭挂在木钉上，已经晾干了。")

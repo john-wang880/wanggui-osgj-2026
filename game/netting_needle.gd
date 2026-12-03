@@ -44,6 +44,9 @@ static func hang_up(g)->void:
 	g.scene_view.effects.queue_redraw();g.persist()
 
 static func draw(v,g)->void:
+	if g.notes.has("mended_net"):
+		var stitch:=PackedVector2Array([Vector2(257,637),Vector2(264,649),Vector2(271,636)])
+		v.draw_polyline(stitch,Color("#a64330"),2.8,true)
 	var status:=state(g)
 	if status=="carried":return
 	var at:=PEG if status=="returned" else position(g)

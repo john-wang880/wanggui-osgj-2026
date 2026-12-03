@@ -7,6 +7,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
+var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
@@ -252,6 +253,7 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
+		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
@@ -844,6 +846,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="net_mend" and e is InputEventMouse:
+		net_mend.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="reed_hide" and e is InputEventMouse:
 		reed_hide.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -973,6 +978,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return
 	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return

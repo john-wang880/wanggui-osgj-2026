@@ -1,6 +1,6 @@
 extends "res://tests/reed_punt_route.gd"
 
-func run()->void:
+func recover_shuttle()->void:
 	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
 	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("bay-needle-%d.cfg"%Time.get_ticks_usec())
 	spawn();row("开始行走");use("exit");use("south_w");use("reed_e")
@@ -35,5 +35,8 @@ func run()->void:
 		await capture("网梭挂回晒网架的木钉")
 		tap(KEY_ESCAPE);pick("存档并回标题");cleanup();spawn();row("续上次的脚步")
 		tap(KEY_Q);check(not g.menu_items().has("朱线网梭") and g.notes.count("needle_home")==1,"returned shuttle stays out of the bag and the water");tap(KEY_ESCAPE)
+
+func run()->void:
+	await recover_shuttle()
 	g.writer.poll(true);g.hush();await create_timer(.3).timeout;cleanup();await create_timer(.3).timeout
 	print("NETTING_NEEDLE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)
