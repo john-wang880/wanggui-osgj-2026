@@ -1,14 +1,14 @@
 extends "res://mill_fit_art.gd"
-const INK=Color("#183145")
+const INK=Color("#213932")
 const Portraits=preload("res://speaker_portraits.gd")
-const DIM=Color("#aebeb0")
+const DIM=Color("#c2d0bb")
 func menu(x:int,y:int,width:int,pitch:=40,limit:=10)->void:
 	var choices:Array=g.menu_items()
 	var first:=clampi(g.focus-limit+1,0,maxi(0,choices.size()-limit))
 	for i in range(first,mini(first+limit,choices.size())):
 		var pos:=Vector2(x,y+(i-first)*pitch)
 		var hot:bool=i==g.focus
-		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#243d51ee"))
+		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#29453cee"))
 		if hot:rect(pos.x,pos.y,4,pitch-4,GOLD)
 		label_text(pos+Vector2(13,pitch*.60),("›  " if hot else "   ")+str(choices[i]),17,INK if hot else CREAM)
 func front_menu_box()->Rect2:
@@ -38,19 +38,16 @@ func last_visit()->String:
 				return place+"　·　"+str(g.Notebook.ENTRIES[pages[i]][0])
 	return place
 
-# A bound indigo cover frames the view from the west bank. The menu shares
-# its row geometry with front_row(), including on restored saves.
+# The river plate continues underneath the text. A graduated wash leaves the
+# opposite shore visible and gives the menu a stable contrast on every scene.
+const TITLE_SHADE := preload("res://assets/title_wash.tres")
 func title_page() -> void:
 	draw_texture_rect_region(STREET, Rect2(0,0,960,540), Rect2(0,70,1536,864))
-	draw_rect(Rect2(0,0,318,540), Color("#122c41"))
-	draw_rect(Rect2(8,0,2,540), Color("#41566b"))
-	draw_rect(Rect2(15,0,1,540), Color("#617684"))
-	draw_rect(Rect2(314,0,4,540), Color("#dbcfad"))
-	draw_rect(Rect2(318,0,2,540), Color("#283d50"))
-	var paper := Color("#f8ecd1")
-	var amber := Color("#ebba77")
-	label_text(Vector2(54,76), "柳桥堡　·　雨歇", 17, Color("#c0ced0"), true)
-	draw_line(Vector2(56,94),Vector2(259,94),Color("#6f8790"),1)
+	draw_texture_rect(TITLE_SHADE,Rect2(0,0,700,540),false)
+	var paper := Color("#fbf4e7")
+	var amber := Color("#ecd19a")
+	label_text(Vector2(54,76), "柳桥堡　·　雨歇", 17, Color("#d0ded3"), true)
+	draw_line(Vector2(56,94),Vector2(259,94),Color("#8aa198"),1)
 	label_text(Vector2(45,212), "望归", 99, paper, true)
 	label_text(Vector2(55,264), "木托上的灯", 30, amber, true)
 	if g.screen == "overwrite":
@@ -67,9 +64,10 @@ func title_page() -> void:
 			draw_rect(Rect2(row.position+Vector2(3,4),Vector2(3,row.size.y-8)),Color("#984f3d"))
 		else:
 			draw_line(row.end-Vector2(row.size.x,0),row.end,Color("#637f8a"),1)
-		label_text(row.position+Vector2(15,26),str(choices[i]),18,Color("#173246") if chosen else paper,true)
+		label_text(row.position+Vector2(15,26),str(choices[i]),18,Color("#263d38") if chosen else paper,true)
 	label_text(Vector2(58,490), "W / S 选择　Enter 确认　或点击", 14, Color("#c8d2cf"))
 const ACTIONS={
+	"tea_paper":"看看柜边的拓片",
 	"loft_window":"推开临街窗","xiaoman":"和小满说话","gauze_clip":"看看前杆夹子","swatch_table":"翻翻同批小样",
 	"father":"和爹说话","chengsu":"和程素说话","douzi":"蹲下来和豆子说话","perch":"看看架上的橘子","stool":"查看矮凳","basket":"看看绳篓","net_pass":"探看网棚小路","dye_pass":"查看染坊侧门","sheet":"迎光看纸","frame":"挪一挪空纸框","iron":"摸摸断钩","clasp":"查看侧台铁环","longboard":"挪动长板","shortboard":"挪动短板","lightstand":"试试灯的位置","prow":"到船头看看",
 	"boatwoman":"和沈娘说话","teaman":"和茶伯说话","adu":"和阿渡说话",
@@ -175,6 +173,8 @@ func draw_key(at:Vector2,key:String,width:float)->void:
 	center(at+Vector2(width*.5,15),key,13,INK)
 
 func focus_point(spot:Dictionary)->Vector2:
+	if spot.id=="gauge":return Vector2(1057,653)
+	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
 		match spot.id:
 			# The low coping is painted at y=474..486. Feet stay on the deck.
@@ -201,7 +201,7 @@ func nearby()->void:
 	var next_words:="" if next.is_empty() else next_target_label(next)
 	if not next.is_empty():width=maxf(width,68+SANS.get_string_size(next_words,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)
 	var y:=464 if not next.is_empty() else 492
-	draw_rect(Rect2(18,y,width,58 if not next.is_empty() else 31),Color("#152d43f4"))
+	draw_rect(Rect2(18,y,width,58 if not next.is_empty() else 31),Color("#182f2df2"))
 	draw_key(Vector2(26,y+5),key,kw)
 	label_text(Vector2(35+kw,y+22),action,16,CREAM)
 	if not next.is_empty():
@@ -261,7 +261,7 @@ func hud()->void:
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
 	if g.show_first_steps and g.closest().is_empty():
-		draw_rect(Rect2(18,492,140,31),Color("#152d43f4"))
+		draw_rect(Rect2(18,492,140,31),Color("#182f2df2"))
 		draw_key(Vector2(26,497),"WASD",47)
 		label_text(Vector2(83,514),"走动",16,CREAM)
 	nearby();passing_words()
@@ -643,6 +643,7 @@ func overlay()->void:
 		"lamp_fit":fit_page()
 		"float_knot":knot_page()
 		"board_pin":hinge_pin_page()
+		"rubbing":g.rubbing.Art.paint(self,g)
 		"sketch":sketch_page()
 		"ending":supper_scene()
 		"shed_bench":shed_bench()

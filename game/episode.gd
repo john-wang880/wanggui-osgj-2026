@@ -114,6 +114,10 @@ static func entries(g,id:String)->Array:
 			return a
 		"teaman":
 			var a:Array=[["问桥东的响声","asksound"],["问后墙水口","askwater"]]
+			if not g.rubbing.saved(w).is_empty():
+				a.append(["摊开水尺拓片","show_rubbing"])
+				if g.told.has("saw_tide_print"):
+					a.append(["把拓片夹在茶柜边" if g.rubbing.saved(w,"tide_shop_print").is_empty() else "与柜边那张换一换","pin_rubbing"])
 			if g.notes.has("tidepair") and not g.told.has("tea_tide"):a.append(["说起两处水痕","tell_tide"])
 			if g.notes.has("water"):a.push_front(["说起系红布的木浮","teafloat"])
 			return a
@@ -123,6 +127,12 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="show_rubbing":g.rubbing.show_to_keeper(g);return
+	if a in ["pin_rubbing","take_rubbing"]:g.rubbing.exchange(g,a=="pin_rubbing");return
+	if a=="see_rubbing":
+		var slip:Dictionary=g.rubbing.saved(w,"tide_shop_print")
+		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))
+		return
 	if a=="board:invite":g.board.invite(g);return
 	if a in ["quay:witness","quay:lender"]:g.quay.speak(g,"teaman" if a=="quay:witness" else "boatwoman");return
 	if a=="landing:invite":g.landing.unfold(g);return

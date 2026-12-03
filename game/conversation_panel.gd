@@ -53,7 +53,7 @@ static func asked(g,index:int)->bool:
 
 static func paint(view,g,person:Dictionary)->void:
 	var panel:=box(g,person)
-	view.draw_rect(Rect2(panel.position+Vector2(3,5),panel.size),Color("#0e20336b"))
+	view.draw_rect(Rect2(panel.position+Vector2(3,5),panel.size),Color("#12282372"))
 	view.panel(panel)
 	var name_x:=17
 	if view.Portraits.has_face(person.id):
@@ -68,7 +68,7 @@ static func paint(view,g,person:Dictionary)->void:
 	for i in range(first,mini(first+ROWS,count)):
 		var row:=row_box(panel,i-first)
 		var hot:bool=i==g.focus
-		view.draw_rect(row,Color("#e3cda4") if hot else Color("#243e52"))
+		view.draw_rect(row,Color("#e3cda4") if hot else Color("#2c463e"))
 		if hot:view.draw_rect(Rect2(row.position,Vector2(3,row.size.y)),Color("#b8753b"))
 		var line:String="先告辞" if i==count-1 else str(g.options[i][0])
 		var ink:Color=view.INK if hot else view.CREAM
@@ -81,7 +81,7 @@ static func paint(view,g,person:Dictionary)->void:
 	var offer:String=g.present_label(g.source)
 	if offer!="" and evidence<0:
 		var r:=offer_box(panel)
-		view.draw_rect(r,Color("#2c4456"));view.label_text(r.position+Vector2(10,20),"R　"+offer,15,view.GOLD)
+		view.draw_rect(r,Color("#335047"));view.label_text(r.position+Vector2(10,20),"R　"+offer,15,view.GOLD)
 	view.label_text(Vector2(panel.position.x+16,panel.end.y-13),"W / S 选话　 E 或点选　 Esc 告辞",14,view.MINT)
 
 static func click(g,at:Vector2,button:int)->bool:

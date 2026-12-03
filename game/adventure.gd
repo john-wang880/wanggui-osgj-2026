@@ -6,6 +6,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
+var rubbing:=preload("res://tide_rubbing.gd").new()
 const Loft=preload("res://dye_loft.gd")
 var loft_look:=0
 var shed_joint:=1
@@ -212,6 +213,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		rubbing.release_pad()
 		release_plank();running=false;minimap.cancel_map_key()
 func begin(fresh:bool)->void:
 	board.reset_motion()
@@ -396,6 +398,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="landing_lamp":
 		landing.advance(self,dt);renderer.queue_redraw()
@@ -486,6 +489,8 @@ func advance()->void:
 	if follow!="":choices(follow)
 func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
+	if id=="tea_paper":
+		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
 	if id=="teaman":
 		options.append(["从后窗看见的是谁？","quay:witness"])
@@ -515,6 +520,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="tea_paper":Story.run(self,"see_rubbing");return
 	if id=="ferry_board":
 		say("阿澄","桩上刻着两行字：「候船立牌，南阶上船。」木柄都叫人握光了。");return
 	if room=="court" and id.begins_with("yard_"):Map.Court.inspect(self,id);return
@@ -732,6 +738,14 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="rubbing" and e is InputEventMouse:
+		if e is InputEventMouseMotion and not rubbing.drag:return
+		var old_mask:int=rubbing.mask
+		var old_pad:int=rubbing.pad
+		rubbing.pointer(self,e,renderer.make_input_local(e).position)
+		if not e is InputEventMouseMotion or old_mask!=rubbing.mask or old_pad!=rubbing.pad:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if minimap.route_input(e):
 		get_viewport().set_input_as_handled()
 		return
@@ -748,6 +762,10 @@ func _input(e:InputEvent)->void:
 			focus=row;select()
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
+		elif screen=="interact" and source in ["gauge","tea_paper"] and e.button_index==MOUSE_BUTTON_LEFT:
+			var row:int=renderer.front_row(at)
+			if row<0:return
+			focus=row;select()
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.speech_rect().has_point(at):advance()
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -770,6 +788,7 @@ func _input(e:InputEvent)->void:
 	if screen=="quay_detail":quay.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
+	if screen=="rubbing":rubbing.key(self,k);return
 	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
 	if screen=="sketch":Sketch.on_key(self,k);return
 	if screen=="loft_window":

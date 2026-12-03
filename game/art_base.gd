@@ -9,9 +9,9 @@ const GUESTS=preload("res://assets/guests.png")
 const GUEST_REGIONS={"chengsu":Rect2(270,8,373,1010),"douzi":Rect2(969,334,245,667)}
 const PEOPLE={"father":preload("res://assets/father.png"),"acheng":preload("res://assets/acheng.png"),"mother":preload("res://assets/mother.png"),"boatwoman":preload("res://assets/boatwoman.png"),"teaman":preload("res://assets/teaman.png"),"adu":preload("res://assets/adu.png")}
 const CREAM=Color("#f5ebd5")
-const GOLD=Color("#eabd74")
-const MINT=Color("#bbd4da")
-const DARK=Color("#14293bf2")
+const GOLD=Color("#edd092")
+const MINT=Color("#c8d8c9")
+const DARK=Color("#1b332ff5")
 var g
 
 const RETURN_VIEWS=preload("res://assets/return_views.png")
@@ -54,21 +54,23 @@ func rect(x:float,y:float,w:float,h:float,c:Color)->void:
 	draw_rect(Rect2(x,y,w,h),c)
 func panel(r:Rect2)->void:
 	draw_rect(r,DARK)
-	draw_rect(r.grow(-4),Color("#a6b6bc88"),false,1)
+	draw_rect(r.grow(-4),Color("#bbbaa47a"),false,1)
 func glow(p:Vector2,r:float)->void:
 	preload("res://room_light.gd").lantern(self,p,r)
 func draw_person(id:String,p:Vector2,dir:int,frame:int,scale_factor:float)->void:
-	var guest:bool=GUEST_REGIONS.has(id)
 	var sole := Vector2(25,6.5)*scale_factor
 	if id=="douzi":sole*=0.70
 	draw_texture_rect(preload("res://assets/foot_shadow.tres"),Rect2(p-sole*0.5,sole),false)
+	draw_figure(id,p,dir,frame,scale_factor)
+
+func draw_figure(id:String,p:Vector2,dir:int,frame:int,scale_factor:float)->void:
 	if id=="xiaoman":
 		var height:=47.0*scale_factor
 		var size_:=Vector2(height*.328,height)
 		var tex_scale:Vector2=XIAOMAN.get_size()/Vector2(1024,1536)
 		var source:=Rect2(Vector2(274,47)*tex_scale,Vector2(474,1445)*tex_scale)
 		draw_texture_rect_region(XIAOMAN,Rect2(p-Vector2(size_.x*.5,height),size_),source);return
-	if guest:
+	if GUEST_REGIONS.has(id):
 		var height:float=(33 if id=="douzi" else 49)*scale_factor
 		var r:Rect2=GUEST_REGIONS[id]
 		var sz:=Vector2(height*r.size.x/r.size.y,height)

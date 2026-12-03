@@ -14,6 +14,8 @@ var columns:=0
 var rows:=0
 var components:=PackedInt32Array()
 var people:=PackedVector2Array()
+var people_source:Array=[]
+var links:=preload("res://walkable_links.gd").new()
 var target:=""
 var target_point:=Vector2.INF
 var points:=PackedVector2Array()
@@ -21,9 +23,10 @@ var last_start:=Vector2.INF
 var revision:=0
 var built:=false
 var direct:=false
+var short_route:=false
 
 func clear_route()->void:
-	target="";last_start=Vector2.INF;direct=false
+	target="";last_start=Vector2.INF;direct=false;short_route=false
 	if not points.is_empty():points.clear();revision+=1
 
 func configure(g)->void:
@@ -40,8 +43,15 @@ func configure(g)->void:
 	key|=int(g.world.get("crew",false))<<4 | int(g.world.get("rescued",false))<<5 | int(g.world.get("father_home",false))<<6 | int(g.world.get("walking_home",false))<<7
 	if g.room in ["street","tea"]:
 		key|=int(g.world.get("sketch_site","")=="board_west")<<8 | int(g.world.get("sketch_site","")=="board_tea")<<9
-	if area==g.room and layout==key:return
+	if area==g.room and layout==key and is_same(people_source,g.hotspots):return
+	var current_people:=PackedVector2Array()
+	for b in g.hotspots:
+		if b.person and not (b.id=="father" and g.walking_with_father()):current_people.append(b.p)
+	people_source=g.hotspots
+	if area==g.room and layout==key and current_people==people:return
+	people=current_people
 	area=g.room;layout=key;clear_route()
+	links.configure(g)
 	var extent:Vector2=g.Map.SIZE[area]
 	columns=ceili(extent.x/CELL);rows=ceili(extent.y/CELL)
 	grid.region=Rect2i(0,0,columns,rows);grid.cell_size=Vector2(CELL,CELL)
@@ -49,9 +59,6 @@ func configure(g)->void:
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update();next_cell=0;built=false
 	components.resize(columns*rows);components.fill(-1)
-	people.clear()
-	for b in g.hotspots:
-		if b.person and not (b.id=="father" and g.walking_with_father()):people.append(b.p)
 
 func foot_ok(g,p:Vector2)->bool:
 	if not g.Map.on_floor(area,p,g.world):return false
@@ -109,26 +116,17 @@ func can_use_here(g,p:Vector2,at:Vector2,id:String)->bool:
 		if item.id!=id and other<range_sq:return false
 	return true
 
-func clear_line(g,a:Vector2,b:Vector2,step:=6.0)->bool:
-	var samples:=maxi(1,ceili(a.distance_to(b)/step))
-	for i in range(1,samples+1):
-		if not foot_ok(g,a.lerp(b,float(i)/samples)):return false
-	return true
+func clear_line(g,a:Vector2,b:Vector2,_step:=6.0)->bool:
+	return links.clear(g,a,b,people)
 
 # Both the pointer and the display use the same clear links between the exact
 # world coordinates and the navigation grid. Testing a point never clears the
 # route currently on screen.
 func can_reach_foot(g,foot:Vector2)->bool:
-	if not built or area!=g.room or not foot_ok(g,foot):return false
-	var starts:=free_cells(g,g.hero,29)
-	if starts.is_empty():return false
-	var group:=connected_root(starts[0].y*columns+starts[0].x)
-	for cell in free_cells(g,foot,29):
-		if connected_root(cell.y*columns+cell.x)==group:return true
-	return false
+	return not find_path(g,{"id":g.Mark.ID,"p":foot}).is_empty() if area==g.room else false
 
-func solve(g,b:Dictionary)->void:
-	last_start=g.hero
+func find_path(g,b:Dictionary)->PackedVector2Array:
+	if not built:return PackedVector2Array()
 	var starts:=free_cells(g,g.hero,29)
 	var exact:bool=b.id==g.Mark.ID
 	var ends:Array[Vector2i]=[]
@@ -157,8 +155,29 @@ func solve(g,b:Dictionary)->void:
 					anchor=turns[i-1]
 			if out[-1]!=turns[-1]:out.append(turns[-1])
 			if exact and out[-1]!=b.p:out.append(b.p)
-			break
-	points=out;revision+=1
+			if valid_path(g,out):return out
+			# A sharp corner of a blocker may graze a diagonal grid edge. Keep
+			# the full chain if its transitions work, or try another approach.
+			out=PackedVector2Array([g.hero])
+			out.append_array(path)
+			if exact:out.append(b.p)
+			if valid_path(g,out):return out
+			out.clear()
+	return out
+
+func valid_path(g,path:PackedVector2Array)->bool:
+	for i in range(1,path.size()):
+		if not clear_line(g,path[i-1],path[i]):return false
+	return not path.is_empty()
+
+func solve(g,b:Dictionary)->void:
+	last_start=g.hero;short_route=false;direct=false
+	points=find_path(g,b);revision+=1
+
+func use_mark_path(id:String,path:PackedVector2Array,is_short:bool)->void:
+	points=path
+	target=id;target_point=points[-1];last_start=points[0]
+	direct=is_short and points.size()==2;short_route=is_short;revision+=1
 
 func update(g,b:Dictionary)->void:
 	if b.is_empty():
@@ -170,14 +189,22 @@ func update(g,b:Dictionary)->void:
 	if changed:
 		clear_route();target=id;target_point=b.p
 	if not built:fill_slice(g)
-	if id==g.Mark.ID and g.map_mark.get("from_map",false) and (changed or direct):
-		if direct and g.hero.distance_squared_to(last_start)<16.0:return
-		if clear_line(g,g.hero,b.p,2.0):
-			direct=true;last_start=g.hero
-			points=PackedVector2Array([g.hero,b.p]);revision+=1
+	if id==g.Mark.ID and g.map_mark.get("from_map",false) and (changed or short_route):
+		if short_route:
+			if g.hero==last_start:return
+			# Join the furthest remaining corner that can still be walked to.
+			for i in range(points.size()-1,0,-1):
+				if links.clear(g,g.hero,points[i],people):
+					var joined:=points.slice(i-1)
+					joined[0]=g.hero
+					use_mark_path(id,joined,true)
+					return
+		var found:=links.short_path(g,g.hero,b.p,people)
+		if not found.is_empty():
+			use_mark_path(id,found,true)
 			return
-		if direct:
-			direct=false;points.clear();revision+=1;last_start=Vector2.INF
+		if short_route:
+			short_route=false;direct=false;points.clear();revision+=1;last_start=Vector2.INF
 	if not built:return
 	if last_start==Vector2.INF:
 		solve(g,b);return

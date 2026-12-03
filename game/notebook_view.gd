@@ -59,6 +59,15 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="tide_print":
+		var slip:Dictionary=g.rubbing.saved(g.world)
+		if not slip.is_empty():
+			g.rubbing.Art.impression(self,card,slip.slot,slip.mask)
+			return
+		draw_rect(card,Color("#d9ceb1"))
+		draw_rect(card.grow(-4),PEN,false,1)
+		journal_label(card.position+Vector2(18,46),"拓片留在茶柜边",16,PEN,true)
+		return
 	var info:Array=g.Notebook.entry(g,id)
 	var hub:String=info[2]
 	var where:Vector2=SCENE_CENTER[hub]

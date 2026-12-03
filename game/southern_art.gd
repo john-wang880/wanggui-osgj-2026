@@ -37,8 +37,9 @@ func market_field()->void:
 	for id in ["north_w","north_e","reed_w","reed_e"]:
 		var b:Dictionary=g.local_spots[id]
 		signpost(b.p+Vector2(28,0),{"north_w":"西岸","north_e":"东岸","reed_w":"芦湾西口","reed_e":"芦湾东口"}[id])
-	if g.notes.has("gauge"):
-		draw_line(Vector2(1043,662),Vector2(1069,662),Color("#e2cc93"),2,true)
+	draw_circle(Vector2(1057,654),3.5,Color("#4c4e47"),true,-1,true)
+	draw_arc(Vector2(1057,653),2.7,2.7,5.8,8,Color("#ddb570"),1.4,true)
+	draw_polyline(PackedVector2Array([Vector2(1045,674),Vector2(1052,673),Vector2(1058,675),Vector2(1067,673)]),Color("#615a48"),1.7,true)
 	draw_rack(Rect2(304,215,85,61),g.world.get("dyeturn",false),g.Dye.veil(g))
 	if g.Dye.veil(g)=="table":gauze(Rect2(286,365,32,17))
 

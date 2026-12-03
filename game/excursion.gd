@@ -79,7 +79,7 @@ static func entries(g,id:String)->Array:
 			if g.world.get("towpath",false):return [["穿过沿墙小门","go_towpath"]]
 			if id=="wallgate":return [["解下绳扣，推开堡门","open_towpath"],["窥看拱门内侧","look_south"]]
 			return [["试一试门环","look_south"]]
-		"gauge":return [["蹲下比一比水线","read_gauge"],["看石阶","look_south"]]
+		"gauge":return [["蹲下比一比水线","read_gauge"],["贴纸拓下水尺","rub_gauge"],["看石阶","look_south"]]
 		"reeds":return [["拨开芦根看水痕","read_reeds"],["听风吹过芦苇","reedwind"]]
 		"winch","raftpin":
 			if g.world.get("gangway",false):return [["试试系紧的绳结","tension"]]
@@ -91,6 +91,9 @@ static func entries(g,id:String)->Array:
 
 static func act(g,action:String)->void:
 	match action:
+		"rub_gauge":
+			g.rubbing.open(g)
+			return
 		"open_towpath":
 			g.world["towpath"]=true;g.fact("towpath")
 			g.say("阿澄","活扣就在手边，一拽就松了。门后是茶铺背墙！从这里也能进后巷。")

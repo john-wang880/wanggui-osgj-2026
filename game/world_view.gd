@@ -6,7 +6,7 @@ const RoomLight = preload("res://room_light.gd")
 var effects:=RiverMotion.new()
 var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
-var print_shimmers := preload("res://lantern_shimmers.gd").new()
+var rain_pools := preload("res://rain_pools.gd").new()
 var lamp_pool := RoomLight.new()
 var destination:=preload("res://map_destination.gd").new()
 var crowd:=Node2D.new()
@@ -33,8 +33,8 @@ func _ready()->void:
 	painted_plate.region_filter_clip_enabled = true
 	painted_plate.show_behind_parent = true
 	add_child(painted_plate)
-	print_shimmers.show_behind_parent = true
-	add_child(print_shimmers)
+	rain_pools.show_behind_parent = true
+	add_child(rain_pools)
 	room_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(room_light)
 	destination.visible=false
@@ -77,7 +77,7 @@ func set_room()->void:
 	scene_room=g.room
 	set_plate()
 	room_light.switch_to(scene_room)
-	print_shimmers.switch_to(scene_room)
+	rain_pools.switch_to(scene_room)
 	kitchen.visible=scene_room=="home"
 	carried_bowl.visible=false
 	yard_group.visible=scene_room=="court"
@@ -93,7 +93,7 @@ func set_room()->void:
 			var actor:=Resident.new()
 			if b.id in GUEST_REGIONS or b.id=="xiaoman":actor.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			actor.set_meta("home_pos",b.p);actor.kind="teaman" if b.id=="board_helper" else b.id;actor.size_factor=factor;actor.position=b.p
-			crowd.add_child(actor);actor.pose(0,0,false)
+			crowd.add_child(actor);actor.pose(0,0,false);actor.place_on_surface(scene_room)
 	effects.g=g;effects.visible=scene_room in ["street","marsh","mill"]
 	static_state=-1
 
@@ -141,18 +141,21 @@ func sync()->void:
 			if actor==hero_actor or not actor is Resident:continue
 			if actor.kind in ["father","chengsu","douzi","adu"]:
 				actor.position=boarding_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
+				actor.place_on_surface(scene_room)
 				actor.pose(2,floori(g.crossing_time*5)%4 if g.crossing_time<4.6 else 0,false)
 			elif actor.kind=="boatwoman":actor.position=Vector2(1334,735)+departure_offset(g.crossing_time)
 	elif g.screen=="arriving":
 		for actor in crowd.get_children():
 			if actor==hero_actor or not actor is Resident or actor.kind not in ["father","chengsu","douzi"]:continue
 			actor.position=disembark_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
+			actor.place_on_surface(scene_room)
 			actor.pose(1,floori(g.crossing_time*5)%4,false)
 	elif g.walking_with_father():
 		for actor in crowd.get_children():
 			if actor==hero_actor or not actor is Resident or actor.kind!="father":continue
 			var walking:bool=g.screen=="walk" and g.previous_foot.distance_squared_to(g.follow_foot)>.001
 			actor.position=g.previous_foot.lerp(g.follow_foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else g.follow_foot
+			actor.place_on_surface(scene_room)
 			if g.screen=="walk":actor.pose(g.follow_facing,floori(g.walk_time*6)%4 if walking else 0,false)
 	if state!=static_state:
 		static_state=state;queue_redraw()
@@ -160,6 +163,7 @@ func sync()->void:
 	if destination.visible:destination.position=g.map_mark.p
 	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
 	lamp_pool.visible = g.active=="lamp" and g.world.lit
+	hero_actor.place_on_surface(scene_room)
 	hero_actor.pose(g.facing,floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0,g.active=="lamp" and g.world.lit)
 	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker) and g.screen not in ["crossing","arriving"]:
 		for actor in crowd.get_children():
@@ -242,6 +246,11 @@ func _draw()->void:
 			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)
 			draw_line(a,a+(Vector2(0,15) if g.world.shortcut else Vector2(-10,3)),Color("#b9aa84"),3,true)
 	if scene_room=="street":signpost(Vector2(974,408),"内埠")
-	if scene_room=="tea":signpost(Vector2(678,844),"内埠侧门")
+	if scene_room=="tea":
+		signpost(Vector2(678,844),"内埠侧门")
+		var slip:Dictionary=g.rubbing.saved(g.world,"tide_shop_print")
+		if not slip.is_empty():
+			g.rubbing.Art.impression(self,Rect2(300,325,54,21),slip.slot,slip.mask)
+			draw_line(Vector2(327,321),Vector2(326,330),Color("#805c3f"),3,true)
 	sketch_fixtures()
 

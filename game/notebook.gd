@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"tide_print":["夹在纸页里的石尺","亲手拓下","gauge","gauge","南市水尺"],
 	"rice_saved":["给爹留的碗","亲手摆过","home","mother","家中饭桌"],
 	"dock_hook":["勾住木托侧环","亲手取回","west","lamp","西渡低阶"],
 	"dock_scoop":["和沈娘一起收缆","一同取回","west","lamp","西渡低阶"],
@@ -93,15 +94,23 @@ const PAIRS=[
 
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
+	if id=="tide_print" and g.rubbing.saved(g.world).is_empty() and not g.rubbing.saved(g.world,"tide_shop_print").is_empty():
+		return ["夹在纸页里的石尺","留在茶铺","tea","tea_paper","茶柜木夹"]
 	if id=="wrongwater" and not g.world.has("float_gutter_mark"):return ["漂进大河的木片","亲手试过","bridge","ditch","东岸雨沟"]
 	if id=="water" and g.world.get("float_proof_site","")=="west":return WEST_PROOF
 	return ENTRIES.get(id,[id,"手记","","",""])
 
 static func source_for(g,id:String)->String:
+	if id=="tide_print":return entry(g,id)[1]
 	if id=="mill_iron" and g.world.get("iron_examined",false):return "亲手查验"
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="tide_print":
+		var slip:Dictionary=g.rubbing.saved(g.world)
+		if not slip.is_empty():return g.rubbing.describe(slip.slot,slip.mask)
+		if not g.rubbing.saved(g.world,"tide_shop_print").is_empty():return "纸夹在茶铺柜台边，隔窗就有风。想再看看，可以回去松开那枚木夹。"
+		return "夹页里还留着薄纸的位置。"
 	if id=="lamp_imprint":
 		var line:="门边有两道浅印。木托一落，两角刚好坐进印子里。"
 		if g.world.get("mill_fit_lit",false):line+="灯光贴着门槽落下去。"

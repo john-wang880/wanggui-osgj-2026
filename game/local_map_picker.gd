@@ -25,9 +25,10 @@ func choose(g, world_point: Vector2) -> void:
 	pending = true
 	var nav = g.minimap.walking_route
 	nav.configure(g)
-	# A continuous walkable segment proves reachability without a room-wide grid.
-	if nav.clear_line(g, g.hero, world_point, 2.0):
+	var path:PackedVector2Array=nav.links.short_path(g,g.hero,world_point,nav.people)
+	if not path.is_empty():
 		g.Mark.pin_point(g, world_point)
+		nav.use_mark_path(g.Mark.ID,path,true)
 		finish(g, "已记下落脚处。")
 	elif nav.built:
 		confirm(g, nav)
@@ -52,10 +53,12 @@ func tick(g, expanded: bool) -> void:
 
 
 func confirm(g, nav) -> void:
-	if not g.can_stand(pending_point) or not nav.can_reach_foot(g, pending_point):
+	var path:PackedVector2Array=nav.find_path(g,{"id":g.Mark.ID,"p":pending_point}) if g.can_stand(pending_point) else PackedVector2Array()
+	if path.is_empty():
 		finish(g, "从这边走不到那里。")
 		return
 	g.Mark.pin_point(g, pending_point)
+	nav.use_mark_path(g.Mark.ID,path,false)
 	finish(g, "已记下落脚处。")
 
 

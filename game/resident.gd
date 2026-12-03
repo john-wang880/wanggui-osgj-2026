@@ -5,18 +5,35 @@ var frame:=-1
 var size_factor:=2.0
 var lamp:=false
 static var figure_print: ShaderMaterial
+var reflected := preload("res://wet_figure.gd").new()
+var surface_room := ""
+var previous_floor := Vector2(INF,INF)
+
+func place_on_surface(room: String) -> void:
+	if surface_room == room and previous_floor == position:
+		return
+	surface_room = room
+	previous_floor = position
+	var damp := preload("res://rain_pools.gd").dampness(room,position)
+	reflected.visible = damp > 0.015
+	reflected.self_modulate.a = damp * 0.32
 
 func _ready()->void:
 	if figure_print == null:
 		figure_print = ShaderMaterial.new()
 		figure_print.shader = preload("res://figure_ink.gdshader")
 	material = figure_print
+	reflected.show_behind_parent = true
+	reflected.visible = false
+	reflected.set_kind(kind)
+	add_child(reflected)
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func pose(dir:int,step:int,lit:bool)->void:
 	if dir==facing and step==frame and lit==lamp:return
 	facing=dir;frame=step;lamp=lit
 	queue_redraw()
+	reflected.queue_redraw()
 
 func _draw()->void:
 	draw_person(kind,Vector2.ZERO,facing,frame,size_factor)

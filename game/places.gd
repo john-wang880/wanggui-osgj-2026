@@ -13,6 +13,8 @@ const OUTDOORS=["street","alley","market","marsh","mill","shed","quay","hinge","
 const ALLEY_ZONES=[Rect2(52,589,1420,132),Rect2(468,562,94,90),Rect2(1237,505,87,103)]
 const WEST_STEPS=Rect2(487,676,43,66)
 const GATE=Rect2(1429,397,55,46)
+const GATE_OPENING_Y:=430.0
+const QUAY_APPROACH=Rect2(939,352,41,91)
 static var floors:Dictionary=pack_floors()
 static func pack_floors()->Dictionary:
 	var result:Dictionary={}
@@ -32,6 +34,8 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 	return {"id":id,"p":Vector2(x,y),"label":label,"person":person}
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
+	if room=="tea" and world.has("tide_shop_print"):
+		result.append(point("tea_paper",325,422,"茶柜边的拓片"))
 	for b in Court.spots(room):result.append(point(b[0],b[1],b[2],b[3]))
 	for b in Hinge.spots(room):result.append(point(b[0],b[1],b[2],b[3]))
 	if Hinge.helping(world):
@@ -76,12 +80,32 @@ static func base_objects(room:String,_world:Dictionary)->Array:
 		"alley":return [point("reedgate",1430,665,"去北堤堡门"),point("gateback",99,712,"回东岸水街"),point("bolt",510,579,"茶铺后门挂钩"),
 			point("adu",892,654,"阿渡",true),point("tracks",1186,642,"湿地上的脚印"),point("landing",1281,554,"纸坊方向的检修道")]
 	return []
+# The foot predicate is constant between successive floor boundaries. Include
+# both positive and blocked shapes here so chart links can check whole segments.
+static func floor_boundaries(room:String,world:Dictionary)->Array:
+	var shapes:Array=[]
+	if floors.has(room):shapes.append_array(floors[room])
+	match room:
+		"street":
+			shapes.append_array([QUAY_APPROACH,WEST_STEPS,GATE,Rect2(GATE.position,Vector2(GATE.size.x,GATE_OPENING_Y-GATE.position.y)),Wharf.SHELF])
+		"home":shapes.append_array([Supper.TABLE_FEET,Supper.BENCH_FEET])
+		"quay":shapes.append_array(Quay.FLOOR+[Quay.BENCH])
+		"court":shapes.append_array([Court.FLOOR,Court.VAT,Court.CLOTH,Court.BASKETS])
+		"hinge":shapes.append(Hinge.DECK)
+		"shed":shapes.append_array(Shed.FLOOR+[Shed.obstruction(world)])
+		"loft":shapes.append_array([Loft.FLOOR,Loft.LEFT_RACK,Loft.RIGHT_RACK,Loft.cart(world)])
+		"mill":shapes.append_array(Mill.floor_rects(world))
+		"alley":shapes.append_array(ALLEY_ZONES)
+		"marsh":shapes.append_array([South.RAFT,South.RAMP])
+		"market":shapes.append_array([South.TABLE,South.TEA_TABLE])
+	return shapes
+
 static func on_floor(room:String,p:Vector2,world:Dictionary)->bool:
 	if room=="home" and (Supper.TABLE_FEET.has_point(p) or Supper.BENCH_FEET.has_point(p)):return false
 	if room=="court":return Court.allows(p,world)
 	if room=="hinge" and Hinge.locked(world) and Hinge.DECK.has_point(p):return true
 	if room=="quay":return Quay.allows(p)
-	if room=="street" and Rect2(939,352,41,91).has_point(p):return true
+	if room=="street" and QUAY_APPROACH.has_point(p):return true
 	if room=="shed":return Shed.allows(p,world)
 	if room=="loft":return Loft.allows(p,world)
 	if room=="mill":
@@ -96,7 +120,7 @@ static func on_floor(room:String,p:Vector2,world:Dictionary)->bool:
 	if room=="market" and (South.TABLE.has_point(p) or South.TEA_TABLE.has_point(p)):return false
 	if room=="street":
 		if not world.get("cat_home",false) and Wharf.SHELF.has_point(p):return false
-		if GATE.has_point(p):return world.gate_open or p.y>=430
+		if GATE.has_point(p):return world.gate_open or p.y>=GATE_OPENING_Y
 		if WEST_STEPS.has_point(p):return true
 	for poly in floors[room]:
 		if Geometry2D.is_point_in_polygon(p,poly):return true
