@@ -1,0 +1,3 @@
+北渠追红 · 可系布的缺角木片
+物件单独绘制，布尾由游戏按玩家选择叠画。浅柳木色，左端一道缺口，低视角露一点深色侧边。远景应在 24–30 像素宽时能辨认。不绘文字、水纹或既有绳结。
+Original image prompt: One pale willow shaving, horizontal isolated wooden splinter with a small V-shaped nick on its left tip, warm dark edge and two broad gouache grain strokes, seen from slightly above. No ribbon, lettering, other objects or cast shadow. Transparent background.

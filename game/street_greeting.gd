@@ -1,0 +1,74 @@
+extends RefCounted
+
+var speaker:=""
+var words:=""
+var left:=0.0
+var next_check:=0.0
+var heard:Dictionary={}
+var fresh_doorstep := false
+var doorstep_time := 0.0
+const DOORSTEP_WORDS := "门右边是鱼篓。沿石岸往下走，沈娘在西渡木阶边。"
+
+func home_doorstep(g)->void:
+	if not fresh_doorstep:
+		return
+	fresh_doorstep = false
+	if g.room == "street" and not g.notes.has("mooring") and not g.world.lamp and not g.notes.has("report"):
+		doorstep_time = 5.5
+		g.renderer.queue_redraw()
+
+func clear()->void:
+	speaker="";words="";left=0;next_check=0;doorstep_time=0
+
+func update(g,dt:float)->void:
+	if doorstep_time > 0:
+		doorstep_time = maxf(0.0,doorstep_time - dt)
+		if g.screen != "walk" or g.room != "street" or g.notes.has("mooring") or g.world.lamp:
+			doorstep_time = 0
+		if doorstep_time <= 0:
+			g.renderer.queue_redraw()
+	if g.screen!="walk":
+		if speaker!="":clear();g.renderer.queue_redraw()
+		return
+	if left>0:
+		left-=dt
+		if left<=0 or not g.local_spots.has(speaker) or g.hero.distance_squared_to(g.local_spots[speaker].p)>215*215:
+			clear();g.renderer.queue_redraw()
+		return
+	next_check-=dt
+	if next_check>0:return
+	next_check=.18
+	var id:="xiaoman" if g.room=="market" else ("boatwoman" if g.room=="street" else "")
+	if g.room=="home" and not g.world.get("met_father",false) and not g.notes.has("departure") and not g.world.lamp:id="mother"
+	if g.local_spots.has("douzi") and g.world.get("rescued",false) and g.hero.distance_squared_to(g.local_spots.douzi.p)<104*104:id="douzi"
+	if id.is_empty() or not g.local_spots.has(id):return
+	var feet:Vector2=g.local_spots[id].p
+	if g.hero.distance_squared_to(feet)>152*152:return
+	var cue:=""
+	if id=="douzi":
+		if not g.world.get("sketch_site","").is_empty():cue="娘，你看，我从这里上岸！"
+		elif not g.world.get("sketch_started",false):cue="娘，我画的桥怎么像条鱼？"
+		elif g.Sketch.knows_both(g):cue="你回来啦。快把纸摊开！"
+		else:cue="我在船里看见的，就是这个样子。"
+	elif id=="mother":
+		cue="筷子齐了，还差你爹的碗。" if not g.notes.has("rice_saved") else "他一回来，正好坐这儿吃。"
+	elif id=="boatwoman":
+		if g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
+		elif g.world.get("met_father",false):cue="窄阶下不了人？我这船走外河。"
+		elif g.world.lamp:cue="木托边还滴着水呢。"
+		elif g.hero.y<535:return
+		elif g.world.get("ferry_board_up",false) and not g.told.has("ferry_answer"):
+			if g.hero.x>525:return
+			cue="看见你的白牌啦。你爹的桩空着，低阶下倒有个木托。"
+			g.told["ferry_answer"]=true
+			g.persist()
+		elif g.world.get("landing_partner",false):cue="上头这截绳我握着呢。"
+		elif g.world.hook:cue="上头差一截。底下那级还露着。"
+		else:cue="水打着转儿，把什么抵在桩边了？"
+	else:
+		if not g.notes.has("cloth_vine"):cue="明明是一根花枝，怎么缺了一截？"
+		elif g.Dye.veil(g)=="table":cue="纱样在桌角，可别叫风卷跑了。"
+		else:cue="两只燕子这回能凑一块儿了。"
+	if heard.has(cue):return
+	heard[cue]=true;speaker=id;words=cue;left=3.8
+	g.renderer.queue_redraw()

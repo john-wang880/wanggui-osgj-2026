@@ -1,0 +1,247 @@
+extends "res://hinge_art.gd"
+const ALLEY=preload("res://assets/alley.png")
+const Resident=preload("res://resident.gd")
+const RiverMotion=preload("res://river_motion.gd")
+const RoomLight = preload("res://room_light.gd")
+var effects:=RiverMotion.new()
+var painted_plate := Sprite2D.new()
+var room_light := RoomLight.new()
+var print_shimmers := preload("res://lantern_shimmers.gd").new()
+var lamp_pool := RoomLight.new()
+var destination:=preload("res://map_destination.gd").new()
+var crowd:=Node2D.new()
+var shed_net:=preload("res://hanging_net.gd").new()
+var yard_group:=Node2D.new()
+var yard_cloth:=preload("res://drying_props.gd").new()
+var yard_baskets:=preload("res://drying_props.gd").new()
+var cart_actor:=preload("res://measure_cart_art.gd").new()
+const KitchenPiece=preload("res://kitchen_piece.gd")
+var kitchen:=Node2D.new()
+var dinner_table:=KitchenPiece.new()
+var bowl_bench:=KitchenPiece.new()
+var carried_bowl:=KitchenPiece.new()
+var hero_actor:=Resident.new()
+var scene_room:=""
+var static_state:=-1
+var last_screen:=""
+var board_in_motion:=false
+var last_greeting:=""
+
+func _ready()->void:
+	painted_plate.centered = false
+	painted_plate.region_enabled = true
+	painted_plate.region_filter_clip_enabled = true
+	painted_plate.show_behind_parent = true
+	add_child(painted_plate)
+	print_shimmers.show_behind_parent = true
+	add_child(print_shimmers)
+	room_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(room_light)
+	destination.visible=false
+	add_child(destination)
+	lamp_pool.hand_pool = true
+	lamp_pool.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	lamp_pool.show_behind_parent = true
+	lamp_pool.visible = false
+	hero_actor.add_child(lamp_pool)
+	add_child(effects);shed_net.position=Vector2(766,764);shed_net.visible=false;add_child(shed_net);add_child(crowd)
+	crowd.y_sort_enabled=true
+	hero_actor.kind="acheng";crowd.add_child(hero_actor)
+	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
+	dinner_table.piece="table";dinner_table.position=g.Map.Supper.TABLE;kitchen.add_child(dinner_table)
+	bowl_bench.piece="bench";bowl_bench.position=g.Map.Supper.BENCH;kitchen.add_child(bowl_bench)
+	carried_bowl.piece="carried";carried_bowl.visible=false;hero_actor.add_child(carried_bowl)
+	cart_actor.visible=false;crowd.add_child(cart_actor)
+	yard_group.y_sort_enabled=true;yard_group.visible=false;crowd.add_child(yard_group)
+	yard_cloth.role="cloth";yard_baskets.role="basket";yard_group.add_child(yard_cloth);yard_group.add_child(yard_baskets)
+
+func set_plate() -> void:
+	var plates := {"home":ROOMS, "tea":ROOMS, "street":STREET, "alley":ALLEY,
+		"market":MARKET, "marsh":MARSH, "mill":MILL, "court":g.Map.Court.PLATE,
+		"loft":preload("res://assets/dye_loft.png"), "shed":g.Map.Shed.FLOOR_ART,
+		"quay":QUAY.ART, "hinge":g.board.ART}
+	var tex: Texture2D = plates[scene_room]
+	var region := Rect2(Vector2.ZERO,tex.get_size())
+	if scene_room in ["home","tea"]:
+		region.size.x *= 0.5
+		if scene_room == "tea":
+			region.position.x = region.size.x
+	painted_plate.texture = tex
+	painted_plate.region_rect = region
+	painted_plate.scale = Vector2(g.Map.SIZE[scene_room]) / region.size
+
+func set_room()->void:
+	for actor in crowd.get_children():
+		if actor is Resident and actor!=hero_actor:
+			crowd.remove_child(actor);actor.queue_free()
+	scene_room=g.room
+	set_plate()
+	room_light.switch_to(scene_room)
+	print_shimmers.switch_to(scene_room)
+	kitchen.visible=scene_room=="home"
+	carried_bowl.visible=false
+	yard_group.visible=scene_room=="court"
+	cart_actor.visible=scene_room=="loft"
+	shed_net.visible=scene_room=="shed"
+	shed_net.place(g.world.get("shed_net_up",false),true)
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if scene_room in ["mill","market","loft","shed","quay","hinge","court"] else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	effects.texture_filter=texture_filter
+	var factor:=2.0 if scene_room in g.Map.OUTDOORS else 2.3
+	hero_actor.size_factor=factor;hero_actor.queue_redraw()
+	for b in g.hotspots:
+		if b.person:
+			var actor:=Resident.new()
+			if b.id in GUEST_REGIONS or b.id=="xiaoman":actor.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			actor.set_meta("home_pos",b.p);actor.kind="teaman" if b.id=="board_helper" else b.id;actor.size_factor=factor;actor.position=b.p
+			crowd.add_child(actor);actor.pose(0,0,false)
+	effects.g=g;effects.visible=scene_room in ["street","marsh","mill"]
+	static_state=-1
+
+func sync()->void:
+	visible=g.screen not in ["title","overwrite"] or g.warming_first_room
+	if not visible:return
+	if scene_room!=g.room:set_room()
+	var origin:Vector2=-g.cam*g.zoom_factor
+	if position!=origin:position=origin
+	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
+	var state:=int(g.world.hook) | (int(g.world.gate_open)<<1) | (int(g.world.shortcut)<<2) | (int(g.world.get("gangway",false))<<3) | (int(g.world.get("dyeturn",false))<<4) | (int(g.notes.has("egret") and g.bird_time<=0)<<5) | (int(g.notes.has("gauge"))<<6) | (int(g.world.get("towpath",false))<<7)
+	if scene_room=="home":
+		var place:String=g.Map.Supper.where(g.world)
+		dinner_table.set_bowl("served" if g.world.get("supper",false) else place)
+		bowl_bench.set_bowl(place)
+		carried_bowl.visible=place=="hand"
+		if carried_bowl.visible:
+			carried_bowl.position=Vector2(-16 if g.facing==1 else 16,-42)
+			carried_bowl.show_behind_parent=g.facing==3
+	if scene_room=="court":
+		yard_cloth.sync(g);yard_baskets.sync(g)
+	if scene_room=="hinge":
+		state|=int(g.board.locked(g.world))<<18 | int(g.board.down(g.world))<<19 | int(g.world.get("board_line",false))<<20
+		var animating:bool=g.board.swing>0 or g.board.spring>0 or g.board.rattling>0 or g.board.depart>0
+		if animating or board_in_motion:queue_redraw()
+		board_in_motion=animating
+	if scene_room in ["alley","quay"]:state+=int(g.world.get("quay_unlatched",false))<<18 | int(g.Map.Quay.moored(g.world))<<19 | int(g.world.get("quay_tag_reverse",false))<<20
+	if scene_room=="loft":
+		var table_center:Vector2=g.Loft.roll_center(g) if g.screen=="roll_cart" else g.Loft.cart(g.world).get_center()
+		cart_actor.position=table_center+Vector2(0,24)
+	if scene_room=="shed":
+		var raised:bool=g.world.get("shed_net_up",false)
+		if shed_net.target!=float(raised):shed_net.place(raised,false)
+		state|=int(g.world.get("rescued",false))<<8
+	if scene_room=="market":state+=int(g.Dye.veil(g)=="side")<<8 | int(g.Dye.veil(g)=="table")<<9
+	if scene_room=="street":
+		state+=int(g.screen=="arriving")<<13
+		state+=int(g.world.get("basket_aside",false))<<8 | int(g.world.get("stool_at","")=="marks")<<9 | int(g.world.get("stool_at","")=="far")<<10 | int(g.world.get("cat_home",false))<<11 | int(g.world.get("bell",false))<<12
+	if scene_room=="mill":
+		room_light.set_landing(g.world.get("lamp_seat","bag") if g.world.lit else "bag")
+		state+=int(g.screen=="crossing")<<15
+		state+=int(g.world.get("frame_dry",false))<<8 | int(g.world.get("span",true))<<9 | int(g.world.get("slope",true))<<10 | int(g.world.get("clipped",false))<<11 | int(g.world.get("crew",false))<<12 | int(g.world.get("lamp_seat","bag")=="high")<<13 | int(g.world.get("lamp_seat","bag")=="low")<<14
+	if g.screen=="crossing":
+		for actor in crowd.get_children():
+			if actor==hero_actor or not actor is Resident:continue
+			if actor.kind in ["father","chengsu","douzi","adu"]:
+				actor.position=boarding_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
+				actor.pose(2,floori(g.crossing_time*5)%4 if g.crossing_time<4.6 else 0,false)
+			elif actor.kind=="boatwoman":actor.position=Vector2(1334,735)+departure_offset(g.crossing_time)
+	elif g.screen=="arriving":
+		for actor in crowd.get_children():
+			if actor==hero_actor or not actor is Resident or actor.kind not in ["father","chengsu","douzi"]:continue
+			actor.position=disembark_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
+			actor.pose(1,floori(g.crossing_time*5)%4,false)
+	elif g.walking_with_father():
+		for actor in crowd.get_children():
+			if actor==hero_actor or not actor is Resident or actor.kind!="father":continue
+			var walking:bool=g.screen=="walk" and g.previous_foot.distance_squared_to(g.follow_foot)>.001
+			actor.position=g.previous_foot.lerp(g.follow_foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else g.follow_foot
+			if g.screen=="walk":actor.pose(g.follow_facing,floori(g.walk_time*6)%4 if walking else 0,false)
+	if state!=static_state:
+		static_state=state;queue_redraw()
+	destination.visible=g.screen=="walk" and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room
+	if destination.visible:destination.position=g.map_mark.p
+	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
+	lamp_pool.visible = g.active=="lamp" and g.world.lit
+	hero_actor.pose(g.facing,floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0,g.active=="lamp" and g.world.lit)
+	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker) and g.screen not in ["crossing","arriving"]:
+		for actor in crowd.get_children():
+			if actor==hero_actor or not actor is Resident:continue
+			var d:Vector2=g.hero-actor.position
+			var dir:=0
+			if (g.screen=="talk" and d.length_squared()<96*96) or actor.kind==g.greeting.speaker:
+				dir=3 if d.y < -17 else (1 if d.x < -21 else (2 if d.x>21 else 0))
+			if actor.kind=="xiaoman" and (g.screen=="talk" or actor.kind==g.greeting.speaker):actor.scale.x=-1 if d.x<0 else 1
+			actor.pose(dir,0,false)
+	last_greeting=g.greeting.speaker
+	if effects.visible and (g.screen in ["crossing","arriving"] or (scene_room=="street" and g.screen in ["walk","talk"]) or (scene_room=="marsh" and (g.bird_time>0 or g.bird_just_landed)) or last_screen!=g.screen):effects.queue_redraw()
+	last_screen=g.screen
+
+func sketch_fixtures()->void:
+	if not g.world.get("rescued",false):return
+	if scene_room=="mill":
+		mooring_post()
+		if g.world.get("sketch_started",false):
+			for x in [1094,1158]:
+				timber(Vector2(x,375),Vector2(x,328),3)
+				timber(Vector2(x-8,331),Vector2(x+33,331),3)
+				draw_rect(Rect2(x-5,332,31,33),Color("#e0cfab"))
+				draw_line(Vector2(x-3,363),Vector2(x+24,363),Color("#aa9677"),1.4)
+	if not g.world.get("sketch_ready",false):return
+	for id in g.Sketch.BOARDS:
+		if not g.local_spots.has(id):continue
+		var p:Vector2=g.local_spots[id].p
+		var a:=p-Vector2(35,53)
+		if id=="board_west":
+			for dx in [-24,24]:timber(p+Vector2(dx,0),p+Vector2(dx,-50),4)
+		draw_rect(Rect2(a,Vector2(70,40)),Color("#584839"))
+		draw_rect(Rect2(a+Vector2(2,2),Vector2(66,36)),Color("#84654a"))
+		if g.world.get("sketch_site","")!=id:continue
+		for i in 3:
+			var corner:=a+Vector2(4+21*i,6)
+			draw_rect(Rect2(corner,Vector2(19,25)),Color("#e7d8b7"))
+			var card:=Rect2(corner+Vector2(1,1),Vector2(17,16))
+			if g.world.get("sketch_style",0)==1:memory_photo(i,card)
+			else:route_drawing(i,card)
+			draw_line(corner+Vector2(3,19),corner+Vector2(14,19),Color("#8b7460"),1)
+		draw_line(a+Vector2(2,4),a+Vector2(68,3),Color("#cfb584"),1.5)
+
+func _draw()->void:
+	if g==null:return
+	match scene_room:
+		"street":
+			street_fixtures()
+			if g.world.get("rescued",false):
+				board_between(Vector2(521,708),Vector2(556,696),15)
+				if g.screen!="arriving":boat_at(quay_boat(1))
+			signpost(Vector2(48,558),"修网角")
+			if g.world.get("cat_home",false):signpost(Vector2(40,491),"去染坊")
+			signpost(Vector2(496,804),"南市西埠");signpost(Vector2(1036,826),"南市东埠")
+		"court":
+			hinge_metal(Vector2(665,270),Vector2(681,268),4)
+			draw_arc(Vector2(681,268),4.5,0,TAU,14,Color("#b3a986"),2,true)
+			for h:Vector2 in g.Map.Court.HOOKS:
+				draw_line(h+Vector2(-6,-52),h+Vector2(0,-44),Color("#4b422f"),5,true)
+				draw_arc(h+Vector2(1,-51),7,-.4,2.8,12,Color("#cab789"),3,true)
+			for nest:Vector2 in g.Map.Court.NESTS:
+				yard_baskets.draw_base(self,nest)
+		"hinge":hinge_field()
+		"quay":quay_field();signpost(Vector2(1484,382),"后渠北廊")
+		"shed":
+			signpost(Vector2(52,590),"西渡");signpost(Vector2(1485,711),"南市")
+			if g.world.get("rescued",false):
+				var cloth:=PackedVector2Array([Vector2(993,510),Vector2(1015,503),Vector2(1030,528),Vector2(1008,536)])
+				draw_colored_polygon(cloth,Color("#dcd0a7"));draw_line(cloth[2]-Vector2(3,6),cloth[3]-Vector2(3,6),Color("#7b9090"),2,true)
+		"mill":
+			mill_field()
+		"loft":loft_field();signpost(Vector2(1417,390),"晒廊")
+		"market":
+			market_field();signpost(Vector2(232,566),"晒廊");signpost(Vector2(382,201),"后渠");signpost(Vector2(65,800),"棚屋后埠")
+			if g.world.get("cat_home",false):signpost(Vector2(166,452),"西岸网棚")
+		"marsh":marsh_field()
+		"alley":
+			signpost(Vector2(1440,672),"北堤小门");quay_grate(Vector2(668,608),g.world.get("quay_unlatched",false))
+			var a:=Vector2(546,524)
+			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)
+			draw_line(a,a+(Vector2(0,15) if g.world.shortcut else Vector2(-10,3)),Color("#b9aa84"),3,true)
+	if scene_room=="street":signpost(Vector2(974,408),"内埠")
+	if scene_room=="tea":signpost(Vector2(678,844),"内埠侧门")
+	sketch_fixtures()
+

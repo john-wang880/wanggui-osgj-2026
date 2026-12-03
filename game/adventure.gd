@@ -1,0 +1,875 @@
+extends Node2D
+const Channel=preload("res://float_channel.gd")
+var knot_pick:=0
+var knot_flipped:=false
+var board:=preload("res://hinge_lane.gd").new()
+var quay:=preload("res://inner_quay.gd").new()
+var landing:=preload("res://landing_lamp.gd").new()
+var fit:=preload("res://mill_lamp_fit.gd").new()
+const Loft=preload("res://dye_loft.gd")
+var loft_look:=0
+var shed_joint:=1
+var shed_zoom:=false
+var shed_line:=""
+var roll_time:=0.0
+var roll_offset:=Vector2.ZERO
+const Dye=preload("res://dye_workshop.gd")
+var cloth_station:=0
+var cloth_line:=""
+var swatch_face:=false
+var swatch_lift:=false
+const Sketch=preload("res://return_sketch.gd")
+var sketch_mode:=""
+var sketch_subject:=""
+var sketch_pick:=0
+var sketch_lift:=-1
+var sketch_hint_level:=0
+var sketch_reveal:=0.0
+var sketch_back:=false
+var sketch_line:=""
+const Wharf=preload("res://wharf_life.gd")
+var cat_jump:=0.0
+const Mill=preload("res://paper_mill.gd")
+var crossing_time:=0.0
+var look_view:=""
+var paper_tilt:=0
+var follow_path:Array[Vector2]=[]
+var follow_foot:=Vector2.ZERO
+var last_trail:=Vector2.ZERO
+var previous_foot:=Vector2.ZERO
+var trail_length:=0.0
+var follow_facing:=0
+const FOLLOW_GAP:=48.0
+const Map=preload("res://places.gd")
+const Story=preload("res://episode.gd")
+const View=preload("res://view.gd")
+const KEYS={"walk_w":[KEY_A,KEY_LEFT],"walk_e":[KEY_D,KEY_RIGHT],"walk_n":[KEY_W,KEY_UP],"walk_s":[KEY_S,KEY_DOWN]}
+const Hints=preload("res://hints.gd")
+const Notebook=preload("res://notebook.gd")
+const Chart=preload("res://town_chart.gd")
+const Conversation=preload("res://conversation_panel.gd")
+const Guide=preload("res://wayfinding.gd")
+const Excursion=preload("res://excursion.gd")
+var greeting:=preload("res://street_greeting.gd").new()
+var local_spots:Dictionary={}
+var chosen_spot:=""
+const Mark=preload("res://map_mark.gd")
+var map_mark:Dictionary={}
+var guide_target:=""
+var guide_note:=""
+var chart_index:=0
+var bird_time:=0.0
+var bird_just_landed:=false
+const SPEED=198.0
+var room:="home"
+var hero:=Vector2(372,575)
+var previous_hero:=hero
+var drawn_hero:=hero
+var facing:=0
+var screen:="title"
+var world:Dictionary=Story.START.duplicate()
+var notes:Array=[]
+var told:Dictionary={}
+var active:="hands"
+var known_save:Dictionary={}
+var save_path:="user://short_v3.cfg"
+var closing:=false
+var seen_end:=false
+var muted:=false
+var focus:=0
+var last_action:=""
+var show_minimap:=true
+var warming_first_room:=false
+var last_ui_room:=""
+var last_ui_screen:=""
+var last_ui_hero:=Vector2.INF
+var last_ui_cam:=Vector2.INF
+var last_ui_anchor:=false
+var last_ui_place:=""
+var last_ui_cue:=""
+var last_ui_hearing:=false
+const DEFAULT_DISPLAY_SYNC:=false
+const SYNC_LABEL:="帧率　屏幕同步"
+const LIMIT_LABEL:="帧率　锁定 60 帧"
+var sync_to_display:bool=DEFAULT_DISPLAY_SYNC
+var muted_on_disk:=false
+var retry_save:=false
+var writer:=preload("res://save_writer.gd").new()
+var scene_view:=preload("res://world_view.gd").new()
+var minimap:=preload("res://minimap.gd").new()
+var source:=""
+var options:Array=[]
+var lines:Array=[]
+var speaker:=""
+var after:=""
+var note_scroll:=0
+var pair_index:=-1
+var journal_page:=0
+var hint_level:=0
+var hint_topic:=""
+var reading_hint:=false
+var came_from:="walk"
+var hold:=false
+var moving:=false
+var running:=false
+var walk_time:=0.0
+var age:=0.0
+var beat:=0.0
+var float_left:=0.0
+var motion:=""
+var motion_time:=0.0
+var fade:=0.0
+var cam:=Vector2.ZERO
+var zoom_factor:=1.0
+var hotspots:Array=[]
+var notice:=""
+var show_first_steps:=false
+var notice_time:=0.0
+var step_distance:=0.0
+var renderer:=View.new()
+var music:=AudioStreamPlayer.new()
+var steps:=AudioStreamPlayer.new()
+var sound:=AudioStreamPlayer.new()
+var knocking:=preload("res://bridge_sound.gd").new()
+func _ready()->void:
+	var cmd:=OS.get_cmdline_user_args()
+	var bench_out:=""
+	if cmd.size()==2 and cmd[0]=="--frame-test" and cmd[1].is_absolute_path():
+		bench_out=cmd[1];save_path=bench_out+".scratch.cfg"
+	get_window().min_size=Vector2i(800,450)
+	get_tree().auto_accept_quit=false
+	for action in KEYS:
+		if not InputMap.has_action(action):InputMap.add_action(action)
+		for code in KEYS[action]:
+			var e:=InputEventKey.new();e.physical_keycode=code;InputMap.action_add_event(action,e)
+	writer.path=ProjectSettings.globalize_path(save_path)
+	scene_view.g=self;add_child(scene_view);scene_view.hide()
+	renderer.g=self;renderer.z_index=2;add_child(renderer)
+	minimap.g=self;minimap.z_index=1;add_child(minimap);minimap.hide()
+	for n in [music,steps,sound,knocking]:add_child(n)
+	music.stream=preload("res://assets/water_night.ogg");music.stream.loop=true;music.volume_db=-18;music.play()
+	steps.volume_db=-14;sound.volume_db=-11
+	load_slot()
+	apply_frame_pacing()
+	AudioServer.set_bus_mute(0,muted)
+	if bench_out!="":
+		var bench=preload("res://frame_test.gd").new()
+		bench.output=bench_out;add_child(bench)
+	call_deferred("prepare_first_room")
+
+# Warm the actual fonts and canvas primitives at the current window scale, behind the
+# opaque title, for one frame. Starting immediately always takes precedence.
+func prepare_first_room()->void:
+	if DisplayServer.get_name()=="headless":return
+	await RenderingServer.frame_post_draw
+	if screen!="title" or closing:return
+	hotspots=Map.objects(room,world)
+	zoom_factor=1.08;cam=camera_target()
+	warming_first_room=true
+	scene_view.sync();minimap.sync();renderer.queue_redraw()
+	await RenderingServer.frame_post_draw
+	warming_first_room=false
+	scene_view.sync();minimap.sync();renderer.queue_redraw()
+
+func play_foley(stream:AudioStream)->void:
+	sound.stream=stream;sound.play()
+
+func hush()->void:
+	for n in [music,steps,sound,knocking]:n.stop()
+func shutdown()->void:
+	if closing:return
+	closing=true;persist();hush();set_process(false);set_physics_process(false)
+	await get_tree().create_timer(.20).timeout
+	get_tree().quit()
+func apply_frame_pacing()->void:
+	if DisplayServer.get_name()=="headless":return
+	Engine.max_fps=0 if sync_to_display else 60
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sync_to_display else DisplayServer.VSYNC_DISABLED)
+
+func load_slot()->void:
+	for path in [save_path,save_path+".bak"]:
+		var cfg:=ConfigFile.new()
+		if cfg.load(path)!=OK:continue
+		var v=cfg.get_value("episode","data",{})
+		if not v is Dictionary or v.get("id")!=Story.ID or v.get("room","") not in Map.NAMES:continue
+		if not v.get("pos") is Vector2 or not v.get("world") is Dictionary:continue
+		known_save=v;muted=cfg.get_value("episode","muted",false)==true
+		sync_to_display=v.get("display_sync",DEFAULT_DISPLAY_SYNC)==true
+		muted_on_disk=muted;writer.preserve_backup=path.ends_with(".bak");break
+func persist()->void:
+	if screen=="roll_cart":return
+	if screen in ["title","overwrite"]:return
+	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
+	if sync_to_display!=DEFAULT_DISPLAY_SYNC:data["display_sync"]=sync_to_display
+	if walking_with_father():data["companion"]={"foot":follow_foot,"trail":PackedVector2Array(follow_path),"facing":follow_facing}
+	if not retry_save and known_save==data and muted_on_disk==muted:return
+	retry_save=false
+	known_save=data;muted_on_disk=muted
+	writer.submit({"data":data,"muted":muted})
+
+func _exit_tree()->void:
+	if writer.poll(true)!=OK:push_error("未能完成写档")
+func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		release_plank();running=false;minimap.cancel_map_key()
+func begin(fresh:bool)->void:
+	board.reset_motion()
+	greeting.clear();greeting.heard.clear()
+	greeting.fresh_doorstep=fresh
+	var v:Dictionary={} if fresh else known_save
+	world=Story.START.duplicate()
+	world.merge(v.get("world",{}),true)
+	notes=v.get("notes",["night"]).duplicate();told=v.get("told",{}).duplicate()
+	active=v.get("active","hands");float_left=float(v.get("float_left",0));seen_end=v.get("seen_end",false)
+	show_minimap=v.get("show_minimap",true)
+	map_mark=Mark.restore(self,v.get("map_mark",{}))
+	guide_target=v.get("guide_target","")
+	if not Guide.choices(self).has(guide_target):guide_target=""
+	guide_note=v.get("guide_note","")
+	if not notes.has(guide_note) or not Notebook.ENTRIES.has(guide_note) or Notebook.entry(self,guide_note)[2]!=guide_target:guide_note=""
+	hint_level=0;hint_topic="";motion_time=0;beat=0;hold=false;running=false
+	room=v.get("room","home")
+	var at:Vector2=v.get("pos",Map.SPAWN[room])
+	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
+	enter(room,at if Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
+	if world.get("boarding",false):Mill.land(self);return
+	show_first_steps=fresh
+func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
+	show_first_steps=false
+	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
+	if put_bowl_down:world.erase("rice_place")
+	greeting.clear();chosen_spot=""
+	release_plank();knocking.end_listening();knocking.stop()
+	if target=="home" and world.get("rescued",false):world["father_home"]=true
+	scene_view.scene_room=""
+	if room!=target:board.reset_motion()
+	if target!="hinge":world.erase("board_from")
+	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
+	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
+	hotspots=Map.objects(room,world);local_spots.clear()
+	for b in hotspots:local_spots[b.id]=b
+	if walking_with_father():
+		reset_companion(p)
+		if companion is Dictionary and not companion.is_empty():restore_companion(companion)
+	bird_time=0;bird_just_landed=false;cat_jump=0
+	zoom_factor=.94 if room in Map.OUTDOORS else 1.08
+	steps.stream=preload("res://assets/step_stone.wav") if room in Map.OUTDOORS and room!="shed" else preload("res://assets/step_wood.wav")
+	cam=camera_target();persist()
+	if put_bowl_down:alert("临出门，阿澄把饭碗搁回门边的矮凳。")
+func refresh_sketch_spots()->void:
+	# The companion's foot can be halfway around a corner when the chart changes.
+	hotspots=Map.objects(room,world);local_spots.clear()
+	for b in hotspots:local_spots[b.id]=b
+	if walking_with_father():local_spots.father.p=follow_foot
+	scene_view.scene_room=""
+	renderer.queue_redraw()
+
+func camera_target()->Vector2:
+	var visible:=Vector2(960,540)/zoom_factor
+	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
+	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])
+	return p
+func can_stand(p:Vector2)->bool:
+	if not Map.on_floor(room,p,world):return false
+	for b in hotspots:
+		if b.id=="father" and walking_with_father():continue
+		if b.person and p.distance_squared_to(b.p)<21*21:return false
+	return true
+const REACH_SQUARED:=78.0*78.0
+
+func closest()->Dictionary:
+	if not chosen_spot.is_empty():
+		var selected:Dictionary=local_spots.get(chosen_spot,{})
+		if not selected.is_empty() and hero.distance_squared_to(selected.p)<REACH_SQUARED:return selected
+		chosen_spot=""
+	return nearest_spot()
+
+func nearest_spot()->Dictionary:
+	var near:Dictionary={};var distance:=REACH_SQUARED
+	for b in hotspots:
+		if b.id=="father" and walking_with_father():continue
+		var d:=hero.distance_squared_to(b.p)
+		if d<distance:near=b;distance=d
+	if near.is_empty() and walking_with_father() and hero.distance_squared_to(follow_foot)<78*78:return local_spots.father
+	return near
+func has_neighbor(b:Dictionary)->bool:
+	for spot in hotspots:
+		if spot.id!=b.id and hero.distance_squared_to(spot.p)<REACH_SQUARED:return true
+	return false
+
+func next_spot(current:Dictionary)->Dictionary:
+	if current.is_empty():return {}
+	# Walk the stable map order; changing distance by one step will not reorder the options.
+	var index:=hotspots.find(current)
+	for offset in range(1,hotspots.size()):
+		var next:Dictionary=hotspots[(index+offset)%hotspots.size()]
+		if hero.distance_squared_to(next.p)<REACH_SQUARED:
+			return next
+	return {}
+
+func cycle_spot()->void:
+	if hold:return
+	var next:=next_spot(closest())
+	if not next.is_empty():chosen_spot=next.id
+
+func walking_with_father()->bool:
+	return world.get("walking_home",false) and not world.get("father_home",false) and local_spots.has("father")
+
+func reset_companion(at:Vector2)->void:
+	follow_path.clear();follow_foot=at;previous_foot=at;last_trail=hero
+	trail_length=at.distance_to(hero);follow_facing=facing;local_spots.father.p=at
+	if trail_length>.001:follow_path.append(hero)
+
+func restore_companion(saved:Dictionary)->void:
+	var foot=saved.get("foot")
+	var trail=saved.get("trail")
+	if not foot is Vector2 or not trail is PackedVector2Array or trail.size()>128:return
+	if not Map.on_floor(room,foot,world):return
+	var last:Vector2=foot
+	var length:=0.0
+	for p in trail:
+		if not Map.on_floor(room,p,world):return
+		length+=last.distance_to(p);last=p
+	if length>140 or last.distance_squared_to(hero)>1:return
+	follow_foot=foot;previous_foot=foot;follow_path.assign(trail);trail_length=length
+	local_spots.father.p=foot;follow_facing=clampi(int(saved.get("facing",facing)),0,3)
+
+func follow_step()->void:
+	if not walking_with_father():return
+	var step:=last_trail.distance_to(hero)
+	if step<=.001:return
+	# A corner stays in the trail until both walkers have passed it.
+	if follow_path.size()>=2 and (last_trail-follow_path[-2]).normalized().dot((hero-last_trail)/step)>.99999:
+		follow_path[-1]=hero
+	else:follow_path.append(hero)
+	last_trail=hero;trail_length+=step
+	var remaining:=minf(step,maxf(0,trail_length-FOLLOW_GAP))
+	while remaining>.001 and not follow_path.is_empty():
+		var next:Vector2=follow_path[0]
+		var distance:=follow_foot.distance_to(next)
+		var used:=minf(remaining,distance)
+		follow_foot=follow_foot.move_toward(next,used)
+		remaining-=used;trail_length-=used
+		if distance-used<.001:follow_path.pop_front()
+	var delta:=follow_foot-previous_foot
+	if delta.length_squared()>.001:
+		follow_facing=(2 if delta.x>0 else 1) if absf(delta.x)>absf(delta.y) else (0 if delta.y>0 else 3)
+	local_spots.father.p=follow_foot
+
+func _physics_process(dt:float)->void:
+	previous_hero=hero;previous_foot=follow_foot
+	moving=false
+	if screen!="walk" or hold or minimap.aiming:return
+	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
+	if v.length_squared()<.01:
+		if room=="hinge":board.pressing=false
+		return
+	var step:=v*SPEED*(1.6 if running else 1.0)*dt
+	facing=(2 if v.x>0 else 1) if absf(v.x)>absf(v.y) else (0 if v.y>0 else 3)
+	var before:=hero
+	if can_stand(hero+Vector2(step.x,0)):hero.x+=step.x
+	if can_stand(hero+Vector2(0,step.y)):hero.y+=step.y
+	if room=="hinge":board.move(self,before,v)
+	if room=="court":Map.Court.after_move(self)
+	if show_first_steps and hero.distance_squared_to(Map.SPAWN.home)>24*24:
+		show_first_steps=false;renderer.queue_redraw()
+	var d:=before.distance_to(hero)
+	moving=d>.01;walk_time+=d/135.0;step_distance+=d
+	if step_distance>48:
+		step_distance=0
+		if room=="hinge":
+			steps.stream=preload("res://assets/step_wood.wav") if board.DECK.has_point(hero) else preload("res://assets/step_stone.wav")
+		if room=="quay":
+			var surface:=preload("res://assets/step_wood.wav") if hero.y>=633 else preload("res://assets/step_stone.wav")
+			if steps.stream!=surface:steps.stream=surface
+		steps.play()
+	if moving:
+		Wharf.step_away(self)
+		follow_step()
+		var exit_id:=Excursion.crossed(room,hero,v)
+		if exit_id!="":travel(exit_id);return
+	if room=="street":
+		if absf(hero.x-1454)<24 and hero.y<=407 and world.gate_open:Story.run(self,"enteralley")
+		elif v.y<-.7 and hero.y<404 and absf(hero.x-317)<42:enter("home",Vector2(383,862),3)
+		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
+	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
+func _process(dt:float)->void:
+	age+=dt
+	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="landing_lamp":
+		landing.advance(self,dt);renderer.queue_redraw()
+	if screen=="sketch" and sketch_mode=="look" and not sketch_line.is_empty() and sketch_reveal<1.0:
+		sketch_reveal=minf(1,sketch_reveal+dt/.42);renderer.queue_redraw()
+	if screen=="roll_cart":Loft.advance(self,dt)
+	if cat_jump>0 and screen=="walk":cat_jump=maxf(0,cat_jump-dt)
+	if screen=="crossing":
+		crossing_time+=dt
+		if crossing_time>=6.5:Mill.land(self,true)
+		renderer.queue_redraw()
+	elif screen=="arriving":
+		crossing_time+=dt
+		if crossing_time>=3.8:Mill.finish_arrival(self)
+		renderer.queue_redraw()
+	drawn_hero=previous_hero.lerp(hero,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if screen=="walk" else hero
+	var previous_notice:=notice_time
+	var previous_fade:=fade
+	if writer.task_id!=-1 and writer.poll()!=OK:
+		retry_save=true;alert("存档写入失败",4)
+	if screen not in ["title","pause","overwrite","ending"]:
+		fade=maxf(0,fade-dt);notice_time=maxf(0,notice_time-dt);motion_time=maxf(0,motion_time-dt)
+		bird_just_landed=false
+		if bird_time>0:
+			bird_time=maxf(0,bird_time-dt)
+			if bird_time<=0:
+				bird_just_landed=true;fact("egret");alert("白鹭落回苇梢。阿澄记下了这一眼。",3.2);refresh_open_hint();persist()
+		if screen=="walk" and guide_target!="" and Guide.room_for(self,guide_target)==room:
+			var point:Dictionary=guided_spot()
+			var arrived:bool=false
+			if guide_target==Mark.ID:
+				arrived=hero.distance_squared_to(map_mark.p)<Mark.ARRIVAL*Mark.ARRIVAL and can_stand(map_mark.p)
+			elif not point.is_empty():arrived=hero.distance_squared_to(point.p)<72*72 and nearest_spot().get("id","")==point.id
+			if arrived:
+				alert("已到 · "+route_name(),3);guide_target="";guide_note="";refresh_open_hint();persist()
+		Channel.advance(self,dt)
+		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
+		if knocking.listening:
+			if screen!="walk" or not knocking.can_hear(hero):knocking.end_listening()
+			elif knocking.pulse>0:
+				knocking.pulse=maxf(0,knocking.pulse-dt)
+				if knocking.pulse==0:renderer.queue_redraw()
+		if room=="street" and not hold:
+			var past:=beat;beat=fmod(beat+dt,2.1)
+			if beat<past or (past<.40 and beat>=.40):
+				knocking.strike(self,beat<past)
+		cam=cam.lerp(camera_target(),1-exp(-dt*10))
+	greeting.update(self,dt)
+	scene_view.sync()
+	var old_route:int=minimap.walking_route.revision
+	minimap.sync(dt)
+	if old_route!=minimap.walking_route.revision:renderer.queue_redraw()
+	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
+	var redraw:=change_screen
+	if screen=="walk":
+		if change_screen or hero!=last_ui_hero or cam.distance_squared_to(last_ui_cam)>.04:
+			redraw=motion_changes_hud() or redraw
+			last_ui_hero=hero;last_ui_cam=cam
+		if (previous_notice>0 and notice_time<=0) or previous_fade>0:redraw=true
+	if redraw:renderer.queue_redraw()
+	last_ui_screen=screen;last_ui_room=room
+
+# CanvasItem retains previous draw commands. Only prompts attached to the world
+# move with the camera. The position arrow has its own node on the minimap.
+func motion_changes_hud()->bool:
+	var anchored:bool=not closest().is_empty() or greeting.speaker!=""
+	var place:String=renderer.place_title()
+	var cue:String=Guide.cue(self) if guide_target.is_empty() else ""
+	var hearing:bool=room=="street" and knocking.can_hear(hero)
+	var changed:=anchored or last_ui_anchor or not guide_target.is_empty() or knocking.listening or place!=last_ui_place or cue!=last_ui_cue or hearing!=last_ui_hearing
+	last_ui_anchor=anchored;last_ui_place=place;last_ui_cue=cue;last_ui_hearing=hearing
+	return changed
+func alert(msg:String,t:=3.2)->void:notice=msg;notice_time=t;renderer.queue_redraw()
+func refresh_open_hint()->void:
+	if screen=="journal" and journal_page==0 and reading_hint:
+		show_hint(false);renderer.queue_redraw()
+
+func fact(id:String)->void:
+	if not notes.has(id):notes.append(id)
+func say(who:String,first:String,second:="",next:="")->void:
+	speaker=who;lines=[first];after=next
+	if second!="":lines.append(second)
+	screen="talk";focus=0;moving=false
+func advance()->void:
+	lines.pop_front()
+	if not lines.is_empty():return
+	var follow:=after;after="";screen="walk"
+	if follow!="":choices(follow)
+func choices(id:String)->void:
+	source=id;options=Story.entries(self,id)
+	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
+	if id=="teaman":
+		options.append(["从后窗看见的是谁？","quay:witness"])
+		if not board.locked(world):options.append(["请茶伯到后渠扶绳","board:invite"])
+	if id=="boatwoman":options.append(["陈家的青边船是谁借的？","quay:lender"])
+	if id=="boatwoman" and notes.has("shed_patch"):options.append(["说起网里的两截红线","shed:talk"])
+	if options.is_empty():detail(id);return
+	screen="interact";focus=0
+func travel(id:String)->void:
+	if room=="court" and not str(world.get("yard_load","")).is_empty():
+		alert("手上还托着染坊的东西。我得先安顿好。");return
+	var to:Array=Excursion.EXITS[id]
+	enter(to[0],to[1],to[2])
+
+func door(id:String)->void:
+	match id:
+		"home","tea":enter(id,Vector2(383,858),3)
+		"exit":
+			var left_home:=room=="home"
+			enter("street",Vector2(317 if left_home else 1233,465),0)
+			if left_home:greeting.home_doorstep(self)
+		"gateback":
+			if world.gate_open:enter("street",Vector2(1444,477),0)
+			else:
+				world.gate_open=true;fact("insidebar");say("阿澄","原来是根横闩。从里面一抬，格门就往水街开了。");persist()
+		"backdoor":
+			if world.shortcut:enter("alley",Vector2(510,621),0)
+			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
+func detail(id:String)->void:
+	if id=="ferry_board":
+		say("阿澄","桩上刻着两行字：「候船立牌，南阶上船。」木柄都叫人握光了。");return
+	if room=="court" and id.begins_with("yard_"):Map.Court.inspect(self,id);return
+	if room=="hinge" and id.begins_with("board_"):board.inspect(self,id);return
+	if id=="teaman" and board.helping(world):say("阿澄","茶盏还热着。茶伯已经到后渠扶绳去了。");return
+	if id=="inlet" and world.rag:Channel.open_knot(self);return
+	if id=="channel_slabs":Channel.slabs(self);return
+	if id=="channel_south":say("阿澄","低阶上有一道水留下的白印。下面的浅窝能兜住漂来的东西。");return
+	if id=="drift_west":say("阿澄","一簇细枝卡在岸桩上，黄叶翻了个面，又被水推回来。");return
+	if id=="outlet" and Channel.at_mouth(self):Channel.outlet(self);return
+	if id in ["quay_tag","quay_bench","tea_sill"]:quay.open(self,id);return
+	if id in ["quay_gate","alley_quay"]:
+		say("阿澄","栅条后就是后巷。横木已经抬起来了。" if world.get("quay_unlatched",false) else "横木搭在巷里那侧的墙眼上。");return
+	if id=="rice_bench":say("阿澄","门缝里钻进一股风。矮凳就在风口，碗沿摸着已经凉了。" if Map.Supper.where(world)=="bench" else "矮凳上还留着一圈水印。");return
+	if id=="chair" and notes.has("rice_saved"):say("阿澄","饭碗扣在爹常坐的位置。三双筷子都摆齐了。");return
+	if id=="lamp" and not world.lamp:landing.open(self,"look");return
+	if id=="scoop_post":say("阿澄","下一级木阶拴着个竹圈。网袋沉在水里，提缆一直牵到沈娘脚边。");return
+	if id=="shed_table":Map.Shed.open_bench(self);return
+	if id=="shed_net":say("阿澄","下纲拴着一串铅坠，挽到池边的桩上，就能腾出晒网的木板。" if not world.get("shed_net_up",false) else "湿网挽在桩边，水一滴滴落回船池。");return
+	if id=="shed_boat":Map.Shed.mooring(self);return
+	if Sketch.LOOKOUTS.has(id) or Sketch.BOARDS.has(id):Sketch.see(self,id);return
+	if id=="measure_cart":say("阿澄","木轮下压着两道磨亮的槽，一道从桌间出来，另一道折向前栏。");return
+	if id=="loft_window":Loft.open_window(self);return
+	if id in ["dyer","gauze_clip"]:Dye.open(self,1 if id=="gauze_clip" else 0);return
+	if id in ["swatch_table","xiaoman"]:Dye.act(self,"swatch" if id=="swatch_table" else "chat");return
+	if id in Wharf.LOOK:Wharf.observe(self,id);return
+	if id in ["douzi","prow"] and room=="mill":Mill.act(self,"child_view" if id=="douzi" else "boat_view");return
+	if id in Mill.LOOK:say("阿澄",Mill.LOOK[id]);return
+	if id in ["father","chengsu","douzi"]:choices(id);return
+	if id in Excursion.LOOK or id in Excursion.EXITS:Excursion.observe(self,id);return
+	if id=="outlet":fact("mouth")
+	if id=="bridge":Story.run(self,"bridge");return
+	if id=="gate" and world.gate_open:say("阿澄","门闩已经抬起，巷内的石板一直通向右手边。");return
+	if id=="bolt" and world.shortcut:say("阿澄","挂钩垂在门边，去茶铺只隔一扇门了。");return
+	if id=="backdoor" and world.shortcut:say("阿澄","门缝里的挂钩已经垂下。");return
+	if id=="lamp" and world.lamp:choices("lamp_detail");return
+	if id in Story.DETAIL:say("阿澄",Story.DETAIL[id][0]);persist()
+	elif id in ["home","tea","exit"]:alert("靠近门口按 E，"+str(local_spots[id].label)+"。")
+	elif id=="gateback":say("阿澄","门闩就在手边，抬起来就能回水街。" if not world.gate_open else "过了这道门，就是东岸水街。")
+func interact()->void:
+	var near:=closest()
+	if near.is_empty():return
+	var id:String=near.id;source=id
+	if id=="ferry_board":
+		var raised:bool=world.get("ferry_board_up",false)
+		if raised:world.erase("ferry_board_up")
+		else:world["ferry_board_up"]=true
+		play_foley(landing.WOOD)
+		scene_view.queue_redraw()
+		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
+		persist()
+		return
+	if room=="home" and Map.Supper.handle(self,id):return
+	if room=="court" and id.begins_with("yard_"):Map.Court.act(self,id);return
+	if room=="hinge" and id.begins_with("board_"):board.act(self,id);return
+	if id=="teaman" and board.helping(world):detail(id);return
+	if id=="drift_west":Channel.west(self);return
+	if id=="channel_slabs":Channel.slabs(self);return
+	if id=="shed_table":Map.Shed.open_bench(self);return
+	if id in ["quay_tag","quay_bench","tea_sill"]:quay.open(self,id);return
+	if id in ["quay_gate","alley_quay"]:quay.back_gate(self,id=="alley_quay");return
+	if id=="shed_net":Map.Shed.toggle(self);return
+	if id=="shed_boat":Map.Shed.mooring(self);return
+	if Sketch.LOOKOUTS.has(id) or Sketch.BOARDS.has(id):Sketch.see(self,id);return
+	if id=="perch" and active=="hook" and not world.get("cat_home",false):say("阿澄","钩子离它远些。它在看的，是地上那条路。");return
+	if id=="swatch_table":Dye.act(self,"swatch");return
+	if id=="measure_cart":Loft.move_cart(self);return
+	if id=="loft_window":Loft.open_window(self);return
+	if id in Excursion.EXITS:
+		travel(id);return
+	if id in ["home","tea","exit","gateback","backdoor"]:door(id);return
+	if id=="plank":
+		hold=true;knocking.stop();knocking.first_strike=false;knocking.pulse=0;alert("木片压住了。听……那两下还响吗？",8);return
+	if id=="lamp" and active=="hook" and not world.lamp:landing.open(self,"hook");return
+	if id=="lamp" and world.lamp:choices("lamp_detail");return
+	if id=="scoop_post" and not world.lamp:landing.open(self,"scoop");return
+	if id=="upper" and active=="hook":Story.run(self,"high");return
+	if id=="gateface" and active=="hook":say("阿澄","这里是实木，钩尖顶着门板。旁边的格孔能透光。");return
+	if id=="gate" and active=="hook" and not world.gate_open:Story.run(self,"unlock");return
+	if id=="inlet" and active=="float" and world.rag:Story.run(self,"launch");return
+	if id=="bridge" and walking_with_father() and notes.has("plank"):
+		say("陈和","这木片还响呢。","阿澄笑了。再过一次柳桥，她已经认得这两下声音。");return
+	if id=="bridge":Story.run(self,"bridge");return
+	choices(id)
+func present_label(id:String)->String:
+	if world.get("rescued",false) or (room=="mill" and id=="boatwoman"):return ""
+	if id=="mother" and world.get("met_father",false):return "" if told.get("firsthand",false) else "给娘报平安"
+	if id=="boatwoman" and world.lamp and world.get("lamp_seat","bag")=="bag":return "给沈娘看灯"
+	if id=="mother":
+		if notes.has("report"):return "" if told.has("mother") else "给娘报信"
+		if world.identified:return "给娘看灯"
+	if id=="teaman" and notes.has("water") and not told.has("teaman"):return "说起木浮"
+	return ""
+
+func present_to(id:String)->bool:
+	if present_label(id)=="":return false
+	if id=="mother" and world.get("met_father",false):Mill.act(self,"tell_home");return true
+	if id=="boatwoman" and world.lamp:Story.run(self,"showlamp");return true
+	if id=="mother":
+		if notes.has("report"):Story.run(self,"tellmother");return true
+		if world.identified:Story.run(self,"motherlamp");return true
+	if id=="teaman" and notes.has("water"):Story.run(self,"teafloat");return true
+	return false
+func release_plank()->void:
+	if not hold:return
+	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
+func menu_items()->Array:
+	match screen:
+		"title":return ["续上次的脚步","从头开始","退出游戏"] if not known_save.is_empty() else ["开始行走","退出游戏"]
+		"overwrite":return ["保留存档","从头开始"]
+		"pause":return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
+		"ending":return ["再沿河走走","保存并回标题"]
+		"interact":return options.map(func(x):return x[0])+["收手"]
+		"bag":
+			var a:Array=["空手"]
+			if world.hook:a.append("长钩")
+			if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
+			if world.rag:a.append("红布木浮")
+			if world.get("bell",false):a.append("小铜铃")
+			return a
+	return []
+func select()->void:
+	var items:=menu_items()
+	if focus<0 or focus>=items.size():return
+	match screen:
+		"title":
+			if items[focus]=="退出游戏":shutdown()
+			elif items[focus]=="从头开始":screen="overwrite";focus=0
+			else:begin(items[focus]=="开始行走")
+		"overwrite":
+			if focus==1:begin(true)
+			else:screen="title";focus=0
+		"bag":
+			active=Story.ITEMS.find_key(items[focus]);screen="walk";alert("手中 · "+items[focus]);persist()
+		"interact":
+			if focus==options.size():screen="walk"
+			else:
+				if not Conversation.partner(self).is_empty():
+					var topic:=Conversation.topic_key(self,focus)
+					if topic!="":told[topic]=true
+				Story.run(self,options[focus][1])
+		"ending","pause":
+			match items[focus]:
+				"继续行走","再沿河走走":screen="walk"
+				"翻开手记":open_book()
+				"打开声音","关闭声音":muted=not muted;AudioServer.set_bus_mute(0,muted);persist()
+				SYNC_LABEL,LIMIT_LABEL:
+					sync_to_display=not sync_to_display
+					apply_frame_pacing()
+					persist()
+				_:persist();screen="title";focus=0
+func open_book()->void:
+	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
+func current_note()->String:
+	return str(notes[notes.size()-1-note_scroll]) if note_scroll<notes.size() else ""
+
+func route_name()->String:
+	if guide_target==Mark.ID:
+		var place:String=Map.NAMES[map_mark.room]
+		if map_mark.get("from_map",false):
+			var near:String=map_mark.get("near","")
+			return "落脚处 · "+(place if near.is_empty() else near)
+		return "记号 · "+place
+	if Notebook.ENTRIES.has(guide_note):return Notebook.entry(self,guide_note)[4]
+	return Guide.PLACES[guide_target][0] if Guide.PLACES.has(guide_target) else ""
+
+func guided_spot()->Dictionary:
+	if guide_target==Mark.ID and map_mark.room==room:
+		var exit_id:=Mark.other_bank_exit(self)
+		if local_spots.has(exit_id):return local_spots[exit_id]
+		return {"id":Mark.ID,"p":map_mark.p,"label":"我的记号"}
+	if Notebook.ENTRIES.has(guide_note) and Guide.room_for(self,guide_target)==room:
+		var spot:String=Notebook.entry(self,guide_note)[3]
+		if local_spots.has(spot):return local_spots[spot]
+	return local_spots.get(Guide.next_id(self,guide_target),{})
+
+func revisit_note()->void:
+	var id:=current_note()
+	if not Notebook.ENTRIES.has(id):return
+	guide_note=id;guide_target=Notebook.entry(self,id)[2]
+	show_minimap=true;screen="walk";focus=0
+	alert("重访 · "+route_name(),2.4);persist()
+
+func open_chart()->void:
+	open_book();journal_page=1
+	var dests:=Guide.choices(self)
+	var initial:String=guide_target if guide_target!="" else Mark.chart_node(room,hero)
+	chart_index=maxi(0,dests.find(initial))
+
+func pin_selection()->void:
+	var dests:=Guide.choices(self)
+	guide_note="";guide_target=dests[clampi(chart_index,0,dests.size()-1)]
+	screen="walk";focus=0
+	if guide_target!="":show_minimap=true
+	alert("已收起路签，自由探索" if guide_target=="" else "路签 · "+route_name(),2)
+	persist()
+
+func show_hint(advance_hint:bool)->void:
+	journal_page=0;pair_index=-1
+	var current:String=Hints.topic(self)
+	if current!=hint_topic:
+		hint_topic=current;hint_level=1
+	elif reading_hint and advance_hint:
+		hint_level=mini(3,hint_level+1)
+	reading_hint=true
+
+func question()->String:
+	if world.get("rescued",false):return "爹的饭还温着。" if not world.get("supper",false) else "这一趟，大家都回来了。"
+	if world.get("met_father",false):return "爹走不了窄路。能让船靠到纸坊吗？"
+	if notes.has("report"):
+		if seen_end and told.has("mother"):return "娘已经得了信。这一路，还记下了什么？"
+		if told.has("mother"):return "娘备好了干布。阿渡说的窄阶在哪儿？"
+		return "见着娘，先告诉她爹在干处。"
+	if world.identified:return "灯倒是找着了。爹呢？"
+	return "雨都停了，爹怎么还没回来？"
+
+func _input(e:InputEvent)->void:
+	if minimap.route_input(e):
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending"]:
+		var row:int=renderer.front_row(renderer.make_input_local(e).position)
+		if row>=0 and row!=focus:
+			focus=row;renderer.queue_redraw()
+		return
+	if e is InputEventMouseButton and e.pressed:
+		var at:Vector2=renderer.make_input_local(e).position
+		if screen in ["title","overwrite","pause","ending"] and e.button_index==MOUSE_BUTTON_LEFT:
+			var row:int=renderer.front_row(at)
+			if row<0:return
+			focus=row;select()
+		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
+		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.speech_rect().has_point(at):advance()
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if not e is InputEventKey:return
+	var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+	if k==KEY_SHIFT:running=e.pressed;return
+	if k==KEY_M:
+		if not e.echo:minimap.map_key(e.pressed)
+		return
+	if not e.pressed:
+		if k==KEY_E:release_plank()
+		return
+	if e.echo:return
+	renderer.queue_redraw()
+	if screen=="keyboard":
+		if k in [KEY_F1,KEY_ESCAPE]:screen="walk"
+		return
+	if screen=="board_pin":board.pin_key(self,k);return
+	if screen=="float_knot":Channel.knot_key(self,k);return
+	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="landing_lamp":landing.on_key(self,k);return
+	if screen=="lamp_fit":fit.on_key(self,k);return
+	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
+	if screen=="sketch":Sketch.on_key(self,k);return
+	if screen=="loft_window":
+		match k:
+			KEY_A,KEY_LEFT:loft_look=0
+			KEY_D,KEY_RIGHT:loft_look=1
+			KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER:screen="walk"
+		return
+	if screen=="swatch":
+		match k:
+			KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:
+				swatch_face=not swatch_face;fact("cloth_swatch");persist()
+			KEY_R:
+				if Dye.veil(self)=="table":swatch_lift=not swatch_lift
+			KEY_ESCAPE,KEY_Q:screen="walk"
+		return
+	if screen=="cloth":
+		match k:
+			KEY_A,KEY_LEFT:cloth_station=0;cloth_line=""
+			KEY_D,KEY_RIGHT:cloth_station=1;cloth_line=""
+			KEY_E,KEY_ENTER:Dye.act(self,"flip" if cloth_station==0 else "slide")
+			KEY_R:Dye.act(self,"inspect")
+			KEY_ESCAPE,KEY_Q:screen="walk"
+		return
+	if screen=="paper":
+		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
+			play_foley(preload("res://assets/paper_rustle.wav"))
+			paper_tilt=clampi(paper_tilt+(-1 if k in [KEY_A,KEY_LEFT] else 1),-2,2)
+			if absi(paper_tilt)==2:fact("watermark");persist()
+		elif k in [KEY_E,KEY_ENTER] and notes.has("watermark") and not notes.has("paper_boat") and not world.get("kept_paper",false):
+			world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
+		elif k in [KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER]:screen="walk"
+		return
+	if screen in ["crossing","arriving"]:
+		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER]:
+			if screen=="arriving":Mill.finish_arrival(self)
+			else:Mill.land(self)
+		return
+	if screen=="sightline":
+		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
+		return
+	if screen=="talk":
+		if k==KEY_ESCAPE:
+			lines.clear();after="";screen="walk";return
+		if k==KEY_R and present_to(source):return
+		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance()
+		return
+	if screen=="journal":
+		if pair_index>=0:
+			var linked:=Notebook.related(notes,current_note())
+			if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN] and linked.size()>1:pair_index=posmod(pair_index+(-1 if k in [KEY_W,KEY_UP] else 1),linked.size())
+			elif k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:pair_index=-1
+			elif k==KEY_TAB:screen=came_from;focus=0
+			return
+		if k in [KEY_TAB,KEY_ESCAPE,KEY_G]:screen=came_from;focus=0
+		elif journal_page==1 and k==KEY_F:Mark.leave(self)
+		elif journal_page==1 and k==KEY_X and Guide.choices(self)[chart_index]==Mark.ID:Mark.erase(self)
+		elif journal_page==1 and k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+			var dir:Vector2={KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN}[k]
+			Chart.select_in_direction(self,dir)
+		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
+		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
+		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+		elif reading_hint and k==KEY_R:reading_hint=false
+		elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0
+		elif not reading_hint and k in [KEY_E,KEY_ENTER]:revisit_note()
+		elif k in [KEY_W,KEY_UP]:note_scroll=maxi(0,note_scroll-1)
+		elif k in [KEY_S,KEY_DOWN]:note_scroll=mini(maxi(0,notes.size()-1),note_scroll+1)
+		elif k==KEY_H:show_hint(journal_page==0)
+		return
+	if screen=="walk":
+		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
+		match k:
+			KEY_F1:release_plank();screen="keyboard";moving=false
+			KEY_G:release_plank();open_chart()
+			KEY_H:
+				release_plank();open_book();show_hint(false)
+			KEY_E:interact()
+			KEY_F:cycle_spot()
+			KEY_R:
+				var b:=closest()
+				if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
+					source=b.id;Sketch.see(self,b.id)
+				elif room=="street" and knocking.can_hear(hero) and (knocking.listening or b.is_empty() or b.id=="bridge"):
+					knocking.toggle(self)
+				elif not b.is_empty():source=b.id;detail(b.id)
+			KEY_Q:screen="bag";focus=maxi(0,menu_items().find(Story.ITEMS[active]))
+			KEY_TAB:open_book()
+			KEY_ESCAPE:screen="pause";focus=0;persist()
+		return
+	if screen=="interact" and k==KEY_R and present_to(source):return
+	if screen=="bag" and k==KEY_R and menu_items()[focus]=="小铜铃":
+		play_foley(preload("res://assets/little_bell.wav"));source="perch";say("阿澄","铃舌敲了一下。系着的那截蓝线，已经叫指尖捻软了。");return
+	if screen=="bag" and k==KEY_R and menu_items()[focus]=="木托旧灯":choices("lamp_detail");return
+	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
+		screen="title" if screen=="overwrite" else "walk";focus=0;return
+	var n:=menu_items().size()
+	if n==0:return
+	if k in [KEY_S,KEY_DOWN]:focus=posmod(focus+1,n)
+	elif k in [KEY_W,KEY_UP]:focus=posmod(focus-1,n)
+	elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:select()
+
+

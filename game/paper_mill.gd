@@ -1,0 +1,226 @@
+extends RefCounted
+
+# Foot-level geometry shared by collision, the minimap and the moving props.
+const LANE=Rect2(34,534,263,91)
+const STEP=Rect2(297,548,58,57)
+const YARD=Rect2(355,435,1030,225)
+const PIER=Rect2(1206,694,151,57)
+const PLATFORM=Rect2(916,690,105,65)
+const WORK_BOARD=Rect2(944,656,45,42)
+const LONG_WALK=Rect2(1093,659,46,65)
+const END_RAMP=Rect2(1137,696,72,28)
+const PRESS_AISLE=Rect2(576,215,112,225)
+const SUN_YARD=Rect2(410,373,945,77)
+const LOOK={
+	"sheet":"纸角在筐沿上翘起来。透过光，可以看见帘纹。",
+	"mill_exit":"湿脚印沿着墙根一直折回茶铺后面。",
+	"frame":"空抄纸框横在石阶上。墙根干了一块，刚好是这个框子的宽度。",
+	"iron":"断铁钩弯口上挂着一缕麻丝，尖上有一道磨亮的槽。",
+	"longboard":"长板的一端磨出两种痕迹。一道在盖下面，一道横在台口。",
+	"shortboard":"这块短板能搭上侧台。倒过来，斜面正好接到船头那一级。",
+	"clasp":"侧台外有只铁环。检修盖垂下来时，正好把环挡住。",
+	"lightstand":"一只挂钩在盖檐上，另一只钉在外侧矮柱上。两处都能挂灯。",
+	"prow":"乌篷船走外河。靠船的那一面，比石阶足足矮了一级。"
+}
+const FACTS={
+	"lamp_account":"爹说，灯本来照着纸坊门槽。绳子被磨断，木托才漂走。爹扶豆子上阶时扭了脚。",
+	"watermark":"斜着迎光，纸帘的细丝里藏着一尾小鱼。",
+	"paper_boat":"豆子把有鱼纹的纸角折成小船，藏在袖口，带回了西渡。",
+	"mill_meet":"爹在旧纸坊。他扭了脚，程素和豆子陪着他。窄阶容不下搀扶的人。",
+	"mill_iron":"原先系灯的麻绳在断钩上磨开了。灯连着木托入了水。",
+	"mill_crew":"沈娘从外河过来，阿渡带来了木螺夹。船就泊在纸坊下边。",
+	"mill_clasp":"侧台的铁环扣牢了。长板抽走，检修盖也能立住。",
+	"mill_return":"沈娘把爹、程素和豆子一同接回了西渡。",
+	"supper":"爹的碗翻过来了。今夜一家人都在桌边。"
+}
+
+static var walkable_layouts:Dictionary={}
+
+static func floor_rects(w:Dictionary)->Array:
+	var layout:=int(w.get("frame_dry",false)) | (int(w.get("slope",true))<<1) | (int(w.get("span",true))<<2) | (int(w.get("clipped",false))<<3)
+	if walkable_layouts.has(layout):return walkable_layouts[layout]
+	var paths:Array=[LANE,YARD,PIER,PLATFORM,SUN_YARD,PRESS_AISLE]
+	if w.get("frame_dry",false):paths.append(STEP)
+	if not w.get("slope",true):paths.append(WORK_BOARD)
+	if w.get("span",true):
+		paths.append(LONG_WALK if w.get("clipped",false) else Rect2(1093,659,46,10))
+	if w.get("slope",true):paths.append(END_RAMP)
+	walkable_layouts[layout]=paths
+	return paths
+
+static func ready(w:Dictionary)->bool:
+	return w.get("clipped",false) and w.get("span",true) and w.get("slope",true)
+
+static func guests(room:String,w:Dictionary)->Array:
+	if w.get("rescued",false):
+		var site:String=w.get("sketch_site","")
+		var readers:Array=[]
+		if room=="tea" and site=="board_tea":readers=[["chengsu",482,474,"程素"],["douzi",527,496,"豆子"]]
+		if w.get("walking_home",false) and not w.get("father_home",false) and room!="street":
+			readers.append(["father",0,0,"陈和"]);return readers
+		match room:
+			"home":return [["father",556,526,"陈和"]] if w.get("father_home",false) else []
+			"street":
+				var at_dock:Array=[["chengsu",345,552,"程素"],["douzi",309,564,"豆子"]]
+				if site=="board_tea":at_dock.clear()
+				elif site=="board_west":at_dock=[["chengsu",273,557,"程素"],["douzi",219,551,"豆子"]]
+				if not w.get("father_home",false):at_dock.append(["father",405,561,"陈和"])
+				return at_dock
+		return readers
+	if room!="mill":return []
+	var seats:Array=[["father",655,508,"陈和"],["chengsu",770,497,"程素"],["douzi",812,539,"豆子"]]
+	if w.get("crew",false):
+		seats.append(["adu",1002,603,"阿渡"]);seats.append(["boatwoman",1282,703,"沈娘"])
+	return seats
+
+static func spots()->Array:
+	return [
+		["sheet",630,261,"纸槽边的余纸"],["mill_exit",75,585,"沿检修道回后巷"],["frame",291,564,"石阶上的纸框"],
+		["iron",574,630,"门槽上的断钩"],["longboard",1035,644,"长板与支撑槽"],
+		["shortboard",915,632,"短板与跳板槽"],["clasp",975,720,"侧台铁环"],
+		["lightstand",1182,632,"高钩与矮灯座"],["prow",1305,598,"船头看台阶"]]
+
+static func people_talk(g,id:String)->Array:
+	if id=="douzi" and g.world.get("kept_paper",false) and not g.notes.has("paper_boat"):
+		var options:Array=[["把鱼纹纸角递给他","mill:fold"]]
+		options.append(["蹲到豆子身边看台阶","mill:child_view"] if g.room=="mill" else ["说几句话","mill:child_chat"])
+		return options
+	if g.world.get("rescued",false):
+		match id:
+			"father":
+				if g.room=="home":return [["挨着爹坐下","mill:supper"]]
+				if g.world.get("walking_home",false):return [["扶爹直接回家","mill:home"],["再歇一口气","mill:rest"]]
+				return [["陪爹沿岸走走","mill:walk_home"],["扶爹回家","mill:home"]]
+			"mother":return [["把爹的碗翻过来","mill:supper"],["和娘说句话","mill:welcomed"]]
+			"chair":return [["在桌边坐下","mill:supper"]]
+			"chengsu","douzi","boatwoman","adu","teaman":return [["说几句话","mill:ashore"]]
+	if g.room=="mill":
+		match id:
+			"father":
+				if g.world.get("met_father",false):return [["陪爹歇口气","mill:stay"],["问起那盏旧灯","mill:lamp_story"]]
+				return [["爹，脚还疼吗？","mill:meet"],["我找你好久了","mill:found"],["问起那盏旧灯","mill:lamp_story"]]
+			"chengsu":return [["问程素要带什么","mill:parcel"]]
+			"douzi":return [["蹲到豆子身边看台阶","mill:child_view"]]
+			"boatwoman":return [["可以接人了","mill:board"],["从船头看看灯","mill:boat_view"]]
+			"adu":return [["请阿渡看看接台","mill:inspect"]]
+	if id=="boatwoman" and g.room=="street" and g.world.get("met_father",false) and not g.world.get("crew",false):
+		return [["请沈娘从外河接人","mill:summon"]]
+	if id=="mother" and g.world.get("met_father",false):
+		return [["告诉娘，我亲眼见到爹了","mill:tell_home"]] if not g.told.get("firsthand",false) else [["问娘给爹留了什么","motherknows"]]
+	return []
+
+static func entries(g,id:String)->Array:
+	var w:Dictionary=g.world
+	var people:=people_talk(g,id)
+	if not people.is_empty():return people
+	match id:
+		"sheet":return [["把纸角迎着光转一转","mill:raise_sheet"]]
+		"mill_exit":return [["沿窄阶回后巷","mill:leave"]]
+		"frame":return [["沿墙走过石阶","mill:step"]] if w.get("frame_dry",false) else [["把空框立到墙根干印处","mill:dry"],["平放在门扇旁","mill:wet"]]
+		"iron":
+			var options:=[["察看断钩上的麻丝","mill:iron"]]
+			if g.fit.carried(w):options.append(["把木托放回去试试","mill:fit"])
+			return options
+		"longboard":return [["把长板横搭在通路槽","mill:span"]] if not w.get("span",true) else [["把长板支在盖下","mill:support"]]
+		"shortboard":return [["把短板翻作缓坡","mill:slope"]] if not w.get("slope",true) else [["把短板搭回侧台","mill:work"]]
+		"clasp":return [["检查扣紧的铁环","mill:inspect"]] if w.get("clipped",false) else [["用长钩够铁环","mill:clip"]]
+		"lightstand":
+			var a:Array=[["把灯挂在高钩上","mill:high"],["把灯挪到矮柱上","mill:low"]]
+			if w.get("lamp_seat","bag")!="bag":a.append(["把旧灯取回手里","mill:take_lamp"])
+			return a
+		"prow":return [["从船头高度看台阶","mill:boat_view"]]
+	return []
+
+static func act(g,verb:String)->void:
+	var w:Dictionary=g.world
+	g.screen="walk"
+	if verb=="slope" and (WORK_BOARD.has_point(g.hero) or PLATFORM.has_point(g.hero)):
+		g.say("阿澄","这块板还托着我呢。回岸上再挪吧。");return
+	if verb=="support" and LONG_WALK.has_point(g.hero):
+		g.say("阿澄","脚底下这块不能抽。得先站回石岸。");return
+	match verb:
+		"wet","dry","support","span","work","slope":g.play_foley(preload("res://assets/wood_slide.wav"))
+		"fold","raise_sheet":g.play_foley(preload("res://assets/paper_rustle.wav"))
+	match verb:
+		"fit":g.fit.open(g)
+		"raise_sheet":g.paper_tilt=0;g.screen="paper"
+		"fold":
+			g.fact("paper_boat");w.erase("kept_paper")
+			g.say("豆子","鱼在船底下。它能帮我游！","他把两头的尖角压平，轻轻塞进袖口。")
+		"child_chat":g.say("豆子","那张纸上，是不是真的有条鱼？")
+		"walk_home":
+			w["walking_home"]=true;g.reset_companion(g.local_spots.father.p);g.say("陈和","你按你的步子走。过门槛时，我扶一把门框。")
+		"rest":g.say("陈和","我站稳了。你呢，这一路鞋子都潮了吧？")
+		"leave":g.enter("alley",Vector2(1267,587),0)
+		"wet":g.say("阿澄","门才推开一掌，就顶住了纸框。墙根倒是空着。")
+		"dry":
+			w["frame_dry"]=true;g.alert("纸框立稳了，露出两级干石阶。")
+		"step":g.say("阿澄","石阶已经让开。贴着墙往右，就是纸坊。")
+		"meet","found","lamp_story":
+			w["met_father"]=true;g.fact("mill_meet")
+			if verb=="lamp_story":
+				g.fact("lamp_account");g.say("陈和","灯原是照门槽的。铁钩断了半截，绳一磨开，连木托一道漂走了。","船好好的。我是扶豆子上这道阶时，脚底下一滑。")
+			elif verb=="found":g.say("陈和","阿澄？你娘肯定还给我温着饭。来，手给爹捂一捂。","我这脚踩不实。程婶牵着豆子，也过不去你来时那道窄阶。")
+			else:g.say("陈和","坐着就不疼了。你别蹲在风口，挨爹近些。","窄阶只能侧着走。要搭把手，得有条宽点的路，再从外河上船。")
+		"iron":w["iron_examined"]=true;g.fact("mill_iron");g.say("阿澄","这截麻丝咬在铁口里。一边毛，一边亮。水把木托带走，系灯的绳却留在这儿。")
+		"stay":g.say("陈和","听，外头有桨声了。" if w.get("crew",false) else "别光顾着看我的脚。你一路跑来，也坐一会儿。")
+		"parcel":g.say("程素","一小包干衣裳。等能走了，我一手提包，一手牵他。")
+		"tell_home":
+			g.told["firsthand"]=true;g.told["mother"]=true;g.say("阿芸","你跟他说上话了？那我把干布留着。等他回来，我自己给他系。")
+		"summon":
+			var missing_lamp:=not bool(w.lamp)
+			var in_net:bool=w.get("landing_in_net",false)
+			if missing_lamp:w["landing_method"]="boatwoman"
+			w.erase("landing_in_net");w.erase("landing_partner")
+			w["crew"]=true;w.hook=true;w.lamp=true;w.lit=true;w.wick=true;g.fact("mill_crew")
+			g.enter("mill",Vector2(865,595),2);g.source="boatwoman"
+			g.say("沈娘","阿渡带夹具，我从外河撑船。你上来，替我看着前头那根桩。", ("你送进网里的旧灯，我收了缆带来。灯芯点好了。" if in_net else "西渡桩边的旧灯我顺手捞了，芯也点着了。长钩就在你手边。") if missing_lamp else "灯芯点好了，长钩也带来了。咱们就靠在外侧。")
+		"support","span":w["span"]=verb=="span";g.alert("长板横跨外沿的缺口。" if w.span else "长板顶住检修盖，侧面露出一只铁环。")
+		"work","slope":w["slope"]=verb=="slope";g.alert("短板斜搭向船头，侧台前空出一道缝。" if w.slope else "短板搭回侧台。可以走到铁环旁边。")
+		"clip":
+			if not w.get("crew",false):g.say("阿澄","这只环得有人接着。阿渡有夹具，还要跟沈娘约好停船的地方。")
+			elif w.get("span",true):g.say("阿渡","盖落下来了。铁环藏在盖后头，钩尖过不去。")
+			elif w.get("slope",true) or not PLATFORM.has_point(g.hero):g.say("阿澄","隔着水够不到。侧台有块能落脚的地方。")
+			elif g.active!="hook":g.say("阿渡","手指差一截。你把长钩拿出来，我在这头接着。")
+			else:w["clipped"]=true;g.play_foley(preload("res://assets/iron_clasp.wav"));g.fact("mill_clasp");g.say("阿渡","接到了！夹具咬牢了。你抽开长板试试，盖不会往下掉了。")
+		"inspect":g.say("阿渡","扣件牢，长板平，短坡也接上了。" if ready(w) else ("扣件吃住力了。两块板可以挪去接船。" if w.get("clipped",false) else "我守着夹具。站到侧台，才够得着盖下那只环。"))
+		"high","low":
+			if not w.lamp:g.say("阿澄","两处都是空灯座。西渡借用台边能找到给船照路的灯。")
+			elif not w.lit:g.say("阿澄","灯芯还是暗的。沈娘那边有火种。")
+			else:w["lamp_seat"]=verb;g.active="hands";g.alert("灯挂在盖檐上方。" if verb=="high" else "灯在矮柱上亮起，光落到坡脚。")
+		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
+		"child_view","boat_view":
+			g.look_view=verb;g.screen="sightline"
+		"board":
+			if w.get("rescued",false):return
+			if not ready(w):g.say("陈和","我能扶栏。可这中间要是少一级，就得有人把我背过去。")
+			elif w.get("lamp_seat","bag")!="low":g.say("豆子","娘，你先别走。坡最下面那一级，我还没看见。")
+			else:
+				w["boarding"]=true;g.crossing_time=0;g.screen="crossing";g.notice_time=0
+		"home":g.enter("home",Vector2(468,617),3);g.source="mother";g.say("阿芸","鞋留在门口。人都进来，让我好好看看。")
+		"ashore":
+			match g.source:
+				"teaman":g.say("茶伯","豆子的那碗我没倒满，小手捧得稳。程婶那碗可得趁热。")
+				"douzi":g.say("豆子","看，纸船真的漂起来了！" if g.notes.has("paper_boat") else "阿澄姐，岸一动也不动。船刚才还摇呢。")
+				"chengsu":
+					if not w.get("sketch_site","").is_empty():g.say("程素","这回不用我说了。你问他在哪儿上的岸，他自己就把你领到最后一张。")
+					else:g.say("程素","等他把这半块饼吃完，我就带他回家。")
+				"adu":g.say("阿渡","夹具带回来了。陈叔也回来了。")
+				_:g.say("沈娘","缆绳系好了。送你爹回家吧。")
+		"welcomed":g.say("阿芸","先吃一口再说。灶上的热气都熏了我一脸。")
+		"supper":
+			w["supper"]=true;g.told["mother"]=true;g.fact("supper");g.screen="ending";g.focus=0
+	g.persist()
+
+static func land(g,show_arrival:=false)->void:
+	g.world.erase("boarding");g.world["rescued"]=true;g.world["lamp_seat"]="bag";g.fact("mill_return")
+	g.enter("street",Vector2(431,612),1)
+	if show_arrival:
+		g.crossing_time=0;g.screen="arriving"
+	else:finish_arrival(g)
+	g.persist()
+
+static func finish_arrival(g)->void:
+	g.scene_view.scene_room="";g.source="boatwoman"
+	g.say("沈娘","脚下是西渡的石阶了。程婶，你牵好豆子。阿澄，你爹交给你了。")
+	g.persist()

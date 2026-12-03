@@ -1,0 +1,53 @@
+extends "res://tests/loft_route.gd"
+
+func session_end()->void:
+	g.hush();await create_timer(.12).timeout;cleanup();await create_timer(.1).timeout
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("quay-%d.cfg"%Time.get_ticks_usec())
+	if args.size()>3 and args[3]!="graphics":check(DirAccess.copy_absolute(args[3],chapter_file)==OK,"packaged waypoint")
+	spawn();tap(KEY_ENTER)
+	if g.room=="home":
+		pick_place("quay");use("exit");approach("to_quay")
+	check(g.room=="street" and g.closest().get("id","")=="to_quay","arrive at the passage beside the tea house")
+	checkpoint(".sample");key(KEY_W,true);ticks(40);key(KEY_W,false)
+	check(g.room=="quay" and g.can_stand(g.hero),"walk into the upper lane from the street")
+	walk(Vector2(390,357));walk(Vector2(390,575));check(g.steps.stream==preload("res://assets/step_stone.wav"),"stone stair footfalls")
+	walk(Vector2(388,677));walk(Vector2(486,674));check(g.steps.stream==preload("res://assets/step_wood.wav"),"landing on wooden decking")
+	await capture("从西石梯下内埠")
+	check(not g.can_stand(Vector2(770,565)) and not g.can_stand(Vector2(710,702)),"canal and workbench stay solid")
+	approach("quay_tag");checkpoint(".before_tag");tap(KEY_R);await capture("船沿的借舟木牌")
+	check(not g.notes.has("quay_sign"),"front shows only the boat family")
+	tap(KEY_E);check(g.notes.has("quay_sign") and not g.notes.has("quay_lender"),"reverse records an inscription, not a conversation");await capture("翻过木牌");tap(KEY_ESCAPE)
+	tap(KEY_TAB);check(g.current_note()=="quay_sign","open the newly recorded inscription");tap(KEY_ENTER);check(g.guided_spot().id=="quay_tag","the inscription returns to the very same mooring post");tap(KEY_R)
+	check(g.quay.turned,"the last side stays facing the dock");tap(KEY_E);tap(KEY_ESCAPE);tap(KEY_R);check(not g.quay.turned and g.notes.has("quay_sign"),"turning the board back never erases observed writing");tap(KEY_ESCAPE)
+	use("quay_bench");tap(KEY_E);check(not g.notes.has("quay_compare"),"empty hands cannot compare lamps");tap(KEY_R);tap(KEY_ESCAPE)
+	check(g.notes.has("quay_seat"),"fixed working light can be examined without retrieving the old lamp")
+	walk(Vector2(1248,688));walk(Vector2(1250,486));walk(Vector2(1248,370));use("quay_gate")
+	check(not g.world.get("quay_unlatched",false) and g.room=="quay","gate barred on this side")
+	use("quay_tea");approach("tea_sill");checkpoint(".window");tap(KEY_R)
+	tap(KEY_R);check(not g.notes.has("quay_window"),"the low position hides the working boat")
+	tap(KEY_W);tap(KEY_R);check(g.notes.has("quay_window"),"the tea shop overlooks only the canopy edge");await capture("茶伯后窗的视线");tap(KEY_ESCAPE)
+	choose_at("teaman","从后窗看见的是谁？");check(g.notes.has("quay_witness") and not g.notes.has("quay_lender"),"witness knows only what he saw")
+	use("tea_quay");use("quay_west");choose_at("boatwoman","陈家的青边船是谁借的？")
+	check(g.notes.has("quay_lender") and not g.world.hook and not g.world.lamp,"borrower's testimony independent of equipment")
+	use("south_w");use("reed_e");choose_at("wallgate","解下绳扣，推开堡门");choose_at("wallgate","穿过沿墙小门")
+	use("alley_quay");check(g.world.get("quay_unlatched",false),"lift the inner bar from the alley");use("alley_quay")
+	check(g.room=="quay" and g.can_stand(g.hero),"enter quay through the third, newly opened route")
+	tap(KEY_ESCAPE);pick("存档并回标题");cleanup();spawn();tap(KEY_ENTER);use("quay_gate")
+	check(g.room=="alley","unlocked shortcut remains open after load");await session_end()
+
+	chapter_file=dest.path_join("earlier-lamp.cfg");check(DirAccess.copy_absolute(args[1],chapter_file)==OK,"use an older real lamp in bag")
+	spawn();tap(KEY_ENTER);use("to_quay");approach("quay_bench");checkpoint(".bench");tap(KEY_E);tap(KEY_E)
+	check(g.quay.aligned and g.notes.has("quay_compare") and g.world.get("lamp_seat","bag")=="bag","compare two physical lights")
+	await capture("木托与船灯并看");tap(KEY_ESCAPE);tap(KEY_Q);check(g.menu_items().count("木托旧灯")==1,"one lamp on leaving the bench");tap(KEY_Q);await session_end()
+
+	chapter_file=dest.path_join("boat-away.cfg");check(DirAccess.copy_absolute(args[2],chapter_file)==OK,"borrowed boat is at paper mill")
+	spawn();tap(KEY_ENTER);choose_at("mill_exit","沿窄阶回后巷");use("gateback");if g.room=="alley":use("gateback")
+	use("to_quay");check(g.local_spots.quay_tag.label=="空下来的系缆桩","empty berth remains an exact physical landmark")
+	use("quay_tag");check(not g.notes.has("quay_sign") and g.screen=="walk","the absent boat cannot supply its inscription")
+	use("quay_bench");tap(KEY_R);check(not g.notes.has("quay_seat"),"empty water cannot prove the fittings");tap(KEY_ESCAPE)
+	use("quay_tea");use("tea_sill");tap(KEY_W);tap(KEY_R);check(not g.notes.has("quay_window"),"empty water from the back window too")
+	await session_end()
+	print("INNER_QUAY ",JSON.stringify({"passed":failures.is_empty(),"errors":failures,"keys":actions,"walk_px":roundi(meters)}));quit(0 if failures.is_empty() else 1)

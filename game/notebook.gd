@@ -1,0 +1,121 @@
+extends RefCounted
+
+# A revisit names a fixed landmark. The witness may have left by the time the
+# player comes back, so records about a person point to the place they met.
+# Each entry contains its short title, source, map destination, hotspot and place name.
+const ENTRIES={
+	"rice_saved":["给爹留的碗","亲手摆过","home","mother","家中饭桌"],
+	"dock_hook":["勾住木托侧环","亲手取回","west","lamp","西渡低阶"],
+	"dock_scoop":["和沈娘一起收缆","一同取回","west","lamp","西渡低阶"],
+	"quay_sign":["木牌的背面","翻过的小物","quay","quay_tag","内埠系缆桩"],
+	"quay_seat":["船头四枚钉脚","亲眼所见","quay","quay_bench","内埠矮案"],
+	"quay_compare":["扎绳与钉脚","亲手比过","quay","quay_bench","内埠矮案"],
+	"quay_window":["后窗的高度","亲眼所见","tea","tea_sill","茶铺后窗"],
+	"quay_witness":["茶伯认出的青边","茶伯所见","tea","teaman","桥东茶铺"],
+	"quay_lender":["借船的人","沈娘亲述","quay","quay_bench","背侧内埠"],
+	"shed_patch":["新线接旧网","指间所见","shed","shed_table","船娘棚屋"],
+	"shed_line":["临水的晒网长板","亲手挽网","shed","shed_net","船娘棚屋"],
+	"sketch_fish":["豆子的扁扁鱼","豆子的铅笔画","bridge","bridge","柳桥桥心"],
+	"sketch_pole":["一根没有叶的树杈","豆子的铅笔画","mill","lightstand","纸坊渡台"],
+	"fish_seen":["鱼肚下的三级石阶","对过草图","west","fish_low","西渡低阶"],
+	"pole_seen":["纸缝里的高杆","对过草图","mill","pole_aisle","晒纸架间"],
+	"sketch_west":["夹在西渡的归路图","豆子领我读图","west","board_west","西渡展架"],
+	"sketch_tea":["挂在茶铺的归路图","豆子领我读图","tea","board_tea","茶铺侧墙"],
+	"loft_view":["从楼窗看染架","倚窗所见","loft","loft_window","染坊楼廊"],
+	"cloth_swatch":["小样有深浅两面","亲手翻看","market","swatch_table","染坊样桌"],
+	"cloth_layers":["一前一后的木夹","亲眼所见","market","gauze_clip","染坊前杆"],
+	"cloth_vine":["花枝接上了","亲手试过","market","dyer","南市染布架"],
+	"two_knocks":["一前一后的木声","亲耳分辨","bridge","bridge","柳桥桥心"],
+	"departure":["出门前的那句话","娘的口述","home","mother","家中饭桌"],
+	"mooring":["没系缆绳的木桩","沈娘口述","west","lamp","西渡低木阶"],
+	"lamp_account":["爹说起那一滑","陈和口述","mill","frame","旧纸坊干阶"],
+	"night":["留着的饭","亲眼所见","home","mother","家中饭桌"],
+	"owner":["灯底的月牙","认过的旧物","west","lamp","西渡低木阶"],
+	"fiber":["麻绳的断口","摸到的痕迹","west","lamp","西渡低木阶"],
+	"bridge":["笃，笃","亲耳所闻","bridge","bridge","柳桥桥心"],
+	"plank":["木片一停，声音也停","亲手试过","bridge","plank","桥东木桩"],
+	"mouth":["墙脚的刨花","亲眼所见","bridge","outlet","墙脚吐水口"],
+	"tea":["茶伯听见了什么","茶伯口述","tea","teaman","桥东茶铺"],
+	"court_cloth":["湿布离开石路","亲手挂好","court","yard_hem","染缸后廊"],
+	"court_basket":["筐沿套着筐沿","亲手码放","court","yard_hamper","染缸前廊"],
+	"hinge_pin":["两只铁耳穿在一起","亲手插稳","hinge","board_pin","西岸踏板锁销"],
+	"hinge_cross":["走到渠对面","亲脚走过","hinge","board_socket","染坊岸承托石"],
+	"float_mouth":["石嘴里的一点红","亲眼所见","bridge","outlet","墙脚吐水口"],
+	"float_west":["拦枝上的红布","亲手取回","west","drift_west","西渡拦枝"],
+	"float_out":["木浮到了南埠","亲手取回","bridge","channel_south","南埠石阶"],
+	"water":["认出自己系的红布","亲手试过","bridge","outlet","墙脚吐水口"],
+	"wrongwater":["漂进大河的木片","亲手试过","bridge","channel_south","南埠石阶"],
+	"gate":["从格孔挑闩","亲手试过","bridge","gate","后巷格门"],
+	"insidebar":["门内的横闩","亲手试过","alley","gateback","后巷格门内侧"],
+	"path":["铁挂钩松了","亲手试过","alley","bolt","茶铺后门外"],
+	"report":["阿渡捎来的口信","阿渡口述","alley","tracks","后巷石阶"],
+	"dye":["蓝布背面的双燕","亲手翻看","market","dyer","南市染布架"],
+	"gauge":["铜钉旁的湿线","亲眼所见","gauge","gauge","南市水尺"],
+	"reedline":["露出水面的芦根","亲眼所见","marsh","reeds","芦湾北堤"],
+	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
+	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
+	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
+	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
+	"paper_boat":["豆子的纸船","亲眼所见","mill","sheet","纸坊抄纸槽"],
+	"mill_meet":["爹脚上的伤","亲眼所见","mill","frame","旧纸坊干阶"],
+	"lamp_imprint":["托底的两道印","亲手复摆","mill","iron","纸坊旧灯槽"],
+	"mill_iron":["门槽上的断钩","纸坊旧记","mill","iron","纸坊断钩"],
+	"mill_crew":["从外河来的船","亲眼所见","mill","prow","纸坊接船台"],
+	"mill_clasp":["侧台上的铁环","亲手试过","mill","clasp","纸坊侧台"],
+	"mill_return":["一船人都上了岸","亲眼所见","west","lamp","西渡低木阶"],
+	"supper":["碗翻过来了","亲眼所见","home","mother","家中饭桌"],
+	"cat_home":["架子上的爪痕","亲眼所见","west","perch","西岸网棚"],
+	"cat_bell":["布卷里的铜铃","亲耳所闻","west","perch","西岸网棚"]
+}
+
+# Both pages must already be in the player's own journal.
+const PAIRS=[
+	["quay_witness","quay_sign","茶伯认得陈家的青边。牌子上留的却是借船人的名字。光站在后窗，哪能瞧见篷下坐的是谁。"],
+	["quay_window","quay_witness","我踮了踮脚，也只看得见篷顶。茶伯说的那条青边，正好露在他的窗沿上。"],
+	["quay_compare","fiber","我托着旧灯摸过扎绳。船头的座子连着钉脚，还好好地托着另一盏灯。"],
+	["sketch_fish","fish_seen","那条鱼最先有的是肚子。从低阶往上看，石梁和自己的影子挨在一起，豆子只给它添了一条尾巴。"],
+	["sketch_pole","pole_seen","我以为树长在渡台上。豆子那时隔着晾纸，只能瞧见高处的一杈。绳和石座，我替他添在纸边。"],
+	["cloth_swatch","cloth_layers","背面能让整块布发灰。夹在前头的纱，却只挡住一段。刚才看见的两样怪事，各有各的缘故。"],
+	["two_knocks","plank","压住木片，只剩下水声。松手，两下闷响又回来了。下回过桥，我认得它。"],
+	["departure","mooring","娘知道爹是去接人。沈娘看到的是一根空桩。爹平常停船的地方，这会儿还等不到他。"],
+	["lamp_account","lamp_imprint","爹说他扶豆子时滑了一跤。我把木托放回去，刚好坐在门边的老印子里。灯是从门边漂走的。"],
+	["lamp_account","mill_iron","爹记得跌在阶上。门槽边留下的是灯绳和铁钩的痕迹。原来人和灯是在两个地方出的事。"],
+	["bridge","plank","在桥上，我以为是谁在敲船梆。手按住这块薄木片，桥东就静了。"],
+	["tea","water","茶伯只看见木屑从墙根出来。我认得从茶铺后面放下的红布。我们俩看见的，各是这条水路的一段。"],
+	["wrongwater","water","同一片水街，两股水各走各的。明沟的木片沿南边走，北渠的红布却走了另一头。"],
+	["fiber","mill_iron","灯托上麻绳磨亮的那一面，正对得上铁钩的亮槽。水带走木托以前，绳子已经磨断了。"],
+	["gauge","reedline","铜钉旁和芦根上都留着高过水面的湿痕。原来昨夜这两处都涨过水。"],
+	["report","mill_meet","阿渡说爹坐在干处。绕过窄阶亲眼见到他，我才晓得他那只脚为什么不能走回来。"],
+	["watermark","paper_boat","那尾鱼原在帘纹里，纸一折，鱼就跟着豆子的船回来了。"],
+	["night","supper","早些时候，娘摆了三双筷子，爹的碗却扣着。如今那只碗里也盛上饭了。"]
+]
+
+const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
+static func entry(g,id:String)->Array:
+	if id=="wrongwater" and not g.world.has("float_gutter_mark"):return ["漂进大河的木片","亲手试过","bridge","ditch","东岸雨沟"]
+	if id=="water" and g.world.get("float_proof_site","")=="west":return WEST_PROOF
+	return ENTRIES.get(id,[id,"手记","","",""])
+
+static func source_for(g,id:String)->String:
+	if id=="mill_iron" and g.world.get("iron_examined",false):return "亲手查验"
+	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
+
+static func text_for(g,id:String)->String:
+	if id=="lamp_imprint":
+		var line:="门边有两道浅印。木托一落，两角刚好坐进印子里。"
+		if g.world.get("mill_fit_lit",false):line+="灯光贴着门槽落下去。"
+		if g.world.get("mill_fit_rope",false):line+="绳头上磨亮的一面，正贴着断钩的铁口。"
+		return line
+	if g.board.FACTS.has(id):return g.board.FACTS[id]
+	if g.Channel.FACTS.has(id):return g.Channel.FACTS[id]
+	if id=="water" and g.world.get("float_proof_site","")=="west":return "我在北渠放手，又在西渡认出自己的红布。中间有一段藏进了墙根。"
+	if g.Map.Quay.EVIDENCE.has(id):return g.Map.Quay.EVIDENCE[id]
+	if g.Sketch.FACTS.has(id):return g.Sketch.FACTS[id]
+	return g.Story.JOURNAL.get(id,g.Mill.FACTS.get(id,g.Wharf.FACTS.get(id,id)))
+
+static func related(notes:Array,id:String)->Array:
+	var result:Array=[]
+	for pair in PAIRS:
+		if id==pair[0] and notes.has(pair[1]) or id==pair[1] and notes.has(pair[0]):result.append(pair)
+	return result

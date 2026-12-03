@@ -1,0 +1,32 @@
+extends RefCounted
+
+const FAMILY := preload("res://assets/speaker_faces.png")
+const GUESTS := preload("res://assets/speaker_guests.png")
+const FAMILY_IDS := ["acheng", "father", "mother", "boatwoman", "teaman", "adu"]
+const GUEST_IDS := ["chengsu", "douzi", "xiaoman"]
+static var inks: Dictionary = {}
+
+static func index_for(id: String) -> int:
+	return FAMILY_IDS.find("teaman" if id == "board_helper" else id)
+
+static func has_face(id: String) -> bool:
+	return index_for(id) >= 0 or id in GUEST_IDS
+
+static func paint(view: CanvasItem, id: String, box: Rect2) -> void:
+	var index := index_for(id)
+	var sheet: Texture2D = FAMILY
+	var rows := 2
+	if index < 0:
+		index = GUEST_IDS.find(id)
+		if index < 0:
+			return
+		sheet = GUESTS
+		rows = 1
+	if not inks.has(sheet):
+		var ink := CanvasTexture.new()
+		ink.diffuse_texture = sheet
+		ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		inks[sheet] = ink
+	var size := sheet.get_size() / Vector2(3, rows)
+	var cell := Rect2(Vector2(index % 3, floori(index / 3.0)) * size, size)
+	view.draw_texture_rect_region(inks[sheet], box, cell.grow(-2), Color.WHITE, false, true)

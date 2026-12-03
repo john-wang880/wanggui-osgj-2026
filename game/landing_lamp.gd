@@ -1,0 +1,110 @@
+extends RefCounted
+
+const POST=Vector2(496,764)
+const WATER=preload("res://assets/lamp_eddy.png")
+const FLOAT=preload("res://assets/lamp_float.png")
+const SPLASH=preload("res://assets/water_dip.wav")
+const GLASS=preload("res://assets/lamp_glass.wav")
+const WOOD=preload("res://assets/wood_slide.wav")
+const METAL=preload("res://assets/iron_clasp.wav")
+var method:="look"
+var pick:=0
+var hint:=0
+var words:=""
+var movement:=""
+var progress:=1.0
+var from_net:=false
+
+func open(g,how:String)->void:
+	method=how;hint=0;movement="";progress=1.0;from_net=false;words=""
+	pick=2 if g.world.get("landing_branch_free",false) else 0
+	if how=="scoop" and not g.world.get("landing_partner",false):
+		g.world["landing_partner"]=true;g.persist()
+		words="沈娘从上头攥住网缆：「我听着呢，你送过来。」"
+	g.moving=false;g.screen="landing_lamp"
+
+func unfold(g)->void:
+	if g.world.lamp:return
+	g.world["landing_partner"]=true;g.persist()
+	g.say("沈娘","我把网缆绷在这根桩上。你从低木阶向南走几步，兜网的竹圈就在水边。")
+
+func caption(g)->String:
+	if method=="scoop" and g.world.get("landing_in_net",false):return "兜网的提缆"
+	return ["横在托边的浮枝","旧灯的玻璃罩","木托的侧环" if method!="scoop" else "木托右侧的板边"][pick]
+
+func clue(g)->String:
+	if method=="scoop" and g.world.get("landing_in_net",false):
+		return ["网口沉了半截。谁还握着上头那股绳？","沈娘已经攥住上端，脚边还留着一截提缆。","按 E 和沈娘一起收缆。"][hint-1]
+	if hint<3 and g.world.get("landing_branch_free",false):
+		if hint==1:return "浮枝贴岸了。木托上，哪一处能承得住力？"
+		if method=="scoop":return "竹圈在木托左侧，竿头从右边的厚板上使劲。"
+		if method=="hook":return "侧环钉在厚板上，用钩尖从环眼穿过去。"
+		return "借用台上有长钩，南边木阶上的竹圈也够得着水面。"
+	if hint==1:return "灯一直是正的。水在走，木托怎么停在这里？"
+	if hint==2:return "顺着板边看。浮枝压在它前面，侧面的铁环和玻璃罩分得开。"
+	if method=="look":return "低阶旁的借用台有长钩。再往南几步，有沈娘能把住的兜网。"
+	if method=="hook":return "A / D 移到浮枝，E 拨开。再移到木托侧环，按 E 拖回。"
+	return "先移到浮枝按 E 拨开，再用竹竿顶木托的板边，把它送进兜网。"
+
+func inspect(g)->void:
+	if method=="scoop" and g.world.get("landing_in_net",false):
+		words="网底往下一沉，提缆绷直了。上头那一截还在沈娘手里。";return
+	match pick:
+		0:words="枝梢贴着岸桩，木托外沿能动了。" if g.world.get("landing_branch_free",false) else "木托轻轻顿了一下。横枝的叉口正抵着板边。"
+		1:words="罩里那截灯芯还黑着。两道绑绳从木框绕到托下。"
+		2:words="网口就在木托左边。板上有一块地方够竹竿抵住。" if method=="scoop" else "这是铆在厚木板上的铁环。水从环眼里穿过去。"
+
+func touch(g)->void:
+	hint=0
+	if method=="look":inspect(g);return
+	if method=="scoop" and g.world.get("landing_in_net",false):
+		land(g);return
+	if pick==0:
+		if g.world.get("landing_branch_free",false):inspect(g);return
+		g.world["landing_branch_free"]=true;movement="branch";progress=0
+		words="枝梢从板边滑开，打个转，贴上了岸桩。"
+		g.play_foley(SPLASH);g.persist();return
+	if pick==1:
+		movement="glass";progress=0;g.play_foley(GLASS)
+		words="钩尖碰着玻璃，我赶紧松了劲。该让木托吃力。" if method=="hook" else "竹竿碰到灯罩了。得把它往木板上放低些。"
+		return
+	if not g.world.get("landing_branch_free",false):
+		movement="snag";progress=0;g.play_foley(WOOD)
+		words="托子只动了半寸。那根横枝还顶在前面。";return
+	if method=="hook":land(g);return
+	g.world["landing_in_net"]=true;movement="drift";progress=0
+	words="板底滑过竹圈。沈娘喊：「接住了！一块儿收缆。」"
+	g.play_foley(SPLASH);g.persist()
+
+func land(g)->void:
+	# Commit the item before the animation so quitting on the lifting frame is safe.
+	from_net=g.world.get("landing_in_net",false)
+	g.world["lamp"]=true;g.world["landing_method"]=method
+	g.world.erase("landing_partner");g.world.erase("landing_in_net")
+	g.active="hands";g.fact("dock_hook" if method=="hook" else "dock_scoop")
+	movement="shore";progress=0;hint=0
+	words="铁环吃住了钩。阿澄把木托慢慢拖上低阶。" if method=="hook" else "两人一齐提缆。水从网底漏光，木托稳稳靠上了低阶。"
+	g.play_foley(METAL if method=="hook" else SPLASH)
+	g.refresh_sketch_spots();g.persist()
+
+func advance(g,dt:float)->void:
+	if movement.is_empty():return
+	progress=minf(1,progress+dt/(1.05 if movement=="shore" else .65))
+	if progress<1:return
+	var finished:=movement;movement=""
+	if finished=="shore":g.choices("lamp_detail")
+
+func on_key(g,k:Key)->void:
+	if k in [KEY_ESCAPE,KEY_Q]:
+		movement="";g.screen="walk";return
+	if movement=="shore":
+		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance(g,2.0)
+		return
+	if not movement.is_empty():advance(g,2.0)
+	if k==KEY_H:hint=mini(3,hint+1);return
+	hint=0
+	if method!="scoop" or not g.world.get("landing_in_net",false):
+		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
+			pick=posmod(pick+(-1 if k in [KEY_A,KEY_LEFT] else 1),3);words="";return
+	if k==KEY_R:inspect(g)
+	elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:touch(g)

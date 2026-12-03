@@ -1,0 +1,7 @@
+纸坊原灯槽近景画面供交互使用，比例 2.4:1。
+
+Original landscape game background plate for a hand-painted Chinese 2D story adventure, wide 2.4:1. Extreme closeup of the timber stoplog guide and granite sill on a canal gate at an old Jiangnan paper mill, after rain. Look down at about 25 degrees. Rectangular weathered brown timbers, warm gray stone, reflective muted green canal water at lower right. Human-scale joinery: horizontal lintel above, twin uprights where a removable board slides into a slim slot. Left foreground 33 percent across, 77 percent down is a broad clean flat sill for placing a small wood object. At 52 percent across, 43 percent down is one near-vertical wood face; at 72 percent across, 20 percent down, another light-catching dense timber. Frame these three surfaces together in one readable, spatially credible structure. Soft bluish daylight, painted gouache and fine ink edges, subtle damp moss, worn grain and wet highlights. No people, no embedded metal hardware, lamp, hooks or rope, UI or lettering, no glow. The game will draw the removable things and lighting in real time. Fill frame horizontally. Do not show buildings in the distance.
+
+游戏代码另绘铁钩、绳端、旧灯、木托脚印与两处光照。
+
+工笔水乡版以空门槽底图定位三处落点，对照柳桥工笔图重绘湿石、门框和水面。游戏在 1942×809 的无道具母版上实时放入木托、绳子和原有铁件。

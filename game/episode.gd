@@ -1,0 +1,193 @@
+extends RefCounted
+const Excursion=preload("res://excursion.gd")
+const ID="wanggui.short.v3"
+const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
+const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃"}
+const JOURNAL={
+	"rice_saved":"门缝里灌风。我把青碗从矮凳上端回来，扣在爹平日坐的那一边。",
+	"court_cloth":"我托着布耳走到墙钩旁。挂好了，水顺着墙根滴，没有一角蹭到泥。",
+	"court_basket":"两只空筐在檐下套成一摞，染缸前面腾出来了。小满还能照常晾布。",
+	"dock_hook":"拨开压住木托的横枝，把长钩扣进木板侧环。我从低阶拖回了那盏直立的旧灯。",
+	"dock_scoop":"我用竹竿把木托送进兜网，沈娘收住上头的缆。我们把旧灯连同木托一起提了上来。",
+	"shed_line":"把网的下纲挽到池边，露出来的临水长板从西渡通向南市。上面那条石路也能绕过船池。",
+	"shed_patch":"沈娘的旧网里有两截细红线。捻过才看清，原来是拿一段新线，把已经断过的旧网眼接了起来。",
+	"loft_view":"小满的布架就在窗下。隔着楼上的窗格，也能认出两根杆上各挂着什么。",
+	"cloth_swatch":"同一块靛布有深浅两面。线头留在缝边凸起的一面。",
+	"cloth_layers":"前杆夹着浅纱，后杆挂着花布。侧过身能看见两层之间的空隙。",
+	"cloth_vine":"翻正花布，挪开前杆的纱，两只燕子下面的白花枝原是连在一起的。",
+	"two_knocks":"笃，笃。水声里总是前后两下，停一会儿才又响起。",
+	"departure":"娘说，爹出门时叮嘱她留饭，西渡还有客人等着。",
+	"mooring":"沈娘看见木托打着转靠了桩。爹惯用的系缆处，还空着。",
+	"towpath":"北堤的沿墙小门直通茶铺后巷。绳扣已解开，两头都能走。",
+	"insidebar":"我从巷内抬起横闩，格门已经通向东岸水街。",
+	"dye":"翻过蓝布，靛青底上露出两只白燕。南市染坊用这个记号招呼收布的船。",
+	"gauge":"南市水尺的铜钉下方还有一圈湿线。昨夜的水漫过了低阶。",
+	"reedline":"芦根上缠着新鲜水草，露出一小截湿泥。湾里的水也退了。",
+	"tidepair":"石尺的湿线和芦根上的水草都在现在的水面以上。昨夜涨水，两处一起退了。",
+	"gangway":"把系绳绕回桩上，系牢的浮桥已经能横穿芦塘。",
+	"egret":"我在棚边安静下来，才看清白鹭如何从苇影里起飞。",
+	"night":"雨停了。陈和还没有回家。",
+	"owner":"灯底有向左歪的月牙凹痕，是我替爹补过的那盏。",
+	"fiber":"托上留着半截麻绳，断口一面起毛，一面发亮。",
+	"bridge":"桥东有两下木声。浅色刨花从东边墙脚漂出来。",
+	"plank":"按住桩旁的木片，敲击就停了。松手，水又把它推向桩。",
+	"mouth":"墙脚在往外吐水；先在桥边看见的刨花也从这里出来。",
+	"tea":"茶伯只听见响声。他看见刨花从墙根出来，没有看见摇船的人。",
+	"water":"北侧放下的红布木浮，出现在墙根下游的回水槽。两处水路相通。",
+	"wrongwater":"临河小沟里的木片直接漂进主河。",
+	"gate":"长钩从格孔挑开了后巷的横闩。",
+	"path":"茶铺后门的挂钩已从巷侧解开，两边都能走。",
+	"report":"阿渡说，他刚离开纸坊时，陈和、程素和豆子都在干处。陈和伤了脚。"
+}
+const DETAIL={
+	"chair":["椅背搭着一件干外衣。桌边三双筷子，爹的位置空着。"],
+	"mother":["娘把布巾折了一道，又展开，听着门外的水声。"],
+	"boatwoman":["沈娘蹲在埠边，把刚被雨打湿的缆绳一圈圈盘回去。"],
+	"rack":["竹竿尽头钉着向内弯的铁钩。台角有干布，火种藏在桐油纸下。"],
+	"upper":["从这一级石岸探过去，长钩还差一截。沿岸向下，有两级湿木阶。"],
+	"lamp":["低木阶旁有回水。木托被桩拦住，离岸还隔着一臂多。"],
+	"bridge":["东岸响了两下。一撮浅黄刨花正从墙根滑进河里。"],
+	"plank":["薄木片的一端抵在桩边；浪一抬，另一端就敲在木头上。"],
+	"outlet":["石嘴朝河面吐水。涡里打着转的刨花，颜色和桥边的一样。"],
+	"inlet":["窄渠的水往茶铺后墙底下钻。墙边搁着刨下的木片和裁剩的红布。"],
+	"ditch":["浅沟坡向大河，沟底没有通往墙里的岔口。"],
+	"gateface":["厚门板上没有孔。右手边一扇格门透出微微的光。"],
+	"gate":["透过格孔，能看到横闩插在内侧门框上。格孔与横闩之间是空的。"],
+	"backdoor":["从门缝里看出去，门环上还搭着什么。得在外面才摸得到。"],
+	"bolt":["一根铁挂钩扣在门环上，钩柄朝着巷子。"],
+	"tracks":["窄阶靠墙的一侧有湿脚印，一来一回。外侧只有水痕。"],
+	"landing":["沿着内侧窄阶往前，越过栏杆看得见晾纸的木架。"],
+	"kettle":["壶嘴上的一小团雾，刚冒出来，就被穿堂风吹散了。"],
+	"adu":["阿渡的草鞋还湿着。他用布包着一把木工夹具。"],
+	"teaman":["茶伯用抹布拢走木屑，留心听外边的动静。"]
+}
+static func entries(g,id:String)->Array:
+	if id=="sketch_first":return [["让豆子画出他看过去的方向","sketch:start"]]
+	if id in g.Dye.SPOTS:return g.Dye.entries(g,id)
+	if id in g.Wharf.LOOK:return g.Wharf.entries(g,id)
+	var mill_actions:Array=g.Mill.entries(g,id)
+	if not mill_actions.is_empty():return g.Sketch.options(g,id,mill_actions)
+	if id in Excursion.LOOK:return Excursion.entries(g,id)
+	var w:Dictionary=g.world
+	match id:
+		"rack":
+			var a:Array=[["擦干灯把，借火点灯","light"]] if w.lamp and not w.lit else []
+			if not w.hook:a.append(["拿起借用台上的长钩","borrow"])
+			a.append(["看台上的干布和火种","racklook"])
+			return a
+		"lamp","lamp_detail":
+			if w.get("lamp_seat","bag")!="bag":return [["回想纸坊灯座的位置","mounted"]]
+			if w.lamp:return [["翻看灯底的补片","dent"],["摸木托和绳端","fiber"],["察看罩内灯芯","wick"]]
+			return [["伸手够一够","reach"],["看看桩边的木托","floatlook"]]
+		"inlet":
+			var a:Array=[["取木片，系一条红布","makefloat"]]
+			if w.rag:a.append(["把红布木浮放入北渠","launch"])
+			a.append(["看水流进哪里","inletlook"])
+			return a
+		"outlet":
+			var a:Array=[["看回水槽里的漂物","catch"],["观察墙脚石嘴","mouth"]]
+			if g.Channel.course(g)==g.Channel.NORTH and w.drift=="moving" and g.float_left>g.Channel.duration(g.Channel.NORTH)-g.Channel.MOUTH_TIME:a.push_front(["蹲在石嘴边等一眼","channelwait"])
+			if w.rag:a.append(["试从下游放木浮","reverse"])
+			return a
+		"ditch":
+			var a:Array=[["放一块备用木片","ditchdrop"],["顺着沟沿看看","ditchlip"]]
+			if w.rag:a.append(["让红布木浮走明沟","ditchmark"])
+			return a
+		"channel_south":
+			var a:Array=[["顺着沟沿找木片","ditchlook"]]
+			if w.get("float_rest_out",false):a.push_front(["拾起从墙脚漂来的红布","ditchsouth"])
+			return a
+		"gate":
+			if w.gate_open:return [["穿过格门","enteralley"]]
+			return [["试着推门","push"],["凑近格孔","gatepeek"]]
+		"bolt":
+			return [["进茶铺","totea"]] if w.shortcut else [["从巷侧解开挂钩","unbolt"]]
+		"boatwoman":
+			var a:Array=[["问起西渡的木托","askfloat"],["问长钩怎么借","askhook"]]
+			if w.lamp:a.push_front(["把旧灯递给沈娘看","showlamp"])
+			return a
+		"mother":
+			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
+			if g.notes.has("report") and not g.told.has("mother"):a.push_front(["告诉娘阿渡捎来的消息","tellmother"])
+			elif g.told.has("mother"):a.push_front(["问娘准备了什么","motherknows"])
+			elif w.identified:a.push_front(["把找回来的旧灯给娘看","motherlamp"])
+			return a
+		"teaman":
+			var a:Array=[["问桥东的响声","asksound"],["问后墙水口","askwater"]]
+			if g.notes.has("tidepair") and not g.told.has("tea_tide"):a.append(["说起两处水痕","tell_tide"])
+			if g.notes.has("water"):a.push_front(["说起系红布的木浮","teafloat"])
+			return a
+		"adu":return [["问他从哪儿来","adureport"],["看看他带来的夹具","clamps"]]
+		"landing":return [["沿脚印走到检修道口","finish"]]
+	return []
+static func run(g,a:String)->void:
+	var w:Dictionary=g.world
+	g.last_action=a
+	if a=="board:invite":g.board.invite(g);return
+	if a in ["quay:witness","quay:lender"]:g.quay.speak(g,"teaman" if a=="quay:witness" else "boatwoman");return
+	if a=="landing:invite":g.landing.unfold(g);return
+	if a=="floatlook":g.landing.open(g,"look");return
+	if a=="shed:talk":
+		g.say("沈娘","那天收网，旧眼破了一个。我手边只有缠梭子的这截红线。","下回再洗网，看见两根小尾巴，我就知道哪一眼要轻些搓。");return
+	if a=="sketch:start":g.Sketch.start(g);return
+	if a=="sketch:child":g.Sketch.child(g);return
+	if a=="sketch:witness":g.Sketch.witness(g);return
+	if a.begins_with("dye:"):g.Dye.act(g,a.trim_prefix("dye:"));return
+	if a.begins_with("wharf:"):g.Wharf.act(g,a.trim_prefix("wharf:"));return
+	if a.begins_with("mill:"):g.Mill.act(g,a.trim_prefix("mill:"));return
+	if g.source in Excursion.LOOK:
+		g.screen="walk";Excursion.act(g,a);return
+	match a:
+		"borrow":
+			w.hook=true;g.active="hook";g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","长钩已拿在手里。Q 可以换回空手。")
+		"dent":
+			w.identified=true;g.fact("owner");g.say("阿澄","月牙往左歪了一点。那天锤子滑了，爹还说，歪了才认得出是咱家的。","是爹的灯。可他人呢？")
+		"fiber":g.fact("fiber");g.say("阿澄","一边毛得扎手，一边却磨亮了。木托还好好的。")
+		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
+		"showlamp":
+			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
+		"light":
+			w.wick=true;w.lit=true;g.say("阿澄","布擦过灯把，借一点火。灯芯亮起来了。","把灯带上吧，墙缝里也能看得清。")
+		"mounted":g.say("阿澄","旧灯还挂在纸坊的灯座上。要拿回来，得回那里。")
+		"reach":g.say("阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。")
+		"high":g.say("阿澄","钩尖只能扫到水。从这级高岸探过去，够不着。")
+		"racklook":g.say("阿澄","长钩挂过的地方有一道干印。干布下面还压着一包火种。")
+		"askfloat":
+			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
+		"askhook":g.say("沈娘","用吧。钩柄搭在台上。有东西够不着的时候，下一级木阶，脚要踩实。")
+		"asktime":
+			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。","门别掩紧。我在屋里也能听见他回来。")
+		"sit":g.say("阿芸","你袖口也沾上水了。来，挨着火坐一会儿。")
+		"motherlamp":g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")
+		"tellmother":
+			g.told["mother"]=true;g.say("阿芸","人在干处就好。脚伤了……我把干布和衣裳拿出来。")
+		"motherknows":g.say("阿芸","布和衣裳都搁在手边了。等你们回来就能用。")
+		"bridge":g.fact("bridge");g.say("阿澄","笃、笃。声音从桥东传过来。那撮浅色木屑，也从东边出来……会是爹的船梆吗？")
+		"asksound":g.fact("tea");g.say("茶伯","我听见两下响，没瞧见人。要说看见了什么，就是墙脚吐出来的刨花。")
+		"tell_tide":g.told["tea_tide"]=true;g.say("茶伯","原来南市的石阶也露出来了。等石缝干了，我再把竹匾拿出去晾。","幸亏你亲自走了一圈。我只坐在屋里，哪晓得下游的水。")
+		"askwater":g.say("茶伯","屋后那条细渠，水一直往墙底钻。这边石嘴呢，只见它往外吐。")
+		"teafloat":g.told["teaman"]=true;g.say("茶伯","你认得自己系的布，我认得窗下这把刨花。今儿这股水，倒是你跟得比我远。")
+		"makefloat":g.Channel.open_knot(g)
+		"launch":g.Channel.release_marked(g,g.Channel.NORTH)
+		"inletlook":g.say("阿澄","一线水光往墙里收。到墙底，就看不见了。")
+		"mouth":g.fact("mouth");g.say("阿澄","又吐出一撮刨花。木屑是从这里出来的。")
+		"catch":g.Channel.outlet(g)
+		"channelwait":g.Channel.wait_at_mouth(g)
+		"reverse":g.Channel.release_marked(g,g.Channel.OUT)
+		"ditchdrop":g.Channel.release_spare(g)
+		"ditchmark":g.Channel.release_marked(g,g.Channel.GUTTER)
+		"ditchlip":g.say("阿澄","水贴着明沟往南走，顺石岸下去就是低阶。")
+		"ditchlook":g.Channel.check_south(g)
+		"ditchsouth":g.Channel.take_out(g)
+		"push":g.say("阿澄","门只让出一条缝。横闩抵在里面，我的手伸不进去。")
+		"gatepeek":g.say("阿澄","门闩就在格孔后面。孔到横闩之间没有遮挡。")
+		"unlock":
+			w.gate_open=true;g.fact("gate");g.motion="gate";g.motion_time=.9;g.say("阿澄","钩尖穿过格孔，往上一挑。咯哒——闩落下来了。")
+		"enteralley":g.enter("alley",Vector2(152,717),2)
+		"unbolt":w.shortcut=true;g.fact("path");g.say("阿澄","原来是个挂钩。轻轻一抬，茶铺的后门就能往两边走了。")
+		"totea":g.enter("tea",Vector2(204,500),0)
+		"adureport":g.fact("report");g.say("阿渡","阿澄姐，我刚从旧纸坊过来。陈叔、程婶和豆子都在干处。","陈叔脚扭了。那条检修道我一个人能挤，他扶着孩子可过不来。")
+		"clamps":g.say("阿渡","夹具取来了。我刚出纸坊时，陈叔和程婶娘俩都还在干处。","他脚伤了，走不得这道窄阶。");g.fact("report")
+		"finish":g.seen_end=true;g.enter("mill",Vector2(101,579),2)
+	g.persist()
+

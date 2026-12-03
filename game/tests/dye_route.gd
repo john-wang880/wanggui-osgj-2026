@@ -1,0 +1,36 @@
+extends "res://tests/mill_route.gd"
+
+func market_from_home()->void:
+	tap(KEY_ENTER);use("exit");use("south_w")
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("workshop-%d.cfg"%Time.get_ticks_usec())
+	spawn();market_from_home();choose_at("xiaoman","问问这幅布")
+	await capture("南市的染架")
+	check(not g.notes.has("cloth_vine") and not g.notes.has("cloth_layers"),"the apprentice cannot supply the answer")
+	approach("dyer");g.persist();g.writer.poll(true)
+	check(DirAccess.copy_absolute(chapter_file,chapter_file+".before_dye")==OK,"save native rack entry")
+	tap(KEY_R);check(g.screen=="cloth" and g.cloth_station==0,"look closely from the back rail")
+	await capture("初挂的样布")
+	tap(KEY_E);check(g.world.dyeturn and g.notes.has("dye") and not g.notes.has("cloth_vine"),"turning alone leaves a gap")
+	await capture("花枝缺了一截")
+	tap(KEY_D);tap(KEY_R);check(g.notes.has("cloth_layers") and g.Dye.veil(g)=="middle","inspect two clips without shifting either")
+	tap(KEY_E);check(g.notes.has("cloth_vine") and g.Dye.veil(g)=="side","uncovered front reveals continuous vine")
+	await capture("两杆分开")
+	tap(KEY_ESCAPE);choose_at("xiaoman","把小纱样放在样桌上")
+	use("swatch_table")
+	check(g.screen=="swatch" and not g.notes.has("cloth_swatch"),"view the actual sample")
+	tap(KEY_E);tap(KEY_R);check(g.swatch_face and g.swatch_lift and g.notes.has("cloth_swatch"),"flip sample and lift veil independently")
+	await capture("样桌上的纱");tap(KEY_ESCAPE)
+	pause_reload();check(g.Dye.veil(g)=="table" and g.world.dyeturn and g.notes.has("cloth_vine"),"display choice survives restart")
+	choose_at("xiaoman","把两块布并排挂起来");check(g.Dye.veil(g)=="side","display decision can be revised")
+	g.hush();cleanup();chapter_file=dest.path_join("reverse-%d.cfg"%Time.get_ticks_usec());spawn();market_from_home()
+	choose_at("gauze_clip","拉开薄纱");check(g.Dye.veil(g)=="side" and not g.notes.has("cloth_vine"),"moving the gauze first leaves the reverse face")
+	choose_at("dyer","翻一下晾布");check(g.notes.has("cloth_vine"),"reverse order completes the same scene without consulting NPC or sample")
+	choose_at("dyer","翻一下晾布");check(not g.world.dyeturn and g.notes.has("cloth_vine"),"flip back and preserve discovery")
+	choose_at("gauze_clip","把纱移回布前");check(g.Dye.veil(g)=="middle","gauze can cross the cloth again")
+	use("north_w");check(g.room=="street" and not g.world.hook,"independent of story and tools")
+	g.hush();await create_timer(.25).timeout;cleanup();await create_timer(.25).timeout
+	print("DYE_RACK ",JSON.stringify({"passed":failures.is_empty(),"errors":failures,"keys":actions,"orders":2}))
+	quit(0 if failures.is_empty() else 1)

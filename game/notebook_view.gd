@@ -1,0 +1,158 @@
+extends "res://waterside.gd"
+
+const PAPER=Color("#eee3c9")
+const PEN=Color("#1e394e")
+const FADED=Color("#4c6370")
+const RULE=Color("#adb4aa")
+const SCENERY={
+	"court":preload("res://assets/drying_court.webp"),
+	"hinge":preload("res://assets/hinge_lane.webp"),
+	"loft":preload("res://assets/dye_loft.png"),
+	"quay":preload("res://assets/inner_quay.png"),"home":preload("res://assets/rooms.png"),"tea":preload("res://assets/rooms.png"),
+	"west":STREET,"bridge":STREET,"alley":preload("res://assets/alley.png"),
+	"market":preload("res://assets/market.png"),"gauge":preload("res://assets/market.png"),
+	"marsh":preload("res://assets/marsh.png"),"hide":preload("res://assets/marsh.png"),
+	"mill":preload("res://assets/mill.png")
+}
+const SCENE_CENTER={
+	"court":Vector2(758,469),
+	"hinge":Vector2(780,515),
+	"quay":Vector2(780,650),
+	"loft":Vector2(746,231),
+	"home":Vector2(450,458),"tea":Vector2(1170,448),"west":Vector2(435,650),"bridge":Vector2(753,487),
+	"alley":Vector2(903,559),"market":Vector2(353,267),"gauge":Vector2(1044,568),
+	"marsh":Vector2(690,193),"hide":Vector2(1355,389),"mill":Vector2(814,376)
+}
+
+# The same page can be read from the journal, a conversation or an observation.
+# Shape candidate lines only when a page first needs a given width and font size.
+var wrapped_rows:Dictionary={}
+
+func page_rows(content:String,width:float,size:int)->PackedStringArray:
+	var format_key:=Vector2(width,size)
+	if not wrapped_rows.has(format_key):wrapped_rows[format_key]={}
+	var pages:Dictionary=wrapped_rows[format_key]
+	if pages.has(content):return pages[content]
+	var rows:=PackedStringArray()
+	var start:=0
+	while start<content.length():
+		var remaining:=content.substr(start)
+		if SANS.get_string_size(remaining,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x<=width:
+			rows.append(remaining)
+			break
+		var lo:=1
+		var hi:=remaining.length()
+		while lo+1<hi:
+			var mid:=(lo+hi)>>1
+			if SANS.get_string_size(remaining.left(mid),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x<=width:lo=mid
+			else:hi=mid
+		if lo>1 and (remaining[lo] in "，。、；：！？）》」』”％" or remaining[lo-1] in "《（「『“"):lo-=1
+		rows.append(remaining.left(lo))
+		start+=lo
+	pages[content]=rows
+	return rows
+
+func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch:float)->float:
+	for row in page_rows(content,width,size):
+		label_text(at,row,size,col)
+		at.y+=pitch
+	return at.y
+
+func note_scene(id:String,card:Rect2)->void:
+	var info:Array=g.Notebook.entry(g,id)
+	var hub:String=info[2]
+	var where:Vector2=SCENE_CENTER[hub]
+	var texture:Texture2D=SCENERY[hub]
+	var span:=410.0
+	if id in ["rice_saved","night","departure"]:where=Vector2(551,441);span=175
+	elif id=="supper":texture=preload("res://assets/meal.png");where=Vector2(881,589)
+	elif id=="plank":where=Vector2(935,559);span=120
+	elif id=="float_west" or (id=="water" and hub=="west"):where=g.Channel.WEST;span=125
+	elif id in ["mouth","water","float_mouth"]:where=Vector2(953,658);span=140
+	elif id=="wrongwater" and info[3]=="ditch":where=Vector2(1005,785);span=150
+	elif id in ["wrongwater","float_out"]:where=g.Channel.SOUTH;span=140
+	elif id in ["watermark","paper_boat"]:where=Vector2(627,283)
+	elif id in ["cat_home","cat_bell"]:where=Vector2(170,428)
+	var sample:=Vector2(span,span*card.size.y/card.size.x)
+	var origin:Vector2=(where-sample*.5).clamp(Vector2.ZERO,texture.get_size()-sample)
+	draw_rect(card.grow(2),PEN)
+	draw_texture_rect_region(texture,card,Rect2(origin,sample))
+	var scale_xy:=card.size/sample
+	draw_set_transform(card.position-origin*scale_xy,0,scale_xy)
+	if id in ["rice_saved","night","departure"]:
+		var left_for_father:bool=id=="rice_saved" or (id=="departure" and g.notes.has("rice_saved"))
+		preload("res://kitchen_piece.gd").paint_table(self,g.Map.Supper.TABLE,"table" if left_for_father else "bench",Rect2(origin,sample))
+	if id in ["hinge_pin","hinge_cross"]:
+		timber(Vector2(675,509),Vector2(882,509),30);draw_line(Vector2(676,525),Vector2(882,525),Color("#574934"),2,true)
+	if id=="plank":plank_at(Vector2(941,574),.8)
+	if id=="float_west" or (id=="water" and hub=="west"):
+		timber(Vector2(535,682),Vector2(565,672),3);channel_piece(g.Channel.WEST,34,g.world.get("float_west_mark",0))
+	elif id=="float_mouth" or id=="water":channel_piece(Vector2(950,662),34,g.world.get("float_mouth_mark",0))
+	elif id=="wrongwater":channel_piece(where,32,g.world.get("float_gutter_mark",-1))
+	elif id=="float_out":channel_piece(g.Channel.OUT_POINTS[-1],32,g.world.get("float_out_mark",0))
+	draw_set_transform(Vector2.ZERO)
+
+func note_list()->void:
+	var id:String=g.current_note()
+	if id=="":return
+	var info:Array=g.Notebook.entry(g,id)
+	var count:int=g.notes.size()
+	var first:=clampi(g.note_scroll-3,0,maxi(0,count-7))
+	journal_label(Vector2(80,131),"见闻",18,MINT,true)
+	journal_label(Vector2(228,130),"%d / %d"%[g.note_scroll+1,count],14,MINT)
+	for i in range(first,mini(first+7,count)):
+		var key:String=g.notes[count-1-i]
+		var row_y:=146+(i-first)*38
+		var title:String=g.Notebook.ENTRIES.get(key,[key])[0]
+		if i==g.note_scroll:
+			rect(77,row_y,220,34,Color("#385650"));rect(77,row_y,3,34,GOLD)
+		journal_label(Vector2(90,row_y+23),title,16,CREAM if i==g.note_scroll else MINT)
+	var card:=Rect2(314,115,565,313)
+	draw_rect(card,PAPER)
+	journal_label(Vector2(340,153),g.Notebook.source_for(g,id),16,FADED)
+	journal_label(Vector2(340,197),str(info[0]),28,PEN,true)
+	if g.Notebook.ENTRIES.has(id):
+		note_scene(id,Rect2(662,130,197,78))
+	draw_line(Vector2(340,224),Vector2(854,224),RULE,1)
+	journal_body(Vector2(341,265),g.Notebook.text_for(g,id),510,20,PEN,33)
+	if info[4]!="":journal_label(Vector2(340,399),"重访处  ·  "+str(info[4]),16,FADED)
+	journal_label(Vector2(79,469),"W / S 翻页",15,MINT)
+	if info[4]!="":journal_label(Vector2(234,469),"E 标记重访处",15,GOLD)
+	if not g.Notebook.related(g.notes,id).is_empty():journal_label(Vector2(405,469),"R 对照两页",15,GOLD)
+	journal_label(Vector2(603,469),"H 想一想",15,MINT)
+	journal_label(Vector2(749,469),"Tab / Esc 合上",15,MINT)
+
+# Use the two-times glyphs prepared at import. Keeping this atlas independent
+# of the window scale prevents rasterizing another copy when the journal opens.
+func journal_label(at:Vector2,words:String,size:int,col:Color,serif:=false)->void:
+	# At larger than 1080p let Godot rasterize for the actual output.
+	if get_viewport().get_stretch_transform().get_scale().x>2.0:
+		label_text(at,words,size,col,serif)
+		return
+	var font:Font=SERIF if serif else SANS
+	draw_set_transform(Vector2.ZERO,0,Vector2(.5,.5))
+	font.draw_string(get_canvas_item(),at*2,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size*2,col,TextServer.JUSTIFICATION_WORD_BOUND|TextServer.JUSTIFICATION_KASHIDA,TextServer.DIRECTION_AUTO,TextServer.ORIENTATION_HORIZONTAL,1.0)
+	draw_set_transform(Vector2.ZERO)
+
+func journal_body(at:Vector2,words:String,width:float,size:int,col:Color,pitch:float)->void:
+	for row in page_rows(words,width*2,size*2):
+		journal_label(at,row,size,col)
+		at.y+=pitch
+
+func facing_pages()->void:
+	var pairs:Array=g.Notebook.related(g.notes,g.current_note())
+	if pairs.is_empty():return
+	var pair:Array=pairs[g.pair_index]
+	for i in 2:
+		var x:=80+i*408
+		var key:String=pair[i]
+		var info:Array=g.Notebook.entry(g,key)
+		draw_rect(Rect2(x,119,393,209),PAPER)
+		journal_label(Vector2(x+18,149),g.Notebook.source_for(g,key),15,FADED)
+		journal_label(Vector2(x+18,184),str(info[0]),23,PEN,true)
+		draw_line(Vector2(x+18,200),Vector2(x+373,200),RULE,1)
+		journal_body(Vector2(x+19,229),g.Notebook.text_for(g,key),354,17,PEN,26)
+	journal_label(Vector2(82,366),"放在一处看",19,GOLD,true)
+	journal_body(Vector2(82,399),pair[2],790,18,CREAM,26)
+	if pairs.size()>1:journal_label(Vector2(82,470),"W / S 换一组   %d / %d"%[g.pair_index+1,pairs.size()],15,MINT)
+	journal_label(Vector2(625,470),"R / Esc 回到这一页　 Tab 合上",15,MINT)
