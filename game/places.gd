@@ -1,4 +1,5 @@
 extends RefCounted
+const Heel=preload("res://heel_trail.gd")
 const Skiff=preload("res://river_skiff.gd")
 const Punt=preload("res://reed_punt.gd")
 const Court=preload("res://drying_court.gd")
@@ -37,6 +38,8 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 	return {"id":id,"p":Vector2(x,y),"label":label,"person":person}
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
+	if room=="home":result.append(point(Heel.HOME_ID,Heel.HOME_FOOT.x,Heel.HOME_FOOT.y,"看看门槛里的泥印"))
+	elif room=="street":result.append(point(Heel.WEST_ID,Heel.WEST_FOOT.x,Heel.WEST_FOOT.y,"辨认岔开的鞋印"))
 	if Skiff.waiting(room,world):
 		var foot:Vector2=Skiff.FEET[Skiff.dock(world)]
 		result.append(point("river_skiff",foot.x,foot.y,"系在岸边的小划子"))

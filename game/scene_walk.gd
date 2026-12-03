@@ -33,6 +33,8 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	var heel:String=g.heel_trail.target(g.room,place)
+	if heel!="":return heel
 	if g.skiff.visible_hull(g,place):return "river_skiff"
 	if g.room=="marsh":
 		if g.Needle.NET.has_point(place):return "net"

@@ -209,6 +209,7 @@ func sketch_fixtures()->void:
 
 func _draw()->void:
 	if g==null:return
+	g.heel_trail.ground(self,scene_room)
 	match scene_room:
 		"home":g.home_window.cord(self)
 		"street":

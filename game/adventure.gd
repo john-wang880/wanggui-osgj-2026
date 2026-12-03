@@ -7,6 +7,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
+var heel_trail:=preload("res://heel_trail.gd").new()
 var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
@@ -262,6 +263,7 @@ func _notification(what:int)->void:
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
+		heel_trail.drag=""
 		home_window.grip=false
 		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
@@ -597,6 +599,8 @@ func choices(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="boatwoman" and room=="street" and notes.has("heel_quay"):
+		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
 	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
 	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
 	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
@@ -694,6 +698,7 @@ func interact()->void:
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
+	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
 	if id=="home_window":home_window.open(self);return
 	if room=="home" and Map.Supper.handle(self,id):return
 	if room=="court" and id.begins_with("yard_"):Map.Court.act(self,id);return
@@ -895,6 +900,9 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:mooring.handle(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="heel_trail" and e is InputEventMouse:
+		heel_trail.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="home_window" and e is InputEventMouse:
 		home_window.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1041,6 +1049,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="heel_trail":heel_trail.key(self,k);return
 	if screen=="home_window":home_window.key(self,k);return
 	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return

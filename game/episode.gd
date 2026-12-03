@@ -17,6 +17,9 @@ const JOURNAL={
 	"cloth_layers":"前杆夹着浅纱，后杆挂着花布。侧过身能看见两层之间的空隙。",
 	"cloth_vine":"翻正花布，挪开前杆的纱，两只燕子下面的白花枝原是连在一起的。",
 	"two_knocks":"笃，笃。水声里总是前后两下，停一会儿才又响起。",
+	"heel_tracing":"门槛里有一枚鞋印。我用薄纸取了它，跟边缺了一角，底下有两道横绳。",
+	"heel_quay":"我在水街转过薄纸，把鞋尖和跟上的两道横绳一道重合。相同的一行往西渡木阶走。",
+	"heel_witness":"沈娘认出爹用缆头补过的左鞋。她亲眼见他走到西渡船阶。",
 	"departure":"娘说，爹出门时叮嘱她留饭，西渡还有客人等着。",
 	"mooring":"沈娘看见木托打着转靠了桩。爹惯用的系缆处，还空着。",
 	"towpath":"北堤的沿墙小门直通茶铺后巷。绳扣已解开，两头都能走。",
@@ -129,6 +132,13 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="heel_witness":
+		g.fact("heel_witness")
+		if not w.lamp and not w.get("crew",false) and not w.get("rescued",false):
+			w["landing_partner"]=true
+			g.say("沈娘","这两道，是你爹自己拿缆头补的。我看见他从这儿下的船阶。","我把兜网放下去。你到低阶来，看看水里拦着什么。")
+		else:g.say("沈娘","两道绳一齐压在左跟上，是你爹。我看见他从这儿下的船阶。")
+		g.persist();return
 	if a=="sill_ferry":
 		var reply:="我刚在石阶上看水。雨后别踩最下面那块，来，站我这边。"
 		if g.notes.has("sill_float"):reply="你认得倒影和真东西了。木托贴着低阶来回漂，钩子就在借用台。" if not w.lamp else "你瞧见的木托，就是后来捞上来的这盏灯。"

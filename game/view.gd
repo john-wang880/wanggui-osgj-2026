@@ -659,6 +659,7 @@ func overlay()->void:
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
+		"heel_trail":g.heel_trail.draw(self,g)
 		"home_window":g.home_window.draw(self,g)
 		"net_mend":g.net_mend.draw(self,g)
 		"reed_hide":g.reed_hide.draw(self,g)
