@@ -40,7 +40,7 @@ func run()->void:
 	tap(KEY_E);g._process(.48);await capture("长钩收回侧环")
 	g._process(.8);check(g.screen=="interact" and g.source=="lamp_detail" and not g.world.identified,"on shore but identity still unknown")
 	await capture("上岸后翻看旧灯");pick("摸木托和绳端");check(g.notes.has("fiber") and not g.world.identified,"rope can be seen first")
-	tap(KEY_Q);g.focus=g.menu_items().find("木托旧灯");tap(KEY_R);pick("翻看灯底的补片")
+	tap(KEY_Q);g.focus=g.menu_items().find("木托旧灯");tap(KEY_R);read_lamp_dent()
 	check(g.world.identified and g.notes.has("dock_hook") and not g.notes.has("dock_scoop"),"recognize lamp only after looking")
 	choose_at("boatwoman","把旧灯递给沈娘看");await close_session()
 

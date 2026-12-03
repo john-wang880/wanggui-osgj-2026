@@ -4,6 +4,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var lamp_marks:=preload("res://lamp_marks.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
@@ -242,6 +243,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
+		lamp_marks.release_grip()
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -805,6 +807,10 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="lamp_marks" and e is InputEventMouse:
+		if lamp_marks.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="cat_stool" and e is InputEventMouse:
 		if e is InputEventMouseMotion and not cat_stool.dragging:return
 		cat_stool.pointer(self,e,renderer.make_input_local(e).position)
@@ -900,6 +906,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="lamp_marks":lamp_marks.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
 	if screen=="supper_serving":serving.key(self,k);return

@@ -17,6 +17,11 @@ func pick(caption:String)->void:
 	if n<0:return
 	while g.focus!=n:tap(KEY_S)
 	tap(KEY_E);finish_talk()
+func read_lamp_dent()->void:
+	pick("翻看灯底的补片")
+	check(g.screen=="lamp_marks","the repair is on the underside")
+	tap(KEY_E);tap(KEY_RIGHT);tap(KEY_E);finish_talk()
+
 func choose_at(id:String,caption:String)->void:
 	if not approach(id):return
 	tap(KEY_E);pick(caption)
@@ -75,7 +80,7 @@ func run()->void:
 	if approach("lamp"):
 		await capture("02-west")
 		tap(KEY_E);tap(KEY_E);g._process(.7);tap(KEY_A);tap(KEY_E);g._process(1.1)
-		pick("翻看灯底的补片")
+		read_lamp_dent()
 	check(g.world.identified and not g.notes.has("report"),"identification does not reveal father's location")
 	choose_at("boatwoman","把旧灯递给沈娘看");choose_at("rack","擦干灯把，借火点灯")
 	check(g.world.lit,"dry and light once")

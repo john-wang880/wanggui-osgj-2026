@@ -45,7 +45,7 @@ func run()->void:
 	beside("street","rack");tap(KEY_E);pick("拿起借用台上的长钩")
 	beside("street","lamp");expect_topic("low");equip("空手");expect_topic("equip_hook")
 	equip("长钩");tap(KEY_E);tap(KEY_E);g._process(.7);tap(KEY_A);tap(KEY_E);g._process(1.1);tap(KEY_ESCAPE);expect_topic("lamp")
-	tap(KEY_Q);tap(KEY_S);tap(KEY_S);tap(KEY_R);pick("翻看灯底的补片")
+	tap(KEY_Q);tap(KEY_S);tap(KEY_S);tap(KEY_R);read_lamp_dent()
 	check(g.world.identified,"final lamp hint uses actual bag input")
 	beside("marsh","blind");expect_topic("bird");tap(KEY_H)
 	check(g.hint_topic=="bird" and g.hint_level==1,"shelter starts with local clue")
