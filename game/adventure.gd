@@ -658,6 +658,7 @@ func choices(id:String)->void:
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
+	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
 		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
@@ -842,6 +843,7 @@ func menu_items()->Array:
 			if Needle.state(self)=="carried":a.append("朱线网梭")
 			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
 			if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
+			if skiff.post.stage(self)=="carrying":a.append("小满的染样")
 			return a
 	return []
 func select()->void:
@@ -858,6 +860,7 @@ func select()->void:
 			if focus==1:begin(true)
 			else:screen="title";focus=0
 		"bag":
+			if items[focus]=="小满的染样":say("阿澄","绳结扎得紧，口边露出一点靛蓝。小满在南市晾布架旁等它。");return
 			if items[focus]=="蓝花包袱":travel_bundle.open(self,"bag");return
 			active=Story.ITEMS.find_key(items[focus]);screen="walk";alert("手中 · "+items[focus]);persist()
 		"interact":

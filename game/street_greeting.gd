@@ -76,7 +76,9 @@ func update(g,dt:float)->void:
 		elif g.world.hook:cue="上头差一截。底下那级还露着。"
 		else:cue="水打着转儿，把什么抵在桩边了？"
 	else:
-		if not g.notes.has("cloth_vine"):cue="明明是一根花枝，怎么缺了一截？"
+		if g.skiff.post.stage(g)=="carrying":cue="那一角靛蓝……是河邮给我的布样吗？"
+		elif g.skiff.post.stage(g)=="hung" and not heard.has("风一起，白鹭的翅尖就动了。"):cue="风一起，白鹭的翅尖就动了。"
+		elif not g.notes.has("cloth_vine"):cue="明明是一根花枝，怎么缺了一截？"
 		elif g.Dye.veil(g)=="table":cue="纱样在桌角，可别叫风卷跑了。"
 		else:cue="两只燕子这回能凑一块儿了。"
 	if heard.has(cue):return

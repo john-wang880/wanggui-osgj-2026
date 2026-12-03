@@ -559,6 +559,7 @@ func cloth_detail()->void:
 	rack_timber(Vector2(124,126),Vector2(124,371),10)
 	rack_timber(Vector2(755,126),Vector2(755,371),10)
 	draw_rack(cloth,g.world.get("dyeturn",false),g.Dye.veil(g))
+	if g.skiff.post.stage(g)=="hung":draw_texture_rect(g.skiff.post.CLOTH,Rect2(605,143,119,131),false)
 	var x:=cloth.position.x+cloth.size.x*.09
 	if front_rod:x=cloth.position.x+cloth.size.x*(.52 if g.Dye.veil(g)=="middle" else 1.19)
 	draw_colored_polygon(PackedVector2Array([Vector2(x,128),Vector2(x-5,119),Vector2(x+5,119)]),GOLD)
