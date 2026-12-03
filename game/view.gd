@@ -15,6 +15,7 @@ func front_menu_box()->Rect2:
 	match g.screen:
 		"title":return Rect2(58,319,230,42)
 		"ending":return Rect2(43,334,207,40)
+		"samples":return Rect2(64,162,245,51)
 	var height:int=mini(9,g.menu_items().size())*40+120
 	return Rect2(283,int((540-height)/2)+54,393,40)
 
@@ -65,7 +66,7 @@ func title_page() -> void:
 		else:
 			draw_line(row.end-Vector2(row.size.x,0),row.end,Color("#637f8a"),1)
 		label_text(row.position+Vector2(15,26),str(choices[i]),18,Color("#263d38") if chosen else paper,true)
-	label_text(Vector2(58,490), "W / S 选择　Enter 确认　或点击", 14, Color("#c8d2cf"))
+	label_text(Vector2(58,509), "W / S 选择　Enter 确认　或点击", 14, Color("#c8d2cf"))
 const ACTIONS={
 	"tea_paper":"看看柜边的拓片",
 	"loft_window":"推开临街窗","xiaoman":"和小满说话","gauze_clip":"看看前杆夹子","swatch_table":"翻翻同批小样",
@@ -636,6 +637,7 @@ func knot_page()->void:
 
 func overlay()->void:
 	match g.screen:
+		"samples":g.Samples.draw(self,g)
 		"keyboard":keyboard_page()
 		"talk":dialog()
 		"journal":book()

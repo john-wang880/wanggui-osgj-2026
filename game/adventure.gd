@@ -76,6 +76,9 @@ var told:Dictionary={}
 var active:="hands"
 var known_save:Dictionary={}
 var save_path:="user://short_v3.cfg"
+var main_save_path:=""
+var sample_error:=""
+const Samples=preload("res://sample_stories.gd")
 var closing:=false
 var seen_end:=false
 var muted:=false
@@ -146,6 +149,7 @@ func _ready()->void:
 		if not InputMap.has_action(action):InputMap.add_action(action)
 		for code in KEYS[action]:
 			var e:=InputEventKey.new();e.physical_keycode=code;InputMap.action_add_event(action,e)
+	main_save_path=save_path
 	writer.path=ProjectSettings.globalize_path(save_path)
 	scene_view.g=self;add_child(scene_view);scene_view.hide()
 	renderer.g=self;renderer.z_index=2;add_child(renderer)
@@ -190,8 +194,9 @@ func apply_frame_pacing()->void:
 	Engine.max_fps=0 if sync_to_display else 60
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sync_to_display else DisplayServer.VSYNC_DISABLED)
 
-func load_slot()->void:
-	for path in [save_path,save_path+".bak"]:
+func load_slot(source_path:="")->bool:
+	if source_path=="":source_path=save_path
+	for path in [source_path,source_path+".bak"]:
 		var cfg:=ConfigFile.new()
 		if cfg.load(path)!=OK:continue
 		var v=cfg.get_value("episode","data",{})
@@ -199,10 +204,24 @@ func load_slot()->void:
 		if not v.get("pos") is Vector2 or not v.get("world") is Dictionary:continue
 		known_save=v;muted=cfg.get_value("episode","muted",false)==true
 		sync_to_display=v.get("display_sync",DEFAULT_DISPLAY_SYNC)==true
-		muted_on_disk=muted;writer.preserve_backup=path.ends_with(".bak");break
+		muted_on_disk=muted;writer.preserve_backup=path.ends_with(".bak");return true
+	return false
+
+func return_to_title()->void:
+	persist()
+	if writer.poll(true)!=OK:
+		retry_save=true;screen="walk";alert("存档写入失败，稍后再回标题。");return
+	if save_path!=main_save_path:
+		save_path=main_save_path;writer.path=ProjectSettings.globalize_path(save_path)
+		known_save={};writer.preserve_backup=false
+		muted=false;muted_on_disk=false;sync_to_display=DEFAULT_DISPLAY_SYNC
+		load_slot()
+		AudioServer.set_bus_mute(0,muted);apply_frame_pacing()
+	screen="title";focus=0
+
 func persist()->void:
 	if screen=="roll_cart":return
-	if screen in ["title","overwrite"]:return
+	if screen in ["title","overwrite","samples"]:return
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
 	if folded_note!="":data["folded_note"]=folded_note
 	if sync_to_display!=DEFAULT_DISPLAY_SYNC:data["display_sync"]=sync_to_display
@@ -425,7 +444,7 @@ func _process(dt:float)->void:
 	var previous_fade:=fade
 	if writer.task_id!=-1 and writer.poll()!=OK:
 		retry_save=true;alert("存档写入失败",4)
-	if screen not in ["title","pause","overwrite","ending"]:
+	if screen not in ["title","pause","overwrite","ending","samples"]:
 		fade=maxf(0,fade-dt);notice_time=maxf(0,notice_time-dt);motion_time=maxf(0,motion_time-dt)
 		bird_just_landed=false
 		if bird_time>0:
@@ -641,7 +660,8 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func menu_items()->Array:
 	match screen:
-		"title":return ["续上次的脚步","从头开始","退出游戏"] if not known_save.is_empty() else ["开始行走","退出游戏"]
+		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
+		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
 		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
@@ -661,7 +681,9 @@ func select()->void:
 		"title":
 			if items[focus]=="退出游戏":shutdown()
 			elif items[focus]=="从头开始":screen="overwrite";focus=0
+			elif items[focus]=="水街片段":sample_error="";screen="samples";focus=0
 			else:begin(items[focus]=="开始行走")
+		"samples":Samples.open(self,focus)
 		"overwrite":
 			if focus==1:begin(true)
 			else:screen="title";focus=0
@@ -684,7 +706,7 @@ func select()->void:
 					sync_to_display=not sync_to_display
 					apply_frame_pacing()
 					persist()
-				_:persist();screen="title";focus=0
+				_:return_to_title()
 func open_book()->void:
 	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
 func current_note()->String:
@@ -772,14 +794,14 @@ func _input(e:InputEvent)->void:
 	if minimap.route_input(e):
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending"]:
+	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples"]:
 		var row:int=renderer.front_row(renderer.make_input_local(e).position)
 		if row>=0 and row!=focus:
 			focus=row;renderer.queue_redraw()
 		return
 	if e is InputEventMouseButton and e.pressed:
 		var at:Vector2=renderer.make_input_local(e).position
-		if screen in ["title","overwrite","pause","ending"] and e.button_index==MOUSE_BUTTON_LEFT:
+		if screen in ["title","overwrite","pause","ending","samples"] and e.button_index==MOUSE_BUTTON_LEFT:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
@@ -924,6 +946,9 @@ func _input(e:InputEvent)->void:
 	if screen=="bag" and k==KEY_R and menu_items()[focus]=="小铜铃":
 		play_foley(preload("res://assets/little_bell.wav"));source="perch";say("阿澄","铃舌敲了一下。系着的那截蓝线，已经叫指尖捻软了。");return
 	if screen=="bag" and k==KEY_R and menu_items()[focus]=="木托旧灯":choices("lamp_detail");return
+	if screen=="samples":
+		sample_error=""
+		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
 	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
 		screen="title" if screen=="overwrite" else "walk";focus=0;return
 	var n:=menu_items().size()
