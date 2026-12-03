@@ -31,6 +31,7 @@ var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var travel_bundle:=preload("res://travel_bundle.gd").new()
 var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
@@ -282,6 +283,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		if screen=="travel_bundle":travel_bundle.cancel()
 		if screen=="caltrop_yoke":chestnuts.drag_side=-1
 		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
@@ -655,6 +657,7 @@ func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
+	travel_bundle.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
 		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
@@ -750,6 +753,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id=="bundle_chest":travel_bundle.open(self,"home");return
 	if id=="chestnut_yoke":chestnuts.unpack(self);return
 	if id=="loose_caltrop":chestnuts.pickup(self);return
 	if id=="river_skiff":skiff.from_bank(self);return
@@ -837,6 +841,7 @@ func menu_items()->Array:
 			if world.get("bell",false):a.append("小铜铃")
 			if Needle.state(self)=="carried":a.append("朱线网梭")
 			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
+			if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
 			return a
 	return []
 func select()->void:
@@ -853,6 +858,7 @@ func select()->void:
 			if focus==1:begin(true)
 			else:screen="title";focus=0
 		"bag":
+			if items[focus]=="蓝花包袱":travel_bundle.open(self,"bag");return
 			active=Story.ITEMS.find_key(items[focus]);screen="walk";alert("手中 · "+items[focus]);persist()
 		"interact":
 			if focus==options.size():screen="walk"
@@ -957,6 +963,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="travel_bundle":
+		if e is InputEventMouse:travel_bundle.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:travel_bundle.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="caltrop_yoke":
 		if e is InputEventMouse:chestnuts.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:chestnuts.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)

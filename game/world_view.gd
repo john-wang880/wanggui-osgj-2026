@@ -14,6 +14,7 @@ var shed_net:=preload("res://hanging_net.gd").new()
 var yard_group:=Node2D.new()
 var yard_cloth:=preload("res://drying_props.gd").new()
 var yard_baskets:=preload("res://drying_props.gd").new()
+var parcel:=Sprite2D.new()
 var chestnut_load:=preload("res://caltrop_load_view.gd").new()
 var chestnut_loose:=preload("res://caltrop_load_view.gd").new()
 var cart_actor:=preload("res://measure_cart_art.gd").new()
@@ -49,6 +50,7 @@ func _ready()->void:
 	hero_actor.add_child(lamp_pool)
 	add_child(effects);shed_net.position=Vector2(766,764);shed_net.visible=false;add_child(shed_net);add_child(crowd)
 	crowd.y_sort_enabled=true
+	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
 	dinner_table.piece="table";dinner_table.position=g.Map.Supper.TABLE;kitchen.add_child(dinner_table)
@@ -110,6 +112,12 @@ func sync()->void:
 	var origin:Vector2=-g.cam*g.zoom_factor
 	if position!=origin:position=origin
 	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
+	var bundled:bool=g.world.get("travel_bundle",{}).get("sealed",false)
+	parcel.visible=(scene_room=="home" or bundled) and g.screen=="walk"
+	if parcel.visible:
+		parcel.position=g.drawn_hero+Vector2(-14,1) if bundled else Vector2(596,316)
+		parcel.offset=Vector2(0,-233) if bundled else Vector2.ZERO
+		parcel.scale=Vector2.ONE*(.14 if bundled else .23)
 	chestnut_load.sync(g,false);chestnut_loose.sync(g,true)
 	var hero_kind:="acheng_yoke" if chestnut_load.on_shoulder else "acheng"
 	if hero_actor.kind!=hero_kind:

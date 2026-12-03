@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"bundle_gift":["蓝布里家中的心意","亲手递过","mill","frame","旧纸坊干阶"],
 	"caltrop_quay":["从灶边挑来的红菱","亲手送过","west","rack","西渡借用台"],
 	"cat_hand":["指节上的猫胡须","亲眼所见","street","perch","西渡网棚"],
 	"bell_kitten":["染布后面还有一双耳朵","亲眼所见","market","dyer","染坊晾布架"],
@@ -149,6 +150,7 @@ static func click_page(g,at:Vector2,button:MouseButton)->bool:
 
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
+	if id=="bundle_gift" and g.world.get("bundle_gift_home",false):return [ENTRIES[id][0],ENTRIES[id][1],"home","father","家中的爹"]
 	if id=="cat_hand" and g.world.get("cat_hand_room","street")=="market":return [ENTRIES[id][0],ENTRIES[id][1],"market","dyer","南市染坊"]
 	if id=="caught_paper" and g.world.get("paper_sieve_bank","")=="street":
 		return [ENTRIES[id][0],ENTRIES[id][1],"west","boatwoman","西渡下游石阶"]

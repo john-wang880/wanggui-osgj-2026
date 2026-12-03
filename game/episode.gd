@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"bundle_gift":"我把家里的蓝花布在爹面前重新摊开。走了这么远，布结里装的东西终于递进了他的手心。",
 	"caltrop_quay":"我把娘留的红菱分进两只箩，自己挑到了西渡。转过巷口时，才知道要顺着担绳的晃动慢一慢步子。",
 	"cat_hand":"我把手伸到橘子跟前，等它闻够了才贴近。它眯起眼，呼噜声顺着我的指节传过来。",
 	"bell_kitten":"我把铜铃摇给橘子听，带它穿过网棚小门。染坊布下一只灰猫探出头来，等我退开才肯坐到它身边。",
@@ -175,6 +176,8 @@ static func run(g,a:String)->void:
 		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))
 		return
 	if a.begins_with("letter:"):g.family_letter.open(g,a.trim_prefix("letter:"));return
+	if a=="bundle:give":g.travel_bundle.open(g,"father");return
+	if a=="bundle:fill":g.travel_bundle.fill(g);return
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
 	if a=="skiff:borrow":g.skiff.open(g);return

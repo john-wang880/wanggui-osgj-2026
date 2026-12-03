@@ -1,0 +1,60 @@
+extends "res://tests/family_letter_route.gd"
+
+func drop_at(from:Vector2,to:Vector2)->void:
+	mouse(from,true);mouse(to,false)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("bundle-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);approach("bundle_chest")
+	click_book((g.travel_bundle.CHEST.get_center()-g.cam)*g.zoom_factor);arrive()
+	var b=g.travel_bundle
+	check(g.screen=="travel_bundle" and b.scene=="home","open the painted chest next to the real cupboard")
+	tap(KEY_ENTER);check(b.folds==0 and not b.sealed,"an empty cloth stays open")
+	mouse(b.SHELF[0],true);tap(KEY_R);g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);mouse(b.CENTER,false)
+	check(b.turned==0 and b.items[0]==b.SHELF[0],"cancel a rotated pickup if focus is lost")
+	drop_at(b.SHELF[1],Vector2(289,209))
+	tap(KEY_ENTER);tap(KEY_ENTER);tap(KEY_ENTER);tap(KEY_Q);pick("蓝花包袱")
+	check(b.available(1) and not b.available(0) and not b.available(2),"only the chosen provisions go into the inventory")
+	tap(KEY_ESCAPE);tap(KEY_ESCAPE);use("bundle_chest")
+	drop_at(b.SHELF[2],Vector2(289,209))
+	check(b.items[2]==b.SHELF[2] and b.items[1]==Vector2(289,209),"two objects cannot occupy the same patch")
+	drop_at(b.SHELF[2],Vector2(338,303));drop_at(b.SHELF[0],Vector2(429,202))
+	mouse(b.items[0],true);tap(KEY_R);mouse(Vector2(428,207),false)
+	check(b.turned&1 and b.layout()==7,"turn the long flask upright to tuck it beside the meal")
+	await capture("蓝布上装进水筒饼和布巾")
+	drop_at(b.current_tip(),b.CENTER);check(b.folds==1,"physically turn in the left corner")
+	await capture("收进左边布角")
+	tap(KEY_ESCAPE);await reenter();use("bundle_chest");b=g.travel_bundle
+	check(b.folds==1 and b.layout()==7 and b.turned&1,"the open, half-folded bundle preserves the actual layout")
+	tap(KEY_ENTER);tap(KEY_ENTER)
+	check(b.sealed and g.screen=="walk" and g.world.travel_bundle.packed==7,"tie the second corner and shoulder the bundle")
+	tap(KEY_Q);pick("蓝花包袱")
+	check(g.screen=="travel_bundle" and b.scene=="bag" and b.packed==7,"the travel inventory opens this same wrap")
+	tap(KEY_ESCAPE);tap(KEY_ESCAPE)
+	choose_at("mother","陪娘去西渡问船");use("exit")
+	choose_at("boatwoman","请沈娘灌满竹筒")
+	check(g.world.travel_bundle.full and not g.notes.has("bundle_gift"),"Shen can fill only the packed flask before the father is met")
+	walk(Vector2(469,548));walk_time(2);walk(Vector2(503,683));walk_time(3);invite_aboard()
+	var lock=g.market_lock
+	click_book(lock.VALVE_BOX.get_center());walk_time(5.5)
+	mouse(Vector2(lock.ROPE_X,218),true);walk_time(6);mouse(Vector2(lock.ROPE_X,218),false)
+	walk_time(7);click_book(lock.STAIRS_BOX.get_center());walk_time(2)
+	choose_at("father","爹，脚还疼吗？");choose_at("father","把家里的蓝布包袱摊给爹")
+	b=g.travel_bundle
+	check(b.scene=="father" and b.items[0]==Vector2(428,207) and b.full,"at the mill the parcels reappear in the precise arrangement from home")
+	drop_at(b.items[1],Vector2(553,390))
+	check(b.used==0,"handing over requires reaching the actual palm")
+	drop_at(b.items[1],b.PALM)
+	check(b.used==2 and b.packed==5 and b.words.contains("掰成两半"),"the cake is shared once with a distinct response")
+	await capture("爹把包袱里的饼分给我")
+	tap(KEY_ESCAPE);await reenter();choose_at("father","把家里的蓝布包袱摊给爹");b=g.travel_bundle
+	check(not b.available(1) and b.available(0) and b.available(2),"revisiting never restores an eaten gift")
+	click_book(b.OFFERED);check(b.share=="kept","after reloading, take the half father saved")
+	drop_at(b.items[0],b.PALM);check(not b.full and b.words.contains("茶香"),"the water offered in the mill is the tea actually filled at the quay")
+	drop_at(b.items[2],b.PALM)
+	check(b.used==7 and b.packed==0 and g.notes.count("bundle_gift")==1 and not g.world.get("rescued",false),"all three items have distinct uses and the rescue remains playable")
+	tap(KEY_ESCAPE);tap(KEY_Q);pick("蓝花包袱");tap(KEY_H)
+	check(b.share=="eaten" and g.world.travel_bundle.share=="eaten","later eat only the half personally handed back")
+	tap(KEY_ESCAPE);g.hush();g.writer.poll(true);await create_timer(.3).timeout;cleanup();await create_timer(.3).timeout
+	print("TRAVEL_BUNDLE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)

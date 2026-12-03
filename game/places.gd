@@ -46,6 +46,9 @@ static func objects(room:String,world:Dictionary)->Array:
 		else:
 			for b in result:
 				if b.id=="mother":b.p=at
+	if room=="home":
+		var chest:=preload("res://travel_bundle.gd").FOOT
+		result.append(point("bundle_chest",chest.x,chest.y,"床头的旧木箱"))
 	if room=="home":result.append(point(Heel.HOME_ID,Heel.HOME_FOOT.x,Heel.HOME_FOOT.y,"看看门槛里的泥印"))
 	elif room=="street":result.append(point(Heel.WEST_ID,Heel.WEST_FOOT.x,Heel.WEST_FOOT.y,"辨认岔开的鞋印"))
 	if room=="street":
