@@ -82,9 +82,13 @@ func click(g,at:Vector2)->void:
 		stop();g.screen="keyboard";return
 	stop()
 	hover_id=""
+	if g.market_lock.return_trip(g) and g.mother_walk.ACTION.has_point(at):
+		g.market_lock.home(g);return
 	if g.mother_walk.on_step(g) and g.mother_walk.ACTION.has_point(at):
 		g.mother_walk.hailed(g);return
 	var place:Vector2=g.cam+at/g.zoom_factor
+	if g.market_lock.return_trip(g) and Rect2(g.market_lock.Reach.MILL_TIE-Vector2(65,60),Vector2(148,75)).has_point(place):
+		g.market_lock.home(g);return
 	if g.mother_walk.click_boat(g,place):return
 	spot_id=target_at(g,place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)

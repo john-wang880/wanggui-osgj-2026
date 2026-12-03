@@ -80,6 +80,7 @@ const Chart=preload("res://town_chart.gd")
 const Conversation=preload("res://conversation_panel.gd")
 const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
+var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
@@ -218,6 +219,7 @@ func shutdown()->void:
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
+	if screen=="market_lock":market_lock.keep(self)
 	if screen=="ferry_helm":helm.keep(self)
 	if screen=="carp_steamer":steamer.keep(self)
 	if screen=="ferry_cargo":ferry_cargo.keep(self)
@@ -278,6 +280,7 @@ func _notification(what:int)->void:
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
 		if screen=="mill_gangway":gangway.rest(self)
+		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
@@ -326,6 +329,7 @@ func begin(fresh:bool)->void:
 		if room=="marsh":at=punt.POSTS[punt.dock(world)]
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
 	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
+	if room=="street" and world.has("market_passage"):market_lock.open(self);return
 	if world.get("boarding",false):
 		if world.has("ferry_at_helm"):helm.open(self);return
 		if world.get("own_mooring",false):mooring.open(self,true)
@@ -526,6 +530,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
@@ -928,6 +933,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="market_lock":
+		if e is InputEventMouse:market_lock.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:market_lock.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="skiff_fieldbook":
 		if e is InputEventMouse:fieldbook.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:fieldbook.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1231,6 +1241,9 @@ func _input(e:InputEvent)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
+			KEY_T:
+				if market_lock.offer(self):market_lock.board(self)
+				elif market_lock.return_trip(self):market_lock.home(self)
 			KEY_C:
 				if mother_walk.afloat():mother_walk.hailed(self)
 			KEY_V:Sketch.turn_pocket(self)

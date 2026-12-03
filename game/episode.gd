@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"market_lock":"阿婆载我到纸坊水口。打开小水口，等菜船和石壁白痕齐高，闸绳就收得动了。",
 	"greens_boat":"菜船阿婆从纸坊水口下来。她说晒纸墙前漂着一道碎纸丝，小划子能进去。",
 	"bamboo_boat":"竹行船工送竹经过茶铺后窗，看见内埠停着一条青边篷船。隔着篷，看不见乘船的人。",
 	"ferry_helm":"苇尖和残桥往身后退。我把一船人慢慢送到西渡的红灯下，放平了手里的桨。",

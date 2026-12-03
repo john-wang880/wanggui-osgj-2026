@@ -283,6 +283,7 @@ func hud()->void:
 		label_text(Vector2(83,514),"走动　或点地面、点人",16,CREAM)
 	nearby();passing_words()
 	g.mother_walk.prompt(self,g)
+	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
 	var size:=lamp.get_size()*height/lamp.get_height()
@@ -682,6 +683,7 @@ func overlay()->void:
 		"skiff_fieldbook":g.fieldbook.draw(self,g)
 		"skiff_cast_off":g.cast_off.draw(self)
 		"mill_gangway":g.gangway.draw(self)
+		"market_lock":g.market_lock.draw(self)
 		"ferry_helm":g.helm.draw(self,g)
 		"ferry_seats":g.ferry_seats.draw(self,g)
 		"net_haul":g.net_haul.draw(self,g)

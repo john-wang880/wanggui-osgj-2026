@@ -86,10 +86,10 @@ func clear_walk(g)->void:
 func kind()->int:return floori(age/PERIOD)%2
 
 func afloat()->bool:
-	return location=="street" and mode in ["watch","coming","tied","leaving"]
+	return location=="street" and mode in ["watch","coming","tied","offer","leaving"]
 
 func boat_position()->Vector2:
-	if mode=="tied":return BERTH
+	if mode in ["tied","offer"]:return BERTH
 	if mode=="coming":return from.bezier_interpolate(Vector2(maxf(from.x,692),from.y-10),BERTH+Vector2(60,0),BERTH,smoothstep(0,1,travel))
 	if mode=="leaving":return BERTH.bezier_interpolate(Vector2(608,672),Vector2(656,610),Vector2(681,558),travel)
 	var t:=fposmod(age,PERIOD)/PERIOD
@@ -132,6 +132,10 @@ func step(g,dt:float)->void:
 				mode="watch";facing=2;g.alert("娘在低阶上停下来，把手巾往河面扬了扬。",3.4)
 		g.persist();return
 	if mode=="watch":age=fposmod(age+span,2*PERIOD)
+	elif mode=="offer":
+		travel=minf(1,travel+span/11.0)
+		if travel==1:
+			mode="leaving";travel=0;g.renderer.queue_redraw();g.persist()
 	elif mode in ["coming","leaving"]:
 		travel=minf(1,travel+span/(2.6 if mode=="coming" else 3.4))
 		if travel==1:
@@ -145,11 +149,12 @@ func on_step(g)->bool:
 func hailed(g)->void:
 	if not on_step(g):
 		g.alert("再往低阶走几步，娘在岸边等我。",2);return
+	if mode=="offer":g.market_lock.board(g);return
 	if mode=="tied":
 		var vegetable:=kind()==0
 		g.fact("greens_boat" if vegetable else "bamboo_boat")
-		mode="leaving";travel=0;g.source="market_vendor"
-		if vegetable:g.say("卖菜阿婆","你问上游？我从旧纸坊水口下来的。水里有一道白纸丝，逆着它就能到晒纸墙。","你爹？我没瞧清谁在墙根。西渡的小划子浅，进得去那条汊。")
+		mode="offer" if vegetable else "leaving";travel=0;g.source="market_vendor"
+		if vegetable:g.say("卖菜阿婆","你问上游？我从旧纸坊水口下来的。水里有一道白纸丝，逆着它就能到晒纸墙。","你爹？我没瞧清谁在墙根。我要回去装下一筐。想去看看？搭我的船，帮我过一道闸。")
 		else:g.say("竹行船工","陈家那道青篷边？我送竹子经过茶铺后窗，看见内埠停着这样一条船。","篷底下坐的是谁，我可没看见。你若要看船牌，从茶铺西墙绕过去。")
 		g.persist();return
 	if mode!="watch":return
@@ -168,7 +173,7 @@ func click_boat(g,at:Vector2)->bool:
 
 func boat_angle()->float:
 	if mode=="coming":return lerpf(-.09,-1.41,smoothstep(0,1,travel))
-	if mode=="tied":return -1.41
+	if mode in ["tied","offer"]:return -1.41
 	if mode=="leaving":return lerpf(-1.41,.05,smoothstep(0,.6,travel))
 	return -.09
 
@@ -183,10 +188,10 @@ func draw_boat(v)->void:
 	var bob:=sin(age*2.2+travel*3)*.9
 	v.draw_set_transform(p+Vector2(0,bob),angle,Vector2.ONE)
 	var box:=Rect2(-sz*.5,sz)
-	var broadside:=1.0 if mode=="tied" else 0.0
+	var broadside:=1.0 if mode in ["tied","offer"] else 0.0
 	if mode=="coming":broadside=smoothstep(.52,.77,travel)
 	if mode=="leaving":broadside=1.0-smoothstep(.12,.32,travel)
-	if mode!="tied":
+	if mode not in ["tied","offer"]:
 		for side in [-1,1]:
 			var line:=PackedVector2Array([Vector2(11*side,24),Vector2(15*side,41),Vector2((18+scale_*3)*side,54)])
 			v.draw_polyline(line,Color(.90,.95,.86,.5*alpha),1.2,true)
@@ -212,6 +217,6 @@ func draw_hand(v,g)->void:
 func prompt(v,g)->void:
 	if not on_step(g):return
 	draw_hand(v,g)
-	if mode not in ["tied","watch"]:return
+	if mode not in ["tied","watch","offer"]:return
 	v.draw_rect(ACTION,Color("#355046ed"))
-	v.center(ACTION.get_center()+Vector2(0,6),"C　问问船家" if mode=="tied" else "C　向过船扬手巾",16,v.CREAM)
+	v.center(ACTION.get_center()+Vector2(0,6),"T　搭菜船去纸坊" if mode=="offer" else ("C　问问船家" if mode=="tied" else "C　向过船扬手巾"),16,v.CREAM)
