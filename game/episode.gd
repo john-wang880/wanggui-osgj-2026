@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"map_lamp_thread":"娘记得爹要去西渡，补过的旧灯也从西渡捞起来。灯到过那里，后面的路还得再问。",
+	"map_sound_thread":"茶伯隔墙听见两下，我在桥边按住木片，两响就停了。这条线连的是水拍桩的声音。",
 	"old_ford":"西渡的桥脚露出了旧墩石。竹排荡到两端时，各能送我到另一块石面，我踩着它过了水街。",
 	"river_post_dye":"我在三岔水招手叫住河邮，靠到绿篷旁边接了布包。小满打开来，把一只白鹭夹在南市的晾布杆上。",
 	"bundle_gift":"我把家里的蓝花布在爹面前重新摊开。走了这么远，布结里装的东西终于递进了他的手心。",
@@ -182,6 +184,7 @@ static func run(g,a:String)->void:
 	if a=="bundle:fill":g.travel_bundle.fill(g);return
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
+	if a=="rivermap:open":g.family_map.open(g);return
 	if a=="riverpost:start":g.skiff.post.start(g);return
 	if a=="riverpost:deliver":g.skiff.post.receive(g);return
 	if a=="riverpost:look":g.Dye.open(g,0);g.cloth_line="小满把新来的白鹭夹在右手边。风一吹，它好像就要离开芦苇。";return

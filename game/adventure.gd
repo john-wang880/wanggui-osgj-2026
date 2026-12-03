@@ -32,6 +32,7 @@ var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var family_map:=preload("res://family_river_map.gd").new()
 var travel_bundle:=preload("res://travel_bundle.gd").new()
 var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
@@ -285,6 +286,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		if screen=="family_map":family_map.cancel()
 		if screen=="travel_bundle":travel_bundle.cancel()
 		if screen=="caltrop_yoke":chestnuts.drag_side=-1
 		if screen=="ford":ford.charge=-1
@@ -669,6 +671,7 @@ func choices(id:String)->void:
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
+	family_map.menu(self,id)
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
@@ -982,6 +985,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="family_map":
+		if e is InputEventMouse:family_map.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:family_map.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ford":
 		if e is InputEventMouse:ford.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:ford.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

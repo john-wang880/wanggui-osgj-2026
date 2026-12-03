@@ -704,6 +704,7 @@ func overlay()->void:
 		"cat_greeting":g.cat_greeting.draw(self,g)
 		"caltrop_yoke":g.chestnuts.draw(self,g)
 		"travel_bundle":g.travel_bundle.draw(self,g)
+		"family_map":g.family_map.draw(self,g)
 		"ford":g.ford.hud(self)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)
