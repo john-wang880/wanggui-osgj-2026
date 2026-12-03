@@ -214,7 +214,7 @@ func keyboard_page()->void:
 	var box:=Rect2(197,65,566,410)
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记"],["H","想一想眼前的线索"]]
+	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记"],["H","想一想眼前的线索"]]
 	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
 	for i in keys.size():
 		var y:=145+i*27
@@ -263,9 +263,9 @@ func hud()->void:
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
 	if g.show_first_steps and g.closest().is_empty():
-		draw_rect(Rect2(18,492,140,31),Color("#182f2df2"))
+		draw_rect(Rect2(18,492,272,31),Color("#182f2df2"))
 		draw_key(Vector2(26,497),"WASD",47)
-		label_text(Vector2(83,514),"走动",16,CREAM)
+		label_text(Vector2(83,514),"走动　或点地面、点人",16,CREAM)
 	nearby();passing_words()
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
@@ -698,6 +698,7 @@ func _draw()->void:
 		if g.warming_first_room:hud()
 		title_page()
 	elif g.screen=="walk":
+		g.scene_walk.draw(self,g)
 		hud()
 		var kind:int=g.Sketch.pocket_kind(g)
 		if kind>=0:pocket_sketch(kind)

@@ -56,6 +56,7 @@ const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
+var scene_walk:=preload("res://scene_walk.gd").new()
 var chosen_spot:=""
 const Mark=preload("res://map_mark.gd")
 var map_mark:Dictionary={}
@@ -237,6 +238,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		scene_walk.stop()
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -269,6 +271,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	show_first_steps=false
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
+	scene_walk.stop()
 	greeting.clear();chosen_spot=""
 	release_plank();knocking.end_listening();knocking.stop()
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
@@ -390,12 +393,19 @@ func follow_step()->void:
 func _physics_process(dt:float)->void:
 	previous_hero=hero;previous_foot=follow_foot
 	moving=false
-	if screen!="walk" or hold or minimap.aiming:return
-	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
-	if v.length_squared()<.01:
-		if room=="hinge":board.pressing=false
+	if screen!="walk" or hold or minimap.aiming:
+		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
-	var step:=v*SPEED*(1.6 if running else 1.0)*dt
+	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
+	var travel:=SPEED*(1.6 if running else 1.0)*dt
+	var step:=v*travel
+	if v.length_squared()<.01:
+		step=scene_walk.step(self,travel)
+		if step.is_zero_approx():
+			if room=="hinge":board.pressing=false
+			return
+		v=step.normalized()
+	elif scene_walk.destination.is_finite():scene_walk.stop()
 	facing=(2 if v.x>0 else 1) if absf(v.x)>absf(v.y) else (0 if v.y>0 else 3)
 	var before:=hero
 	if can_stand(hero+Vector2(step.x,0)):hero.x+=step.x
@@ -405,6 +415,8 @@ func _physics_process(dt:float)->void:
 	if show_first_steps and hero.distance_squared_to(Map.SPAWN.home)>24*24:
 		show_first_steps=false;renderer.queue_redraw()
 	var d:=before.distance_to(hero)
+	if scene_walk.destination.is_finite() and d<.001:
+		scene_walk.stop();alert("前头挡住了。",1.2)
 	moving=d>.01;walk_time+=d/135.0;step_distance+=d
 	if step_distance>48:
 		step_distance=0
@@ -492,7 +504,7 @@ func _process(dt:float)->void:
 # CanvasItem retains previous draw commands. Only prompts attached to the world
 # move with the camera. The position arrow has its own node on the minimap.
 func motion_changes_hud()->bool:
-	var anchored:bool=not closest().is_empty() or greeting.speaker!=""
+	var anchored:bool=scene_walk.destination.is_finite() or not closest().is_empty() or greeting.speaker!=""
 	var place:String=renderer.place_title()
 	var cue:String=Guide.cue(self) if guide_target.is_empty() else ""
 	var hearing:bool=room=="street" and knocking.can_hear(hero)
@@ -820,6 +832,7 @@ func _input(e:InputEvent)->void:
 			if row<0:return
 			focus=row;select()
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
+		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT:scene_walk.click(self,at)
 		elif screen=="supper_serving" and e.button_index==MOUSE_BUTTON_LEFT:serving.click(self,at)
 		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
@@ -842,6 +855,7 @@ func _input(e:InputEvent)->void:
 	var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 	if k==KEY_SHIFT:running=e.pressed;return
 	if k==KEY_M:
+		if screen=="walk" and e.pressed:scene_walk.stop()
 		if not e.echo:minimap.map_key(e.pressed)
 		return
 	if not e.pressed:
@@ -943,6 +957,7 @@ func _input(e:InputEvent)->void:
 		elif k==KEY_H:show_hint(journal_page==0)
 		return
 	if screen=="walk":
+		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
 			KEY_V:Sketch.turn_pocket(self)
