@@ -237,6 +237,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
 		release_plank();running=false;minimap.cancel_map_key()
@@ -785,6 +786,11 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="landing_lamp" and e is InputEventMouse:
+		if landing.pointer(self,e,renderer.make_input_local(e).position):
+			renderer.queue_redraw()
+			get_viewport().set_input_as_handled()
+		return
 	if screen=="tide_window" and e is InputEventMouse:
 		if e is InputEventMouseMotion and not tide_window.dragging:return
 		tide_window.pointer(self,e,renderer.make_input_local(e).position)

@@ -14,8 +14,67 @@ var words:=""
 var movement:=""
 var progress:=1.0
 var from_net:=false
+var pulling:=false
+var pull_start:=Vector2.ZERO
+var pull_span:=Vector2.ZERO
+var pull_amount:=0.0
+
+func release_pull() -> void:
+	if pulling and pull_amount>0:
+		movement="return_branch" if pick==0 else "return_tray"
+		progress=0
+	pulling=false
+
+func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
+	if event is InputEventMouseMotion:
+		if not pulling:return false
+		update_pull(at)
+		return true
+	if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT:return false
+	if not event.pressed:
+		if not pulling:return false
+		update_pull(at)
+		if pull_amount>=.83:
+			pulling=false
+			touch(g)
+			progress=pull_amount
+		else:
+			release_pull()
+			words="一松手，枝梢又抵回来了。" if pick==0 else "水把木托带开了。再挂住侧环，沿着木阶往回拖。"
+		return true
+	if not movement.is_empty() or pulling:return false
+	var free:=float(bool(g.world.get("landing_branch_free",false)))
+	var in_net:bool=g.world.get("landing_in_net",false)
+	var base:Vector2=g.renderer.NET_MOUTH if in_net else g.renderer.EDDY_FLOAT
+	var selected:=-1
+	var nearest:=INF
+	for i in 3:
+		var target:Vector2=g.renderer.lamp_part(i,free,base)
+		if method=="scoop" and in_net:target=g.renderer.hoop_at(PI,base)
+		var distance:=at.distance_to(target)
+		var radius:float=[46,45,32][i]
+		if distance<=radius and distance<nearest:
+			selected=i
+			nearest=distance
+	if selected<0:return false
+	pick=selected
+	hint=0
+	if method!="hook" or pick==1 or (pick==0 and free>0) or (pick==2 and free==0):
+		touch(g)
+		return true
+	pull_start=at
+	pull_span=(g.renderer.twig_root(1)-g.renderer.twig_root(0)) if pick==0 else g.renderer.DRY_STEP-base
+	pull_amount=0
+	pulling=true
+	words="把横枝拨向左边的岸桩。" if pick==0 else "侧环挂住了。沿水面把木托拉向左边的低阶。"
+	return true
+
+func update_pull(at:Vector2) -> void:
+	pull_amount=clampf((at-pull_start).dot(pull_span)/pull_span.length_squared(),0,1)
+
 
 func open(g,how:String)->void:
+	pulling=false;pull_amount=0
 	method=how;hint=0;movement="";progress=1.0;from_net=false;words=""
 	pick=2 if g.world.get("landing_branch_free",false) else 0
 	if how=="scoop" and not g.world.get("landing_partner",false):
@@ -95,7 +154,9 @@ func advance(g,dt:float)->void:
 	if finished=="shore":g.choices("lamp_detail")
 
 func on_key(g,k:Key)->void:
+	if pulling and k not in [KEY_ESCAPE,KEY_Q]:return
 	if k in [KEY_ESCAPE,KEY_Q]:
+		pulling=false
 		movement="";g.screen="walk";return
 	if movement=="shore":
 		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance(g,2.0)

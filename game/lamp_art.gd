@@ -47,14 +47,26 @@ func tool_tip(at:Vector2,hooked:bool)->void:
 		var iron:=PackedVector2Array([end-Vector2(9,-3),end+Vector2(4,-2),at+Vector2(0,3),at+Vector2(4,-5)])
 		draw_polyline(iron,Color("#343b37"),5,true);draw_polyline(iron,Color("#c5b597"),2,true)
 
+func lamp_part(index:int,free:float,base:Vector2)->Vector2:
+	match index:
+		0:return twig_root(free)+Vector2(19,-4)
+		1:return base-Vector2(15,88)
+	return base+Vector2(102,-23) if g.landing.method=="scoop" else base+Vector2(132,-39)
+
 func lamp_page()->void:
 	var action=g.landing
 	draw_texture_rect(action.WATER,Rect2(0,0,960,540),false)
 	var free_amount:=1.0 if g.world.get("landing_branch_free",false) else 0.0
 	if action.movement=="branch":free_amount=action.progress
+	elif action.pulling and action.pick==0:free_amount=action.pull_amount
+	elif action.movement=="return_branch":free_amount=action.pull_amount*(1-smoothstep(0,1,action.progress))
 	var in_net:bool=g.world.get("landing_in_net",false)
 	var scoop:bool=action.method=="scoop" or g.world.get("landing_partner",false) or (action.movement=="shore" and action.from_net)
 	var base:=NET_MOUTH if in_net else EDDY_FLOAT
+	if (action.pulling and action.pick==2) or action.movement=="return_tray":
+		var pull:float=action.pull_amount
+		if action.movement=="return_tray":pull*=1-smoothstep(0,1,action.progress)
+		base=base.lerp(DRY_STEP,smoothstep(0,1,pull))-Vector2(0,sin(pull*PI)*24)
 	if action.movement=="drift":base=EDDY_FLOAT.lerp(NET_MOUTH,smoothstep(0,1,action.progress))
 	if action.movement=="shore":
 		var start:=NET_MOUTH if action.from_net else EDDY_FLOAT
@@ -72,17 +84,18 @@ func lamp_page()->void:
 	draw_texture_rect(action.FLOAT,Rect2(at-Vector2(158,147),Vector2(316,151)),false)
 	water_twig(free_amount)
 	if scoop:landing_net(hoop,true)
-	var target:Vector2=[twig_root(free_amount)+Vector2(19,-4),at-Vector2(15,88),at+Vector2(132,-39) if action.method!="scoop" else at+Vector2(102,-23)][action.pick]
+	var target:=lamp_part(action.pick,free_amount,at)
 	if in_net and action.method=="scoop":target=hoop_at(PI,hoop)
 	if action.method!="look":
 		var tip:=target+Vector2(-23,17)
-		if action.movement=="branch":tip=twig_root(free_amount)+Vector2(19,-4)
+		if action.pulling:tip=target
+		elif action.movement=="branch":tip=twig_root(free_amount)+Vector2(19,-4)
 		elif action.movement=="glass":tip=target+Vector2(-11,7)*sin(action.progress*PI)
 		elif action.movement=="snag":tip=target
 		elif action.movement=="drift":tip=at+Vector2(110,-16)
 		elif action.movement=="shore":tip=at+Vector2(131,-39) if action.method=="hook" else hoop_at(PI,hoop)
 		if not (action.method=="scoop" and (in_net or action.movement=="shore")):tool_tip(tip,action.method=="hook")
-	if action.movement.is_empty():
+	if action.movement.is_empty() and not action.pulling:
 		draw_arc(target,12,-1.3,-.25,15,GOLD,2,true);draw_arc(target,12,.8,2.0,15,GOLD,2,true)
 		var tag:String=action.caption(g)
 		var width:=SANS.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+20
@@ -96,6 +109,8 @@ func lamp_page()->void:
 	if words.is_empty():words="水涌一下，灯跟着起一下。横在前面的东西还贴着木板。" if free_amount==0 else "枝梢贴着岸桩。木托随着水打转，没再磕着东西。"
 	label_text(Vector2(34,473),words,19,CREAM)
 	var controls:="A / D　换一处　　R　细看　　E　动手" if action.method!="look" else "A / D　换一处　　R　细看"
+	if action.method=="hook":controls="按住枝叉或侧环向岸边拖　　/　　A、D 选位置，E 动手"
+	if action.pulling:controls="拖到岸边松手"
 	if in_net and action.method=="scoop":controls="E　一起收缆"
 	if action.movement=="shore":controls="E　看上岸的灯"
 	label_text(Vector2(35,515),controls,15,MINT)
