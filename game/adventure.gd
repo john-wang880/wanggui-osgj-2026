@@ -31,6 +31,7 @@ var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
@@ -280,6 +281,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
@@ -537,6 +539,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
@@ -942,6 +945,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="cat_greeting":
+		if e is InputEventMouse:cat_greeting.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:cat_greeting.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="family_letter":
 		if e is InputEventMouse:family_letter.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:family_letter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

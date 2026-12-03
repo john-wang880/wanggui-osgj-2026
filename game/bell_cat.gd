@@ -64,7 +64,7 @@ func ring(g)->void:
 	if room=="":start(g);return
 	if mode=="together":
 		g.alert("橘子眯起眼睛。小灰猫用两只爪子抱住了它的尾尖。",3)
-		g.play_foley(MEW);return
+		g.play_foley(MEW);g.cat_greeting.open(g);return
 	if mode=="emerge":return
 	if mode=="peek":
 		g.alert("布底下露出一双眼睛。我把铃收在手心，往后让几步。",3)
@@ -80,14 +80,14 @@ func ring(g)->void:
 		g.alert("这声铃绕得太远。回到能看清它耳朵的地方再摇。",2.1)
 	else:
 		mode="listen"
-		var target:Vector2=g.hero+g.hero.direction_to(foot)*24
+		var target:Vector2=g.hero+g.hero.direction_to(foot)*(14 if g.world.has("cat_trust") else 24)
 		if room=="market" and g.hero.distance_to(CLOTH)<81:target=NOSE
 		if distance<27 and target!=NOSE:
 			left=foot.x>g.hero.x;g.alert("它抬头等着。往前走些，再摇一下。",1.7)
 		elif not go(g,target):g.alert("猫绕不过这一头的东西。换到过道上，它能跟近些。",2.4)
 		else:
 			left=foot.x>path[index].x
-			g.alert("橘子把尾巴竖起来，循着刚才那声铃走。",1.7)
+			g.alert("橘子认出捏铃的手，贴近了几步。" if g.world.has("cat_trust") else "橘子把尾巴竖起来，循着刚才那声铃走。",1.7)
 	g.persist();g.renderer.queue_redraw()
 
 func through_gate(g,dest:String)->void:

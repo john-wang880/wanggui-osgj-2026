@@ -34,6 +34,9 @@ func run()->void:
 	await reenter();cat=g.bell_cat
 	check(cat.room=="market" and cat.mode=="together" and g.notes.count("bell_kitten")==1,"both animals remain in their new home after a restart")
 	tap(KEY_B);check(g.notice.contains("尾尖") and not g.world.get("met_father",false),"an ordinary visit leaves the family's quest alone")
+	check(g.screen=="cat_greeting" and not g.cat_greeting.familiar,"in the dye yard, meet the same cat at eye level beside the gray kitten")
+	await capture("染坊布下两只猫")
+	tap(KEY_ESCAPE);check(g.screen=="walk" and g.room=="market","stand up at the same dye rack")
 	g.hush();g.writer.poll(true);await create_timer(.3).timeout;cleanup();await create_timer(.3).timeout
 	print("BELL_CAT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

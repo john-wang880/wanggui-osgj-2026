@@ -695,6 +695,7 @@ func overlay()->void:
 		"board_pin":hinge_pin_page()
 		"rubbing":g.rubbing.Art.paint(self,g)
 		"cat_stool":g.cat_stool.draw(self,g)
+		"cat_greeting":g.cat_greeting.draw(self,g)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)
 		"tide_window":g.tide_window.draw(self,g)

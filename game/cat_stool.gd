@@ -5,6 +5,7 @@ const Props:=preload("res://drying_props.gd")
 const BENCH:=preload("res://assets/rice_bench.webp")
 const SOURCE:=Rect2(0,360,360,180)
 const FIELD:=Rect2(0,0,960,480)
+const GREET:=Rect2(788,17,145,34)
 const BACK:=Rect2(806,477,130,55)
 var basket:=Vector2.ZERO
 var stool:=Vector2.ZERO
@@ -67,6 +68,7 @@ func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:
 		dragging=false;g.screen="walk";return
 	if dragging:return
+	if k==KEY_P:g.cat_greeting.open(g,"cat_stool");return
 	match k:
 		KEY_TAB:
 			restore(g)
@@ -88,6 +90,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 		if dragging:
 			move(g,at-grip);drop(g)
 		return
+	if GREET.has_point(at):g.cat_greeting.open(g,"cat_stool");return
 	if BACK.has_point(at):key(g,KEY_ESCAPE);return
 	if Rect2(basket-Vector2(53,94),Vector2(106,97)).has_point(at):selected="basket"
 	elif Rect2(stool-Vector2(60,74),Vector2(120,79)).has_point(at):selected="stool"
@@ -129,3 +132,6 @@ func draw(v,g)->void:
 	v.label_text(Vector2(33,504),feedback,17,ink)
 	v.label_text(Vector2(34,528),"拖动绳篓、矮凳　/　Tab 换物　方向键挪动　E 放下",15,Color("#bfcebc"))
 	v.label_text(Vector2(826,516),"Esc　起身",17,ink,true)
+	v.draw_rect(GREET,Color("#293b33ed"))
+	v.draw_key(GREET.position+Vector2(8,5),"P",24)
+	v.label_text(GREET.position+Vector2(42,24),"给它闻闻手",16,ink)

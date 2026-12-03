@@ -24,14 +24,14 @@ static func entries(g,id:String)->Array:
 	match id:
 		"perch":
 			if w.get("cat_home",false):
-				if not w.get("bell",false):return [["捡起布卷旁的铜铃","wharf:bell"]]
-				if g.bell_cat.room!="" and g.bell_cat.room!="street":return [["看看篓旁的小爪印","wharf:tracks"]]
-				return [["蹲下看看橘子","wharf:nap"],["轻摇铜铃，带橘子走走","wharf:listen"]]
-			return [["轻声叫它","wharf:call"],["看看它在盯哪里","wharf:paws"],["蹲下给橘子挪地方","wharf:arrange"]]
+				if not w.get("bell",false):return [["捡起布卷旁的铜铃","wharf:bell"],["伸手让它闻闻","wharf:nose"]]
+				if g.bell_cat.room!="" and (g.bell_cat.room!="street" or g.bell_cat.foot.distance_to(MAT)>48):return [["看看篓旁的小爪印","wharf:tracks"]]
+				return [["蹲下看看橘子","wharf:nap"],["伸手让它闻闻","wharf:nose"],["轻摇铜铃，带橘子走走","wharf:listen"]]
+			return [["轻声叫它","wharf:call"],["看看它在盯哪里","wharf:paws"],["蹲下给橘子挪地方","wharf:arrange"],["伸手让它闻闻","wharf:nose"]]
 		"basket":
 			if w.get("cat_home",false):
 				if g.bell_cat.room!="" and (g.bell_cat.room!="street" or g.bell_cat.foot.distance_to(MAT)>48):return [["看看篓旁的小爪印","wharf:tracks"]]
-				return [["看看篓边的猫","wharf:nap"]]
+				return [["看看篓边的猫","wharf:nap"],["伸手让它闻闻","wharf:nose"]]
 			if w.get("basket_aside",false):return [["看看干地上的绳篓","wharf:basket_ok"]]
 			return [["把篓搬到门边干地","wharf:move_basket"],["先搁在过道中间","wharf:doorway"]]
 		"stool":
@@ -65,6 +65,7 @@ static func act(g,verb:String)->void:
 	var w:Dictionary=g.world
 	g.screen="walk"
 	match verb:
+		"nose":g.cat_greeting.open(g);return
 		"arrange":g.cat_stool.open(g);return
 		"call":
 			g.play_foley(preload("res://assets/cat_call.wav"));g.say("阿澄","橘子？……它往架子里缩了缩，眼睛却一直瞄着地上的凳子。")
