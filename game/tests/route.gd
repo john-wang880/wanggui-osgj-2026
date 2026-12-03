@@ -17,6 +17,14 @@ func pick(caption:String)->void:
 	if n<0:return
 	while g.focus!=n:tap(KEY_S)
 	tap(KEY_E);finish_talk()
+func haul_through_posts()->void:
+	check(g.screen=="net_haul","hold the blue end opposite the ferrier")
+	if g.screen!="net_haul":return
+	for i in 5:tap(KEY_LEFT)
+	for i in 6:tap(KEY_E)
+	for i in 5:tap(KEY_RIGHT)
+	tap(KEY_E)
+
 func read_lamp_dent()->void:
 	pick("翻看灯底的补片")
 	check(g.screen=="lamp_marks","the repair is on the underside")

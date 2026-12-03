@@ -15,6 +15,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
+var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
@@ -261,6 +262,8 @@ func _notification(what:int)->void:
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
+		if screen=="net_haul" and net_haul.gripping:
+			net_haul.gripping=false;net_haul.keep(self)
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -477,6 +480,8 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="net_haul" and net_haul.glide<1:
+		net_haul.glide=minf(1,net_haul.glide+dt/.36);renderer.queue_redraw()
 	if screen=="landing_lamp":
 		landing.advance(self,dt);renderer.queue_redraw()
 	if screen=="sketch" and sketch_mode=="look" and not sketch_line.is_empty() and sketch_reveal<1.0:
@@ -898,6 +903,9 @@ func _input(e:InputEvent)->void:
 		cat_stool.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled()
 		return
+	if screen=="net_haul" and e is InputEventMouse:
+		net_haul.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="landing_lamp" and e is InputEventMouse:
 		if landing.pointer(self,e,renderer.make_input_local(e).position):
 			renderer.queue_redraw()
@@ -995,6 +1003,7 @@ func _input(e:InputEvent)->void:
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return
 	if screen=="lamp_marks":lamp_marks.key(self,k);return
+	if screen=="net_haul":net_haul.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
 	if screen=="supper_serving":serving.key(self,k);return

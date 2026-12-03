@@ -169,7 +169,7 @@ static func act(g,verb:String)->void:
 			var missing_lamp:=not bool(w.lamp)
 			var in_net:bool=w.get("landing_in_net",false)
 			if missing_lamp:w["landing_method"]="boatwoman"
-			w.erase("landing_in_net");w.erase("landing_partner")
+			w.erase("landing_in_net");w.erase("landing_partner");w.erase("haul_net")
 			w.erase("lamp_handle_dry")
 			w["crew"]=true;w.hook=true;w.lamp=true;w.lit=true;w.wick=true;g.fact("mill_crew")
 			g.enter("mill",Vector2(865,595),2);g.source="boatwoman"

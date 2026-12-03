@@ -666,6 +666,7 @@ func overlay()->void:
 		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)
+		"net_haul":g.net_haul.draw(self,g)
 		"landing_lamp":lamp_page()
 		"lamp_fit":fit_page()
 		"float_knot":g.ribbon.draw(self,g)

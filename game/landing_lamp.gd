@@ -123,7 +123,7 @@ func touch(g)->void:
 	hint=0
 	if method=="look":inspect(g);return
 	if method=="scoop" and g.world.get("landing_in_net",false):
-		land(g);return
+		g.net_haul.open(g);return
 	if pick==0:
 		if g.world.get("landing_branch_free",false):inspect(g);return
 		g.world["landing_branch_free"]=true;movement="branch";progress=0
@@ -145,7 +145,7 @@ func land(g)->void:
 	# Commit the item before the animation so quitting on the lifting frame is safe.
 	from_net=g.world.get("landing_in_net",false)
 	g.world["lamp"]=true;g.world["landing_method"]=method
-	g.world.erase("landing_partner");g.world.erase("landing_in_net")
+	g.world.erase("landing_partner");g.world.erase("landing_in_net");g.world.erase("haul_net")
 	g.active="hands";g.fact("dock_hook" if method=="hook" else "dock_scoop")
 	movement="shore";progress=0;hint=0
 	words="铁环吃住了钩。阿澄把木托慢慢拖上低阶。" if method=="hook" else "两人一齐提缆。水从网底漏光，木托稳稳靠上了低阶。"

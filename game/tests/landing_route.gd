@@ -51,7 +51,7 @@ func run()->void:
 	check(not g.world.lamp and g.world.get("landing_in_net",false),"floating in net before lift")
 	tap(KEY_ESCAPE);pause_reload();approach("scoop_post");checkpoint("caught")
 	tap(KEY_E);tap(KEY_R);check(g.landing.words.contains("提缆"),"return to the full net and inspect with R")
-	tap(KEY_E);tap(KEY_ESCAPE);pause_reload()
+	tap(KEY_E);haul_through_posts();tap(KEY_ESCAPE);pause_reload()
 	check(g.world.lamp and g.world.get("landing_method","")=="scoop" and not g.world.hook and not g.world.identified,"quit during lift keeps exactly the unexamined lamp")
 	check(not g.local_spots.has("scoop_post") and g.notes.has("dock_scoop") and not g.notes.has("dock_hook"),"net emptied after the actual lift")
 	tap(KEY_Q);check(g.menu_items().count("木托旧灯")==1,"one physical lamp");tap(KEY_Q)
