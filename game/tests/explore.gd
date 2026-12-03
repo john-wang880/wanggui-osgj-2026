@@ -43,7 +43,7 @@ func run()->void:
 	use("south_e");use("reed_e");check(g.room=="marsh" and g.can_stand(g.hero),"east reed path")
 	check(not g.can_stand(Vector2(459,484)) and not g.can_stand(Vector2(738,620)),"folded ramp blocks water gap")
 	choose_at("blind","靠着棚柱静静看水面");g._process(1.1)
-	await capture("芦湾听鸟棚");g._process(3.1);check(g.notes.has("egret"),"egret flight completed")
+	await capture("芦湾听鸟棚");observe_first_egret();check(g.notes.has("egret"),"egret flight completed")
 	choose_at("reeds","拨开芦根看水痕");check(g.notes.has("tidepair"),"two independent readings joined")
 	choose_at("net","翻看网眼")
 	choose_at("winch","收绳，放下浮桥跳板")

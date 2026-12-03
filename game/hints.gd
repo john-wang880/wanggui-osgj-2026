@@ -54,8 +54,8 @@ const CLUES = {
 	"reeds": ["这片芦苇记得昨夜的水位吗？", "苇秆底下挂着水草，倒像有人把它们排在了一条线上。", "沿芦湾北堤找那丛芦根，拨开看看水草挂得有多高。", "靠近「芦根水痕」按 E，选「拨开芦根看水痕」。"],
 	"tide": ["两处水痕，能讲给谁听？", "南市的石阶和芦根留着同一夜的水印。", "茶伯守在屋里。他也许想知道下游现在是什么样子。", "到桥东茶铺找茶伯，按 E 选「说起两处水痕」。"],
 	"rope": ["这根绳子牵着什么？", "一根绳越过水面，另一头搭在跳板上。", "在桩头收绳，看看浮排和岸之间那块板子。", "在西桩卷绳或浮排扣绳旁按 E，选「收绳，放下浮桥跳板」。"],
-	"bird": ["棚下那团白影动了吗？", "苇丛里露出一点白。隔着这层叶子，看不清。", "靠着棚柱站一会儿，留心左边的水面。", "在听鸟棚按 E，选「靠着棚柱静静看水面」，等几秒。"],
-	"watching": ["白影往哪边去了？", "先别出声。", "棚子左边的苇叶动了。", "合上手记，留心棚子左边的水面。"],
+	"bird": ["棚下那团白影动了吗？", "苇丛里露出一点白。隔着这层叶子，看不清。", "靠着棚柱站一会儿，留心左边的水面。", "点棚子，或靠近按 E 选「靠着棚柱静静看水面」。先找重复漾开的水圈。"],
+	"watching": ["白影往哪边去了？", "尖嘴点一下，水就漾一下。", "它飞过去以后，换个地方找找直起来的长脖子。", "点岸边靠近，再点白影细看。按 R 看全湾，换一处再试。"],
 	"wall": ["石拱下的木门能开吗？", "一截绳头垂在门环上，就在堤的这一侧。", "摸摸那道绳结，看看门扇往哪边开。", "在北堤堡门按 E，选「解下绳扣，推开堡门」。"],
 	"pass_wall": ["石拱后面通到哪儿？", "绳扣已经解开。门另一头就是茶铺后巷。", "推开北堤的门，可以沿茶铺背墙找人。", "靠近北堤堡门按 E，选「穿过沿墙小门」。"],
 	"tea": ["茶伯整天坐在这里，听见过什么？", "炉子紧靠河墙，桥东的动静屋里也听得见。", "问问茶伯，他听见响动时，有没有看见人。", "在茶伯身边按 E，选「问桥东的响声」。"],
@@ -128,7 +128,7 @@ static func topic(g)->String:
 			if not g.told.has("tea_tide"):return "tide"
 			return "roam"
 		"marsh":
-			if id=="blind" and g.bird_time>0:return "watching"
+			if id=="blind" and (g.screen=="reed_hide" or g.world.has("egret_follow")) and not g.notes.has("egret"):return "watching"
 			if id=="blind" and not g.notes.has("egret"):return "bird"
 			if id in ["winch","raftpin"] and not g.world.get("gangway",false):return "rope"
 			if id=="wallgate" and not g.notes.has("report"):return "pass_wall" if g.world.get("towpath",false) else "wall"

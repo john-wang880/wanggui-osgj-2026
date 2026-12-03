@@ -33,6 +33,7 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	if g.room=="marsh" and g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
 		if g.west_catch.WORLD_BRANCH.has_point(place):return "drift_west"
@@ -100,6 +101,8 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id=="blind":
+		stop();g.reed_hide.open(g);return true
 	if spot_id=="drift_west":
 		stop();g.west_catch.open(g);return true
 	if by_red_strip:

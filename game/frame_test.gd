@@ -99,7 +99,7 @@ func sample()->void:
 		2270:move(KEY_NONE);phase="route-chart";tap(KEY_G);tap(KEY_S)
 		2300:tap(KEY_E);phase="market-to-marsh";g.enter("marsh",Vector2(892*1.6,322*1.6),3)
 		2324:phase="reed-hide";g.enter("marsh",Vector2(1420,462),1);tap(KEY_E);tap(KEY_E)
-		2360:phase="egret-flight"
+		2360:phase="egret-flight";tap(KEY_LEFT);tap(KEY_E);tap(KEY_E)
 		2525:phase="ramp-release";g.enter("marsh",Vector2(402,483),2);tap(KEY_E);tap(KEY_E)
 		2550:phase="walk-pontoon";move(KEY_D)
 		2690:move(KEY_NONE);phase="wallgate";g.enter("marsh",Vector2(1220,176),3);tap(KEY_E);tap(KEY_E)

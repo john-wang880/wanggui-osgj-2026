@@ -27,6 +27,12 @@ func recover_west_float()->void:
 	check(g.screen=="west_catch","kneel at the caught float")
 	tap(KEY_E);tap(KEY_E);finish_talk()
 
+func observe_first_egret()->void:
+	check(g.screen=="reed_hide","watch from the shelter")
+	tap(KEY_LEFT);tap(KEY_E);tap(KEY_E)
+	g._process(3.0)
+	tap(KEY_LEFT);tap(KEY_E);tap(KEY_E);tap(KEY_E)
+
 func choose_at(id:String,caption:String)->void:
 	if not approach(id):return
 	tap(KEY_E);pick(caption)

@@ -51,7 +51,7 @@ func run()->void:
 	check(g.hint_topic=="bird" and g.hint_level==1,"shelter starts with local clue")
 	await capture("听鸟棚·手记")
 	tap(KEY_ESCAPE);tap(KEY_E);pick("靠着棚柱静静看水面");expect_topic("watching")
-	g._process(4);check(g.notes.has("egret") and g.Hints.topic(g)!="bird","completed birdwatch")
+	observe_first_egret();check(g.notes.has("egret") and g.Hints.topic(g)!="bird","completed birdwatch")
 	beside("marsh","reeds");tap(KEY_E);pick("拨开芦根看水痕");expect_topic("gauge")
 	beside("market","gauge");tap(KEY_E);pick("蹲下比一比水线")
 	beside("tea","teaman");expect_topic("tide");tap(KEY_E);pick("说起两处水痕")

@@ -110,9 +110,11 @@ static func act(g,action:String)->void:
 		"lower_ramp":
 			g.world["gangway"]=true;g.fact("gangway");g.alert("绳结扣紧，跳板落稳。现在可以走上浮排。",4)
 		"tension":g.say("阿澄","绳套吃住了力。脚踩上去，跳板只是轻轻晃了一下。")
-		"birdwatch":g.bird_time=3.2;g.alert("先别出声……看棚子左边的水面。",2.3)
+		"birdwatch":g.reed_hide.open(g)
 		"reedwind":g.say("阿澄","风从左边压过去。一片芦花先低了头，后头的才跟着低下去。")
 		"read_net":g.say("阿澄","大网摊在南堤，网眼里的水草已经半干。沿堤继续走，就能绕回对岸的棚子。")
-		"look_south":observe(g,g.source)
+		"look_south":
+			if g.source=="blind":g.bird_time=3.2
+			observe(g,g.source)
 	g.persist()
 

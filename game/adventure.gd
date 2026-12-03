@@ -5,6 +5,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
@@ -453,6 +454,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
 		bridge_trial.tick(self,dt);renderer.queue_redraw()
@@ -484,7 +486,7 @@ func _process(dt:float)->void:
 		if bird_time>0:
 			bird_time=maxf(0,bird_time-dt)
 			if bird_time<=0:
-				bird_just_landed=true;fact("egret");alert("白鹭落回苇梢。阿澄记下了这一眼。",3.2);refresh_open_hint();persist()
+				bird_just_landed=true
 		if screen=="walk" and guide_target!="" and Guide.room_for(self,guide_target)==room:
 			var point:Dictionary=guided_spot()
 			var arrived:bool=false
@@ -829,6 +831,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="reed_hide" and e is InputEventMouse:
+		reed_hide.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="paper_boat" and e is InputEventMouse:
 		paper_boat.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -955,6 +960,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="reed_hide":reed_hide.key(self,k);return
 	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return

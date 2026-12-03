@@ -134,6 +134,9 @@ static func source_for(g,id:String)->String:
 static func text_for(g,id:String)->String:
 	if id=="paper_boat" and g.world.has("paper_boat_face"):
 		return "我和豆子一人牵着一头，把鱼纹纸撑成了船。小鱼贴在外侧船舷上。" if g.world.paper_boat_face=="outside" else "我和豆子一人牵着一头，把鱼纹纸撑成了船。他低下头，在船肚里找到了那尾鱼。"
+	if id=="egret" and g.world.has("egret_bank"):
+		var bank:=clampi(int(g.world.egret_bank),0,2)
+		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
 	if id=="first_bites":return g.serving.journal(g.world)
 	if id=="tide_witness":return g.tide_inquiry.journal(g.world)
 	if id=="tide_letter":
