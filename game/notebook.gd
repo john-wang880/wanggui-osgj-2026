@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
 	"first_bites":["桌上的第一筷","一家人的晚饭","home","mother","家中饭桌"],
 	"tide_witness":["沈娘指给我的印子","沈娘辨认","west","lamp","西渡低阶"],
 	"tide_letter":["捎给沈娘的水尺笺","茶铺誊记","gauge","gauge","南市水尺"],

@@ -16,6 +16,10 @@ static func entries(g,id:String)->Array:
 			return actions
 		"xiaoman":
 			var options:Array=[["问问这幅布","dye:chat"]]
+			if g.world.get("borrowed_skiff",false):
+				if not g.world.get("skiff_sail",false):options.append(["借一面靛布小帆","dye:lend_sail"])
+				elif g.world.get("wind_to_reeds",false) and not g.notes.has("skiff_swallow"):options.append(["告诉小满，风把船送到了芦湾","dye:wind_mark"])
+				elif not g.notes.has("skiff_swallow"):options.append(["问问小帆怎么吃风","dye:sail_wind"])
 			if g.notes.has("cloth_vine"):
 				options.append(["把小纱样放在样桌上","dye:table"])
 				options.append(["把两块布并排挂起来","dye:side"])
@@ -32,6 +36,11 @@ static func act(g,verb:String)->void:
 	var words:=""
 	match verb:
 		"open":open(g,1 if g.source=="gauze_clip" else 0);return
+		"lend_sail":
+			g.world["skiff_sail"]=true;g.say("小满","这一角旧靛布，我都替你穿好帆脚绳了。装到小划子上试试。","风从染坊这头吹去白芦花。你试一趟，从我这儿到听鸟棚，看能不能一路把桨收着。")
+		"sail_wind":g.say("小满","看桅顶的小红尾，风推着它往哪儿去？顺它走就放宽帆脚，斜着走就收些。")
+		"wind_mark":
+			g.fact("skiff_swallow");g.say("小满","真能一路送到啊？你把帆留一小会儿。","她用白线在帆肚上补了一只燕子。风一兜，燕子也会抬头。")
 		"flip":
 			var front:=not bool(g.world.get("dyeturn",false));g.world["dyeturn"]=front
 			if front:g.fact("dye")
