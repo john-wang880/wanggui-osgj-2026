@@ -1,7 +1,7 @@
 extends RefCounted
 
-const TITLES:=["给爹留饭","茶柜对拓","豆子的归路图","归家的第一筷","隔水应声","钩住旧灯","给橘子挪个凳","回到标题"]
-const SEEDS:=["supper","tea_prints","sketch","first_bites","ferry_call","west_hook","cat_step"]
+const TITLES:=["给爹留饭","茶柜对拓","豆子的归路图","归家的第一筷","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","回到标题"]
+const SEEDS:=["supper","tea_prints","sketch","first_bites","ferry_call","west_hook","cat_step","reed_bay","fold_boat"]
 const INTRO:=[
 	"门边矮凳上留着一只青碗。端去饭桌，给还没回家的爹留个位子。",
 	"拿起柜边的拓片，到窗前叠上另一张，找一找薄纸里共用的墨痕。",
@@ -9,10 +9,13 @@ const INTRO:=[
 	"爹娘都在桌边了。翻过爹的碗，看看第一筷想夹给谁。",
 	"白牌已经竖起。点眼前的招船板，听沈娘从南阶敲来怎样的间隔。",
 	"长钩已经在手里。站在低阶按 E，拨开浮枝，把旧灯拖回岸边。",
-	"橘子蹲在高架上，眼睛却看着地面。点点它，找个地方给它落脚。"
+	"橘子蹲在高架上，眼睛却看着地面。点点它，找个地方给它落脚。",
+	"岸边系着竹排。想撑到对岸，就解开缆绳；要是苇叶间有动静，也可以先去棚下坐坐。",
+	"手里有一角透着鱼纹的薄纸。豆子坐在面前，把纸递给他，看看两个人能折出什么。"
 ]
-const PLACES:=["阿澄家","桥东茶铺","柳桥水街","阿澄家","西渡 · 柳桥西口","西渡 · 低木阶","西渡 · 网棚"]
+const PLACES:=["阿澄家","桥东茶铺","柳桥水街","阿澄家","西渡 · 柳桥西口","西渡 · 低木阶","西渡 · 网棚","芦湾 · 东码头","纸坊 · 晒纸架下"]
 const PLATES:=preload("res://assets/street_stories.webp")
+const NEW_PLATES:=preload("res://assets/river_stories.webp")
 const START:=Rect2(741,463,168,43)
 const IMAGE:=Rect2(347,35,563,324)
 const INK:=Color("#33473c")
@@ -76,8 +79,12 @@ static func draw(v,g)->void:
 		v.label_text(Vector2(348,424),"望归",42,INK,true)
 		return
 	var i:int=g.focus
+	var plate:=PLATES
 	var tile:=Rect2((i%2)*600,floori(i/2.0)*345,600,345)
-	v.draw_texture_rect_region(PLATES,IMAGE,tile)
+	if SEEDS[i] in ["reed_bay","fold_boat"]:
+		plate=NEW_PLATES
+		tile=Rect2(0 if SEEDS[i]=="reed_bay" else 600,0,600,345)
+	v.draw_texture_rect_region(plate,IMAGE,tile)
 	v.draw_line(IMAGE.end-Vector2(IMAGE.size.x,-2),IMAGE.end+Vector2(0,2),line,1)
 	v.label_text(Vector2(348,393),PLACES[i],16,SEAL,true)
 	v.label_text(Vector2(346,433),TITLES[i],31,INK,true)

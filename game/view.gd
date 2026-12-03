@@ -22,7 +22,7 @@ func front_menu_box()->Rect2:
 	match g.screen:
 		"title":return Rect2(58,319,230,42)
 		"ending":return Rect2(43,334,207,40)
-		"samples":return Rect2(28,119,264,45)
+		"samples":return Rect2(28,112,264,38)
 	var height:int=mini(9,g.menu_items().size())*40+120
 	return Rect2(283,int((540-height)/2)+54,393,40)
 

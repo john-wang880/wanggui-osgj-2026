@@ -21,9 +21,9 @@ func run()->void:
 	pick("水街片段");highlight("钩住旧灯");click(g.Samples.START.get_center());tap(KEY_E)
 	check(g.screen=="landing_lamp" and g.landing.method=="hook" and not g.world.lamp,"the hook sample starts close enough to play immediately")
 	tap(KEY_ESCAPE);back_to_title()
-	check(not FileAccess.file_exists(chapter_file) and g.known_save.is_empty(),"seven chapters share no main game progress")
+	check(not FileAccess.file_exists(chapter_file) and g.known_save.is_empty(),"sample chapters share no main game progress")
 	pick("水街片段");pick("回到标题")
-	check(g.screen=="title","the eighth row returns to title")
+	check(g.screen=="title","the final row returns to title")
 	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.4).timeout
 	print("STORY_GALLERY ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)
