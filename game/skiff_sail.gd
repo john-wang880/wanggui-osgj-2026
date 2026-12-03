@@ -68,7 +68,7 @@ func pointer(g,skiff,e:InputEventMouse,p:Vector2)->bool:
 		if not dragging:return false
 		set_from_pointer(p);dragging=false;skiff.keep(g);return true
 	if TOGGLE.has_point(p):toggle(g,skiff);return true
-	if raised and SHEET.grow(4).has_point(p):
+	if raised and not skiff.deck.close and SHEET.grow(4).has_point(p):
 		dragging=true;set_from_pointer(p);skiff.words="";skiff.anchored=false;return true
 	return false
 
@@ -79,18 +79,27 @@ func cloth_point(head:Vector2,edge:Vector2,uv:Vector2,power:float,beat:float)->V
 	return head+edge*uv.x+Vector2(belly*minf(absf(edge.x)*.22,7)+flutter*1.4,
 		36*uv.y+3*uv.x*(1-uv.y)-belly*6+flutter*3)
 
+func mast_top(skiff)->Vector2:
+	return skiff.pos+Vector2.UP.rotated(skiff.bearing)*7+Vector2(-2,-43)
+
+func boom(skiff)->Vector2:
+	var dir:=Vector2.UP.rotated(skiff.bearing)
+	var lee:=1 if dir.cross(wind(skiff.pos))>=0 else -1
+	var aft:=(-dir).rotated(-lee*deg_to_rad(sheet))
+	var width:=aft.x*44
+	if absf(width)<15:width=-15 if width<0 else 15
+	return Vector2(width,aft.y*16)
+
+func clew(skiff)->Vector2:
+	return cloth_point(mast_top(skiff),boom(skiff),Vector2.ONE,fullness(skiff),wet_time)
+
 func rig(v,g,skiff)->void:
 	var dir:=Vector2.UP.rotated(skiff.bearing)
 	var w:=wind(skiff.pos)
-	var mast:Vector2=skiff.pos+dir*7
-	var head:=mast+Vector2(-2,-43)
-	v.draw_line(mast,head,Color("#986d43"),2.2,true)
-	var lee:=1 if dir.cross(w)>=0 else -1
-	var aft:=(-dir).rotated(-lee*deg_to_rad(sheet))
+	var head:=mast_top(skiff)
+	var edge:=boom(skiff)
 	var power:=fullness(skiff)
-	var width:=aft.x*44
-	if absf(width)<15:width=-15 if width<0 else 15
-	var edge:=Vector2(width,aft.y*16)
+	v.draw_line(skiff.pos+dir*7,head,Color("#986d43"),2.2,true)
 	for strip in 6:
 		for row in 2:
 			var uv:=Rect2(strip/6.0,row*.5,1.0/6.0,.5)
@@ -106,9 +115,9 @@ func rig(v,g,skiff)->void:
 		var mark:=cloth_point(head,edge,Vector2(.55,.50),power,wet_time)
 		v.draw_polyline(PackedVector2Array([mark-Vector2(5,3),mark-Vector2(2,1),mark+Vector2(0,3),mark+Vector2(3,-1),mark+Vector2(5,-2)]),Color("#f1e5bf"),1.7,true)
 
-func controls(v)->void:
+func controls(v,show_sheet:=true)->void:
 	v.draw_rect(TOGGLE,Color("#496151"));v.center(TOGGLE.get_center()+Vector2(0,5),"收起帆  F" if raised else "升靛布帆  F",15,v.CREAM)
-	if not raised:return
+	if not raised or not show_sheet:return
 	var a:=SHEET.position+Vector2(13,18)
 	var b:=Vector2(SHEET.end.x-13,a.y)
 	v.label_text(Vector2(a.x-36,a.y+5),"收",14,v.DIM)

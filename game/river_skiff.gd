@@ -26,6 +26,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var deck:=preload("res://skiff_deck.gd").new()
 var sail:=preload("res://skiff_sail.gd").new()
 var pos:=Vector2.ZERO
 var velocity:=Vector2.ZERO
@@ -59,6 +60,7 @@ func open(g)->void:
 			pos=p
 			var a:=float(state.get("angle",bearing))
 			if is_finite(a):bearing=a
+	deck.reset(g.world.get("skiff_close_view",false))
 	sail.reset(state if state is Dictionary else {},g.world.get("skiff_sail",false))
 	aim=Vector2.INF;held.clear();oar_time=0;pulse=1;save_time=0
 	words="沈娘指给我看：靛布下是南市，白芦花后有座听鸟棚。"
@@ -77,7 +79,7 @@ func nearby()->int:
 	return -1
 
 func brake(g)->void:
-	sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
+	deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
 	words="双桨压住水。两岸的地标都静下来了。"
 
 func land(g)->void:
@@ -102,7 +104,10 @@ func pause(g)->void:
 	brake(g);g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
-	if k==KEY_F and down and g.world.get("skiff_sail",false):sail.toggle(g,self);return
+	if down and k==KEY_C:
+		deck.switch(g);sail.dragging=false;return
+	if k==KEY_F and down and g.world.get("skiff_sail",false):
+		deck.cancel();sail.toggle(g,self);return
 	if k in [KEY_E,KEY_ENTER] and down:land(g);return
 	if k in [KEY_SPACE,KEY_R,KEY_ESCAPE] and down:
 		if k==KEY_ESCAPE:pause(g)
@@ -119,20 +124,23 @@ func press(g,k:Key,down:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	var owned:bool=g.world.get("skiff_sail",false)
+	if not sail.dragging and deck.pointer(g,self,e,p):return
 	if owned and sail.pointer(g,self,e,p):return
 	if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if PAUSE.has_point(p):pause(g);return
 	if LAND.has_point(p):land(g);return
 	if (Rect2(683,16,116,36) if owned else BRAKE).has_point(p):brake(g);return
 	if p.y>451:return
-	var target:=p
+	var wet_point:=deck.camera(self).affine_inverse()*p
+	var target:=wet_point
 	for i in BERTHS.size():
-		if PIER_ART[i].has_point(p) or p.distance_to(BERTHS[i])<52:target=BERTHS[i];break
+		if PIER_ART[i].has_point(wet_point) or wet_point.distance_to(BERTHS[i])<52:target=BERTHS[i];break
 	if not Geometry2D.is_point_in_polygon(target,channel):
 		words="桨尖碰不到那块地。沿岸边的绿水划，可以靠近栈桥。";return
 	aim=target;held.clear();anchored=false;words=""
 
 func update(g,dt:float)->void:
+	deck.tick(dt)
 	var time:=minf(dt,.5)
 	while time>.00001:
 		var step:=minf(.025,time);time-=step
@@ -177,10 +185,12 @@ func shore(v,g)->void:
 	v.draw_line(p-Vector2(4,32),FEET[i]+Vector2(0,3),Color("#8b7753"),2,true)
 
 func draw(v,g)->void:
+	var frame:=deck.camera(self)
+	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(FORK,Rect2(0,0,960,460),false)
 	if aim.is_finite():
-		v.draw_set_transform(aim,0,Vector2(1,.5))
-		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform(Vector2.ZERO)
+		v.draw_set_transform_matrix(frame*Transform2D(0,Vector2(1,.5),0,aim))
+		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform_matrix(frame)
 	var dir:=Vector2.UP.rotated(bearing)
 	var side:=dir.orthogonal()
 	var stern:=pos-dir*17
@@ -191,18 +201,24 @@ func draw(v,g)->void:
 	if pulse<1:
 		for sign_ in [-1,1]:
 			var drop:Vector2=pos+side*sign_*18-dir*6
-			v.draw_set_transform(drop,0,Vector2(1,.43))
+			v.draw_set_transform_matrix(frame*Transform2D(0,Vector2(1,.43),0,drop))
 			v.draw_arc(Vector2.ZERO,3+pulse*13,0,TAU,22,Color(.85,.92,.82,.72*(1-pulse)),1.5,true)
-		v.draw_set_transform(Vector2.ZERO)
-	v.draw_set_transform(pos+Vector2(1,3),bearing,Vector2.ONE)
+		v.draw_set_transform_matrix(frame)
+	v.draw_set_transform_matrix(frame*Transform2D(bearing,pos+Vector2(1,3)))
 	var box:=Rect2(-12,-39,24,78) if sail.raised else Rect2(-21,-39,42,78)
 	var sprite:=sail.HELM if sail.raised else CREW
+	if deck.close and not sail.raised:
+		sprite=deck.HULL;box=Rect2(-12.24,-39,23.87,78)
 	v.draw_texture_rect(sprite,box,false,Color("#394f4666"))
-	v.draw_set_transform(pos,bearing,Vector2.ONE)
+	v.draw_set_transform_matrix(frame*Transform2D(bearing,pos))
 	v.draw_texture_rect(sprite,box,false)
 	if g.walking_with_father():v.draw_texture_rect(FATHER,Rect2(-6,-24 if sail.raised else 14,12,17),false)
-	v.draw_set_transform(Vector2.ZERO)
+	v.draw_set_transform_matrix(frame)
 	if sail.raised:sail.rig(v,g,self)
+	elif deck.close:deck.draw_oars(v,self,frame)
+	deck.handles(v,self,frame)
+	v.draw_set_transform(Vector2.ZERO)
+	deck.button(v)
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,296,63),false);v.label_text(Vector2(27,42),"西渡 · 三岔水",24,v.CREAM,true)
 	v.draw_rect(PAUSE,Color("#2b4038e8"));v.center(PAUSE.get_center()+Vector2(0,5),"歇桨  Esc",15,v.CREAM)
 	v.rect(0,451,960,89,Color("#2b4038"))
@@ -211,9 +227,11 @@ func draw(v,g)->void:
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else "一边晾着蓝布，一边翻着白芦花。"
 	v.label_text(Vector2(28,480),line,17,v.CREAM)
-	v.label_text(Vector2(28,514),"点水面掌舵　·　↑ ↓ 收放帆脚" if sail.raised else "点水面划船　·　← → 转头　 ↑ ↓ 进退",14,v.DIM)
+	var help:="点水面掌舵　·　↑ ↓ 收放帆脚" if sail.raised else "点水面划船　·　← → 转头　 ↑ ↓ 进退"
+	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
+	v.label_text(Vector2(28,514),help,14,v.DIM)
 	var owned:bool=g.world.get("skiff_sail",false)
 	var stop:=Rect2(683,16,116,36) if owned else BRAKE
 	v.draw_rect(stop,Color("#496151"));v.center(stop.get_center()+Vector2(0,5),"稳住船身  R",15,v.CREAM)
-	if owned:sail.controls(v)
+	if owned:sail.controls(v,not deck.close)
 	v.draw_rect(LAND,Color("#e4ca9a") if i>=0 else Color("#bac0a5"));v.center(LAND.get_center()+Vector2(0,5),"在这里靠岸  E",16,Color("#2c3b31"))
