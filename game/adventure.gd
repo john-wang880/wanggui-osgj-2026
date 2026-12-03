@@ -7,6 +7,7 @@ var quay:=preload("res://inner_quay.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var cat_stool:=preload("res://cat_stool.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var tide_window:=preload("res://tide_window.gd").new()
@@ -240,6 +241,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -803,6 +805,11 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="cat_stool" and e is InputEventMouse:
+		if e is InputEventMouseMotion and not cat_stool.dragging:return
+		cat_stool.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled()
+		return
 	if screen=="landing_lamp" and e is InputEventMouse:
 		if landing.pointer(self,e,renderer.make_input_local(e).position):
 			renderer.queue_redraw()
@@ -871,6 +878,10 @@ func _input(e:InputEvent)->void:
 		return
 	if not e.pressed:
 		if k==KEY_E:release_plank()
+		return
+	if screen=="cat_stool":
+		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
+			cat_stool.key(self,k);renderer.queue_redraw()
 		return
 	if screen=="tide_window":
 		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:

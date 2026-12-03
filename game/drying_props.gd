@@ -31,7 +31,7 @@ func draw_base(canvas:CanvasItem,at:Vector2)->void:
 func hamper(at:Vector2,factor:float)->void:
 	draw_hamper(self,at,factor)
 
-func draw_hamper(canvas:CanvasItem,at:Vector2,factor:float)->void:
+static func draw_hamper(canvas:CanvasItem,at:Vector2,factor:float)->void:
 	var verts:=PackedVector2Array()
 	var uv:=PackedVector2Array()
 	for point:Vector2 in WICKER:

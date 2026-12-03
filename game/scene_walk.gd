@@ -33,6 +33,7 @@ func target_at(g,place:Vector2)->String:
 	if g.room=="home":
 		if g.local_spots.has("rice_bench") and Rect2(g.Map.Supper.BENCH-Vector2(28,43),Vector2(56,43)).has_point(place):return "rice_bench"
 		if g.local_spots.has("chair") and Rect2(g.Map.Supper.TABLE-Vector2(65,108),Vector2(130,109)).has_point(place):return "chair"
+	if g.room=="street" and not g.world.get("cat_home",false) and Rect2(g.Wharf.PERCH-Vector2(21,31),Vector2(42,36)).has_point(place):return "perch"
 	if g.room=="street" and Rect2(g.local_spots.ferry_board.p-Vector2(14,70),Vector2(48,57)).has_point(place):return "ferry_board"
 	if g.room=="tea" and g.local_spots.has("tea_paper") and Rect2(297,318,60,32).has_point(place):return "tea_paper"
 	return ""
@@ -81,6 +82,10 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id=="perch" and not g.world.get("cat_home",false):
+		stop()
+		g.cat_stool.open(g)
+		return true
 	if spot_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):
 		stop()
 		g.ferry_knock.open(g)
@@ -118,9 +123,11 @@ func draw(view,g)->void:
 		var b:Dictionary=g.local_spots[hover_id]
 		var anchor:Vector2=(view.focus_point(b)-g.cam)*g.zoom_factor
 		if b.person:anchor.y-=88
+		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		if hover_id=="rice_bench":anchor.y-=25
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="perch":words="蹲下给橘子挪地方"
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))

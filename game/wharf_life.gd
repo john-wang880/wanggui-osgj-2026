@@ -26,7 +26,7 @@ static func entries(g,id:String)->Array:
 			if w.get("cat_home",false):
 				if not w.get("bell",false):return [["捡起布卷旁的铜铃","wharf:bell"]]
 				return [["蹲下看看橘子","wharf:nap"]]
-			return [["轻声叫它","wharf:call"],["看看它在盯哪里","wharf:paws"]]
+			return [["轻声叫它","wharf:call"],["看看它在盯哪里","wharf:paws"],["蹲下给橘子挪地方","wharf:arrange"]]
 		"basket":
 			if w.get("cat_home",false):return [["看看篓边的猫","wharf:nap"]]
 			if w.get("basket_aside",false):return [["看看干地上的绳篓","wharf:basket_ok"]]
@@ -46,22 +46,32 @@ static func observe(g,id:String)->void:
 	if id=="perch" and g.world.get("cat_home",false):g.say("阿澄","橘子把爪子全收进肚皮下，耳朵还朝着人的脚步。");return
 	g.say("阿澄",LOOK[id])
 
+static func move_basket(g)->void:
+	g.world["basket_aside"]=true
+	g.local_spots.basket.p=BASKET_DRY
+	g.play_foley(preload("res://assets/wood_slide.wav"))
+
+static func place_stool(g,correct:bool)->void:
+	g.world["stool_at"]="marks" if correct else "far"
+	g.local_spots.stool.p=STOOL if correct else FAR_STOOL
+	g.play_foley(preload("res://assets/wood_slide.wav"))
+
 static func act(g,verb:String)->void:
 	var w:Dictionary=g.world
 	g.screen="walk"
 	match verb:
+		"arrange":g.cat_stool.open(g);return
 		"call":
 			g.play_foley(preload("res://assets/cat_call.wav"));g.say("阿澄","橘子？……它往架子里缩了缩，眼睛却一直瞄着地上的凳子。")
 		"paws":observe(g,"perch")
 		"doorway":g.say("阿澄","放这儿，它有路了，人倒出不去。还是给门留个空。")
-		"move_basket":w["basket_aside"]=true;g.local_spots.basket.p=BASKET_DRY;g.play_foley(preload("res://assets/wood_slide.wav"));g.alert("空篓挪到了干地。下面露出几处凳脚磨的白印。")
+		"move_basket":move_basket(g);g.alert("空篓挪到了干地。下面露出几处凳脚磨的白印。")
 		"basket_ok":g.say("阿澄","绳子没沾水，凳边也腾干净了。")
 		"stool_marks","stool_far":
 			if not w.get("basket_aside",false):g.say("阿澄","凳腿卡在篓底下，手一松又歪回去了。")
 			else:
-				var correct:=verb=="stool_marks";w["stool_at"]="marks" if correct else "far"
-				g.local_spots.stool.p=STOOL if correct else FAR_STOOL
-				g.play_foley(preload("res://assets/wood_slide.wav"))
+				var correct:=verb=="stool_marks"
+				place_stool(g,correct)
 				g.say("阿澄","四只凳脚落进了旧印。橘子探出前爪，又看了看我的脚。" if correct else "橘子伸了伸爪子。这边离架子还是太远。")
 		"retreat":g.alert("橘子望着凳前的空地。往旁边让几步。")
 		"nap":g.say("阿澄","我还以为你舍不得那块布。原来你惦记着空篓旁边这片太阳。")
