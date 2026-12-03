@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"ferry_guest_stub":"爹从袖里掏出的半张渡条留在饭桌边。上头有西渡的字，红印从中间断了。",
+	"ferry_guest_pair":"沈娘存根的毛边同桌角半张渡条严丝合缝。上面记着西渡候船二客。约过船的人数有了，谁上了船还说不准。",
 	"balsam_seedcloth":"荚皮弹开，里面的籽四下飞。我把小小的花籽裹在蓝花手帕里。",
 	"balsam_by_home":"我在家门边铺石间的松土里留下一粒籽，用一片碎瓦做了记号。",
 	"balsam_by_tea":"我从家门一路带来一粒凤仙籽，把它种在茶铺门前有日光的石缝里。",
@@ -180,6 +182,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="guest_ticket:mother":g.stub.ask(g);return
+	if a=="guest_ticket:match":g.stub.open(g,"counter");return
 	if a=="steam_carp":g.steamer.open(g);return
 	if a=="heel_witness":
 		g.fact("heel_witness")

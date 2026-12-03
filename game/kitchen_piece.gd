@@ -3,6 +3,10 @@ extends Node2D
 const TABLE=preload("res://assets/supper_table.webp")
 var piece:String
 var bowl_state:=""
+var ticket:=true
+
+func set_ticket(value:bool)->void:
+	if value!=ticket:ticket=value;queue_redraw()
 
 func set_bowl(state:String)->void:
 	if bowl_state!=state:
@@ -44,7 +48,11 @@ static func paint_table(canvas:CanvasItem,at:Vector2,state:String,crop:=Rect2())
 
 func _draw()->void:
 	match piece:
-		"table":paint_table(self,Vector2.ZERO,bowl_state)
+		"table":
+			paint_table(self,Vector2.ZERO,bowl_state)
+			if ticket:
+				var stub:=preload("res://ferry_ticket.gd")
+				draw_texture_rect_region(stub.HOME,Rect2(stub.PROP.position-Vector2(552,511),stub.PROP.size),Rect2(0,0,340,255))
 		"bench":
 			draw_texture_rect(preload("res://assets/rice_bench.webp"),Rect2(-28,-42,56,43),false)
 			if bowl_state=="bench":bowl(self,Vector2(0,-31),false)

@@ -382,7 +382,7 @@ func speech_card()->bool:
 	var offer:String=g.present_label(g.source)
 	var controls:=("R "+offer+"　　" if offer!="" else "")+"E 或点击继续　 Esc 收起"
 	draw_rect(Rect2(x+3,y+4,w,h),Color("#16262655"))
-	draw_rect(Rect2(x,y,w,h),PAPER)
+	draw_texture_rect(g.piling.PAPER,card.grow(2),false)
 	var edge:=y+h if above else y
 	var tail:=12 if above else -12
 	draw_colored_polygon(PackedVector2Array([Vector2(tip-8,edge),Vector2(tip+7,edge),Vector2(tip,edge+tail)]),PAPER)
@@ -395,6 +395,9 @@ func speech_card()->bool:
 		inset=100.0
 	label_text(Vector2(x+16+inset,y+25),g.speaker,16,Color("#73452d"),true)
 	wrapped_text(Vector2(x+16+inset,y+52),line,w-32-inset,19,PEN,26)
+	if g.stub.original(g):
+		g.stub.ink(self,g,card)
+		controls="F 追问红线处　 E 继续　 Esc 收起"
 	label_text(Vector2(x+16+inset,y+h-11),controls,14,FADED)
 	return true
 
@@ -723,6 +726,7 @@ func overlay()->void:
 		"piling_rubbing":g.piling.draw(self,g)
 		"eaves_garden":g.garden.draw(self,g)
 		"balsam_pod":g.seeds.draw(self,g)
+		"ferry_tickets":g.stub.draw(self,g)
 		"balsam_sow":g.seeds.draw_sow(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)

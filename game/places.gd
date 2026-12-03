@@ -48,6 +48,9 @@ static func objects(room:String,world:Dictionary)->Array:
 			for b in result:
 				if b.id=="mother":b.p=at
 	if room=="home":
+		if not world.get("home_stub",false):
+			var stub:=preload("res://ferry_ticket.gd")
+			result.append(point(stub.ID,stub.FOOT.x,stub.FOOT.y,"饭桌角的半张渡条"))
 		if not world.get("oil_umbrella",false):
 			var base:=preload("res://eaves_umbrella.gd").HOME_BASE
 			result.append(point("home_umbrella",base.x,base.y,"门边的油纸伞"))

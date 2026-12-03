@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var stub:=preload("res://ferry_ticket.gd").new()
 var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
@@ -311,6 +312,7 @@ func _notification(what:int)->void:
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
 		if screen=="balsam_pod":seeds.focus_lost(self)
+		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
 		if screen=="balsam_sow":seeds.picked=false
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="shared_tea":shared_tea.rest(self)
@@ -716,6 +718,7 @@ func advance()->void:
 	if follow!="":choices(follow)
 func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
+	stub.menu(self,id)
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
@@ -775,6 +778,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==stub.ID:stub.take(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id=="eaves_flower":garden.open(self);return
 	if id=="witness_post":testimony.inspect_post(self);return
@@ -829,6 +833,7 @@ func interact()->void:
 	var id:String=near.id;source=id
 	if id=="eaves_flower":garden.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
+	if id==stub.ID:stub.take(self);return
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:hoop.action(self);return
@@ -922,8 +927,10 @@ func carried_items()->Array:
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	if seeds.stock(world)>0:a.append(seeds.POCKET)
+	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
 	if item==seeds.POCKET:
 		say("阿澄","布角里裹了%d粒凤仙籽。家门外和茶铺前各有一道松土的石缝。"%seeds.stock(world));return
 	if item in [umbrella.NOTE,umbrella.PACKET]:umbrella.read(self);return
@@ -1079,6 +1086,11 @@ func _input(e:InputEvent)->void:
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="ferry_tickets":
+		if e is InputEventMouse:stub.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:stub.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="balsam_pod":
@@ -1322,6 +1334,7 @@ func _input(e:InputEvent)->void:
 				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
 				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
 				_:return
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and stub.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
 		else:return
@@ -1422,6 +1435,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
+		if k==KEY_F and stub.original(self):stub.ask(self);return
 		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 		if k==KEY_ESCAPE:
 			lines.clear();after="";screen="walk";return

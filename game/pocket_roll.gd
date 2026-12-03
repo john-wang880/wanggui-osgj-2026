@@ -2,6 +2,7 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"爹留下的渡条":preload("res://assets/ferry_ticket_home.webp"),
 	"裹凤仙籽的手帕":preload("res://assets/balsam_cloth.webp"),
 	"桂花油纸伞":preload("res://assets/umbrella_folded.webp"),"给茶伯的字条":preload("res://assets/route_paper.webp"),
 	"纸包桂花":preload("res://assets/osmanthus_packet.webp"),
@@ -145,7 +146,9 @@ func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 	var box:=Rect2(center-dim*fit*.5,dim*fit)
 	v.draw_texture_rect(sprite,Rect2(box.position+Vector2(2,3),box.size),false,Color(.22,.19,.13,opacity*.18))
 	v.draw_texture_rect(sprite,box,false,Color(1,1,1,opacity))
-	if item=="扣盖的茶碗":
+	if item=="爹留下的渡条" and v.g.notes.has("ferry_guest_pair"):
+		v.draw_texture_rect(v.g.stub.OTHERS[1],box,false,Color(1,1,1,opacity))
+	elif item=="扣盖的茶碗":
 		var lid:=Rect2(Vector2(box.get_center().x-box.size.x*.36,box.position.y-1),Vector2(box.size.x*.72,box.size.y*.31))
 		v.draw_texture_rect(LID,lid,false,Color(1,1,1,opacity))
 	elif item=="给茶伯的字条":

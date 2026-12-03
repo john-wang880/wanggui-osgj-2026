@@ -144,6 +144,7 @@ func sync()->void:
 	var state:=int(g.world.hook) | (int(g.world.gate_open)<<1) | (int(g.world.shortcut)<<2) | (int(g.world.get("gangway",false))<<3) | (int(g.world.get("dyeturn",false))<<4) | (int(g.notes.has("egret") and g.bird_time<=0)<<5) | (int(g.notes.has("gauge"))<<6) | (int(g.world.get("towpath",false))<<7)
 	if scene_room=="home":
 		var place:String=g.Map.Supper.where(g.world)
+		dinner_table.set_ticket(not g.world.get("home_stub",false))
 		dinner_table.set_bowl("served" if g.world.get("supper",false) else place)
 		bowl_bench.set_bowl(place)
 		carried_bowl.visible=place=="hand"
