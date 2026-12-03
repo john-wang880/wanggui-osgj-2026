@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"paper_channel":["纸屑来的那条河","亲手划过","mill","prow","旧纸坊河岸"],
 	"heel_tracing":["纸上的左鞋跟","亲手取印","home","doorstep_heel","家门内的泥印"],
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],

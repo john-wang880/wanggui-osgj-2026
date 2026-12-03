@@ -1,0 +1,35 @@
+extends "res://tests/river_skiff_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("mill-water-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit");choose_at("boatwoman","借小划子认水路")
+	var r=g.skiff
+	paddle_to(Vector2(554,178));paddle_to(r.Reach.FORK_GATE)
+	check(r.at_gate() and not r.inside_reach,"row to the scraps drifting from the notch in the reeds")
+	click_book(r.LAND.get_center())
+	check(r.inside_reach and not r.at_gate() and r.nearby()<0 and not g.world.get("met_father",false),"enter the side river in the boat without arriving on foot")
+	await capture("碎纸从晒场下漂来")
+	click_book(Vector2(396,232));check(r.words.contains("地") and not r.aim.is_finite(),"the gravel itself is solid")
+	click_book(Vector2(500,180));glide(9)
+	check(r.words.contains("浅滩") and not r.aim.is_finite() and r.pos.distance_to(Vector2(500,180))>30,"the shoal stops a boat taking a straight line through it")
+	paddle_to(Vector2(301,321));paddle_to(Vector2(417,308));paddle_to(Vector2(490,280))
+	var mid:Vector2=r.pos
+	tap(KEY_ESCAPE);pick("存档并回标题");g.hush();g.writer.poll(true);await create_timer(.22).timeout;cleanup();spawn();tap(KEY_ENTER)
+	r=g.skiff;check(g.screen=="river_skiff" and r.inside_reach and r.pos.distance_to(mid)<1,"restore the correct stretch of river even though the boat left from the west")
+	paddle_to(r.Reach.LADDER,r.Reach.LADDER_ART.get_center());await capture("把船搭到纸坊木梯")
+	tap(KEY_E);tied_at(3)
+	check(g.notes.count("paper_channel")==1 and not g.notes.has("mill_meet") and not g.world.get("frame_dry",false),"climb to the original mill before opening the alley path or meeting the family")
+	await capture("从木梯上岸找爹")
+	choose_at("father","我找你好久了")
+	check(g.world.get("met_father",false) and not g.world.get("rescued",false),"the daughter finds her father by the river and the family's return is still in the player's hands")
+	approach("river_skiff");point_world(r.Reach.MILL_TIE)
+	check(g.screen=="river_skiff" and r.inside_reach and r.nearby()==3,"click the tied boat at the actual ladder to set out again")
+	paddle_to(Vector2(467,174));paddle_to(Vector2(271,195));paddle_to(Vector2(208,284));paddle_to(r.Reach.MILL_GATE)
+	click_book(r.Reach.MILL_GATE);check(not r.inside_reach and r.nearby()<0,"the other side of the shoal leads back to the fork")
+	paddle_to(Vector2(558,188));paddle_to(r.BERTHS[0]);tap(KEY_E);tied_at(0)
+	choose_at("boatwoman","请沈娘从外河接人")
+	check(g.world.get("crew",false) and not g.world.get("rescued",false),"the water discovery rejoins the established rescue route without giving away its puzzles")
+	g.hush();g.writer.poll(true);await create_timer(.3).timeout;cleanup();await create_timer(.25).timeout
+	print("PAPER_REACH ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

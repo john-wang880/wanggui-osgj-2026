@@ -1,18 +1,19 @@
 extends RefCounted
 
+const Reach:=preload("res://paper_reach.gd")
 const FORK:=preload("res://assets/river_fork.webp")
 const CREW:=preload("res://assets/river_skiff.webp")
 const EMPTY:=preload("res://assets/river_skiff_empty.webp")
 const FATHER:=preload("res://assets/skiff_passenger.webp")
 const DIP:=preload("res://assets/water_dip.wav")
-const ROOMS:=["street","market","marsh"]
-const NAMES:=["西渡红桩","南市染坊","芦湾听鸟棚"]
-const FEET:=[Vector2(523,600),Vector2(413,708),Vector2(1251,465)]
-const TIED:=[Vector2(569,599),Vector2(456,749),Vector2(1264,502)]
-const BERTHS:=[Vector2(286,376),Vector2(228,169),Vector2(759,183)]
-const ANGLES:=[-.10,2.06,-2.05]
+const ROOMS:=["street","market","marsh","mill"]
+const NAMES:=["西渡红桩","南市染坊","芦湾听鸟棚","纸坊木梯"]
+const FEET:=[Vector2(523,600),Vector2(413,708),Vector2(1251,465),Reach.MILL_FOOT]
+const TIED:=[Vector2(569,599),Vector2(456,749),Vector2(1264,502),Reach.MILL_TIE]
+const BERTHS:=[Vector2(286,376),Vector2(228,169),Vector2(759,183),Reach.LADDER]
+const ANGLES:=[-.10,2.06,-2.05,-1.95]
 const PAUSE:=Rect2(811,16,121,36)
-const PIER_ART:=[Rect2(171,329,88,76),Rect2(133,132,92,36),Rect2(737,130,92,41)]
+const PIER_ART:=[Rect2(171,329,88,76),Rect2(133,132,92,36),Rect2(737,130,92,41),Reach.LADDER_ART]
 const LAND:=Rect2(770,480,161,39)
 const BRAKE:=Rect2(612,480,143,39)
 # Shoreline sampled at boat-centre clearance, including both paths around the headland.
@@ -36,10 +37,11 @@ var oar_time:=0.0
 var pulse:=1.0
 var save_time:=0.0
 var held:Dictionary={}
+var inside_reach:=false
 var anchored:=true
 var words:=""
 
-static func dock(w:Dictionary)->int:return clampi(int(w.get("skiff_dock",0)),0,2)
+static func dock(w:Dictionary)->int:return clampi(int(w.get("skiff_dock",0)),0,ROOMS.size()-1)
 
 static func waiting(room:String,w:Dictionary)->bool:
 	return w.get("borrowed_skiff",false) and not w.has("skiff_afloat") and room==ROOMS[dock(w)]
@@ -52,29 +54,54 @@ func open(g)->void:
 	if g.room!=ROOMS[i]:
 		g.say("沈娘","小划子还系在"+str(NAMES[i])+"。桨在舱里，你到那儿去解缆。");return
 	g.world["borrowed_skiff"]=true
+	inside_reach=i==3
 	pos=BERTHS[i];bearing=ANGLES[i];velocity=Vector2.ZERO;anchored=true
 	var state:Variant=g.world.get("skiff_afloat",{})
 	if state is Dictionary:
 		var p:Variant=state.get("foot",pos)
-		if p is Vector2 and p.is_finite() and Geometry2D.is_point_in_polygon(p,channel):
+		var upstream:bool=state.get("paper_reach",inside_reach)==true
+		if p is Vector2 and p.is_finite() and valid_water(p,upstream):
+			inside_reach=upstream
 			pos=p
 			var a:=float(state.get("angle",bearing))
 			if is_finite(a):bearing=a
 	deck.reset(g.world.get("skiff_close_view",false))
 	sail.reset(state if state is Dictionary else {},g.world.get("skiff_sail",false))
 	aim=Vector2.INF;held.clear();oar_time=0;pulse=1;save_time=0
-	words="沈娘指给我看：靛布下是南市，白芦花后有座听鸟棚。"
+	words="靛布下是南市，白芦花后有个听鸟棚。咦，芦花前怎么漂来了几片纸？"
 	if g.world.get("skiff_sail",false):words="帆和桨都在船里。小满想知道，靛布能不能兜着风一直到芦湾。" if not sail.raised else "帆还在桅上。转转船头，或点河面继续走。"
+	if inside_reach:words="白纸在墙头晾着，木梯垂到水面。下游的碎纸漂回三岔水。"
 	g.screen="river_skiff";g.moving=false;g.scene_walk.stop();keep(g)
 
 func keep(g)->void:
-	var state:={"foot":pos,"angle":bearing}
+	var state:={"foot":pos,"angle":bearing,"paper_reach":inside_reach}
 	if g.world.get("skiff_sail",false):sail.record(state)
 	g.world["skiff_afloat"]=state
 	g.persist()
 
+func valid_water(at:Vector2,upstream:bool)->bool:
+	return Reach.water(at) if upstream else Geometry2D.is_point_in_polygon(at,channel)
+
+func gate()->Vector2:
+	return Reach.MILL_GATE if inside_reach else Reach.FORK_GATE
+
+func at_gate()->bool:
+	return pos.distance_to(gate())<36.0
+
+func enter_channel(g)->void:
+	inside_reach=not inside_reach
+	pos=Reach.MILL_GATE+Vector2(49,-13) if inside_reach else Reach.FORK_GATE+Vector2(-38,35)
+	bearing=1.14 if inside_reach else -2.34
+	velocity=Vector2.ZERO;held.clear();aim=Vector2.INF;anchored=true
+	deck.cancel();sail.dragging=false;pulse=1;oar_time=0
+	words="水里有白纸丝。绕过心滩，墙下的木梯可以搭船。" if inside_reach else "出了纸渠。靛布、白芦花和西渡的红桩又都看得见了。"
+	g.play_foley(DIP);keep(g)
+
+func visible_berths()->Array:
+	return [3] if inside_reach else [0,1,2]
+
 func nearby()->int:
-	for i in BERTHS.size():
+	for i in visible_berths():
 		if pos.distance_to(BERTHS[i])<51:return i
 	return -1
 
@@ -83,12 +110,14 @@ func brake(g)->void:
 	words="双桨压住水。两岸的地标都静下来了。"
 
 func land(g)->void:
+	if at_gate():enter_channel(g);return
 	var i:=nearby()
 	if i<0:
-		words="离岸还有一段水。红桩、靛布或白芦花下，都有地方系船。";return
+		words="这里够不到梯脚。看晾纸架左边，木梯一直垂到水面。" if inside_reach else "离岸还有一段水。红桩、靛布或白芦花下，都有地方系船。";return
 	held.clear();aim=Vector2.INF
 	var trial:bool=g.world.get("skiff_sail",false) and dock(g.world)==1 and i==2 and sail.clean_leg and sail.distance>240
 	if trial:g.world["wind_to_reeds"]=true
+	if i==3:g.fact("paper_channel")
 	g.world["skiff_dock"]=i;g.world.erase("skiff_afloat")
 	g.play_foley(preload("res://assets/board_settle.wav"))
 	g.enter(ROOMS[i],FEET[i],0)
@@ -133,9 +162,12 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if p.y>451:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
 	var target:=wet_point
-	for i in BERTHS.size():
+	if wet_point.distance_to(gate())<33:
+		if at_gate():enter_channel(g);return
+		target=gate()
+	for i in visible_berths():
 		if PIER_ART[i].has_point(wet_point) or wet_point.distance_to(BERTHS[i])<52:target=BERTHS[i];break
-	if not Geometry2D.is_point_in_polygon(target,channel):
+	if not valid_water(target,inside_reach):
 		words="桨尖碰不到那块地。沿岸边的绿水划，可以靠近栈桥。";return
 	aim=target;held.clear();anchored=false;words=""
 
@@ -164,9 +196,9 @@ func update(g,dt:float)->void:
 		if sail.raised and not anchored:sail.drive(self,step)
 		elif not sail.raised and oar_time<=0 and power!=0:stroke(g,power)
 		if not anchored:
-			var flow:=Vector2(3.6,1.8) if pos.y<275 else Vector2(1.7,.65)
+			var flow:=Reach.flow(pos) if inside_reach else (Vector2(3.6,1.8) if pos.y<275 else Vector2(1.7,.65))
 			var next:=pos+(velocity+flow)*step
-			if Geometry2D.is_point_in_polygon(next,channel):
+			if valid_water(next,inside_reach):
 				if sail.raised:sail.distance+=pos.distance_to(next)
 				pos=next
 			else:
@@ -178,6 +210,7 @@ func update(g,dt:float)->void:
 		if save_time>=.8:save_time=0;keep(g)
 
 func shore(v,g)->void:
+	if g.room=="mill":Reach.ladder_on_bank(v)
 	if not waiting(g.room,g.world):return
 	var i:=dock(g.world)
 	var p:Vector2=TIED[i]
@@ -187,7 +220,8 @@ func shore(v,g)->void:
 func draw(v,g)->void:
 	var frame:=deck.camera(self)
 	v.draw_set_transform_matrix(frame)
-	v.draw_texture_rect(FORK,Rect2(0,0,960,460),false)
+	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
+	Reach.scraps(v,frame,inside_reach,g.age)
 	if aim.is_finite():
 		v.draw_set_transform_matrix(frame*Transform2D(0,Vector2(1,.5),0,aim))
 		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform_matrix(frame)
@@ -219,13 +253,14 @@ func draw(v,g)->void:
 	deck.handles(v,self,frame)
 	v.draw_set_transform(Vector2.ZERO)
 	deck.button(v)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,296,63),false);v.label_text(Vector2(27,42),"西渡 · 三岔水",24,v.CREAM,true)
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,296,63),false);v.label_text(Vector2(27,42),"旧纸坊 · 纸渠" if inside_reach else "西渡 · 三岔水",24,v.CREAM,true)
 	v.draw_rect(PAUSE,Color("#2b4038e8"));v.center(PAUSE.get_center()+Vector2(0,5),"歇桨  Esc",15,v.CREAM)
 	v.rect(0,451,960,89,Color("#2b4038"))
 	var i:=nearby()
 	var line:=words
+	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
-	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else "一边晾着蓝布，一边翻着白芦花。"
+	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
 	v.label_text(Vector2(28,480),line,17,v.CREAM)
 	var help:="点水面掌舵　·　↑ ↓ 收放帆脚" if sail.raised else "点水面划船　·　← → 转头　 ↑ ↓ 进退"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
@@ -234,4 +269,4 @@ func draw(v,g)->void:
 	var stop:=Rect2(683,16,116,36) if owned else BRAKE
 	v.draw_rect(stop,Color("#496151"));v.center(stop.get_center()+Vector2(0,5),"稳住船身  R",15,v.CREAM)
 	if owned:sail.controls(v,not deck.close)
-	v.draw_rect(LAND,Color("#e4ca9a") if i>=0 else Color("#bac0a5"));v.center(LAND.get_center()+Vector2(0,5),"在这里靠岸  E",16,Color("#2c3b31"))
+	v.draw_rect(LAND,Color("#e4ca9a") if i>=0 or at_gate() else Color("#bac0a5"));v.center(LAND.get_center()+Vector2(0,5),("回三岔水  E" if inside_reach else "循纸入汊  E") if at_gate() else "在这里靠岸  E",16,Color("#2c3b31"))
