@@ -721,6 +721,7 @@ func overlay()->void:
 		"lattice_gate":g.lattice_gate.draw(self,g)
 		"witness_chart":g.testimony.draw(self,g)
 		"piling_rubbing":g.piling.draw(self,g)
+		"eaves_garden":g.garden.draw(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)

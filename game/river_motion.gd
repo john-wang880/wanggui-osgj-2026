@@ -5,6 +5,7 @@ func _draw()->void:
 	if g.room=="street":
 		street_motion()
 		g.umbrella.drops(self,g)
+		g.garden.street(self,g)
 		g.hoop.draw(self,g)
 		draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
 		g.ford.draw_world(self,g)

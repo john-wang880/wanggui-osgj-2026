@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"balsam_eaves":["檐水落进凤仙根边","亲手引水","west","eaves_flower","家门外的瓦盆"],
 	"piling_print":["宽窄两道缆痕","亲手拓下","west","witness_post","西渡空桩"],
 	"piling_reader":["沈娘认得桩上的宽印","当面听到","west","boatwoman","西渡岸边"],
 	"dry_tea_note":["檐下护住的字","亲手送到","tea","teaman","茶铺柜台"],

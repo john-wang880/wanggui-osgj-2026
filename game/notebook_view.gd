@@ -61,6 +61,11 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="balsam_eaves":
+		draw_texture_rect(g.garden.WALL,card,false)
+		var height:=card.size.y*.81
+		g.garden.plant(self,Rect2(card.get_center().x-height*.37,card.end.y-height,height*.74,height),1)
+		return
 	if id in ["piling_print","piling_reader"]:
 		g.piling.impression(self,card,g.piling.masks(g));return
 	if id=="tide_letter":

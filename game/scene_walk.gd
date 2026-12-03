@@ -45,6 +45,7 @@ func target_at(g,place:Vector2)->String:
 		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		if g.garden.PROP.grow(4).has_point(place):return "eaves_flower"
 		if g.local_spots.has("witness_post") and g.testimony.PROP.grow(6).has_point(place):return "witness_post"
 		if g.hoop.prop_box().has_point(place):return g.hoop.ID
 		var landing:String=g.ford.entrance(g,place)

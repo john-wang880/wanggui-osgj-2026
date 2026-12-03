@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var garden:=preload("res://eaves_garden.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
@@ -306,6 +307,7 @@ func _notification(what:int)->void:
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
 		if screen=="piling_rubbing":piling.rest(self)
+		if screen=="eaves_garden":garden.rest(self)
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
@@ -350,6 +352,7 @@ func begin(fresh:bool)->void:
 	var v:Dictionary={} if fresh else known_save
 	world=Story.START.duplicate()
 	world.merge(v.get("world",{}),true)
+	garden.restore(self)
 	notes=v.get("notes",["night"]).duplicate();told=v.get("told",{}).duplicate()
 	var fold = v.get("folded_note","")
 	folded_note=fold if fold is String and notes.has(fold) and Notebook.ENTRIES.has(fold) else ""
@@ -577,6 +580,9 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	age+=dt
 	whistle.tick(self,dt)
+	if screen=="eaves_garden" or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
+		garden.tick(self,dt)
+		if screen=="eaves_garden":renderer.queue_redraw()
 	if screen=="piling_rubbing" and piling.direction!=0:piling.tick(self,dt);renderer.queue_redraw()
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
@@ -764,6 +770,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="eaves_flower":garden.open(self);return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:say("阿澄","铁圈上的红线头都磨白了。桥那头还有一道粉线。");return
 	if id=="plank":bridge_trial.open(self);return
@@ -814,6 +821,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id=="eaves_flower":garden.open(self);return
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:hoop.action(self);return
@@ -1061,6 +1069,11 @@ func _input(e:InputEvent)->void:
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="eaves_garden":
+		if e is InputEventMouse:garden.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:garden.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="piling_rubbing":

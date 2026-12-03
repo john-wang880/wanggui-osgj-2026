@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"balsam_eaves":"我把两截竹槽挪到一块儿，檐水穿过竹节，一滴滴落进门边凤仙的根土。",
 	"piling_print":"薄纸贴在空桩上。用炭从一边擦到另一边，上下留下两道白印。下面那道宽得多。",
 	"piling_reader":"沈娘说，她用细绳拴小划子，留下上头的窄印。爹的船使粗缆，常在下头那道宽印里系稳。",
 	"dry_tea_note":"檐水落在石板上，茶伯接过字条时，「桂花」两个字还清楚。",
@@ -155,6 +156,7 @@ static func entries(g,id:String)->Array:
 			return a
 		"mother":
 			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
+			if g.notes.has("balsam_eaves"):a.append(["问娘门边的凤仙是谁种的","askbalsam"])
 			if w.get("tested_bridge_wood",false):a.append(["说起柳桥底下那两声","tell_bridge_test"])
 			if g.notes.has("report") and not g.told.has("mother"):a.push_front(["告诉娘阿渡捎来的消息","tellmother"])
 			elif g.told.has("mother"):a.push_front(["问娘准备了什么","motherknows"])
@@ -255,6 +257,7 @@ static func run(g,a:String)->void:
 		"askfloat":
 			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
 		"askhook":g.say("沈娘","用吧。钩柄搭在台上。有东西够不着的时候，下一级木阶，脚要踩实。")
+		"askbalsam":g.say("阿芸","你爹从西渡石缝里移回来的。盆太沉，便削了竹槽接檐水。","方才听水滴在石板上，这会儿可听不到了。")
 		"asktime":
 			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。","门别掩紧。我在屋里也能听见他回来。")
 		"sit":g.say("阿芸","你袖口也沾上水了。来，挨着火坐一会儿。")
