@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id=="witness_post":return "E　摸摸桩上的旧缆槽"
 	if b.id==g.hoop.ID:return "E　轻推圈沿" if g.hoop.upright else "E　扶起铁环"
 	if b.id=="home_umbrella":return "E　拿起门边的油纸伞"
 	if b.id in g.ford.IDS:return "E　踩上桥下的汀步"
@@ -404,7 +405,9 @@ func dialog_hit_box()->Rect2:
 	return card if card.has_area() else NARRATION_BOX
 
 func dialog()->void:
-	if speech_card():return
+	if speech_card():
+		if g.testimony.speech(g):g.testimony.button(self,g.testimony.badge(speech_rect()),"B  摊开见闻图")
+		return
 	panel(NARRATION_BOX)
 	rect(220,380,1,111,Color("#546860"));illustration(g.source)
 	label_text(Vector2(243,398),g.speaker,21,GOLD,true)
@@ -716,6 +719,7 @@ func overlay()->void:
 		"wayside_look":g.wayslip.draw(self,g)
 		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)
+		"witness_chart":g.testimony.draw(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)

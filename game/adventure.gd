@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
 var shared_tea:=preload("res://shared_tea.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
@@ -302,6 +303,7 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id=""
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
+		if screen=="witness_chart":testimony.dragging=-1
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
@@ -759,6 +761,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:say("阿澄","铁圈上的红线头都磨白了。桥那头还有一道粉线。");return
 	if id=="plank":bridge_trial.open(self);return
 	if id=="tea_paper":Story.run(self,"see_rubbing");return
@@ -809,6 +812,7 @@ func interact()->void:
 	if near.is_empty():return
 	var id:String=near.id;source=id
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
+	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:hoop.action(self);return
 	if id=="home_umbrella":umbrella.collect(self);return
 	if id=="family_whistle":whistle.collect(self);return
@@ -1056,6 +1060,11 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="witness_chart":
+		if e is InputEventMouse:testimony.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:testimony.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="shared_tea":
 		if e is InputEventMouse:shared_tea.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:shared_tea.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1258,7 +1267,8 @@ func _input(e:InputEvent)->void:
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
-			if e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
+			if e.button_index==MOUSE_BUTTON_LEFT and testimony.entry(self) and testimony.BOOK.has_point(at):testimony.open(self,"journal")
+			elif e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
 			elif not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
@@ -1270,6 +1280,7 @@ func _input(e:InputEvent)->void:
 				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
 				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
 				_:return
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1369,6 +1380,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
+		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 		if k==KEY_ESCAPE:
 			lines.clear();after="";screen="walk";return
 		if k==KEY_R and present_to(source):return
@@ -1393,6 +1405,7 @@ func _input(e:InputEvent)->void:
 		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 		elif reading_hint and k==KEY_R:reading_hint=false
+		elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
 		elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()
 		elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0

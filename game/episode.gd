@@ -9,6 +9,9 @@ const JOURNAL={
 	"gate_fish":"格门的横木抬起后，灯下显出一条炭笔小鱼，尾巴旁多了个点。",
 	"gate_fish_child":"豆子说画尾巴时炭头断了。画在格门上的小鱼，是他小时候留下的。",
 	"tea_at_counter":"茶伯端起我冲的半盏清茶，说爹也总留一边碗沿给他端。",
+	"witness_west":"娘看爹出门，沈娘见西渡空桩。先摸摸他惯常系缆的地方。",
+	"witness_east":"茶伯听见响声，只看见水口的刨花。可以顺着刨花查水路。",
+	"bare_piling":"我摸到西渡桩上的两道旧缆槽，桩上确实没有系船的绳。",
 	"caught_mothers_hoop":"娘弯腰把圈接住，又往我这儿推。我赶上去，接住了她手里的红线头。",
 	"rolled_bridge":"我追着红线头，把铁环从一道粉线推到了柳桥另一头。",
 	"tea_together":"娘跟我进了桥东茶铺。一碗刚泡的茶，分成了两盏。",
@@ -144,6 +147,7 @@ static func entries(g,id:String)->Array:
 			return [["进茶铺","totea"]] if w.shortcut else [["从巷侧解开挂钩","unbolt"]]
 		"boatwoman":
 			var a:Array=[["问起西渡的木托","askfloat"],["问长钩怎么借","askhook"]]
+			if g.notes.has("bare_piling") and not g.notes.has("mooring"):a.push_front(["问沈娘那根空桩系过谁的船","askfloat"])
 			if w.lamp:a.push_front(["把旧灯递给沈娘看","showlamp"])
 			return a
 		"mother":
