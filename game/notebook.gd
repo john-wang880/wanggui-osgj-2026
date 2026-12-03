@@ -69,6 +69,7 @@ const ENTRIES={
 	"punt_landing":["亲手撑过芦湾","亲身经历","hide","blind","芦湾听鸟棚"],
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
+	"caught_paper":["用竹筛接纸船","亲手试过","mill","prow","纸坊下游石阶"],
 	"paper_boat":["豆子的纸船","亲眼所见","mill","sheet","纸坊抄纸槽"],
 	"mill_meet":["爹脚上的伤","亲眼所见","mill","frame","旧纸坊干阶"],
 	"lamp_imprint":["托底的两道印","亲手复摆","mill","iron","纸坊旧灯槽"],
@@ -128,6 +129,8 @@ static func click_page(g,at:Vector2,button:MouseButton)->bool:
 
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
+	if id=="caught_paper" and g.world.get("paper_sieve_bank","")=="street":
+		return [ENTRIES[id][0],ENTRIES[id][1],"west","boatwoman","西渡下游石阶"]
 	if id=="sill_signal" and g.world.lamp:return [ENTRIES[id][0],ENTRIES[id][1],"west","lamp","西渡低阶"]
 	if id=="punt_landing":
 		var to:=clampi(int(g.world.get("punt_to",0)),0,2)

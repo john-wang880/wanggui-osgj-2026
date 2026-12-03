@@ -10,6 +10,7 @@ var punt:=preload("res://reed_punt.gd").new()
 var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
+var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
@@ -260,6 +261,7 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
+		if screen=="paper_current":paper_current.rest(self)
 		home_window.grip=false
 		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
@@ -494,6 +496,7 @@ func _process(dt:float)->void:
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
+	if screen=="paper_current":paper_current.tick(self,dt);renderer.queue_redraw()
 	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
@@ -901,6 +904,10 @@ func _input(e:InputEvent)->void:
 	if screen=="reed_hide" and e is InputEventMouse:
 		reed_hide.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="paper_current" and e is InputEventMouse:
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+			paper_current.pointer(self,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled();return
 	if screen=="paper_boat" and e is InputEventMouse:
 		paper_boat.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1037,6 +1044,7 @@ func _input(e:InputEvent)->void:
 	if screen=="home_window":home_window.key(self,k);return
 	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return
+	if screen=="paper_current":paper_current.key(self,k);return
 	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return

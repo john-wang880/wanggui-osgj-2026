@@ -25,6 +25,7 @@ const LOOK={
 const FACTS={
 	"lamp_account":"爹说，灯本来照着纸坊门槽。绳子被磨断，木托才漂走。爹扶豆子上阶时扭了脚。",
 	"watermark":"斜着迎光，纸帘的细丝里藏着一尾小鱼。",
+	"caught_paper":"我拨起水纹，豆子把竹筛沉在下游。等鱼纹纸船荡进筛心，我们一同把它捧回石阶。",
 	"paper_boat":"豆子把有鱼纹的纸角折成小船，藏在袖口，带回了西渡。",
 	"mill_meet":"爹在旧纸坊。他扭了脚，程素和豆子陪着他。窄阶容不下搀扶的人。",
 	"mill_iron":"原先系灯的麻绳在断钩上磨开了。灯连着木托入了水。",
@@ -115,6 +116,8 @@ static func people_talk(g,id:String)->Array:
 static func entries(g,id:String)->Array:
 	var w:Dictionary=g.world
 	var people:=people_talk(g,id)
+	if id=="douzi" and g.room in ["mill","street"] and g.notes.has("paper_boat"):
+		people.append(["陪豆子到水边放纸船","mill:paper_current"])
 	if not people.is_empty():return people
 	match id:
 		"sheet":return [["把纸角迎着光转一转","mill:raise_sheet"]]
@@ -147,6 +150,7 @@ static func act(g,verb:String)->void:
 	match verb:
 		"fit":g.fit.open(g)
 		"raise_sheet":g.paper_tilt=0;g.screen="paper"
+		"paper_current":g.paper_current.open(g)
 		"fold":g.paper_boat.open(g)
 		"child_chat":g.say("豆子","那张纸上，是不是真的有条鱼？")
 		"walk_home":
