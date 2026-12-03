@@ -57,6 +57,9 @@ static func objects(room:String,world:Dictionary)->Array:
 		var chest:=preload("res://travel_bundle.gd").FOOT
 		result.append(point("bundle_chest",chest.x,chest.y,"床头的旧木箱"))
 	if room=="street":
+		var hoop:=preload("res://bridge_hoop.gd")
+		var hoop_at:Vector2=world.get(hoop.ID,{}).get("at",hoop.START)
+		result.append(point(hoop.ID,hoop_at.x,hoop_at.y,"红绳铁环"))
 		var ford:=preload("res://bridge_ford.gd")
 		result.append(point(ford.IDS[0],ford.POINTS[ford.WEST].x,ford.POINTS[ford.WEST].y,"桥下汀步西头"))
 		result.append(point(ford.IDS[1],ford.POINTS[ford.EAST].x,ford.POINTS[ford.EAST].y,"桥下汀步东头"))

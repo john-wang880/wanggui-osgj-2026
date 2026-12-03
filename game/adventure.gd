@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var hoop:=preload("res://bridge_hoop.gd").new()
 var shared_tea:=preload("res://shared_tea.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
 var wayslip:=preload("res://wayside_slip.gd").new()
@@ -279,6 +280,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	hoop.keep(self)
 	bell_cat.capture(self)
 	mother_walk.capture_state(self)
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
@@ -377,6 +379,7 @@ func begin(fresh:bool)->void:
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	whistle.quiet()
+	if target!=room and room=="street" and screen not in ["title","overwrite","samples"]:hoop.keep(self,true)
 	show_first_steps=false
 	chestnuts.leaving(self,target)
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
@@ -392,6 +395,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!="marsh":world.erase("punt_aboard")
 	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
 	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
+	hoop.enter(self)
 	bell_cat.enter(self)
 	mother_walk.enter(self)
 	hotspots=Map.objects(room,world);local_spots.clear()
@@ -410,6 +414,7 @@ func refresh_sketch_spots()->void:
 	hotspots=Map.objects(room,world);local_spots.clear()
 	for b in hotspots:local_spots[b.id]=b
 	if walking_with_father():local_spots.father.p=follow_foot
+	if room=="street":local_spots[hoop.ID].p=hoop.foot
 	if mother_walk.location==room and local_spots.has("mother"):local_spots.mother.p=mother_walk.foot
 	scene_view.scene_room=""
 	renderer.queue_redraw()
@@ -514,6 +519,7 @@ func _physics_process(dt:float)->void:
 	if screen!="walk" or hold or minimap.aiming:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
+	hoop.tick(self,dt)
 	umbrella.step(self,dt)
 	bell_cat.step(self,dt)
 	mother_walk.step(self,dt)
@@ -751,6 +757,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==hoop.ID:say("阿澄","铁圈上的红线头都磨白了。桥那头还有一道粉线。");return
 	if id=="plank":bridge_trial.open(self);return
 	if id=="tea_paper":Story.run(self,"see_rubbing");return
 	if id=="ferry_board":
@@ -800,6 +807,7 @@ func interact()->void:
 	if near.is_empty():return
 	var id:String=near.id;source=id
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
+	if id==hoop.ID:hoop.action(self);return
 	if id=="home_umbrella":umbrella.collect(self);return
 	if id=="family_whistle":whistle.collect(self);return
 	if id=="bundle_chest":travel_bundle.open(self,"home");return
@@ -1404,6 +1412,7 @@ func _input(e:InputEvent)->void:
 				elif market_lock.return_trip(self):market_lock.home(self)
 			KEY_U:
 				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
+			KEY_K:hoop.push(self)
 			KEY_J:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)

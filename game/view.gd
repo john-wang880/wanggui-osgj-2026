@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id==g.hoop.ID:return "E　轻推圈沿" if g.hoop.upright else "E　扶起铁环"
 	if b.id=="home_umbrella":return "E　拿起门边的油纸伞"
 	if b.id in g.ford.IDS:return "E　踩上桥下的汀步"
 	if b.id=="bundle_chest":return "E　打开箱子，收拾包袱"
@@ -208,7 +209,7 @@ func focus_point(spot:Dictionary)->Vector2:
 
 func nearby()->void:
 	var b:Dictionary=g.closest()
-	if b.is_empty() or b.id==g.greeting.speaker:return
+	if b.is_empty() or b.id==g.greeting.speaker or (b.id==g.hoop.ID and g.hoop.upright):return
 	var anchor:Vector2=(focus_point(b)-g.cam)*g.zoom_factor
 	if Rect2(13,65,934,400).has_point(anchor):
 		draw_arc(anchor,7,0,TAU,20,Color("#292b23"),3,true)
@@ -278,6 +279,7 @@ func hud()->void:
 		label_text(Vector2(edge-w+11,512),item,15,CREAM)
 	g.pocket.hud(self,g)
 	g.umbrella.hud(self,g)
+	g.hoop.hud(self,g)
 	if g.room=="street" and g.knocking.can_hear(g.hero) and g.closest().is_empty() and not g.knocking.listening:
 		draw_rect(Rect2(18,492,100,30),Color("#18334aee"));draw_key(Vector2(24,497),"R",25)
 		label_text(Vector2(58,513),"听声",15,CREAM)

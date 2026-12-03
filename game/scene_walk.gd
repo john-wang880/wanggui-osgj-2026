@@ -45,6 +45,7 @@ func target_at(g,place:Vector2)->String:
 		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		if g.hoop.prop_box().has_point(place):return g.hoop.ID
 		var landing:String=g.ford.entrance(g,place)
 		if landing!="":return landing
 		if g.fishing.PROP.has_point(place):return "fishing_rod"
@@ -85,6 +86,7 @@ func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
 	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
 	if g.punt.aboard(g):g.punt.click(g,at);return
+	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
 	var tie:int=g.pocket.walk_slot(g,at)
 	if tie>=0:g.pocket.pull(g,tie);return
