@@ -238,7 +238,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
-		scene_walk.stop()
+		scene_walk.stop();scene_walk.hover_id=""
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -271,7 +271,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	show_first_steps=false
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
-	scene_walk.stop()
+	scene_walk.stop();scene_walk.hover_id=""
 	greeting.clear();chosen_spot=""
 	release_plank();knocking.end_listening();knocking.stop()
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
@@ -820,6 +820,9 @@ func _input(e:InputEvent)->void:
 	if minimap.route_input(e):
 		get_viewport().set_input_as_handled()
 		return
+	if e is InputEventMouseMotion and screen=="walk":
+		scene_walk.hover(self,renderer.make_input_local(e).position)
+		return
 	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples"]:
 		var row:int=renderer.front_row(renderer.make_input_local(e).position)
 		if row>=0 and row!=focus:
@@ -853,6 +856,8 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if not e is InputEventKey:return
 	var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+	if e.pressed and scene_walk.hover_id!="":
+		scene_walk.hover_id="";renderer.queue_redraw()
 	if k==KEY_SHIFT:running=e.pressed;return
 	if k==KEY_M:
 		if screen=="walk" and e.pressed:scene_walk.stop()

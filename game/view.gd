@@ -149,9 +149,10 @@ func passing_words()->void:
 	var w:=SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+24
 	if can_talk:w=maxf(w,SANS.get_string_size(reply,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24)
 	var x:=clampf(speak_at.x-w*.5,12,948-w)
-	var y:=clampf(speak_at.y-150,89,361)
-	if x+w>736 and y<136:y=140
 	var height:=48.0 if can_talk else 32.0
+	var y:=clampf(speak_at.y-139-height,9,361)
+	if g.show_minimap and x+w>736 and y<136:
+		x=maxf(12,731-w)
 	var paper:=Color("#eee5cd")
 	var tip_x:=clampf(speak_at.x,x+12,x+w-12)
 	draw_colored_polygon(PackedVector2Array([Vector2(tip_x-5,y+height-1),Vector2(tip_x+5,y+height-1),Vector2(tip_x+1,y+height+7)]),paper)

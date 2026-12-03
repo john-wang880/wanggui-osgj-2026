@@ -1,13 +1,16 @@
 extends RefCounted
 
 var destination:=Vector2.INF
-var person:=""
+var spot_id:=""
+var by_serving_dishes:=false
+var hover_id:=""
 var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
 	destination=Vector2.INF
-	person=""
+	spot_id=""
+	by_serving_dishes=false
 	points.clear()
 	next=0
 
@@ -24,52 +27,76 @@ func person_at(g,place:Vector2)->String:
 			front=spot.p.y
 	return found
 
+func target_at(g,place:Vector2)->String:
+	var person:=person_at(g,place)
+	if person!="":return person
+	if g.room=="home":
+		if g.local_spots.has("rice_bench") and Rect2(g.Map.Supper.BENCH-Vector2(28,43),Vector2(56,43)).has_point(place):return "rice_bench"
+		if g.local_spots.has("chair") and Rect2(g.Map.Supper.TABLE-Vector2(65,108),Vector2(130,109)).has_point(place):return "chair"
+	if g.room=="tea" and g.local_spots.has("tea_paper") and Rect2(297,318,60,32).has_point(place):return "tea_paper"
+	return ""
+
+func hover(g,at:Vector2)->void:
+	var id:=""
+	var over_map:bool=g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at)
+	if not over_map and not g.minimap.expanded and not g.hold and not Rect2(847,492,95,30).has_point(at):
+		id=target_at(g,g.cam+at/g.zoom_factor)
+	if id!=hover_id:
+		hover_id=id
+		g.renderer.queue_redraw()
+
 func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
 	if Rect2(847,492,95,30).has_point(at):
 		stop();g.screen="keyboard";return
 	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
 	stop()
+	hover_id=""
 	var place:Vector2=g.cam+at/g.zoom_factor
-	person=person_at(g,place)
-	if person=="" and not g.can_stand(place):
+	spot_id=target_at(g,place)
+	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
+	if spot_id=="" and not g.can_stand(place):
 		g.alert("那儿落不了脚。",1.2)
 		return
 	var nav=g.minimap.walking_route
 	nav.configure(g)
-	destination=place if person=="" else g.local_spots[person].p
-	if greet(g):return
+	destination=place if spot_id=="" else g.local_spots[spot_id].p
+	if act_if_close(g):return
 	var foot:=destination
-	if person!="":
+	if spot_id!="":
 		foot+=destination.direction_to(g.hero)*49
 	if g.can_stand(foot):
 		points=nav.links.short_path(g,g.hero,foot,nav.people)
 	if not points.is_empty():next=1
 
-func greet(g)->bool:
-	if person=="" or not g.local_spots.has(person):return false
-	var foot:Vector2=g.local_spots[person].p
+func act_if_close(g)->bool:
+	if spot_id=="" or not g.local_spots.has(spot_id):return false
+	var foot:Vector2=g.local_spots[spot_id].p
 	var gap:Vector2=foot-g.hero
 	if gap.length_squared()>=g.REACH_SQUARED:return false
 	var approach:Vector2=foot.move_toward(g.hero,23)
 	var nav=g.minimap.walking_route
-	if not nav.clear_line(g,g.hero,approach):return false
+	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
-	g.chosen_spot=person
+	g.chosen_spot=spot_id
+	var occupied:bool=by_serving_dishes and g.Map.Supper.where(g.world)=="hand"
 	stop()
+	if occupied:
+		g.alert("菜盘已经摆在这边了。爹的筷子搁在另一边。",2.8)
+		return true
 	g.interact()
 	return true
 
 func step(g,travel:float)->Vector2:
-	if not destination.is_finite() or greet(g):return Vector2.ZERO
+	if not destination.is_finite() or act_if_close(g):return Vector2.ZERO
 	var nav=g.minimap.walking_route
 	if points.is_empty():
 		nav.configure(g)
 		if not nav.built:
 			nav.fill_slice(g)
 			if not nav.built:return Vector2.ZERO
-		points=nav.find_path(g,{"id":g.Mark.ID if person=="" else person,"p":destination})
+		points=nav.find_path(g,{"id":g.Mark.ID if spot_id=="" else spot_id,"p":destination})
 		next=1
 		if points.is_empty():
 			stop();g.alert("从这边走不过去。",1.5)
@@ -82,6 +109,18 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
+		var b:Dictionary=g.local_spots[hover_id]
+		var anchor:Vector2=(view.focus_point(b)-g.cam)*g.zoom_factor
+		if b.person:anchor.y-=88
+		if hover_id=="rice_bench":anchor.y-=25
+		elif hover_id=="chair":anchor.y-=87
+		var words:String=view.nearby_caption(b).get_slice("　",1)
+		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
+		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
+		view.draw_rect(Rect2(pos,Vector2(width,27)),Color("#25372fea"))
+		view.draw_line(pos+Vector2(0,4),pos+Vector2(0,23),Color("#d9ae71"),2)
+		view.label_text(pos+Vector2(10,19),words,15,Color("#faefd9"))
 	if not destination.is_finite():return
 	var place:Vector2=(destination-g.cam)*g.zoom_factor
 	var ink:=Color("#433f35")
