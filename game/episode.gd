@@ -127,6 +127,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="point_tide_letter":g.tide_inquiry.open(g);return
 	if a=="read_tide_letter":g.rubbing.show_letter(g);return
 	if a=="show_rubbing":g.rubbing.show_to_keeper(g);return
 	if a in ["pin_rubbing","take_rubbing"]:g.rubbing.exchange(g,a=="pin_rubbing");return

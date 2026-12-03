@@ -6,6 +6,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
+var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var rubbing:=preload("res://tide_rubbing.gd").new()
 const Loft=preload("res://dye_loft.gd")
 var loft_look:=0
@@ -502,7 +503,9 @@ func choices(id:String)->void:
 		options.append(["从后窗看见的是谁？","quay:witness"])
 		if not board.locked(world):options.append(["请茶伯到后渠扶绳","board:invite"])
 	if id=="boatwoman":
-		if not rubbing.tide_letter(world).is_empty():options.append(["把水尺笺摊给沈娘看","read_tide_letter"])
+		if not rubbing.tide_letter(world).is_empty():
+			options.append(["把水尺笺摊给沈娘看","read_tide_letter"])
+			options.append(["指着笺上的一处问她","point_tide_letter"])
 		options.append(["陈家的青边船是谁借的？","quay:lender"])
 	if id=="boatwoman" and notes.has("shed_patch"):options.append(["说起网里的两截红线","shed:talk"])
 	if options.is_empty():detail(id);return
@@ -778,6 +781,7 @@ func _input(e:InputEvent)->void:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
+		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
 			if rubbing.Art.COPY_COMPARISON.has_point(at):rubbing.transcribe(self)
 			elif rubbing.Art.CLOSE_COMPARISON.has_point(at):screen="walk"
@@ -812,6 +816,7 @@ func _input(e:InputEvent)->void:
 	if screen=="quay_detail":quay.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
+	if screen=="tide_inquiry":tide_inquiry.key(self,k);return
 	if screen=="compare_rubbings":
 		if k==KEY_R:rubbing.transcribe(self)
 		elif k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE,KEY_Q]:screen="walk"

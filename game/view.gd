@@ -644,6 +644,7 @@ func overlay()->void:
 		"float_knot":knot_page()
 		"board_pin":hinge_pin_page()
 		"rubbing":g.rubbing.Art.paint(self,g)
+		"tide_inquiry":g.tide_inquiry.draw(self,g)
 		"compare_rubbings":g.rubbing.Art.compare(self,g)
 		"sketch":sketch_page()
 		"ending":supper_scene()

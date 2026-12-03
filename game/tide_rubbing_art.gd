@@ -79,7 +79,7 @@ static func _draw_shore(view) -> void:
 	view.draw_texture_rect_region(SHORE, Rect2(0, WATER_HEIGHT, 960, 352 - WATER_HEIGHT),
 		Rect2(0, water_edge, source_size.x, source_size.y - water_edge))
 
-static func _mud_y(x:float) -> float:
+static func mud_y(x:float) -> float:
 	var step := (x - STONE_PAPER.position.x) / STONE_PAPER.size.x * (MUD_PROFILE.size() - 1)
 	step = clampf(step, 0.0, MUD_PROFILE.size() - 1.001)
 	return MUD_HEIGHT + lerpf(MUD_PROFILE[floori(step)], MUD_PROFILE[floori(step) + 1], fmod(step, 1.0))
@@ -99,7 +99,7 @@ static func _landmarks(view) -> void:
 	var mud_edge := PackedVector2Array()
 	for i in 66:
 		var at_x := 85.0 + i * 5.5
-		var top := _mud_y(at_x)
+		var top := mud_y(at_x)
 		var edge := clampf(minf(i / 8.0, (65 - i) / 8.0), 0.0, 1.0)
 		mud_top.append(Vector2(at_x, top))
 		mud_edge.append(Vector2(at_x, top + edge * (2.2 + (i * 19 % 6) * 0.47)))
@@ -216,11 +216,11 @@ static func _ink_band(view, card:Rect2, site:Rect2, band:int, slot:int, scale_:f
 		var mud := PackedVector2Array()
 		for i in 12:
 			var x := left + i * width_ / 11.0
-			mud.append(_onto(card, site, Vector2(x, _mud_y(x))))
+			mud.append(_onto(card, site, Vector2(x, mud_y(x))))
 		view.draw_polyline(mud, Color("#354b51"), maxf(0.85, 2.5 * scale_), true)
 		for i in 4:
 			var at_x := left + (i + 0.5) * width_ / 4
-			var at_y := _mud_y(at_x)
+			var at_y := mud_y(at_x)
 			view.draw_line(_onto(card, site, Vector2(at_x, at_y)), _onto(card, site, Vector2(at_x - 1, at_y + (i * 3 + band * 5) % 8 + 1)), Color("#5d665a"), maxf(0.65, 1.7 * scale_), true)
 	if slot == 2:
 		# Feathered bleeding at the present water level is distinct from the dry, jagged silt line.
