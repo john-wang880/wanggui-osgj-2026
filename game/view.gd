@@ -254,6 +254,8 @@ func place_title()->String:
 	return place
 
 func hud()->void:
+	if g.handoff.dragging:
+		g.pocket.hud(self,g);return
 	var place:=place_title()
 	var needs_title:bool=not g.show_minimap or place!=g.Map.NAMES[g.room]
 	if needs_title:
@@ -785,6 +787,7 @@ func _draw()->void:
 		hud()
 		var kind:int=g.Sketch.pocket_kind(g)
 		if kind>=0:pocket_sketch(kind)
+		g.handoff.draw(self,g)
 	if g.screen!="title":overlay()
 	if g.fade>0 and g.screen=="walk":rect(0,0,960,540,Color(.03,.08,.08,g.fade*2))
 

@@ -168,7 +168,8 @@ func hud(v,g)->void:
 		var item:=readable(saved[i],items)
 		if item=="":continue
 		var r:=quick_rect(i)
-		v.draw_rect(r,Color("#433e33eb"));symbol(v,item,r.get_center()+Vector2(4,0),Vector2(24,27))
+		v.draw_rect(r,Color("#433e33eb"))
+		if not (g.handoff.dragging and g.handoff.slot==i):symbol(v,item,r.get_center()+Vector2(4,0),Vector2(24,27))
 		v.label_text(r.position+Vector2(3,13),str(i+1),11,Color("#f2dfb4"),true)
 
 func draw(v,g)->void:
@@ -199,6 +200,6 @@ func draw(v,g)->void:
 	if has_detail(selected):
 		v.draw_rect(EXAMINE,Color("#e4cb9dc9"));v.center(EXAMINE.get_center()+Vector2(0,6),"R  细看",15,Color("#504333"))
 	v.draw_rect(Rect2(0,500,960,40),Color("#273b32f3"))
-	v.label_text(Vector2(20,525),"点物件拿取　·　拖到红布耳系好",15,v.CREAM)
+	v.label_text(Vector2(20,525),"点物件拿取　·　系到包边，出门可拖给人看",15,v.CREAM)
 	v.label_text(Vector2(595,525),"W / S  选择　　 E  拿取　　 1 / 2  系在包边",14,v.CREAM)
 	if moved and held!="":symbol(v,held,finger,Vector2(94,86))

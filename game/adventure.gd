@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var handoff:=preload("res://hand_to_person.gd").new()
 var stub:=preload("res://ferry_ticket.gd").new()
 var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
@@ -305,7 +306,7 @@ func _notification(what:int)->void:
 		umbrella.unfocused=false;seeds.paused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		umbrella.dragging=false;umbrella.unfocused=true
-		scene_walk.stop();scene_walk.hover_id=""
+		scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
@@ -399,7 +400,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
-	scene_walk.stop();scene_walk.hover_id=""
+	scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
 	greeting.clear();chosen_spot=""
 	release_plank();knocking.end_listening();knocking.stop()
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
@@ -716,7 +717,7 @@ func advance()->void:
 	if not lines.is_empty():return
 	var follow:=after;after="";screen="walk"
 	if follow!="":choices(follow)
-func choices(id:String)->void:
+func prepare_options(id:String)->void:
 	source=id;options=Story.entries(self,id)
 	stub.menu(self,id)
 	mother_walk.menu(self)
@@ -755,6 +756,9 @@ func choices(id:String)->void:
 			options.append(["指着笺上的一处问她","point_tide_letter"])
 		options.append(["陈家的青边船是谁借的？","quay:lender"])
 	if id=="boatwoman" and notes.has("shed_patch"):options.append(["说起网里的两截红线","shed:talk"])
+
+func choices(id:String)->void:
+	prepare_options(id)
 	if options.is_empty():detail(id);return
 	screen="interact";focus=0
 func travel(id:String)->void:
@@ -1081,6 +1085,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()
 	if screen=="bag" and e is InputEventMouse:
 		pocket.pointer(self,e,renderer.make_input_local(e).position);renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lattice_gate":
@@ -1509,6 +1516,7 @@ func _input(e:InputEvent)->void:
 			KEY_TAB:open_book()
 			KEY_ESCAPE:screen="pause";focus=0;persist()
 		return
+	if screen=="interact" and k in [KEY_1,KEY_2] and not Conversation.partner(self).is_empty():handoff.face_slot(self,k-KEY_1);return
 	if screen=="interact" and k==KEY_R and present_to(source):return
 	if screen=="bag":
 		if k in [KEY_1,KEY_2]:pocket.bind(self,menu_items()[focus],0 if k==KEY_1 else 1);renderer.queue_redraw();return

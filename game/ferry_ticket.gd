@@ -41,7 +41,9 @@ func boxes(v,g,card:Rect2)->Array[Rect2]:
 
 func ask(g)->void:
 	g.last_action="ask_ferry_stub";g.told["heard_stub"]=true
-	if g.notes.has("ferry_guest_pair"):
+	if g.notes.has("ferry_guest_names"):
+		g.say("阿芸","是程素和豆子呀。昨晚他拿着渡条回来，还让我给孩子留块饼。")
+	elif g.notes.has("ferry_guest_pair"):
 		g.say("阿芸","原来真是两位。渡条上有数，人还得见着才算。")
 	elif g.world.get("home_stub",false):
 		g.say("阿芸","你手里那半张是你爹昨晚放在桌边的。沈娘收着存根，得合上才晓得约了几位。")
@@ -61,15 +63,30 @@ func ink(v,g,card:Rect2)->void:
 func take(g)->void:
 	if g.world.get("home_stub",false):return
 	g.world["home_stub"]=true;g.fact("ferry_guest_stub");g.refresh_sketch_spots()
-	g.say("阿澄","纸边毛毛的，一枚红印只剩半边。左头还印着「西渡」。","爹把客票的半边放在了碗旁。带到渡口，问问沈娘。")
+	if not g.world.has("pocket_ties"):g.pocket.bind(g,ITEM,0)
+	g.say("阿澄","纸边毛毛的，一枚红印只剩半边。左头还印着「西渡」。","我把它系在包边。到渡口，把渡条从包边拖给沈娘看看。" if g.pocket.ties(g).has(ITEM) else "爹把客票的半边放在了碗旁。带到渡口，问问沈娘。")
 	g.persist()
 
 func menu(g,id:String)->void:
 	if not g.world.get("home_stub",false):return
 	if id=="boatwoman" and g.room=="street":
 		g.options.append(["再看合起来的渡条" if g.notes.has("ferry_guest_pair") else "拿半张渡条找沈娘合存根","guest_ticket:match"])
+	elif id in ["chengsu","douzi"]:
+		g.options.append(["把西渡的渡条摊给她看" if id=="chengsu" else "蹲下来，让豆子看渡条","guest_ticket:guest"])
 	elif id=="mother":
 		g.options.append(["把合好的候船条给娘看" if g.notes.has("ferry_guest_pair") else "问娘桌边那半张渡条","guest_ticket:mother"])
+
+func witness(g,id:String)->void:
+	var mother:=id=="chengsu"
+	var who:="程素" if mother else "豆子"
+	if not g.notes.has("ferry_guest_pair"):
+		g.say(who,"只剩这点红，西渡的条子张张都有。另一半还在沈娘那儿吧？" if mother else "少一半！字在哪儿呀？")
+		return
+	g.told["stub_"+id]=true
+	g.say(who,"是我托沈娘留的。那天我腾不出手，叫孩子把两个船钱搁上柜。" if mother else "两枚钱都是我放的！一枚替娘，一枚替我。我踮起脚才够着。")
+	if g.told.get("stub_chengsu",false) and g.told.get("stub_douzi",false):
+		g.fact("ferry_guest_names")
+	g.persist()
 
 func open(g,from:String)->void:
 	origin=from;dragging=false;words=""

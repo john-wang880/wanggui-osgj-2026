@@ -61,13 +61,13 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
-	if id in ["ferry_guest_stub","ferry_guest_pair"]:
+	if id in ["ferry_guest_stub","ferry_guest_pair","ferry_guest_names"]:
 		draw_texture_rect(g.stub.DESK,card,false)
 		var size_:=Vector2(card.size.x*.76,card.size.x*.76*g.stub.SPREAD.size.y/g.stub.SPREAD.size.x)
 		var pos_:=card.get_center()-size_*.5
 		if id=="ferry_guest_stub":pos_.x+=size_.x*.24
 		draw_texture_rect(g.stub.HOME,Rect2(pos_,size_),false)
-		if id=="ferry_guest_pair":draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
+		if id!="ferry_guest_stub":draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
 		return
 	if id=="balsam_seedcloth":
 		draw_texture_rect(g.seeds.BRANCH,card,false);draw_texture_rect(g.seeds.CLOTH,Rect2(card.position+card.size*Vector2(.34,.54),card.size*Vector2(.55,.37)),false);return

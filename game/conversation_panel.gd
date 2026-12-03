@@ -86,10 +86,13 @@ static func paint(view,g,person:Dictionary)->void:
 		view.draw_rect(r,Color("#335047"));view.label_text(r.position+Vector2(10,20),"R　"+offer,15,view.GOLD)
 	view.label_text(Vector2(panel.position.x+16,panel.end.y-13),"W / S 选话　 E 或点选　 Esc 告辞",14,view.MINT)
 
+	g.handoff.pockets(view,g,panel)
+
 static func click(g,at:Vector2,button:int)->bool:
 	var person:=partner(g)
 	if person.is_empty():return false
 	var panel:=box(g,person)
+	if button==MOUSE_BUTTON_LEFT and g.handoff.click(g,panel,at):return true
 	if not panel.has_point(at):return false
 	var count:int=g.options.size()+1
 	if button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:

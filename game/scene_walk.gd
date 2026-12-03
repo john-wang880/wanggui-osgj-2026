@@ -2,6 +2,7 @@ extends RefCounted
 
 var destination:=Vector2.INF
 var spot_id:=""
+var carried:=""
 var by_serving_dishes:=false
 var by_red_strip:=false
 var hover_red_strip:=false
@@ -11,7 +12,7 @@ var next:=0
 
 func stop()->void:
 	destination=Vector2.INF
-	spot_id=""
+	spot_id="";carried=""
 	by_serving_dishes=false
 	by_red_strip=false
 	points.clear()
@@ -93,8 +94,6 @@ func click(g,at:Vector2)->void:
 	if g.punt.aboard(g):g.punt.click(g,at);return
 	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
-	var tie:int=g.pocket.walk_slot(g,at)
-	if tie>=0:g.pocket.pull(g,tie);return
 	if g.pocket.HELP.has_point(at):
 		stop();g.screen="keyboard";return
 	stop()
@@ -116,9 +115,15 @@ func click(g,at:Vector2)->void:
 	if spot_id=="" and not g.can_stand(place):
 		g.alert("那儿落不了脚。",1.2)
 		return
+	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
+
+func carry_to(g,who:String,item:String)->void:
+	stop();spot_id=who;carried=item
+	route_to(g,g.local_spots[who].p)
+
+func route_to(g,place:Vector2)->void:
 	var nav=g.minimap.walking_route
-	nav.configure(g)
-	destination=place if spot_id=="" else g.local_spots[spot_id].p
+	nav.configure(g);points.clear();next=0;destination=place
 	if act_if_close(g):return
 	var foot:=destination
 	if spot_id!="":
@@ -138,6 +143,9 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if carried!="":
+		var item:=carried;var who:=spot_id
+		stop();g.handoff.deliver(g,who,item);return true
 	if spot_id=="river_skiff":
 		stop();g.skiff.from_bank(g);return true
 	if spot_id in g.punt.IDS:
@@ -174,6 +182,10 @@ func act_if_close(g)->bool:
 	return true
 
 func step(g,travel:float)->Vector2:
+	if not destination.is_finite():return Vector2.ZERO
+	if carried!="":
+		if not g.local_spots.has(spot_id):stop();return Vector2.ZERO
+		if destination.distance_to(g.local_spots[spot_id].p)>20:route_to(g,g.local_spots[spot_id].p)
 	if not destination.is_finite() or act_if_close(g):return Vector2.ZERO
 	var nav=g.minimap.walking_route
 	if points.is_empty():
