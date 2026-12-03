@@ -15,7 +15,7 @@ func front_menu_box()->Rect2:
 	match g.screen:
 		"title":return Rect2(58,319,230,42)
 		"ending":return Rect2(43,334,207,40)
-		"samples":return Rect2(64,162,245,51)
+		"samples":return Rect2(28,119,264,45)
 	var height:int=mini(9,g.menu_items().size())*40+120
 	return Rect2(283,int((540-height)/2)+54,393,40)
 
@@ -24,6 +24,7 @@ func front_menu()->void:
 	menu(int(box.position.x),int(box.position.y),int(box.size.x),int(box.size.y))
 
 func front_row(at:Vector2)->int:
+	if g.screen=="samples" and g.focus<g.Samples.SEEDS.size() and g.Samples.START.has_point(at):return g.focus
 	var box:=front_menu_box()
 	for i in g.menu_items().size():
 		if Rect2(box.position+Vector2(0,i*box.size.y),box.size-Vector2(0,4)).has_point(at):return i
