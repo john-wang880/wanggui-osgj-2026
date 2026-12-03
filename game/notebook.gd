@@ -74,6 +74,8 @@ const ENTRIES={
 	"mended_net":["一眼朱线","亲手试过","marsh","net","南堤晒网架"],
 	"needle_home":["晒网架上的朱线","亲手试过","marsh","net","南堤晒网架"],
 	"punt_landing":["亲手撑过芦湾","亲身经历","hide","blind","芦湾听鸟棚"],
+	"egret_drawing":["膝上的白鹭小像","亲手描过","hide","blind","芦湾听鸟棚"],
+	"egret_shown":["豆子看白鹭","豆子亲口说","mill","douzi","豆子身边"],
 	"skiff_egret":["跟白鹭到芦湾","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
@@ -158,6 +160,12 @@ static func source_for(g,id:String)->String:
 static func text_for(g,id:String)->String:
 	if id=="paper_boat" and g.world.has("paper_boat_face"):
 		return "我和豆子一人牵着一头，把鱼纹纸撑成了船。小鱼贴在外侧船舷上。" if g.world.paper_boat_face=="outside" else "我和豆子一人牵着一头，把鱼纹纸撑成了船。他低下头，在船肚里找到了那尾鱼。"
+	if id=="egret_drawing":
+		var names:=PackedStringArray()
+		for i in 3:
+			if g.fieldbook.pages(g).has(g.fieldbook.KIND[i]):names.append(g.fieldbook.NAMES[i])
+		return "手记里夹着我在船上描的白鹭。" + "、".join(names) + "。"
+	if id=="egret_shown":return "豆子看了我画的「"+str(g.fieldbook.NAMES[clampi(int(g.world.get("egret_shown",0)),0,2)])+"」，蹲到我身边看了好久。"
 	if id=="skiff_egret":
 		var first:=clampi(int(g.world.get("egret_first_fish",2)),0,3)
 		return "我最先在%s看见它俯下身去捉鱼。到了芦湾，白鹭就在听鸟棚这一岸。" % preload("res://skiff_egret.gd").PLACES[first]

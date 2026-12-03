@@ -146,6 +146,7 @@ func pause(g)->void:
 	brake(g);g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
+	if k==KEY_V and down and not inside_reach:g.fieldbook.open(g);return
 	if down:bird.attentive=true
 	if down and k==KEY_C:
 		deck.switch(g);sail.dragging=false;return
@@ -172,6 +173,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not sail.dragging and deck.pointer(g,self,e,p):return
 	if owned and sail.pointer(g,self,e,p):return
 	if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if not inside_reach and g.fieldbook.READY.has_point(p):g.fieldbook.open(g);return
 	if PAUSE.has_point(p):pause(g);return
 	if LAND.has_point(p):land(g);return
 	if (Rect2(683,16,116,36) if owned else BRAKE).has_point(p):brake(g);return
@@ -278,6 +280,7 @@ func draw(v,g)->void:
 	deck.handles(v,self,frame)
 	v.draw_set_transform(Vector2.ZERO)
 	deck.button(v)
+	if not inside_reach:g.fieldbook.button(v,g.fieldbook.READY,"举起画框  V")
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,296,63),false);v.label_text(Vector2(27,42),"旧纸坊 · 纸渠" if inside_reach else "西渡 · 三岔水",24,v.CREAM,true)
 	v.draw_rect(PAUSE,Color("#2b4038e8"));v.center(PAUSE.get_center()+Vector2(0,5),"歇桨  Esc",15,v.CREAM)
 	v.rect(0,451,960,89,Color("#2b4038"))

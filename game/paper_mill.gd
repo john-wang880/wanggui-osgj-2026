@@ -123,6 +123,8 @@ static func people_talk(g,id:String)->Array:
 static func entries(g,id:String)->Array:
 	var w:Dictionary=g.world
 	var people:=people_talk(g,id)
+	if id=="douzi" and not g.fieldbook.pages(g).is_empty():
+		people.append(["给豆子看看白鹭小像","mill:show_egret"])
 	if id in ["father","boatwoman"] and g.room=="mill" and w.get("crew",false) and not w.get("rescued",false) and ready(w) and w.get("lamp_seat","")=="low" and not w.get("gangway_walked",false):
 		people.append(["接着搀爹上船" if w.has("gangway_steps") else "我来搀爹走跳板","mill:escort"])
 	if id=="douzi" and g.room in ["mill","street"] and g.notes.has("paper_boat"):
@@ -159,6 +161,7 @@ static func act(g,verb:String)->void:
 	match verb:
 		"fit":g.fit.open(g)
 		"raise_sheet":g.paper_tilt=0;g.screen="paper"
+		"show_egret":g.fieldbook.album(g,"child")
 		"paper_current":g.paper_current.open(g)
 		"fold":g.paper_boat.open(g)
 		"child_chat":g.say("豆子","那张纸上，是不是真的有条鱼？")

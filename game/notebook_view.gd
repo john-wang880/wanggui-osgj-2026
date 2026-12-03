@@ -149,7 +149,8 @@ func note_list()->void:
 	journal_label(button.position+Vector2(13,25),"F  展平这一页" if id==g.folded_note else ("F  把折角移来" if g.folded_note!="" else "F  折起这一页"),16,PEN)
 	journal_label(Vector2(79,469),"W / S 翻页",15,MINT)
 	if info[4]!="":journal_label(Vector2(234,469),"E 标记重访处",15,GOLD)
-	if not g.Notebook.related(g.notes,id).is_empty():journal_label(Vector2(405,469),"R 对照两页",15,GOLD)
+	if g.fieldbook.journal_entry(g):journal_label(g.fieldbook.ALBUM_BUTTON.position+Vector2(4,25),"V 翻看白鹭小像",15,GOLD)
+	elif not g.Notebook.related(g.notes,id).is_empty():journal_label(Vector2(405,469),"R 对照两页",15,GOLD)
 	journal_label(Vector2(603,469),"H 想一想",15,MINT)
 	journal_label(Vector2(749,469),"Tab / Esc 合上",15,MINT)
 

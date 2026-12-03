@@ -678,6 +678,7 @@ func overlay()->void:
 				rect(0,0,960,540,Color("#182e2bdc"));front_menu()
 		"ferry_mooring":g.mooring.draw(self,g)
 		"ferry_cargo":g.ferry_cargo.draw(self)
+		"skiff_fieldbook":g.fieldbook.draw(self,g)
 		"skiff_cast_off":g.cast_off.draw(self)
 		"mill_gangway":g.gangway.draw(self)
 		"ferry_seats":g.ferry_seats.draw(self,g)

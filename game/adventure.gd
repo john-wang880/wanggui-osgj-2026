@@ -19,6 +19,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
+var fieldbook:=preload("res://skiff_fieldbook.gd").new()
 var cast_off:=preload("res://skiff_cast_off.gd").new()
 var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
@@ -283,6 +284,7 @@ func _notification(what:int)->void:
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
+		if screen=="skiff_fieldbook":fieldbook.rest(self)
 		if screen=="skiff_cast_off":cast_off.rest(self)
 		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
 		if screen=="ferry_cargo":ferry_cargo.dragging=false;ferry_cargo.keep(self)
@@ -514,6 +516,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
 	if screen=="paper_current":paper_current.tick(self,dt);renderer.queue_redraw()
@@ -913,6 +916,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="skiff_fieldbook":
+		if e is InputEventMouse:fieldbook.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:fieldbook.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="skiff_cast_off":
 		if e is InputEventMouse:cast_off.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:cast_off.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1057,7 +1065,8 @@ func _input(e:InputEvent)->void:
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
-			if not Notebook.click_page(self,at,e.button_index):return
+			if e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
+			elif not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif screen=="bag" or (screen=="interact" and Conversation.partner(self).is_empty()):
 			var row:int=renderer.front_row(at)
@@ -1187,6 +1196,7 @@ func _input(e:InputEvent)->void:
 		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
 		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 		elif reading_hint and k==KEY_R:reading_hint=false
 		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
 		elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()

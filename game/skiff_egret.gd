@@ -55,7 +55,7 @@ func tick(g,skiff,dt:float)->void:
 	if flight<FLIGHT:
 		flight=minf(FLIGHT,flight+dt);return
 	settle=maxf(0,settle-dt)
-	if not attentive or settle>0 or g.notes.has("skiff_egret"):return
+	if not attentive or settle>0 or (g.notes.has("skiff_egret") and g.screen!="skiff_fieldbook"):return
 	var distance:float=skiff.pos.distance_to(STOPS[perch])
 	if distance<44 and skiff.velocity.length()>42:
 		take_off(g,true);return
@@ -69,7 +69,7 @@ func tick(g,skiff,dt:float)->void:
 		if not g.world.has("egret_first_fish"):
 			g.world["egret_first_fish"]=perch;g.persist()
 	if quiet<3.1:return
-	if perch<2:take_off(g,false)
+	if perch<2 or g.notes.has("skiff_egret"):take_off(g,false)
 	else:
 		words="白鹭收了翅，落在听鸟棚这一岸。芦根边的水又静了。";caption_time=4
 		g.fact("skiff_egret");g.persist()
@@ -81,24 +81,36 @@ func ripple(v,at:Vector2,t:float)->void:
 		arc.append(at+Vector2(cos(a)*(3+13*t),sin(a)*(.7+3*t)))
 	v.draw_polyline(arc,Color(.92,.91,.75,.62*(1-t)),1,true)
 
+func pose()->int:
+	if flight<FLIGHT:return 2
+	return 1 if quiet>=1.15 and quiet<2.15 else 0
+
+func surface()->Vector2:
+	var t:=minf(flight/FLIGHT,1.0)
+	return STOPS[before].lerp(STOPS[perch],smoothstep(0,1,t))
+
+func subject()->Vector2:
+	if flight>=FLIGHT:return STOPS[perch]-Vector2(0,10 if pose()==1 else 17)
+	var height:=sin(flight/FLIGHT*PI)*minf(55,STOPS[before].distance_to(STOPS[perch])*.20)
+	return surface()-Vector2(0,10+height)
+
 func draw(v,camera:Transform2D)->void:
 	v.draw_texture_rect(SNAG,Rect2(189,308,62,13),false)
 	if flight<FLIGHT:
 		var t:=flight/FLIGHT
 		var start:Vector2=STOPS[before];var end:Vector2=STOPS[perch]
-		var surface:=start.lerp(end,smoothstep(0,1,t))
-		var height:=sin(t*PI)*minf(55,start.distance_to(end)*.20)
-		var p:=surface-Vector2(0,10+height)
+		var water:=surface()
+		var p:=subject()
 		var frame:int=WING_ORDER[floori(flight*6.8)%4]
 		var size:=lerpf(62.0 if before==0 else 53.0,53.0,t)
 		var src:=Rect2(frame*300,0,300,300)
 		var facing:=1.0 if end.x>=start.x else -1.0
-		v.draw_set_transform_matrix(camera*Transform2D(0,Vector2(facing,.3),0,surface+Vector2(3,2)))
+		v.draw_set_transform_matrix(camera*Transform2D(0,Vector2(facing,.3),0,water+Vector2(3,2)))
 		v.draw_texture_rect_region(WINGS,Rect2(-size*.5,-size*.54,size,size),src,Color("#36594442"))
 		v.draw_set_transform_matrix(camera*Transform2D(0,Vector2(facing,1),0,p));v.draw_texture_rect_region(WINGS,Rect2(-size*.5,-size*.54,size,size),src)
 		return
 	var foot:Vector2=STOPS[perch]
-	var feeding:=quiet>=1.15 and quiet<2.15
+	var feeding:=pose()==1
 	var tex:=FEEDING if feeding else STANDING
 	var h:float=(24 if feeding else 39) if perch==0 else (18 if feeding else 29)
 	var size:=Vector2(h*tex.get_width()/tex.get_height(),h)
