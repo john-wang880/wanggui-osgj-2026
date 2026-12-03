@@ -19,6 +19,7 @@ const MOOR:=Rect2(612,475,160,42)
 const CAST_OFF:=Rect2(786,475,145,42)
 const PIVOT:=Vector2(468,368)
 
+var cargo_side:=""
 var seats:Array=[]
 var before:Array=[]
 var selected:=-1
@@ -34,14 +35,16 @@ func valid_layout(value:Variant)->bool:
 	return true
 
 func open(g)->void:
+	cargo_side=g.world.get("ferry_cargo_side","")
 	var draft:Variant=g.world.get("ferry_seat_draft",[])
 	seats=draft.duplicate() if valid_layout(draft) else INITIAL.duplicate()
 	selected=-1;cursor=0;progress=1;words=""
 	before=seats.duplicate();previous_tilt=angle()
+	if snag()=="":words="豆子挨着娘，爹扶稳了船。沈娘抬起桨，等你招呼一声。"
 	g.screen="ferry_seats";g.moving=false
 
 func moment()->int:
-	var load:=0
+	var load:=(-2 if cargo_side=="bow" else 2) if cargo_side in ["bow","canopy"] else 0
 	for i in seats.size():load+=(2*i-3)*int(WEIGHTS[seats[i]])
 	return load
 
@@ -101,11 +104,13 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if Rect2(BENCHES[i]-Vector2(62,115),Vector2(124,162)).has_point(local):
 			change(g,i);return
 
-func draw(v,_g)->void:
+func draw(v,g)->void:
 	v.draw_texture_rect(BANK,Rect2(0,-12,960,462),false)
 	var frame:=boat_frame()
 	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(HULL,BOAT,false)
+	if cargo_side in ["bow","canopy"]:
+		g.ferry_cargo.draw_parcel(v,Vector2(150 if cargo_side=="bow" else 646,322),45)
 	var t:=smoothstep(0,1,progress)
 	for i in seats.size():
 		var id:String=seats[i]

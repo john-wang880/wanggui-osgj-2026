@@ -674,6 +674,7 @@ func overlay()->void:
 			if g.screen=="skiff_pause":
 				rect(0,0,960,540,Color("#182e2bdc"));front_menu()
 		"ferry_mooring":g.mooring.draw(self,g)
+		"ferry_cargo":g.ferry_cargo.draw(self)
 		"ferry_seats":g.ferry_seats.draw(self,g)
 		"net_haul":g.net_haul.draw(self,g)
 		"landing_lamp":lamp_page()

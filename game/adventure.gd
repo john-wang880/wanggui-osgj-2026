@@ -19,6 +19,7 @@ var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
+var ferry_cargo:=preload("res://ferry_cargo.gd").new()
 var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
@@ -208,6 +209,7 @@ func hush()->void:
 func shutdown()->void:
 	if closing:return
 	if screen=="river_skiff":skiff.keep(self)
+	if screen=="ferry_cargo":ferry_cargo.keep(self)
 	if screen=="ferry_mooring":mooring.keep(self)
 	closing=true;persist();hush();set_process(false);set_physics_process(false)
 	await get_tree().create_timer(.20).timeout
@@ -272,6 +274,7 @@ func _notification(what:int)->void:
 		lamp_bench.held=""
 		lamp_marks.release_grip()
 		if screen=="river_skiff":skiff.brake(self)
+		if screen=="ferry_cargo":ferry_cargo.dragging=false;ferry_cargo.keep(self)
 		if screen=="ferry_mooring":mooring.cancel_grip(self)
 		if screen=="net_haul" and net_haul.gripping:
 			net_haul.gripping=false;net_haul.keep(self)
@@ -499,6 +502,7 @@ func _process(dt:float)->void:
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
 	if screen=="paper_current":paper_current.tick(self,dt);renderer.queue_redraw()
+	if screen=="ferry_cargo":ferry_cargo.tick(dt);renderer.queue_redraw()
 	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
@@ -952,6 +956,9 @@ func _input(e:InputEvent)->void:
 		cat_stool.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled()
 		return
+	if screen=="ferry_cargo" and e is InputEventMouse:
+		ferry_cargo.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_seats" and e is InputEventMouse:
 		ferry_seats.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1035,6 +1042,10 @@ func _input(e:InputEvent)->void:
 	if screen=="cat_stool":
 		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
 			cat_stool.key(self,k);renderer.queue_redraw()
+		return
+	if screen=="ferry_cargo":
+		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
+			ferry_cargo.key(self,k);renderer.queue_redraw()
 		return
 	if screen=="tide_window":
 		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:

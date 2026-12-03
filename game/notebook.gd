@@ -73,6 +73,7 @@ const ENTRIES={
 	"punt_landing":["亲手撑过芦湾","亲身经历","hide","blind","芦湾听鸟棚"],
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
+	"ferry_clothes":["一包干衣裳","亲手试过","mill","prow","纸坊渡台"],
 	"caught_paper":["用竹筛接纸船","亲手试过","mill","prow","纸坊下游石阶"],
 	"paper_boat":["豆子的纸船","亲眼所见","mill","sheet","纸坊抄纸槽"],
 	"mill_meet":["爹脚上的伤","亲眼所见","mill","frame","旧纸坊干阶"],

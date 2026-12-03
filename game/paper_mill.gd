@@ -29,6 +29,7 @@ const FACTS={
 	"paper_boat":"豆子把有鱼纹的纸角折成小船，藏在袖口，带回了西渡。",
 	"mill_meet":"爹在旧纸坊。他扭了脚，程素和豆子陪着他。窄阶容不下搀扶的人。",
 	"mill_iron":"原先系灯的麻绳在断钩上磨开了。灯连着木托入了水。",
+	"ferry_clothes":"我在纸坊石阶上移吊轮、放绳，把程婶的蓝印花包搁进了船。",
 	"mill_crew":"沈娘从外河过来，阿渡带来了木螺夹。船就泊在纸坊下边。",
 	"mill_clasp":"侧台的铁环扣牢了。长板抽走，检修盖也能立住。",
 	"mill_return":"沈娘把爹、程素和豆子一同接回了西渡。",
@@ -100,7 +101,11 @@ static func people_talk(g,id:String)->Array:
 			"father":
 				if g.world.get("met_father",false):return [["陪爹歇口气","mill:stay"],["问起那盏旧灯","mill:lamp_story"]]
 				return [["爹，脚还疼吗？","mill:meet"],["我找你好久了","mill:found"],["问起那盏旧灯","mill:lamp_story"]]
-			"chengsu":return [["问程素要带什么","mill:parcel"]]
+			"chengsu":
+				var opts:=[["问程素要带什么","mill:parcel"]]
+				if g.world.get("crew",false):
+					opts.push_front(["换一处搁衣包" if g.world.has("ferry_cargo_side") else "把干衣包先吊到船上","mill:load_clothes"])
+				return opts
 			"douzi":return [["蹲到豆子身边看台阶","mill:child_view"]]
 			"boatwoman":
 				var options:Array=[["可以接人了","mill:board"],["从船头看看灯","mill:boat_view"]]
@@ -170,7 +175,10 @@ static func act(g,verb:String)->void:
 			else:g.say("陈和","坐着就不疼了。你别蹲在风口，挨爹近些。","小划子在木梯下头吧？我脚蹬不上直梯。得搭条宽跳板，再请沈娘来接。" if from_water else "窄阶只能侧着走。要搭把手，得有条宽点的路，再从外河上船。")
 		"iron":w["iron_examined"]=true;g.fact("mill_iron");g.say("阿澄","这截麻丝咬在铁口里。一边毛，一边亮。水把木托带走，系灯的绳却留在这儿。")
 		"stay":g.say("陈和","听，外头有桨声了。" if w.get("crew",false) else "别光顾着看我的脚。你一路跑来，也坐一会儿。")
-		"parcel":g.say("程素","一小包干衣裳。等能走了，我一手提包，一手牵他。")
+		"load_clothes":g.ferry_cargo.open(g)
+		"parcel":
+			if w.has("ferry_cargo_side"):g.say("程素","干衣裳已经搁上了船。走，豆子，手给娘。")
+			else:g.say("程素","一小包干衣裳。等船来，可以先吊下去，我就能空出手来。")
 		"tell_home":
 			g.told["firsthand"]=true;g.told["mother"]=true;g.say("阿芸","你跟他说上话了？那我把干布留着。等他回来，我自己给他系。")
 		"summon":
