@@ -80,6 +80,7 @@ const Chart=preload("res://town_chart.gd")
 const Conversation=preload("res://conversation_panel.gd")
 const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
+var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
@@ -219,6 +220,7 @@ func shutdown()->void:
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
+	if screen=="family_letter":family_letter.keep(self)
 	if screen=="market_lock":market_lock.keep(self)
 	if screen=="ferry_helm":helm.keep(self)
 	if screen=="carp_steamer":steamer.keep(self)
@@ -280,6 +282,7 @@ func _notification(what:int)->void:
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
 		if screen=="mill_gangway":gangway.rest(self)
+		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
@@ -530,6 +533,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
@@ -634,6 +638,7 @@ func advance()->void:
 func choices(id:String)->void:
 	source=id;options=Story.entries(self,id)
 	mother_walk.menu(self)
+	family_letter.menu(self,id)
 	if id=="mother" and room=="home" and steamer.available(world):
 		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
 	if id=="tea_paper":
@@ -933,6 +938,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="family_letter":
+		if e is InputEventMouse:family_letter.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:family_letter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="market_lock":
 		if e is InputEventMouse:market_lock.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:market_lock.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1092,7 +1102,8 @@ func _input(e:InputEvent)->void:
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
-			if e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
+			if e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
+			elif e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
 			elif not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif screen=="bag" or (screen=="interact" and Conversation.partner(self).is_empty()):
@@ -1223,6 +1234,7 @@ func _input(e:InputEvent)->void:
 		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
 		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 		elif reading_hint and k==KEY_R:reading_hint=false
 		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()

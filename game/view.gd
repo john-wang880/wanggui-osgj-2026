@@ -683,6 +683,7 @@ func overlay()->void:
 		"skiff_fieldbook":g.fieldbook.draw(self,g)
 		"skiff_cast_off":g.cast_off.draw(self)
 		"mill_gangway":g.gangway.draw(self)
+		"family_letter":g.family_letter.draw(self)
 		"market_lock":g.market_lock.draw(self)
 		"ferry_helm":g.helm.draw(self,g)
 		"ferry_seats":g.ferry_seats.draw(self,g)

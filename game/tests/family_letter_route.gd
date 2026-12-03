@@ -1,0 +1,51 @@
+extends "res://tests/market_lock_route.gd"
+
+func find_father()->void:
+	spawn();tap(KEY_ENTER);choose_at("mother","陪娘去西渡问船");use("exit")
+	walk(Vector2(469,548));walk_time(1.5);walk(Vector2(503,683));walk_time(3);invite_aboard()
+	var lock=g.market_lock
+	click_book(lock.VALVE_BOX.get_center());walk_time(5.5)
+	mouse(Vector2(lock.ROPE_X,218),true);walk_time(6);mouse(Vector2(lock.ROPE_X,218),false)
+	walk_time(7);click_book(lock.STAIRS_BOX.get_center());walk_time(2)
+	check(g.room=="mill" and not g.world.get("met_father",false),"travel from a new title to the father on the ordinary route")
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("family-letter-%d.cfg"%Time.get_ticks_usec())
+	find_father();choose_at("father","爹，脚还疼吗？");choose_at("father","陪爹给娘印封家书")
+	var page=g.family_letter
+	check(g.screen=="family_letter" and page.impressions.is_empty(),"father offers the blank paper after meeting")
+	click_book(page.FINISH.get_center());click_book(Vector2(204,190))
+	check(not page.reading and page.impressions.is_empty(),"blank paper cannot be sealed, a dry block leaves no mark")
+	click_book(page.blocks(0).get_center());click_book(page.PADS[0])
+	mouse(Vector2(204,200),true);walk_time(.90);mouse(Vector2(204,200),false)
+	check(page.impressions.size()==1 and page.impressions[0].density>.95 and page.impressions[0].at==Vector2(204,200),"a firm black lamp appears where the player places it")
+	tap(KEY_2);tap(KEY_V);tap(KEY_R);key(KEY_RIGHT,true);walk_time(.77);key(KEY_RIGHT,false)
+	tap(KEY_E);check(page.impressions.size()==2 and page.impressions[1].ink==1 and page.impressions[1].tilt==1 and page.impressions[1].density<.6,"a light rotated red bowl uses keyboard-only printing")
+	tap(KEY_Z);check(page.impressions.size()==1 and page.charged,"undo the last impression without disturbing the lamp")
+	mouse(Vector2(308,265),true);g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);mouse(Vector2(308,265),false)
+	check(page.impressions.size()==1 and page.charged,"losing focus never leaves an accidental print")
+	click_book(page.blocks(2).get_center());click_book(page.PADS[1])
+	mouse(Vector2(391,270),true);walk_time(.42);mouse(Vector2(391,270),false)
+	var actual:Array=page.impressions.duplicate(true)
+	check(actual.size()==2 and actual[1].kind==2,"the second kept print is the plum branch")
+	await capture("父女在纸坊印下家书")
+	tap(KEY_ESCAPE);await reenter()
+	choose_at("father","接着给娘印家书");page=g.family_letter
+	check(page.impressions==actual and not page.reading,"both impressions retain their composition and pigment after restarting")
+	click_book(page.FINISH.get_center())
+	check(page.reading and g.notes.has("letter_print") and not g.told.get("firsthand",false),"father signs without reporting to mother early")
+	await capture("爹在木印旁写下落款");tap(KEY_E)
+	tap(KEY_TAB);tap(KEY_V)
+	check(g.screen=="family_letter" and page.impressions==actual and not page.read_by_mother,"carry the identical print in the notebook")
+	tap(KEY_ESCAPE);check(g.screen=="journal","the pocket copy closes back into the notebook");tap(KEY_ESCAPE)
+	walk(g.market_lock.Reach.MILL_FOOT);tap(KEY_T);use("home")
+	choose_at("mother","把爹的家书展开给娘看")
+	check(page.reading and page.read_by_mother and page.words().contains("梅") and page.impressions==actual,"mother recognizes the last kept motif on precisely the same print")
+	check(g.told.get("firsthand",false) and g.notes.has("letter_home") and not g.world.get("rescued",false),"only the hand-delivery reports his safety")
+	await capture("娘认出我印的梅枝");tap(KEY_E);await reenter()
+	choose_at("mother","再陪娘看一遍家书")
+	check(g.family_letter.impressions==actual and g.notes.count("letter_home")==1,"mother keeps the original across a second load")
+	g.hush();g.writer.poll(true);await create_timer(.30).timeout;cleanup();await create_timer(.28).timeout
+	print("FAMILY_LETTER ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

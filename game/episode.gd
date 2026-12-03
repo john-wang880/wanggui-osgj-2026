@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"letter_print":"我挑木印蘸了颜色，在纸坊印下一封平安信。爹把名字写在我的印子旁。",
+	"letter_home":"我把带爹落款的画信摊在家里，娘仔细看了我印的花样。",
 	"market_lock":"阿婆载我到纸坊水口。打开小水口，等菜船和石壁白痕齐高，闸绳就收得动了。",
 	"greens_boat":"菜船阿婆从纸坊水口下来。她说晒纸墙前漂着一道碎纸丝，小划子能进去。",
 	"bamboo_boat":"竹行船工送竹经过茶铺后窗，看见内埠停着一条青边篷船。隔着篷，看不见乘船的人。",
@@ -169,6 +171,7 @@ static func run(g,a:String)->void:
 		var slip:Dictionary=g.rubbing.saved(w,"tide_shop_print")
 		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))
 		return
+	if a.begins_with("letter:"):g.family_letter.open(g,a.trim_prefix("letter:"));return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
 	if a=="skiff:borrow":g.skiff.open(g);return
 	if a=="mooring:practice":g.mooring.open(g,false);return
