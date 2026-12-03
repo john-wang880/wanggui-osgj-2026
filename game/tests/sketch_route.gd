@@ -1,5 +1,12 @@
 extends "res://tests/mill_route.gd"
 
+func click_pocket()->void:
+	var pos:Vector2=g.renderer.get_global_transform_with_canvas()*g.Sketch.POCKET_CARD.get_center()
+	for down in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=pos;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
+		root.push_input(e,true)
+
 func view_at(id:String,expected:String,correct:bool)->void:
 	if not approach(id):return
 	tap(KEY_R)
@@ -64,13 +71,25 @@ func run()->void:
 		check(DirAccess.copy_absolute(args[1],chapter_file)==OK,"real rescue crossing fixture")
 		spawn();tap(KEY_ENTER);finish_talk()
 		check(g.room=="street" and g.world.get("rescued",false) and not g.world.get("supper",false),"side story starts before the ending")
+		tap(KEY_V);check(g.Sketch.pocket_kind(g)==-1 and not g.world.has("pocket_sketch"),"undiscovered drawings stay hidden")
 		check(not g.local_spots.has("fish_low"),"no unasked-for sketch markers")
 		approach("douzi")
 		if branch==0:save_copy(".west_sample")
 		choose_at("douzi","看看膝上的小图")
 		pick("让豆子画出他看过去的方向")
 		check(g.sketch_mode=="draft" and g.notes.has("sketch_fish") and g.notes.has("sketch_pole"),"two sketches live in the journal")
-		tap(KEY_D);await capture("一根没有叶的树杈");tap(KEY_ESCAPE)
+		tap(KEY_D);await capture("一根没有叶的树杈");tap(KEY_V)
+		check(g.screen=="walk" and g.Sketch.pocket_kind(g)==0,"carry the very sheet selected in the child's draft")
+		click_pocket();check(g.Sketch.pocket_kind(g)==-1,"click folds away the last drawing")
+		tap(KEY_V);check(g.Sketch.pocket_kind(g)==1,"take the fish sketch back out while walking")
+		var foot:Vector2=g.hero
+		approach("fish_high")
+		check(g.hero.distance_to(foot)>40 and g.Sketch.pocket_kind(g)==1 and not g.notes.has("fish_seen"),"walking with the sketch does not reveal a solution")
+		await capture("拿着鱼图走到柳桥")
+		pause_reload();check(g.Sketch.pocket_kind(g)==1,"a carried drawing remains at hand after reload")
+		click_pocket();check(g.Sketch.pocket_kind(g)==0,"click switches to the second sketch")
+		tap(KEY_V);check(not g.world.has("pocket_sketch"),"putting the sketch away clears the saved state")
+
 		if branch==0:
 			view_at("fish_high","fish_seen",false)
 			view_at("fish_low","fish_seen",true)

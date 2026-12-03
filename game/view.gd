@@ -214,8 +214,9 @@ func keyboard_page()->void:
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
 	var keys:=[["WASD / ↑↓←→","走动"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记"],["H","想一想眼前的线索"]]
+	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
 	for i in keys.size():
-		var y:=149+i*29
+		var y:=145+i*27
 		label_text(Vector2(232,y),keys[i][0],16,PEN,true)
 		label_text(Vector2(420,y),keys[i][1],16,PEN)
 	draw_line(Vector2(231,407),Vector2(729,407),RULE,1)
@@ -692,7 +693,10 @@ func _draw()->void:
 	if g.screen in ["title","overwrite"]:
 		if g.warming_first_room:hud()
 		title_page()
-	elif g.screen=="walk":hud()
+	elif g.screen=="walk":
+		hud()
+		var kind:int=g.Sketch.pocket_kind(g)
+		if kind>=0:pocket_sketch(kind)
 	if g.screen!="title":overlay()
 	if g.fade>0 and g.screen=="walk":rect(0,0,960,540,Color(.03,.08,.08,g.fade*2))
 

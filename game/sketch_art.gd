@@ -78,6 +78,20 @@ func sketch_arrow(kind:int,at:Vector2,s:float)->void:
 	pencil([tip,tip+Vector2(-6,7 if kind==1 else 4)],BLUE_INK,2.2)
 	draw_set_transform(Vector2.ZERO)
 
+func pocket_sketch(kind:int)->void:
+	var card:Rect2=g.Sketch.POCKET_CARD
+	draw_rect(Rect2(card.position+Vector2(3,4),card.size),Color("#1d302ca6"))
+	draw_rect(card,PAPER)
+	label_text(card.position+Vector2(11,22),g.Sketch.CHILD_NAMES[kind],17,PEN,true)
+	route_drawing(kind,Rect2(card.position+Vector2(30,25),Vector2(117,73)))
+	sketch_arrow(kind,card.position+Vector2(23,100),.68)
+	var seen:bool=g.notes.has("fish_seen" if kind==1 else "pole_seen")
+	var caption:="贴水看，鱼肚在哪儿？" if kind==1 else "树杈两边，纸垂着。"
+	if seen:caption="桥影下有三级石阶。" if kind==1 else "纸缝下是缆绳和石座。"
+	label_text(card.position+Vector2(10,126),caption,15,PEN)
+	draw_line(card.position+Vector2(10,134),card.position+Vector2(167,134),RULE,1)
+	label_text(card.position+Vector2(10,151),"V / 点击　换一张" if kind==1 and g.notes.has("sketch_pole") else "V / 点击　收起",13,FADED)
+
 func sketch_draft()->void:
 	var kind:int=1-g.sketch_pick
 	var observed:bool=g.notes.has("fish_seen" if kind==1 else "pole_seen")
@@ -96,6 +110,7 @@ func sketch_draft()->void:
 			for i in 3:draw_arc(Vector2(334,351+i*3),11,.1,TAU,18,BLUE_INK,1.6,true)
 		label_text(Vector2(495,369),"阿澄添过一笔",15,RUST)
 	label_text(Vector2(103,451),"A / D 换张纸",16,FADED)
+	label_text(Vector2(389,451),"V 拿着这张走",16,PEN)
 	label_text(Vector2(698,451),"E / Esc 收起",16,FADED)
 
 func hanging_sheet(left:float,right:float,depth:float)->void:

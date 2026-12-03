@@ -18,6 +18,26 @@ const FACTS={
 	"sketch_west":"三幅图挂在西渡。豆子拿手指在木板上开船，程素扶着最后一张纸。",
 	"sketch_tea":"三幅图挂在桥东茶铺。豆子拿手指在墙上开船，程素把卷起的纸角抚平。"
 }
+const POCKET_CARD:=Rect2(19,102,177,158)
+
+static func pocket_kind(g)->int:
+	var kind=g.world.get("pocket_sketch",-1)
+	if not kind is int or kind not in [0,1]:return -1
+	return kind if g.notes.has("sketch_fish" if kind==1 else "sketch_pole") else -1
+
+static func carry(g,kind:int)->void:
+	if kind<0:g.world.erase("pocket_sketch")
+	elif g.notes.has("sketch_fish" if kind==1 else "sketch_pole"):g.world["pocket_sketch"]=kind
+	else:return
+	g.persist()
+
+static func turn_pocket(g)->void:
+	var kind:=pocket_kind(g)
+	if kind==1 and g.notes.has("sketch_pole"):carry(g,0)
+	elif kind>=0:carry(g,-1)
+	elif g.notes.has("sketch_fish"):carry(g,1)
+	elif g.notes.has("sketch_pole"):carry(g,0)
+
 const ORDERS=["012","021","102","120","201","210"]
 const NAMES=["纸坊渡台","柳桥","西渡石阶"]
 const CHILD_NAMES=["独杈树","扁扁鱼","上岸啦"]
@@ -107,7 +127,10 @@ static func on_key(g,k:Key)->void:
 	var confirm:=k in [KEY_E,KEY_ENTER,KEY_SPACE]
 	match g.sketch_mode:
 		"draft":
-			if direction!=0:g.sketch_pick=1-g.sketch_pick
+			if k==KEY_V:
+				carry(g,1-g.sketch_pick)
+				g.screen="walk"
+			elif direction!=0:g.sketch_pick=1-g.sketch_pick
 			elif confirm or k==KEY_R:g.screen="walk"
 		"look":
 			if not confirm and k!=KEY_R:return

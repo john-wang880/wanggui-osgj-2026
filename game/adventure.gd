@@ -781,6 +781,7 @@ func _input(e:InputEvent)->void:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
+		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
 		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
 			if rubbing.Art.COPY_COMPARISON.has_point(at):rubbing.transcribe(self)
@@ -897,6 +898,7 @@ func _input(e:InputEvent)->void:
 	if screen=="walk":
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
+			KEY_V:Sketch.turn_pocket(self)
 			KEY_F1:release_plank();screen="keyboard";moving=false
 			KEY_G:release_plank();open_chart()
 			KEY_H:
