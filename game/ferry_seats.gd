@@ -38,6 +38,7 @@ func open(g)->void:
 	cargo_side=g.world.get("ferry_cargo_side","")
 	var draft:Variant=g.world.get("ferry_seat_draft",[])
 	seats=draft.duplicate() if valid_layout(draft) else INITIAL.duplicate()
+	if not valid_layout(draft) and g.world.get("gangway_walked",false):seats=["father","chengsu","basket","douzi"]
 	selected=-1;cursor=0;progress=1;words=""
 	before=seats.duplicate();previous_tilt=angle()
 	if snag()=="":words="豆子挨着娘，爹扶稳了船。沈娘抬起桨，等你招呼一声。"

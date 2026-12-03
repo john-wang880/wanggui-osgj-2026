@@ -30,6 +30,7 @@ const FACTS={
 	"mill_meet":"爹在旧纸坊。他扭了脚，程素和豆子陪着他。窄阶容不下搀扶的人。",
 	"mill_iron":"原先系灯的麻绳在断钩上磨开了。灯连着木托入了水。",
 	"ferry_clothes":"我在纸坊石阶上移吊轮、放绳，把程婶的蓝印花包搁进了船。",
+	"gangway_walked":"我先站稳，再回身拉爹一把。船头抬起，和木板齐平的时候，我们一前一后挪进了船里。",
 	"mill_crew":"沈娘从外河过来，阿渡带来了木螺夹。船就泊在纸坊下边。",
 	"mill_clasp":"侧台的铁环扣牢了。长板抽走，检修盖也能立住。",
 	"mill_return":"沈娘把爹、程素和豆子一同接回了西渡。",
@@ -71,6 +72,7 @@ static func guests(room:String,w:Dictionary)->Array:
 		return readers
 	if room!="mill":return []
 	var seats:Array=[["father",655,508,"陈和"],["chengsu",770,497,"程素"],["douzi",812,539,"豆子"]]
+	if w.get("gangway_walked",false):seats[0]=["father",1242,744,"陈和"]
 	if w.get("crew",false):
 		seats.append(["adu",1002,603,"阿渡"]);seats.append(["boatwoman",1282,703,"沈娘"])
 	return seats
@@ -121,6 +123,8 @@ static func people_talk(g,id:String)->Array:
 static func entries(g,id:String)->Array:
 	var w:Dictionary=g.world
 	var people:=people_talk(g,id)
+	if id in ["father","boatwoman"] and g.room=="mill" and w.get("crew",false) and not w.get("rescued",false) and ready(w) and w.get("lamp_seat","")=="low" and not w.get("gangway_walked",false):
+		people.append(["接着搀爹上船" if w.has("gangway_steps") else "我来搀爹走跳板","mill:escort"])
 	if id=="douzi" and g.room in ["mill","street"] and g.notes.has("paper_boat"):
 		people.append(["陪豆子到水边放纸船","mill:paper_current"])
 	if not people.is_empty():return people
@@ -206,13 +210,14 @@ static func act(g,verb:String)->void:
 		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
 		"child_view","boat_view":
 			g.look_view=verb;g.screen="sightline"
-		"board","seats":
+		"board","seats","escort":
 			if w.get("rescued",false):return
 			if not ready(w):g.say("陈和","我能扶栏。可这中间要是少一级，就得有人把我背过去。")
 			elif w.get("lamp_seat","bag")!="low":g.say("豆子","娘，你先别走。坡最下面那一级，我还没看见。")
+			elif verb=="escort":g.gangway.open(g)
 			elif verb=="seats":g.ferry_seats.open(g)
 			else:
-				w.erase("ferry_seat_draft")
+				w.erase("ferry_seat_draft");w.erase("gangway_steps")
 				w["boarding"]=true;g.crossing_time=0;g.screen="crossing";g.notice_time=0
 		"home":g.enter("home",Vector2(468,617),3);g.source="mother";g.say("阿芸","鞋留在门口。人都进来，让我好好看看。")
 		"ashore":

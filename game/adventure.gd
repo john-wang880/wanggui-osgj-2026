@@ -22,6 +22,7 @@ var lamp_marks:=preload("res://lamp_marks.gd").new()
 var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
 var ferry_cargo:=preload("res://ferry_cargo.gd").new()
+var gangway:=preload("res://mill_gangway.gd").new()
 var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
@@ -211,6 +212,7 @@ func hush()->void:
 func shutdown()->void:
 	if closing:return
 	if screen=="river_skiff":skiff.keep(self)
+	if screen=="mill_gangway":gangway.keep(self)
 	if screen=="carp_steamer":steamer.keep(self)
 	if screen=="ferry_cargo":ferry_cargo.keep(self)
 	if screen=="ferry_mooring":mooring.keep(self)
@@ -268,6 +270,7 @@ func _notification(what:int)->void:
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
+		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
 		heel_trail.drag=""
@@ -499,6 +502,7 @@ func _process(dt:float)->void:
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
+	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
@@ -905,6 +909,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="mill_gangway":
+		if e is InputEventMouse:gangway.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:gangway.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="carp_steamer":
 		if e is InputEventMouse:steamer.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey:
