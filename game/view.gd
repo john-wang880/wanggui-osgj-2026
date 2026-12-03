@@ -96,6 +96,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
 	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
+	if id=="fishing_rod":return "E　坐到石阶上钓鱼"
 	if id=="river_skiff":return "E　解缆划船"
 	if id in g.punt.IDS:return "E　解缆撑排" if g.punt.IDS[g.punt.dock(g.world)]==id else "E　查看空桩"
 	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片　 R　俯身辨声"
@@ -659,6 +660,7 @@ func overlay()->void:
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
+		"quay_fishing":g.fishing.draw(self)
 		"heel_trail":g.heel_trail.draw(self,g)
 		"home_window":g.home_window.draw(self,g)
 		"net_mend":g.net_mend.draw(self,g)

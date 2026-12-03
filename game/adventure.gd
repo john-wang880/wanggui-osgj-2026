@@ -13,6 +13,7 @@ var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
+var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
@@ -265,6 +266,7 @@ func _notification(what:int)->void:
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
+		if screen=="quay_fishing":fishing.rest()
 		heel_trail.drag=""
 		home_window.grip=false
 		net_mend.held=false
@@ -494,6 +496,7 @@ func _process(dt:float)->void:
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
+	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
 		bridge_trial.tick(self,dt);renderer.queue_redraw()
@@ -702,6 +705,7 @@ func interact()->void:
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
+	if id=="fishing_rod":fishing.open(self);return
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
 	if id=="home_window":home_window.open(self);return
 	if room=="home" and Map.Supper.handle(self,id):return
@@ -774,6 +778,7 @@ func menu_items()->Array:
 			if world.rag:a.append("红布木浮")
 			if world.get("bell",false):a.append("小铜铃")
 			if Needle.state(self)=="carried":a.append("朱线网梭")
+			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
 			return a
 	return []
 func select()->void:
@@ -894,6 +899,13 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="quay_fishing":
+		if e is InputEventMouse:fishing.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:fishing.key(self,code,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="river_skiff":
 		if e is InputEventMouse:skiff.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:skiff.press(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
