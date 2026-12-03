@@ -108,6 +108,7 @@ static func entries(g,id:String)->Array:
 			return a
 		"mother":
 			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
+			if w.get("tested_bridge_wood",false):a.append(["说起柳桥底下那两声","tell_bridge_test"])
 			if g.notes.has("report") and not g.told.has("mother"):a.push_front(["告诉娘阿渡捎来的消息","tellmother"])
 			elif g.told.has("mother"):a.push_front(["问娘准备了什么","motherknows"])
 			elif w.identified:a.push_front(["把找回来的旧灯给娘看","motherlamp"])
@@ -180,6 +181,7 @@ static func run(g,a:String)->void:
 			g.told["mother"]=true;g.say("阿芸","人在干处就好。脚伤了……我把干布和衣裳拿出来。")
 		"motherknows":g.say("阿芸","布和衣裳都搁在手边了。等你们回来就能用。")
 		"bridge":g.fact("bridge");g.say("阿澄","笃、笃。声音从桥东传过来。那撮浅色木屑，也从东边出来……会是爹的船梆吗？")
+		"tell_bridge_test":g.say("阿芸","饭勺刚搁下，我也听见那两下了。亏你肯趴下去瞧。","你爹真到了门口，会先喊我一声。")
 		"asksound":g.fact("tea");g.say("茶伯","我听见两下响，没瞧见人。要说看见了什么，就是墙脚吐出来的刨花。")
 		"tell_tide":g.told["tea_tide"]=true;g.say("茶伯","原来南市的石阶也露出来了。等石缝干了，我再把竹匾拿出去晾。","幸亏你亲自走了一圈。我只坐在屋里，哪晓得下游的水。")
 		"askwater":g.say("茶伯","屋后那条细渠，水一直往墙底钻。这边石嘴呢，只见它往外吐。")

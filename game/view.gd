@@ -96,7 +96,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
 	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
-	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片"
+	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片　 R　俯身辨声"
 	var action:String=ACTIONS.get(id,b.label)
 	match id:
 		"rice_bench":action="把碗搁回矮凳" if g.Map.Supper.where(g.world)=="hand" else "端起爹的饭碗"
@@ -660,6 +660,7 @@ func overlay()->void:
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
+		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)
 		"landing_lamp":lamp_page()

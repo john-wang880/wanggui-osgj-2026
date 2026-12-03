@@ -4,6 +4,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
@@ -244,6 +245,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
+		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
 		landing.release_pull()
@@ -445,6 +447,8 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="bridge_trial":
+		bridge_trial.tick(self,dt);renderer.queue_redraw()
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
@@ -489,7 +493,7 @@ func _process(dt:float)->void:
 			elif knocking.pulse>0:
 				knocking.pulse=maxf(0,knocking.pulse-dt)
 				if knocking.pulse==0:renderer.queue_redraw()
-		if room=="street" and not hold:
+		if room=="street" and not hold and screen!="bridge_trial":
 			var past:=beat;beat=fmod(beat+dt,2.1)
 			if beat<past or (past<.40 and beat>=.40):
 				knocking.strike(self,beat<past)
@@ -575,6 +579,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="plank":bridge_trial.open(self);return
 	if id=="tea_paper":Story.run(self,"see_rubbing");return
 	if id=="ferry_board":
 		if world.get("ferry_board_up",false) and local_spots.has("boatwoman"):
@@ -718,7 +723,7 @@ func select()->void:
 		"interact":
 			if focus==options.size():screen="walk"
 			else:
-				if not Conversation.partner(self).is_empty():
+				if local_spots.get(source,{}).get("person",false):
 					var topic:=Conversation.topic_key(self,focus)
 					if topic!="":told[topic]=true
 				Story.run(self,options[focus][1])
@@ -809,6 +814,13 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="bridge_trial":
+		if e is InputEventMouse:bridge_trial.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			bridge_trial.key(self,code,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_bench" and e is InputEventMouse:
 		if lamp_bench.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -1012,7 +1024,7 @@ func _input(e:InputEvent)->void:
 				var b:=closest()
 				if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
 					source=b.id;Sketch.see(self,b.id)
-				elif room=="street" and knocking.can_hear(hero) and (knocking.listening or b.is_empty() or b.id=="bridge"):
+				elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id!="plank")):
 					knocking.toggle(self)
 				elif not b.is_empty():source=b.id;detail(b.id)
 			KEY_Q:screen="bag";focus=maxi(0,menu_items().find(Story.ITEMS[active]))

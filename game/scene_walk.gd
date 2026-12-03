@@ -32,6 +32,8 @@ func target_at(g,place:Vector2)->String:
 	if person!="":return person
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
+		if g.bridge_trial.RAIL.has_point(place):return "bridge"
 		if Rect2(434,602,56,42).has_point(place):return "rack"
 		if Rect2(493,695,57,36).has_point(place):return "lamp"
 		if not g.world.lamp:
@@ -90,6 +92,14 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id=="plank":
+		stop();g.bridge_trial.open(g);return true
+	if spot_id=="bridge" and not g.walking_with_father():
+		stop()
+		if not g.knocking.listening:g.knocking.toggle(g)
+		g.fact("bridge");g.persist()
+		g.alert("桥东一声，接着又一声。几片刨花从桩边漂了出来。",3.5)
+		return true
 	if spot_id=="perch" and not g.world.get("cat_home",false):
 		stop()
 		g.cat_stool.open(g)
@@ -135,6 +145,8 @@ func draw(view,g)->void:
 		if hover_id=="rice_bench":anchor.y-=25
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="plank":words="俯身辨一辨响声"
+		if hover_id=="bridge":words="扶栏听两声"
 		if hover_id=="perch":words="蹲下给橘子挪地方"
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
