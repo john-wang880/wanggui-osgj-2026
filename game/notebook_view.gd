@@ -89,7 +89,7 @@ func note_scene(id:String,card:Rect2)->void:
 	var texture:Texture2D=SCENERY[hub]
 	var span:=410.0
 	if id in ["rice_saved","night","departure"]:where=Vector2(551,441);span=175
-	elif id=="supper":texture=preload("res://assets/meal.png");where=Vector2(881,589)
+	elif id in ["supper","first_bites"]:texture=preload("res://assets/meal.png");where=Vector2(881,589)
 	elif id=="plank":where=Vector2(935,559);span=120
 	elif id=="float_west" or (id=="water" and hub=="west"):where=g.Channel.WEST;span=125
 	elif id in ["mouth","water","float_mouth"]:where=Vector2(953,658);span=140

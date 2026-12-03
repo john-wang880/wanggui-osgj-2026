@@ -1,5 +1,12 @@
 extends "res://tests/route.gd"
 
+func click_serving(at:Vector2)->void:
+	var p:Vector2=g.renderer.get_global_transform_with_canvas()*at
+	for down in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=p;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
+		root.push_input(e,true)
+
 func pause_reload()->void:
 	tap(KEY_ESCAPE);pick("存档并回标题")
 	cleanup();spawn();tap(KEY_ENTER)
@@ -69,9 +76,31 @@ func run()->void:
 	use("tea");check(g.walking_with_father() and g.follow_foot!=prev,"companion follows through doors")
 	pause_reload();check(g.walking_with_father(),"companion reunited on load")
 	use("exit");use("home");check(g.room=="home" and g.local_spots.has("father"),"father reaches table")
+	approach("mother");g.persist();g.writer.poll(true)
+	check(DirAccess.copy_absolute(chapter_file,chapter_file+".before_supper")==OK,"capture the family's real homecoming before the meal")
 	choose_at("mother","把爹的碗翻过来");check(g.world.get("supper",false) and g.screen=="ending","dinner")
 	check(g.notes.has("rice_saved") and g.world.rice_place=="table","the bowl set before departure lasted through rescue and dinner")
 	await capture("饭还热着")
+	pick("坐下夹一筷菜");var serving=g.serving
+	check(g.screen=="supper_serving" and not g.notes.has("first_bites"),"no servings are assumed for a family arriving from an old slot")
+	tap(KEY_E);tap(KEY_R)
+	check(serving.held==-1 and not g.world.has("first_bites"),"putting down the chopsticks serves nobody")
+	tap(KEY_D);tap(KEY_E);tap(KEY_E)
+	check(serving.portion(g.world,0)==1 and serving.words.contains("留好的青碗"),"father receives greens in the very bowl left at home")
+	await capture("留好的青碗接了第一筷")
+	tap(KEY_ESCAPE);pick("再沿河走走");pause_reload()
+	choose_at("mother","把爹的碗翻过来");pick("坐下夹一筷菜")
+	check(g.screen=="supper_serving","reopened supper from the home after reload")
+	serving=g.serving
+	check(serving.portion(g.world,0)==1 and serving.portion(g.world,1)==-1,"only the completed serving survives")
+	click_serving(serving.screen_point(serving.DISH_AT[2]))
+	click_serving(serving.screen_point(serving.BOWL_AT[0]))
+	check(serving.held==2 and serving.portion(g.world,0)==1,"an occupied bowl cannot overwrite the first bite")
+	click_serving(serving.screen_point(serving.BOWL_AT[1]))
+	click_serving(serving.screen_point(serving.DISH_AT[0]));click_serving(serving.screen_point(serving.BOWL_AT[2]))
+	check(g.Notebook.text_for(g,"first_bites")=="爹碗里的第一筷是青菜。娘碗里的第一筷是河鱼。阿澄碗里的第一筷是笋片。","journal records the three actual pairings")
+	check(g.notes.count("first_bites")==1 and serving.next_seat(g.world)==-1,"one lasting journal page for a complete table")
+	tap(KEY_E);check(g.screen=="ending","finish and return to the other ending choices")
 	pick("再沿河走走");pause_reload()
 	check(g.world.get("supper",false) and g.room=="home" and not g.local_spots.has("chair"),"postgame persists")
 	use("exit");check(not g.local_spots.has("father") and g.local_spots.has("chengsu"),"no duplicate father")

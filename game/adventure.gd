@@ -6,6 +6,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
+var serving:=preload("res://supper_serving.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var rubbing:=preload("res://tide_rubbing.gd").new()
 const Loft=preload("res://dye_loft.gd")
@@ -643,7 +644,7 @@ func menu_items()->Array:
 		"title":return ["续上次的脚步","从头开始","退出游戏"] if not known_save.is_empty() else ["开始行走","退出游戏"]
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
-		"ending":return ["再沿河走走","保存并回标题"]
+		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
 		"interact":return options.map(func(x):return x[0])+["收手"]
 		"bag":
 			var a:Array=["空手"]
@@ -675,6 +676,7 @@ func select()->void:
 				Story.run(self,options[focus][1])
 		"ending","pause":
 			match items[focus]:
+				"坐下夹一筷菜":serving.open(self)
 				"继续行走","再沿河走走":screen="walk"
 				"翻开手记":open_book()
 				"打开声音","关闭声音":muted=not muted;AudioServer.set_bus_mute(0,muted);persist()
@@ -782,6 +784,7 @@ func _input(e:InputEvent)->void:
 			if row<0:return
 			focus=row;select()
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
+		elif screen=="supper_serving" and e.button_index==MOUSE_BUTTON_LEFT:serving.click(self,at)
 		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
 			if rubbing.Art.COPY_COMPARISON.has_point(at):rubbing.transcribe(self)
@@ -817,6 +820,7 @@ func _input(e:InputEvent)->void:
 	if screen=="quay_detail":quay.key(self,k);return
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
+	if screen=="supper_serving":serving.key(self,k);return
 	if screen=="tide_inquiry":tide_inquiry.key(self,k);return
 	if screen=="compare_rubbings":
 		if k==KEY_R:rubbing.transcribe(self)
