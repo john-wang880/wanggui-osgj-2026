@@ -1,12 +1,15 @@
 extends RefCounted
 
-const TITLES:=["给爹留饭","茶柜对拓","两股缆过桩","接一家人回西渡","豆子的归路图","归家的第一筷","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","回到标题"]
-const SEEDS:=["supper","tea_prints","net_haul","ferry_seats","sketch","first_bites","ferry_call","west_hook","cat_step","reed_bay","fold_boat"]
+const TITLES:=["给爹留饭","茶柜对拓","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","回到标题"]
+const SEEDS:=["supper","tea_prints","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites"]
+const SKIFF:=preload("res://assets/skiff_stories.webp")
 const PLATES:=preload("res://assets/street_stories.webp")
 const RIVER:=preload("res://assets/river_stories.webp")
 const FERRY:=preload("res://assets/ferry_stories.webp")
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	"paper_water":["旧纸坊 · 纸渠","一叶小划子停在碎纸漂来的汊口。按住右键画过浅滩，去晾纸墙下的木梯找爹。",SKIFF,0],
+	"blue_sail":["南市 · 染坊埠头","小满把靛布帆借给了你。升帆，放松帆脚，试试能不能一路借风到白芦花下。",SKIFF,1],
 	"supper":["阿澄家","门边矮凳上留着一只青碗。端去饭桌，给还没回家的爹留个位子。",PLATES,0],
 	"tea_prints":["桥东茶铺","拿起柜边的拓片，到窗前叠上另一张，找一找薄纸里共用的墨痕。",PLATES,1],
 	"net_haul":["西渡 · 兜网桩","木托已经进了网。握住蓝结转过窄头，唤沈娘一同收缆，看看两根桩之间能不能过。",FERRY,0],

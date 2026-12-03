@@ -27,6 +27,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var course:=preload("res://skiff_course.gd").new()
 var deck:=preload("res://skiff_deck.gd").new()
 var sail:=preload("res://skiff_sail.gd").new()
 var pos:=Vector2.ZERO
@@ -54,7 +55,7 @@ func open(g)->void:
 	if g.room!=ROOMS[i]:
 		g.say("沈娘","小划子还系在"+str(NAMES[i])+"。桨在舱里，你到那儿去解缆。");return
 	g.world["borrowed_skiff"]=true
-	inside_reach=i==3
+	course.clear();inside_reach=i==3
 	pos=BERTHS[i];bearing=ANGLES[i];velocity=Vector2.ZERO;anchored=true
 	var state:Variant=g.world.get("skiff_afloat",{})
 	if state is Dictionary:
@@ -89,7 +90,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
-	inside_reach=not inside_reach
+	course.clear();inside_reach=not inside_reach
 	pos=Reach.MILL_GATE+Vector2(49,-13) if inside_reach else Reach.FORK_GATE+Vector2(-38,35)
 	bearing=1.14 if inside_reach else -2.34
 	velocity=Vector2.ZERO;held.clear();aim=Vector2.INF;anchored=true
@@ -106,7 +107,7 @@ func nearby()->int:
 	return -1
 
 func brake(g)->void:
-	deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
+	course.clear();deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
 	words="双桨压住水。两岸的地标都静下来了。"
 
 func land(g)->void:
@@ -114,7 +115,7 @@ func land(g)->void:
 	var i:=nearby()
 	if i<0:
 		words="这里够不到梯脚。看晾纸架左边，木梯一直垂到水面。" if inside_reach else "离岸还有一段水。红桩、靛布或白芦花下，都有地方系船。";return
-	held.clear();aim=Vector2.INF
+	course.clear();held.clear();aim=Vector2.INF
 	var trial:bool=g.world.get("skiff_sail",false) and dock(g.world)==1 and i==2 and sail.clean_leg and sail.distance>240
 	if trial:g.world["wind_to_reeds"]=true
 	if i==3:g.fact("paper_channel")
@@ -144,7 +145,7 @@ func press(g,k:Key,down:bool)->void:
 		return
 	if k not in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:return
 	if not down:held.erase(k);return
-	aim=Vector2.INF;held[k]=true;words=""
+	course.clear();aim=Vector2.INF;held[k]=true;words=""
 	if sail.raised:anchored=false
 	if k in [KEY_A,KEY_LEFT]:bearing-=.14
 	elif k in [KEY_D,KEY_RIGHT]:bearing+=.14
@@ -153,6 +154,7 @@ func press(g,k:Key,down:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	var owned:bool=g.world.get("skiff_sail",false)
+	if course.pointer(g,self,e,p):return
 	if not sail.dragging and deck.pointer(g,self,e,p):return
 	if owned and sail.pointer(g,self,e,p):return
 	if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
@@ -169,7 +171,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if PIER_ART[i].has_point(wet_point) or wet_point.distance_to(BERTHS[i])<52:target=BERTHS[i];break
 	if not valid_water(target,inside_reach):
 		words="桨尖碰不到那块地。沿岸边的绿水划，可以靠近栈桥。";return
-	aim=target;held.clear();anchored=false;words=""
+	course.clear();aim=target;held.clear();anchored=false;words=""
 
 func update(g,dt:float)->void:
 	deck.tick(dt)
@@ -183,7 +185,8 @@ func update(g,dt:float)->void:
 		if aim.is_finite():
 			var distance:=pos.distance_to(aim)
 			if distance<10:
-				aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true
+				aim=course.advance()
+				if not aim.is_finite():velocity=Vector2.ZERO;anchored=true
 			else:
 				var target_angle:=pos.direction_to(aim).angle()+PI/2
 				bearing=rotate_toward(bearing,target_angle,step*2.8)
@@ -202,7 +205,7 @@ func update(g,dt:float)->void:
 				if sail.raised:sail.distance+=pos.distance_to(next)
 				pos=next
 			else:
-				velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
+				course.clear();velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
 				words="船底轻轻擦了浅滩。朝开阔的水面换个方向，再送一桨。"
 			if not sail.raised:velocity*=exp(-1.32*step)
 	if (not held.is_empty() or not anchored or g.world.get("skiff_afloat",{}).get("foot",pos)!=pos):
@@ -222,6 +225,7 @@ func draw(v,g)->void:
 	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
 	Reach.scraps(v,frame,inside_reach,g.age)
+	course.draw(v,pos)
 	if aim.is_finite():
 		v.draw_set_transform_matrix(frame*Transform2D(0,Vector2(1,.5),0,aim))
 		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform_matrix(frame)
@@ -262,7 +266,7 @@ func draw(v,g)->void:
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
 	v.label_text(Vector2(28,480),line,17,v.CREAM)
-	var help:="点水面掌舵　·　↑ ↓ 收放帆脚" if sail.raised else "点水面划船　·　← → 转头　 ↑ ↓ 进退"
+	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
 	v.label_text(Vector2(28,514),help,14,v.DIM)
 	var owned:bool=g.world.get("skiff_sail",false)
