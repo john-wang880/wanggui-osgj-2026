@@ -710,6 +710,7 @@ func overlay()->void:
 		"travel_bundle":g.travel_bundle.draw(self,g)
 		"family_map":g.family_map.draw(self,g)
 		"wayside_look":g.wayslip.draw(self,g)
+		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)

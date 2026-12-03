@@ -4,6 +4,9 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"tea_at_counter":["半盏清茶递过柜台","亲手冲过","tea","teaman","茶铺柜边"],
+	"tea_for_mother":["揭开茶盖给娘","亲手送到","home","mother","娘手里的茶碗"],
+	"tea_for_ferrier":["收缆人的茶","亲手送到","west","boatwoman","渡口茶香"],
 	"walked_west_slip":["我认得去西渡的路","实地认过","west","lamp","西渡低阶"],
 	"walked_tea_slip":["我认得去茶铺的路","实地认过","tea","kettle","茶灶"],
 	"hand_bridge":["牵着娘数桥板","亲历","bridge","bridge","桥心的石板"],

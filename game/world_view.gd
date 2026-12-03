@@ -25,6 +25,7 @@ var kitchen:=Node2D.new()
 var dinner_table:=KitchenPiece.new()
 var bowl_bench:=KitchenPiece.new()
 var carried_bowl:=KitchenPiece.new()
+var travel_tea:=Sprite2D.new()
 var joined_sleeves:=Sprite2D.new()
 var mother_actor:Node2D
 var hero_actor:=Resident.new()
@@ -59,6 +60,8 @@ func _ready()->void:
 	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
 	joined_sleeves.texture=g.mother_walk.hand.SLEEVES;joined_sleeves.visible=false;joined_sleeves.z_index=1;crowd.add_child(joined_sleeves)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
+	travel_tea.texture=g.tea_counter.BOWL;travel_tea.scale=Vector2.ONE*.069;travel_tea.visible=false;hero_actor.add_child(travel_tea)
+	var tea_cover:=Sprite2D.new();tea_cover.texture=g.tea_counter.LID;tea_cover.position=Vector2(0,-66);travel_tea.add_child(tea_cover)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
 	dinner_table.piece="table";dinner_table.position=g.Map.Supper.TABLE;kitchen.add_child(dinner_table)
 	bowl_bench.piece="bench";bowl_bench.position=g.Map.Supper.BENCH;kitchen.add_child(bowl_bench)
@@ -201,6 +204,10 @@ func sync()->void:
 	if destination.visible:destination.position=g.map_mark.p
 	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
 	lamp_pool.visible = g.active=="lamp" and g.world.lit
+	travel_tea.visible=g.screen in ["walk","talk","interact"] and g.tea_counter.own(g)
+	if travel_tea.visible:
+		travel_tea.position=Vector2(-14 if g.facing==1 else 14,-43.5)
+		travel_tea.show_behind_parent=g.facing==3
 	hero_actor.place_on_surface(scene_room)
 	hero_actor.pose(g.facing,floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0,g.active=="lamp" and g.world.lit)
 	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker) and g.screen not in ["crossing","arriving"]:
