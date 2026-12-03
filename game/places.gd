@@ -65,6 +65,8 @@ static func objects(room:String,world:Dictionary)->Array:
 		if not world.get("swallow_kite",false):
 			var kite:=preload("res://swallow_kite.gd")
 			result.append(point(kite.ID,kite.FOOT.x,kite.FOOT.y,"桥栏上的纸燕"))
+		var toy:=preload("res://shuttlecock.gd")
+		result.append(point(toy.ID,toy.FOOT.x,toy.FOOT.y,"石板上的花毽"))
 		var skip:=preload("res://stone_skip.gd")
 		result.append(point(skip.ID,skip.FOOT.x,skip.FOOT.y,"临水石阶上的扁石片"))
 		var bare:Vector2=preload("res://witness_chart.gd").FOOT

@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="shuttle_ring":
+		draw_texture_rect(g.jianzi.YARD,card,false);g.jianzi.plume(self,card.position+card.size*Vector2(.61,.77),.32,1.2);return
 	if id in ["vat_made","vat_ferrier","vat_boat"]:
 		draw_texture_rect(g.vat.TABLE,card,false);draw_texture_rect(g.vat.SCREEN,Rect2(card.position+card.size*Vector2(.17,.32),card.size*Vector2(.46,.47)),false);return
 	if id in ["ticket_fibre","ticket_stock"]:

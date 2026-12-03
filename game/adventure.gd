@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var jianzi:=preload("res://shuttlecock.gd").new()
 var vat:=preload("res://paper_vat.gd").new()
 var ticket_light:=preload("res://ticket_light.gd").new()
 var glance:=preload("res://scene_glance.gd").new()
@@ -310,8 +311,10 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		jianzi.unfocused=true;jianzi.rest()
+		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
 		if screen=="scene_glance":glance.close(self)
@@ -602,6 +605,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
 	whistle.tick(self,dt)
@@ -748,6 +752,7 @@ func prepare_options(id:String)->void:
 	wayslip.menu(self,id)
 	tea_counter.menu(self,id)
 	shared_tea.menu(self,id)
+	if id=="mother" and notes.has("shuttle_ring"):options.append(["告诉娘毽子落进粉圈了","shuttle:mother"])
 	hoop.volley.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
 	skiff.post.menu(self,id)
@@ -804,6 +809,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==jianzi.ID:jianzi.open(self);return
 	if id==kite.ID:kite.borrow(self);return
 	if id==vat.ID:vat.open(self);return
 	if id==rice.ID:rice.open(self);return
@@ -866,6 +872,7 @@ func interact()->void:
 	if id==stub.ID:stub.take(self);return
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
 	if id=="witness_post":testimony.inspect_post(self);return
+	if id==jianzi.ID:jianzi.open(self);return
 	if id==hoop.ID:hoop.action(self);return
 	if id=="home_umbrella":umbrella.collect(self);return
 	if id=="family_whistle":whistle.collect(self);return
@@ -1138,6 +1145,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="shuttlecock":
+		if e is InputEventMouse:jianzi.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:jianzi.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="paper_vat":
 		if e is InputEventMouse:vat.pointer(self,e,renderer.make_input_local(e).position)

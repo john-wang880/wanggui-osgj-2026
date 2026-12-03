@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"shuttle_ring":["铜钱落进粉圈","亲脚踢过","west","doorstep_jianzi","家门外的石板"],
 	"vat_made":["从竹帘上揭一张纸","亲手抄过","mill","vat_work","旧纸坊浆槽"],
 	"vat_ferrier":["给候船人留的纸","沈娘收下","west","boatwoman","西渡木柜"],
 	"vat_boat":["从浆槽到小船","陪豆子折过","mill","vat_work","旧纸坊浆槽"],
