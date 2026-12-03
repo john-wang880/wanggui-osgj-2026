@@ -959,6 +959,7 @@ func _input(e:InputEvent)->void:
 		return
 	if e is InputEventMouseButton and e.pressed:
 		var at:Vector2=renderer.make_input_local(e).position
+		if screen=="samples" and Samples.flip_click(self,at,e.button_index):get_viewport().set_input_as_handled();return
 		if screen in ["title","overwrite","pause","ending","samples"] and e.button_index==MOUSE_BUTTON_LEFT:
 			var row:int=renderer.front_row(at)
 			if row<0:return
@@ -1142,6 +1143,8 @@ func _input(e:InputEvent)->void:
 	if screen=="bag" and k==KEY_R and menu_items()[focus]=="木托旧灯":choices("lamp_detail");return
 	if screen=="samples":
 		sample_error=""
+		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
+		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
 	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
 		screen="title" if screen=="overwrite" else "walk";focus=0;return
