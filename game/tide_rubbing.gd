@@ -88,6 +88,46 @@ func action(g) -> void:
 			g.alert("拓片夹进了手记。",2.6)
 			g.persist()
 
+static func tide_letter(world: Dictionary) -> Dictionary:
+	var letter = world.get("tide_letter")
+	if not letter is Dictionary:return {}
+	if saved(letter,"cabinet").is_empty() or saved(letter,"book").is_empty():return {}
+	return letter
+
+static func matches_letter(world: Dictionary) -> bool:
+	var letter := tide_letter(world)
+	return not letter.is_empty() and letter.cabinet == saved(world,"tide_shop_print") and letter.book == saved(world)
+
+static func transcribe(g) -> void:
+	var cabinet := saved(g.world,"tide_shop_print")
+	var book := saved(g.world)
+	if cabinet.is_empty() or book.is_empty() or matches_letter(g.world):return
+	g.world["tide_letter"] = {"cabinet":cabinet.duplicate(), "book":book.duplicate()}
+	g.fact("tide_letter")
+	g.play_foley(preload("res://assets/paper_rustle.wav"))
+	g.persist()
+
+static func boatwoman_reading(letter: Dictionary) -> String:
+	var nail := false
+	var mud := false
+	for slip:Dictionary in [letter.cabinet, letter.book]:
+		nail = nail or nail_seen(slip.slot, slip.mask)
+		mud = mud or mud_seen(slip.slot, slip.mask)
+	if nail and mud:return "认得。歪钉子在这儿，泥线在这儿。昨夜我的船帮蹭了一下石阶，蹭的就是这一道。"
+	if nail:return "这颗歪钉子我摸过。下回把纸往低处挪挪，我想瞧瞧泥边离它有几指。"
+	if mud:return "纸上这道毛边是泥。可我常拴绳的那颗钉子在哪儿？你把它也捎回来，我才好比。"
+	return "你瞧，这几道都是石头的纹路。把拓包往当中多擦两下，那颗歪钉子才肯露脸。"
+
+static func show_letter(g) -> void:
+	var letter := tide_letter(g.world)
+	if letter.is_empty():return
+	g.say("沈娘", boatwoman_reading(letter))
+	if letter.get("reviewed",false) != true:
+		letter = letter.duplicate()
+		letter["reviewed"] = true
+		g.world["tide_letter"] = letter
+		g.persist()
+
 func show_to_keeper(g) -> void:
 	var slip:=saved(g.world)
 	if slip.is_empty():return

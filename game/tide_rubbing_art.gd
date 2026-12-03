@@ -11,6 +11,7 @@ const WATER_HEIGHT := 263.0
 const TRAY := Rect2(637, 138, 278, 61)
 const MAIN_BUTTON := Rect2(695, 398, 208, 37)
 const ALT_BUTTON := Rect2(695, 444, 208, 32)
+const COPY_COMPARISON := Rect2(505, 478, 223, 40)
 const CLOSE_COMPARISON := Rect2(752, 478, 150, 40)
 const INK := Color("#283d37")
 const GOLD := Color("#efbf79")
@@ -63,6 +64,10 @@ static func compare(view, g) -> void:
 		_paper_shadow(view, sheet)
 		impression(view, sheet, slip.slot, slip.mask)
 		view.wrapped_text(Vector2(x, 422), g.rubbing.describe(slip.slot, slip.mask), 343, 16, PAPER, 22)
+	var caption := "誊一张水尺笺"
+	if g.rubbing.matches_letter(g.world):caption = "已誊入手记"
+	elif not g.rubbing.tide_letter(g.world).is_empty():caption = "重誊水尺笺"
+	_button(view, COPY_COMPARISON, "R", caption, false)
 	_button(view, CLOSE_COMPARISON, "E", "收起拓片", true)
 
 static func _draw_shore(view) -> void:

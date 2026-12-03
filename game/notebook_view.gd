@@ -59,6 +59,19 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="tide_letter":
+		var letter:Dictionary=g.rubbing.tide_letter(g.world)
+		if not letter.is_empty():
+			var paper_size:Vector2=g.rubbing.Art.STONE_PAPER.size
+			var scale_factor:=minf(card.size.x/(2*paper_size.x+20),
+				card.size.y/(paper_size.y+2*g.rubbing.Art.ROW_STEP))
+			draw_rect(card,Color("#324b44"))
+			for i in 2:
+				var slip:Dictionary=letter.cabinet if i==0 else letter.book
+				var size_:=paper_size*scale_factor
+				var pos:=card.position+Vector2(i*card.size.x/2+(card.size.x/2-size_.x)/2,slip.slot*g.rubbing.Art.ROW_STEP*scale_factor)
+				g.rubbing.Art.impression(self,Rect2(pos,size_),slip.slot,slip.mask)
+			return
 	if id=="tide_print":
 		var slip:Dictionary=g.rubbing.saved(g.world)
 		if not slip.is_empty():

@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"tide_letter":["捎给沈娘的水尺笺","茶铺誊记","gauge","gauge","南市水尺"],
 	"tide_print":["夹在纸页里的石尺","亲手拓下","gauge","gauge","南市水尺"],
 	"rice_saved":["给爹留的碗","亲手摆过","home","mother","家中饭桌"],
 	"dock_hook":["勾住木托侧环","亲手取回","west","lamp","西渡低阶"],
@@ -106,6 +107,11 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="tide_letter":
+		var letter:Dictionary=g.rubbing.tide_letter(g.world)
+		if letter.is_empty():return "纸页空着。"
+		if letter.get("reviewed",false)==true:return "沈娘指着笺上的印子说：「"+g.rubbing.boatwoman_reading(letter)+"」"
+		return "我把两张拓片照着石尺上的高低誊在一页上。下回碰见沈娘，问问她昨夜行船时看见了什么。"
 	if id=="tide_print":
 		var slip:Dictionary=g.rubbing.saved(g.world)
 		if not slip.is_empty():return g.rubbing.describe(slip.slot,slip.mask)

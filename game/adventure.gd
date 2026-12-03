@@ -497,7 +497,9 @@ func choices(id:String)->void:
 	if id=="teaman":
 		options.append(["从后窗看见的是谁？","quay:witness"])
 		if not board.locked(world):options.append(["请茶伯到后渠扶绳","board:invite"])
-	if id=="boatwoman":options.append(["陈家的青边船是谁借的？","quay:lender"])
+	if id=="boatwoman":
+		if not rubbing.tide_letter(world).is_empty():options.append(["把水尺笺摊给沈娘看","read_tide_letter"])
+		options.append(["陈家的青边船是谁借的？","quay:lender"])
 	if id=="boatwoman" and notes.has("shed_patch"):options.append(["说起网里的两截红线","shed:talk"])
 	if options.is_empty():detail(id);return
 	screen="interact";focus=0
@@ -762,8 +764,10 @@ func _input(e:InputEvent)->void:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
-		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT and rubbing.Art.CLOSE_COMPARISON.has_point(at):
-			screen="walk"
+		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
+			if rubbing.Art.COPY_COMPARISON.has_point(at):rubbing.transcribe(self)
+			elif rubbing.Art.CLOSE_COMPARISON.has_point(at):screen="walk"
+			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif screen=="interact" and source in ["gauge","tea_paper"] and e.button_index==MOUSE_BUTTON_LEFT:
@@ -793,7 +797,8 @@ func _input(e:InputEvent)->void:
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
 	if screen=="compare_rubbings":
-		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE,KEY_Q]:screen="walk"
+		if k==KEY_R:rubbing.transcribe(self)
+		elif k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE,KEY_Q]:screen="walk"
 		return
 	if screen=="rubbing":rubbing.key(self,k);return
 	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
