@@ -127,6 +127,9 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="ferry_reply":
+		g.say("沈娘","前两下是叫人，等一等，再敲一下是应声。你爹撑船时，也认得这三下。")
+		return
 	if a=="point_tide_letter":g.tide_inquiry.open(g);return
 	if a=="read_tide_letter":g.rubbing.show_letter(g);return
 	if a=="show_rubbing":g.rubbing.show_to_keeper(g);return

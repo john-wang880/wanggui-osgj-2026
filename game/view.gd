@@ -98,7 +98,7 @@ func nearby_caption(b:Dictionary)->String:
 		"board_post":action="试一试木桩"
 		"board_helper":action="和茶伯一起放板"
 		"teaman":action="看茶伯的空椅" if g.board.helping(g.world) else "和茶伯说话"
-		"ferry_board":action="收下招船板" if g.world.get("ferry_board_up",false) else "竖起招船板"
+		"ferry_board":action=("收下招船板　 R　听沈娘敲船" if g.local_spots.has("boatwoman") else "收下招船板") if g.world.get("ferry_board_up",false) else "竖起招船板"
 		"scoop_post":action="和沈娘收网" if g.world.get("landing_in_net",false) else "托起桩上的兜网"
 		"shed_table":action="托起来看网眼"
 		"shed_boat":action="看看缆桩旁"
@@ -648,6 +648,7 @@ func overlay()->void:
 		"float_knot":knot_page()
 		"board_pin":hinge_pin_page()
 		"rubbing":g.rubbing.Art.paint(self,g)
+		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)
 		"tide_window":g.tide_window.draw(self,g)
 		"compare_rubbings":g.rubbing.Art.compare(self,g)

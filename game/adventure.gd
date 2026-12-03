@@ -7,6 +7,7 @@ var quay:=preload("res://inner_quay.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var ferry_knock:=preload("res://ferry_knock.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var tide_window:=preload("res://tide_window.gd").new()
 var rubbing:=preload("res://tide_rubbing.gd").new()
@@ -438,6 +439,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="landing_lamp":
@@ -538,6 +540,7 @@ func choices(id:String)->void:
 		options.append(["从后窗看见的是谁？","quay:witness"])
 		if not board.locked(world):options.append(["请茶伯到后渠扶绳","board:invite"])
 	if id=="boatwoman":
+		if told.get("ferry_knock",false):options.append(["问刚才那三下船声","ferry_reply"])
 		if not rubbing.tide_letter(world).is_empty():
 			options.append(["把水尺笺摊给沈娘看","read_tide_letter"])
 			options.append(["指着笺上的一处问她","point_tide_letter"])
@@ -568,6 +571,8 @@ func door(id:String)->void:
 func detail(id:String)->void:
 	if id=="tea_paper":Story.run(self,"see_rubbing");return
 	if id=="ferry_board":
+		if world.get("ferry_board_up",false) and local_spots.has("boatwoman"):
+			ferry_knock.open(self);return
 		say("阿澄","桩上刻着两行字：「候船立牌，南阶上船。」木柄都叫人握光了。");return
 	if room=="court" and id.begins_with("yard_"):Map.Court.inspect(self,id);return
 	if room=="hinge" and id.begins_with("board_"):board.inspect(self,id);return
@@ -837,6 +842,7 @@ func _input(e:InputEvent)->void:
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT:scene_walk.click(self,at)
 		elif screen=="supper_serving" and e.button_index==MOUSE_BUTTON_LEFT:serving.click(self,at)
+		elif screen=="ferry_knock" and e.button_index==MOUSE_BUTTON_LEFT:ferry_knock.click(self,at)
 		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
 			if tide_window.ENTER.has_point(at):tide_window.open(self)
@@ -882,6 +888,7 @@ func _input(e:InputEvent)->void:
 	if screen=="landing_lamp":landing.on_key(self,k);return
 	if screen=="lamp_fit":fit.on_key(self,k);return
 	if screen=="supper_serving":serving.key(self,k);return
+	if screen=="ferry_knock":ferry_knock.key(self,k);return
 	if screen=="tide_inquiry":tide_inquiry.key(self,k);return
 	if screen=="compare_rubbings":
 		if k==KEY_F:tide_window.open(self)
