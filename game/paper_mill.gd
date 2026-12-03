@@ -216,7 +216,7 @@ static func act(g,verb:String)->void:
 						g.say("程素","刚刚挨着我坐，他一路都在捏我这只袖口。你看，捏得一道褶子。" if w.ferry_seating.find("douzi")<w.ferry_seating.find("chengsu") else "挨着我那一路，他攥的都是我这只手。到了岸上才放开。")
 					else:g.say("程素","等他把这半块饼吃完，我就带他回家。")
 				"adu":g.say("阿渡","夹具带回来了。陈叔也回来了。")
-				_:g.say("沈娘","缆绳系好了。送你爹回家吧。")
+				_:g.say("沈娘","头缆是你接的，跳板我来搭。送你爹回家吧。" if w.get("moored_family",false) else "缆绳系好了。送你爹回家吧。")
 		"welcomed":g.say("阿芸","先吃一口再说。灶上的热气都熏了我一脸。")
 		"supper":
 			w["supper"]=true;g.told["mother"]=true;g.fact("supper");g.screen="ending";g.focus=0

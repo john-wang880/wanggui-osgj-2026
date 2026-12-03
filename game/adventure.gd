@@ -15,6 +15,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
+var mooring:=preload("res://ferry_mooring.gd").new()
 var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
@@ -203,6 +204,7 @@ func hush()->void:
 	for n in [music,steps,sound,knocking]:n.stop()
 func shutdown()->void:
 	if closing:return
+	if screen=="ferry_mooring":mooring.keep(self)
 	closing=true;persist();hush();set_process(false);set_physics_process(false)
 	await get_tree().create_timer(.20).timeout
 	get_tree().quit()
@@ -263,6 +265,7 @@ func _notification(what:int)->void:
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
+		if screen=="ferry_mooring":mooring.cancel_grip(self)
 		if screen=="net_haul" and net_haul.gripping:
 			net_haul.gripping=false;net_haul.keep(self)
 		landing.release_pull()
@@ -295,7 +298,10 @@ func begin(fresh:bool)->void:
 		if room=="marsh":at=punt.POSTS[punt.dock(world)]
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
 	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
-	if world.get("boarding",false):Mill.land(self);return
+	if world.get("boarding",false):
+		if world.get("own_mooring",false):mooring.open(self,true)
+		else:Mill.land(self)
+		return
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	show_first_steps=false
@@ -481,6 +487,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
 	if screen=="net_haul" and net_haul.glide<1:
@@ -493,7 +500,9 @@ func _process(dt:float)->void:
 	if cat_jump>0 and screen=="walk":cat_jump=maxf(0,cat_jump-dt)
 	if screen=="crossing":
 		crossing_time+=dt
-		if crossing_time>=6.5:Mill.land(self,true)
+		if crossing_time>=6.5:
+			if world.get("own_mooring",false):mooring.open(self,true)
+			else:Mill.land(self,true)
 		renderer.queue_redraw()
 	elif screen=="arriving":
 		crossing_time+=dt
@@ -578,6 +587,7 @@ func choices(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
 	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
 		options.append(["问起窗里瞧见的西渡","sill_ferry"])
 	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
@@ -861,6 +871,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="ferry_mooring":
+		if e is InputEventMouse:mooring.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:mooring.handle(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="home_window" and e is InputEventMouse:
 		home_window.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1056,6 +1071,7 @@ func _input(e:InputEvent)->void:
 	if screen in ["crossing","arriving"]:
 		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER]:
 			if screen=="arriving":Mill.finish_arrival(self)
+			elif world.get("own_mooring",false):mooring.open(self,true)
 			else:Mill.land(self)
 		return
 	if screen=="sightline":

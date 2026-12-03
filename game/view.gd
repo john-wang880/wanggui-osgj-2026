@@ -666,6 +666,7 @@ func overlay()->void:
 		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)
+		"ferry_mooring":g.mooring.draw(self,g)
 		"ferry_seats":g.ferry_seats.draw(self,g)
 		"net_haul":g.net_haul.draw(self,g)
 		"landing_lamp":lamp_page()
@@ -694,7 +695,7 @@ func overlay()->void:
 			if g.crossing_time>4.9:caption="沈娘轻轻一撑，船离了纸坊。"
 			if g.screen=="arriving":caption="船头碰上了熟悉的石阶。沈娘搭稳跳板，一家一家接人上岸。"
 			label_text(Vector2(43,488),caption,21,CREAM,true)
-			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else "E　直接靠岸",14,MINT)
+			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
 		"interact","bag","pause","overwrite":
 			if g.screen=="interact":
 				var person:Dictionary=g.Conversation.partner(g)

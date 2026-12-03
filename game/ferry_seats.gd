@@ -15,6 +15,7 @@ const INITIAL:=["chengsu","father","basket","douzi"]
 const BENCHES:=[Vector2(208,305),Vector2(336,300),Vector2(471,297),Vector2(605,292)]
 const BOAT:=Rect2(31,150,899,300)
 const EXIT:=Rect2(822,18,110,36)
+const MOOR:=Rect2(612,475,160,42)
 const CAST_OFF:=Rect2(786,475,145,42)
 const PIVOT:=Vector2(468,368)
 
@@ -72,9 +73,10 @@ func change(g,i:int)->void:
 	words=snag()
 	if words=="":words="豆子攥住娘的衣袖。爹慢慢伸开腿，沈娘松了手，船还稳稳的。"
 
-func release(g)->void:
+func release(g,take_line:=false)->void:
 	words=snag()
 	if words!="":return
+	if take_line:g.world["own_mooring"]=true
 	g.world["ferry_seating"]=seats.duplicate()
 	g.Mill.act(g,"board")
 	g.crossing_time=4.96
@@ -86,11 +88,13 @@ func key(g,k:Key)->void:
 		KEY_D,KEY_RIGHT:cursor=posmod(cursor+1,4)
 		KEY_E,KEY_SPACE,KEY_ENTER:change(g,cursor)
 		KEY_F:release(g)
+		KEY_G:release(g,true)
 		KEY_R:selected=-1;words=""
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT or not e.pressed:return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE);return
+	if MOOR.has_point(p):release(g,true);return
 	if CAST_OFF.has_point(p):release(g);return
 	var local:=boat_frame().affine_inverse()*p
 	for i in BENCHES.size():
@@ -136,4 +140,5 @@ func draw(v,_g)->void:
 	v.label_text(Vector2(29,461),line,18,v.CREAM)
 	v.label_text(Vector2(29,504),"点两处换座　·　← → 选座　 E 拾放",15,v.DIM)
 	v.label_text(Vector2(467,504),str(NAMES[seats[cursor]]),16,Color("#e4c48e"))
+	v.draw_rect(MOOR,Color("#465b4d"));v.center(MOOR.get_center()+Vector2(0,6),"到岸我来接缆  G",15,v.CREAM)
 	v.draw_rect(CAST_OFF,Color("#e2c898"));v.center(CAST_OFF.get_center()+Vector2(0,6),"请沈娘开船  F",16,Color("#303e32"))
