@@ -30,6 +30,14 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
+	if g.room=="street":
+		if Rect2(434,602,56,42).has_point(place):return "rack"
+		if Rect2(493,695,57,36).has_point(place):return "lamp"
+		if not g.world.lamp:
+			if g.landing.float_box(g).has_point(place):
+				return "scoop_post" if g.world.get("landing_in_net",false) and g.active!="hook" else "lamp"
+			if Rect2(g.landing.HOOP-Vector2(21,11),Vector2(42,22)).has_point(place):return "scoop_post"
 	if g.room=="home":
 		if g.local_spots.has("rice_bench") and Rect2(g.Map.Supper.BENCH-Vector2(28,43),Vector2(56,43)).has_point(place):return "rice_bench"
 		if g.local_spots.has("chair") and Rect2(g.Map.Supper.TABLE-Vector2(65,108),Vector2(130,109)).has_point(place):return "chair"

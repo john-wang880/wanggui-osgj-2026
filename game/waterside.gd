@@ -177,9 +177,8 @@ func street_fixtures()->void:
 func street_motion()->void:
 	wharf_cat()
 	var w:Dictionary=g.world
-	var p:=Vector2(565,709)+Vector2(2*sin(g.age),2*cos(g.age*1.2))
 	if not w.lamp:
-		var hoop:=Vector2(537,755)
+		var hoop:Vector2=g.landing.HOOP
 		draw_set_transform(hoop,0,Vector2(1,.48))
 		draw_arc(Vector2.ZERO,18,0,TAU,24,Color("#c5a270"),2.3,true)
 		for i in range(-12,13,6):draw_line(Vector2(i,-10),Vector2(i+5,14),Color("#9a9d7d"),1,true)
@@ -187,8 +186,7 @@ func street_motion()->void:
 		draw_line(hoop-Vector2(17,0),Vector2(504,760),Color("#9a8661"),2,true)
 		if w.get("landing_partner",false):
 			draw_polyline(PackedVector2Array([Vector2(462,574),Vector2(478,615),Vector2(487,684),Vector2(504,760)]),Color("#cfb27a"),1.6,true)
-		if w.get("landing_in_net",false):p=hoop+Vector2(0,1)
-		draw_texture_rect(g.landing.FLOAT,Rect2(p-Vector2(23,19),Vector2(46,22)),false)
+		draw_texture_rect(g.landing.FLOAT,g.landing.float_box(g),false)
 	if not w.lamp or w.get("landing_branch_free",false):
 		var twig:=Vector2(541,687) if w.get("landing_branch_free",false) else Vector2(544,708)
 		timber(twig-Vector2(9,0),twig+Vector2(15,-3),3)

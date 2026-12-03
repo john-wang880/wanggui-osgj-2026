@@ -1,6 +1,12 @@
 extends RefCounted
 
 const POST=Vector2(496,764)
+const HOOP:=Vector2(537,755)
+
+static func float_box(g)->Rect2:
+	var center:=HOOP+Vector2.DOWN if g.world.get("landing_in_net",false) else Vector2(565,709)+Vector2(2*sin(g.age),2*cos(g.age*1.2))
+	return Rect2(center-Vector2(23,19),Vector2(46,22))
+
 const WATER=preload("res://assets/lamp_eddy.png")
 const FLOAT=preload("res://assets/lamp_float.png")
 const SPLASH=preload("res://assets/water_dip.wav")

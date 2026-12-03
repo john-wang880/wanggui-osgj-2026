@@ -11,7 +11,14 @@ func menu(x:int,y:int,width:int,pitch:=40,limit:=10)->void:
 		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#29453cee"))
 		if hot:rect(pos.x,pos.y,4,pitch-4,GOLD)
 		label_text(pos+Vector2(13,pitch*.60),("›  " if hot else "   ")+str(choices[i]),17,INK if hot else CREAM)
+func inspecting_hand_lamp()->bool:
+	return g.screen=="interact" and g.source=="lamp_detail" and g.world.get("lamp_seat","bag")=="bag"
+
+func front_limit()->int:
+	return 9 if g.screen in ["interact","bag","pause","overwrite"] and not inspecting_hand_lamp() else 10
+
 func front_menu_box()->Rect2:
+	if inspecting_hand_lamp():return Rect2(55,168,355,40)
 	match g.screen:
 		"title":return Rect2(58,319,230,42)
 		"ending":return Rect2(43,334,207,40)
@@ -21,13 +28,16 @@ func front_menu_box()->Rect2:
 
 func front_menu()->void:
 	var box:=front_menu_box()
-	menu(int(box.position.x),int(box.position.y),int(box.size.x),int(box.size.y))
+	menu(int(box.position.x),int(box.position.y),int(box.size.x),int(box.size.y),front_limit())
 
 func front_row(at:Vector2)->int:
 	if g.screen=="samples" and g.focus<g.Samples.SEEDS.size() and g.Samples.START.has_point(at):return g.focus
 	var box:=front_menu_box()
-	for i in g.menu_items().size():
-		if Rect2(box.position+Vector2(0,i*box.size.y),box.size-Vector2(0,4)).has_point(at):return i
+	var count:int=g.menu_items().size()
+	var limit:=front_limit()
+	var first:=clampi(g.focus-limit+1,0,maxi(0,count-limit))
+	for i in mini(count,limit):
+		if Rect2(box.position+Vector2(0,i*box.size.y),box.size-Vector2(0,4)).has_point(at):return first+i
 	return -1
 
 func last_visit()->String:
@@ -368,14 +378,20 @@ func speech_card()->bool:
 	label_text(Vector2(x+16+inset,y+h-11),controls,14,FADED)
 	return true
 
+const NARRATION_BOX:=Rect2(26,360,908,157)
+
+func dialog_hit_box()->Rect2:
+	var card:=speech_rect()
+	return card if card.has_area() else NARRATION_BOX
+
 func dialog()->void:
 	if speech_card():return
-	panel(Rect2(26,360,908,157))
+	panel(NARRATION_BOX)
 	rect(220,380,1,111,Color("#546860"));illustration(g.source)
 	label_text(Vector2(243,398),g.speaker,21,GOLD,true)
 	if not g.lines.is_empty():wrapped_text(Vector2(244,437),g.lines[0],650,20,CREAM,31)
 	var offer:String=g.present_label(g.source)
-	label_text(Vector2(575,493),("R "+offer+"　　" if offer!="" else "")+"Esc 收起　 E / Enter 继续",14,MINT)
+	label_text(Vector2(575,493),("R "+offer+"　　" if offer!="" else "")+"Esc 收起　 E 或点击继续",14,MINT)
 func chart_flag(at:Vector2,col:Color)->void:
 	draw_line(at+Vector2(0,-15),at,col,1.8,true)
 	draw_colored_polygon(PackedVector2Array([at+Vector2(0,-16),at+Vector2(10,-13),at+Vector2(0,-9)]),col)
@@ -675,8 +691,8 @@ func overlay()->void:
 			if g.screen=="interact":
 				var person:Dictionary=g.Conversation.partner(g)
 				if not person.is_empty():g.Conversation.paint(self,g,person);return
-			if g.screen=="interact" and g.source=="lamp_detail" and g.world.get("lamp_seat","bag")=="bag":
-				lamp_in_hand();menu(55,168,355);label_text(Vector2(56,478),"W / S 选择　 E 细看　 Esc 收起",16,MINT);return
+			if inspecting_hand_lamp():
+				lamp_in_hand();front_menu();label_text(Vector2(56,478),"点击或按 E 细看　 Esc 收起",16,MINT);return
 			rect(0,0,960,540,Color(.025,.07,.075,.49))
 			var h:=mini(9,g.menu_items().size())*40+120;var y:=int((540-h)/2)
 			panel(Rect2(260,y,440,h))
@@ -688,8 +704,7 @@ func overlay()->void:
 				"interact":
 					caption="木托旧灯" if g.source=="lamp_detail" else str(g.closest().get("label","察看"))
 			label_text(Vector2(284,y+39),caption,24,GOLD,true)
-			if g.screen in ["pause","overwrite"]:front_menu()
-			else:menu(283,y+54,393,40,9)
+			front_menu()
 			if g.menu_items().size()>9:label_text(Vector2(630,y+37),"%d / %d"%[g.focus+1,g.menu_items().size()],14,MINT)
 			var tip:="W / S 选择　 E 确认"
 			if g.screen=="bag":

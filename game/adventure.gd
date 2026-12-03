@@ -860,11 +860,15 @@ func _input(e:InputEvent)->void:
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
 			if not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
-		elif screen=="interact" and source in ["gauge","tea_paper"] and e.button_index==MOUSE_BUTTON_LEFT:
+		elif screen=="bag" or (screen=="interact" and Conversation.partner(self).is_empty()):
 			var row:int=renderer.front_row(at)
 			if row<0:return
-			focus=row;select()
-		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.speech_rect().has_point(at):advance()
+			match e.button_index:
+				MOUSE_BUTTON_LEFT:focus=row;select()
+				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
+				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
+				_:return
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if not e is InputEventKey:return

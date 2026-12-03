@@ -158,7 +158,7 @@ static func run(g,a:String)->void:
 		g.screen="walk";Excursion.act(g,a);return
 	match a:
 		"borrow":
-			w.hook=true;g.active="hook";g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","长钩已拿在手里。Q 可以换回空手。")
+			w.hook=true;g.active="hook";g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","再往下有三级木阶。靠水那一级旁边，木托正绕着桩打转。")
 		"dent":
 			w.identified=true;g.fact("owner");g.say("阿澄","月牙往左歪了一点。那天锤子滑了，爹还说，歪了才认得出是咱家的。","是爹的灯。可他人呢？")
 		"fiber":g.fact("fiber");g.say("阿澄","一边毛得扎手，一边却磨亮了。木托还好好的。")
