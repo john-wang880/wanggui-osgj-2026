@@ -7,7 +7,7 @@ var next_check:=0.0
 var heard:Dictionary={}
 var fresh_doorstep := false
 var doorstep_time := 0.0
-const DOORSTEP_WORDS := "门右边是鱼篓。沿石岸往下走，沈娘在西渡木阶边。"
+const DOORSTEP_WORDS := "下边那条小划子系在红桩上。沈娘就在旁边。"
 
 func home_doorstep(g)->void:
 	if not fresh_doorstep:

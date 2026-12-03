@@ -112,7 +112,7 @@ func act_if_close(g)->bool:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
 	if spot_id=="river_skiff":
-		stop();g.skiff.open(g);return true
+		stop();g.skiff.from_bank(g);return true
 	if spot_id in g.punt.IDS:
 		var pier:int=g.punt.IDS.find(spot_id)
 		stop();g.punt.board(g,pier);return true

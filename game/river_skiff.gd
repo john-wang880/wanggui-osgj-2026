@@ -45,16 +45,27 @@ var words:=""
 static func dock(w:Dictionary)->int:return clampi(int(w.get("skiff_dock",0)),0,ROOMS.size()-1)
 
 static func waiting(room:String,w:Dictionary)->bool:
-	return w.get("borrowed_skiff",false) and not w.has("skiff_afloat") and room==ROOMS[dock(w)]
+	return not w.has("skiff_afloat") and room==ROOMS[dock(w)]
+
+func shore_point(w:Dictionary)->Vector2:
+	var p:Vector2=TIED[dock(w)]
+	if dock(w)==0 and w.get("skiff_line",{}).get("off_post",false):p.x-=21
+	return p
 
 func visible_hull(g,place:Vector2)->bool:
-	return waiting(g.room,g.world) and Rect2(TIED[dock(g.world)]-Vector2(29,47),Vector2(58,94)).has_point(place)
+	if not waiting(g.room,g.world):return false
+	if dock(g.world)==0 and Rect2(FEET[0]-Vector2(12,25),Vector2(24,30)).has_point(place):return true
+	return Rect2(shore_point(g.world)-Vector2(29,47),Vector2(58,94)).has_point(place)
+
+func from_bank(g)->void:
+	if g.room=="street" and not g.world.get("borrowed_skiff",false):g.cast_off.open(g)
+	else:open(g)
 
 func open(g)->void:
 	var i:=dock(g.world)
 	if g.room!=ROOMS[i]:
 		g.say("沈娘","小划子还系在"+str(NAMES[i])+"。桨在舱里，你到那儿去解缆。");return
-	g.world["borrowed_skiff"]=true
+	g.world.erase("skiff_line");g.world["borrowed_skiff"]=true
 	course.clear();inside_reach=i==3
 	pos=BERTHS[i];bearing=ANGLES[i];velocity=Vector2.ZERO;anchored=true
 	var state:Variant=g.world.get("skiff_afloat",{})
@@ -216,9 +227,12 @@ func shore(v,g)->void:
 	if g.room=="mill":Reach.ladder_on_bank(v)
 	if not waiting(g.room,g.world):return
 	var i:=dock(g.world)
-	var p:Vector2=TIED[i]
+	var p:=shore_point(g.world)
 	v.draw_texture_rect(EMPTY,Rect2(p-Vector2(18,40),Vector2(36,80)),false)
-	v.draw_line(p-Vector2(4,32),FEET[i]+Vector2(0,3),Color("#8b7753"),2,true)
+	if not g.world.get("skiff_line",{}).get("off_post",false):
+		v.draw_line(p-Vector2(4,32),FEET[i]+Vector2(0,3),Color("#8b7753"),2,true)
+	if i==0:
+		v.draw_texture_rect(preload("res://assets/red_post.webp"),Rect2(FEET[i]-Vector2(12,25),Vector2(24,30)),false)
 
 func draw(v,g)->void:
 	var frame:=deck.camera(self)
