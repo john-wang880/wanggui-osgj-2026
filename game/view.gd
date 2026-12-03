@@ -737,6 +737,7 @@ func overlay()->void:
 		"eaves_garden":g.garden.draw(self,g)
 		"balsam_pod":g.seeds.draw(self,g)
 		"rice_wrap","rice_parcel":g.rice.draw(self,g)
+		"ticket_light":g.ticket_light.draw(self,g)
 		"ferry_tickets":g.stub.draw(self,g)
 		"balsam_sow":g.seeds.draw_sow(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)

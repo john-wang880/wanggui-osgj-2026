@@ -140,6 +140,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 			if pos.distance_to(SEAT)<38:compare(g)
 			else:remember(g)
 		return
+	if g.ticket_light.ENTRY.has_point(at) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 	if g.seeds.BACK.has_point(at):close(g);return
 	if not counter(g):return
 	if ROTATE.has_point(at):turn(g);return
@@ -150,6 +151,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		dragging=true;offset=pos-at
 
 func key(g,k:Key)->void:
+	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE or (not counter(g) and k in [KEY_ENTER,KEY_E,KEY_Q]):close(g);return
 	if not counter(g):return
 	if k in [KEY_1,KEY_2,KEY_3]:choose(g,k-KEY_1);return
@@ -171,6 +173,7 @@ func right(v,i:int,where:Vector2,scale_:float,turned:bool)->void:
 func draw(v,g)->void:
 	v.draw_texture_rect(DESK,Rect2(0,0,960,540),false)
 	g.testimony.button(v,g.seeds.BACK,"Esc  收起")
+	g.ticket_light.button(v,g)
 	var solved:bool=g.notes.has("ferry_guest_pair")
 	var waiting:=not counter(g) and not solved
 	var left:=SPREAD
@@ -192,4 +195,5 @@ func draw(v,g)->void:
 		elif waiting:help="西渡的半枚红印。沈娘那里收着另一半。"
 		else:help="沈娘解开了存根绳。哪张的断口和红印能合上？"
 	v.label_text(Vector2(29,504),help,17,Color("#fff3d9"))
+	if not counter(g) and g.ticket_light.source_at(g)=="":v.label_text(Vector2(30,528),"纸里透着细丝。到家里后窗，或带一盏点着的旧灯，再把它举起来。",13,Color("#d0d7c2"))
 	if counter(g):v.label_text(Vector2(30,528),"拖存根贴近断口　·　1 / 2 / 3 选，方向键平移，R 调头，E 对合",13,Color("#d0d7c2"))

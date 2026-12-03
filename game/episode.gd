@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"ticket_fibre":"渡条举到亮处，斜持着看，纸里的细丝分成两叉，像一截鱼尾。那道纹和纸上的朱印不一样。",
+	"ticket_stock":"沈娘说，旧纸坊从抄好的纸边裁出这一摞渡条。同一张帘抄出来的纸，迎光时都能见到细丝里的一尾鱼。",
 	"rice_packed":"从笼里取一捧热米，横着铺在叶子上，左右向里一折。我自己包的粢饭，揣在身上还暖。",
 	"rice_shared":"把自己包的粢饭送到手上。对方咬开荷叶的那一头，我才晓得送吃的是要看人怎么吃。",
 	"kite_span":"我迎着桥上的东风跑，等线绷直才松线轴。娘糊的纸燕扬起两根红尾巴，飞到了后窗能看见的柳梢上头。",
@@ -260,6 +262,8 @@ static func run(g,a:String)->void:
 		"dent":g.lamp_marks.open(g)
 		"fiber":g.fact("fiber");g.say("阿澄","一边毛得扎手，一边却磨亮了。木托还好好的。")
 		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
+		"ticket_stock":
+			g.fact("ticket_stock");g.say("沈娘","印是我盖的，鱼是帘上带出来的。旧纸坊每回开帘，都替我把边纸留一摞。","你拿这条去迎光照照坊里的纸。整尾鱼比这半截尾巴好认。")
 		"kite_window":g.say("阿芸","先是红尾巴过了窗棂，再是肚上的那朵花。我就猜是你把它放起来了。","以前你爹牵着你跑，你还得用两只手抱着线轴呢。")
 		"skip_echo":g.say("沈娘","你那一下我听到了。石片掠水是噗、噗，进洞又回过来一声。","柳桥下那两响可硬多了。你站到桥心，扶着栏听听。")
 		"showlamp":

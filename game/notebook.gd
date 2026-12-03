@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"ticket_fibre":["渡条背光的一截鱼尾","举纸透光","west","boatwoman","西渡沈娘处"],
+	"ticket_stock":["旧纸坊裁的边纸","沈娘亲口说起","mill","sheet","纸坊抄纸槽"],
 	"rice_packed":["自己裹的粢饭","亲手包过","home","rice_steamer","阿澄家饭桌"],
 	"rice_shared":["掌心里的热饭","亲手递过","home","rice_steamer","阿澄家饭桌"],
 	"kite_span":["红尾巴越过柳梢","亲手放线","bridge","bridge","柳桥桥心"],
@@ -156,6 +158,7 @@ const PAIRS=[
 	["fiber","mill_iron","灯托上麻绳磨亮的那一面，正对得上铁钩的亮槽。水带走木托以前，绳子已经磨断了。"],
 	["gauge","reedline","铜钉旁和芦根上都留着高过水面的湿痕。原来昨夜这两处都涨过水。"],
 	["report","mill_meet","阿渡说爹坐在干处。绕过窄阶亲眼见到他，我才晓得他那只脚为什么不能走回来。"],
+	["ticket_fibre","watermark","当初渡条上只透出一小截尾巴。看过纸坊的整张纸，我才认出两边都是细帘丝里的那尾鱼。"],
 	["watermark","paper_boat","那尾鱼原在帘纹里，纸一折，鱼就跟着豆子的船回来了。"],
 	["night","supper","早些时候，娘摆了三双筷子，爹的碗却扣着。如今那只碗里也盛上饭了。"]
 ]

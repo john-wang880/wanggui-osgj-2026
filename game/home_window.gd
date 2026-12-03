@@ -98,6 +98,7 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE:g.screen="walk";grip=false
 	elif k==KEY_R:wave(g)
 	elif k in [KEY_A,KEY_LEFT]:move_to(lean-.36)
@@ -111,6 +112,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed:
+		if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 		if EXIT.has_point(p):g.screen="walk";grip=false;return
 		if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
 		if LEFT.has_point(p):move_to(lean-.36);return
@@ -185,6 +187,7 @@ func draw(v,g)->void:
 		v.draw_set_transform(Vector2.ZERO)
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,294,63),false)
 	v.label_text(Vector2(27,42),"家里 · 临河后窗",24,v.CREAM,true)
+	g.ticket_light.button(v,g)
 	v.draw_rect(EXIT,Color("#283930ee"));v.center(EXIT.get_center()+Vector2(0,6),"离窗  Esc",15,v.CREAM)
 	v.rect(0,440,960,100,Color("#27392f"))
 	var line:=words if words!="" else "岸边有人，水上也有一点亮。挪开木棂，看一眼。"

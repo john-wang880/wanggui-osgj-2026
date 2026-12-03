@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var ticket_light:=preload("res://ticket_light.gd").new()
 var glance:=preload("res://scene_glance.gd").new()
 var rice:=preload("res://rice_wrap.gd").new()
 var kite:=preload("res://swallow_kite.gd").new()
@@ -320,6 +321,7 @@ func _notification(what:int)->void:
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
 		if screen=="balsam_pod":seeds.focus_lost(self)
+		if screen=="ticket_light":ticket_light.grip="";ticket_light.remember(self)
 		if screen=="rice_wrap":rice.cancel();persist()
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
 		if screen=="balsam_sow":seeds.picked=false
@@ -753,6 +755,7 @@ func prepare_options(id:String)->void:
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
 	if id=="mother" and room=="home" and notes.has("kite_span"):options.append(["问娘窗里有没有看见纸燕","kite_window"])
+	if id=="boatwoman" and room=="street" and notes.has("ticket_fibre"):options.append(["问沈娘渡条里的鱼尾纹","ticket_stock"])
 	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
 	if id=="boatwoman" and room=="street" and notes.has("heel_quay"):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
@@ -1126,6 +1129,11 @@ func _input(e:InputEvent)->void:
 	if screen=="stone_skip":
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="ticket_light":
+		if e is InputEventMouse:ticket_light.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:ticket_light.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen in ["rice_wrap","rice_parcel"]:
