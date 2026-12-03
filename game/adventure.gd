@@ -379,7 +379,8 @@ func begin(fresh:bool)->void:
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	whistle.quiet()
-	if target!=room and room=="street" and screen not in ["title","overwrite","samples"]:hoop.keep(self,true)
+	if target!=room and room=="street" and screen not in ["title","overwrite","samples"]:
+		hoop.volley.end(self);hoop.keep(self,true)
 	show_first_steps=false
 	chestnuts.leaving(self,target)
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
@@ -708,6 +709,7 @@ func choices(id:String)->void:
 	wayslip.menu(self,id)
 	tea_counter.menu(self,id)
 	shared_tea.menu(self,id)
+	hoop.volley.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])

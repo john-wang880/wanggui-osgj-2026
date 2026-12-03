@@ -45,6 +45,7 @@ func take(g)->void:
 	configure(g)
 	if not links.clear(g,g.local_spots.mother.p,g.hero,people):
 		g.alert("隔着东西，够不着娘的手。",1.7);return
+	g.hoop.volley.end(g)
 	if trip.location=="":
 		trip.location=g.room;trip.foot=g.local_spots.mother.p;trip.previous=trip.foot
 		trip.leg=1;trip.facing=0;trip.age=1;trip.travel=0;trip.from=trip.BERTH
@@ -75,15 +76,19 @@ func step(g,dt:float)->void:
 func walk_home(g,dt:float)->void:
 	var trip=g.mother_walk
 	var door:Vector2=g.local_spots.exit.p if g.room=="tea" else trip.STREET[0]
+	if walk_to(g,door,dt):trip.clear_walk(g)
+
+func walk_to(g,door:Vector2,dt:float)->bool:
+	var trip=g.mother_walk
 	home_route.configure(g,"mother")
-	if not home_route.built:home_route.fill_slice(g);return
+	if not home_route.built:home_route.fill_slice(g);return false
 	if home_steps.is_empty():
 		home_steps=home_route.find_path(g,{"id":g.Mark.ID,"p":door},trip.foot)
-		if home_steps.is_empty():return
+		if home_steps.is_empty():return false
 	var goal:=home_steps[0]
 	trip.move_foot(g,trip.foot.move_toward(goal,91*dt))
 	if trip.foot==goal:home_steps.remove_at(0)
-	if trip.foot.distance_to(door)<1:trip.clear_walk(g)
+	return trip.foot.distance_to(door)<1
 
 func button_text(g)->String:return "松开手" if joined(g) else "牵娘的手"
 

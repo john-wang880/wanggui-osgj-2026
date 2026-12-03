@@ -77,6 +77,7 @@ func act(g,id:String)->void:
 		"invite":invite(g)
 		"hand":g.screen="walk";hand.take(g)
 		"back":
+			g.hoop.volley.end(g)
 			if location in ["street","tea"]:
 				if mode in ["hand","waiting"]:
 					mode="homeward";hand.home_steps.clear()
@@ -118,6 +119,7 @@ func step(g,dt:float)->void:
 	previous=foot
 	if raised>0:
 		raised=maxf(0,raised-span);g.renderer.queue_redraw()
+	if mode=="waiting" and g.hoop.volley.active(g):g.hoop.volley.step(g,span);return
 	if mode=="hand":hand.step(g,span);return
 	if mode=="homeward":hand.walk_home(g,span);return
 	if mode in ["lead","back"]:

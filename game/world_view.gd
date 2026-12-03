@@ -198,6 +198,10 @@ func sync()->void:
 			if g.screen=="walk":actor.pose(g.follow_facing,floori(g.walk_time*6)%4 if walking else 0,false)
 	if mother_actor!=null and g.mother_walk.location==scene_room:
 		var outing=g.mother_walk
+		var pose_kind:="mother_hoop" if g.hoop.volley.ready_pose(g) else "mother"
+		if mother_actor.kind!=pose_kind:
+			mother_actor.kind=pose_kind;mother_actor.reflected.set_kind(pose_kind)
+			mother_actor.queue_redraw();mother_actor.reflected.queue_redraw()
 		var walking:bool=outing.moving and g.screen=="walk"
 		mother_actor.position=outing.previous.lerp(outing.foot,clampf(Engine.get_physics_interpolation_fraction(),0,1)) if walking else outing.foot
 		mother_actor.place_on_surface(scene_room)

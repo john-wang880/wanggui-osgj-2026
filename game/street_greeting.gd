@@ -45,6 +45,7 @@ func update(g,dt:float)->void:
 		if g.hero.distance_to(g.mother_walk.foot)<130:id="mother"
 		elif id=="mother":return
 	if id.is_empty() or not g.local_spots.has(id):return
+	if id=="mother" and g.hoop.volley.active(g):return
 	var feet:Vector2=g.local_spots[id].p
 	if g.hero.distance_squared_to(feet)>152*152:return
 	var cue:=""

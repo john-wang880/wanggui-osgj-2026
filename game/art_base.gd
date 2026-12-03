@@ -64,6 +64,7 @@ func draw_person(id:String,p:Vector2,dir:int,frame:int,scale_factor:float)->void
 	draw_figure(id,p,dir,frame,scale_factor)
 
 func draw_figure(id:String,p:Vector2,dir:int,frame:int,scale_factor:float)->void:
+	if id=="mother_hoop":preload("res://hoop_pass.gd").paint_pose(self,p,dir,scale_factor);return
 	if id=="xiaoman":
 		var height:=47.0*scale_factor
 		var size_:=Vector2(height*.328,height)

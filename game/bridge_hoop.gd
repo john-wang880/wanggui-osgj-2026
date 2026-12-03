@@ -8,6 +8,7 @@ const WEST:=Vector2(555,516)
 const EAST:=Vector2(967,516)
 const BUTTON:=Rect2(401,486,153,34)
 const RADIUS:=27.0
+var volley:=preload("res://hoop_pass.gd").new()
 var foot:=START
 var velocity:=Vector2.ZERO
 var bearing:=Vector2.RIGHT
@@ -41,6 +42,7 @@ func keep(g,leaving:=false)->void:
 
 func fall(g,hit:bool)->void:
 	if not upright:return
+	if volley.active(g) and volley.phase(g)==volley.INBOUND:volley.change(g,volley.READY)
 	velocity=Vector2.ZERO;upright=false;side=0;stroke=0
 	g.play_foley(preload("res://assets/step_stone.wav"))
 	g.alert("铁环磕在边上，打了个旋儿。靠近还能扶起来。" if hit else "铁环晃了两下，在石板上躺平了。",2)
@@ -61,6 +63,7 @@ func action(g)->void:
 
 func push(g)->void:
 	if not reachable(g) or cooldown>0:return
+	if volley.hand_action(g):return
 	if not upright:action(g);return
 	var steering:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if steering.length_squared()<.01 and g.scene_walk.destination.is_finite():
@@ -81,13 +84,14 @@ func tick(g,dt:float)->void:
 		if touched:lift=move_toward(lift,.22,span*2)
 		return
 	if velocity.is_zero_approx():
-		if not reachable(g):fall(g,false)
+		if not reachable(g) and not (volley.active(g) and volley.phase(g)==volley.HOLDING):fall(g,false)
 		return
 	var from:=foot
 	var next:=foot+velocity*span
 	var threshold:bool=next.y<419 and (absf(next.x-317)<55 or absf(next.x-1233)<55 or absf(next.x-1454)<32)
 	if threshold or g.Excursion.crossed("street",next+bearing*10,bearing)!="" or not g.Map.on_floor("street",next,g.world):
 		fall(g,true);return
+	if volley.intercept(g,next):return
 	for spot in g.hotspots:
 		if spot.person and next.distance_squared_to(spot.p)<17*17:
 			fall(g,true);return
@@ -112,6 +116,7 @@ func tick(g,dt:float)->void:
 func click(g,at:Vector2)->bool:
 	if not local:return false
 	if upright and BUTTON.has_point(at):
+		if volley.hand_action(g):return true
 		if reachable(g):push(g)
 		else:g.alert("赶近几步，推杆才够得着。",1.4)
 		return true
@@ -122,7 +127,11 @@ func click(g,at:Vector2)->bool:
 func hud(v,g)->void:
 	if not local or not upright or g.minimap.expanded:return
 	v.draw_rect(BUTTON,Color("#2e4039ed"))
-	v.center(BUTTON.get_center()+Vector2(0,5),"K　轻推圈沿" if reachable(g) else "赶上铁环",16,v.CREAM)
+	var caption:="K　轻推圈沿" if reachable(g) else "赶上铁环"
+	if volley.active(g):
+		if volley.phase(g)==volley.HOLDING:caption="站开，等娘回推"
+		elif volley.phase(g)==volley.INBOUND:caption="K　接住铁环" if foot.distance_to(g.hero)<=53 else "等铁环滚近"
+	v.center(BUTTON.get_center()+Vector2(0,5),caption,16,v.CREAM)
 
 func chalk(v,at:Vector2,dir_:int)->void:
 	var tint:=Color("#f4e9c6bf")
@@ -146,7 +155,7 @@ func draw(v,g)->void:
 	v.draw_set_transform_matrix(axes*Transform2D(angle,Vector2.ZERO))
 	v.draw_texture_rect(IRON,Rect2(-RADIUS,-RADIUS,RADIUS*2,RADIUS*2),false)
 	v.draw_set_transform(Vector2.ZERO)
-	if upright and reachable(g):
+	if upright and reachable(g) and not (volley.active(g) and volley.phase(g) in [volley.HOLDING,volley.INBOUND]):
 		var hand:Vector2=g.drawn_hero+Vector2(8 if foot.x>=g.hero.x else -8,-40)
 		var point:=foot+Vector2(-bearing.x*14,-12)
 		var end:=point+(hand-point).normalized()*(5 if stroke>.06 else 13)
