@@ -40,14 +40,14 @@ func enter(g)->void:
 	var same:bool=save.get("room","")==g.room
 	if eligible(g) and save.get("mode","") in ["hand","waiting"] and not same:
 		if save.mode=="waiting":return
-		if g.room not in ["street","home"]:
+		if g.room not in ["street","home","tea"]:
 			save["mode"]="waiting";return
-	var together:bool=save.get("mode","")=="hand" and g.room in ["street","home"]
+	var together:bool=save.get("mode","")=="hand" and g.room in ["street","home","tea"]
 	if not eligible(g) or not (same or together or (save.get("room","")=="home" and g.room=="street")):
 		g.world.erase("mother_walk");return
-	if g.room not in ["street","home"]:g.world.erase("mother_walk");return
+	if g.room not in ["street","home","tea"]:g.world.erase("mother_walk");return
 	location=g.room
-	var route:Array=HOME if location=="home" else STREET
+	var route:Array=([g.Map.SPAWN.tea] if location=="tea" else (HOME if location=="home" else STREET))
 	foot=save.get("at",route[0]) if same else route[0]
 	if not g.Map.on_floor(location,foot,g.world):foot=route[0]
 	previous=foot;leg=clampi(int(save.get("leg",1)) if same else 1,0,route.size())
@@ -67,7 +67,7 @@ func menu(g)->void:
 		if g.room=="home" and eligible(g):
 			g.options.append(["陪娘去西渡问船","motherwalk:invite"]);g.options.append(["牵娘的手，我来带路","motherwalk:hand"])
 		return
-	if g.room=="street":g.options=[]
+	if g.room in ["street","tea"]:g.options=[]
 	g.options.push_front(["问娘在看什么" if leg>=STREET.size() and location=="street" else "跟娘说句话","motherwalk:ask"])
 	if mode in ["lead","hand","waiting"]:g.options.append(["松开手，在这里等我" if mode=="hand" else "牵娘的手，我来带路","motherwalk:hand"])
 	if mode not in ["back","homeward"]:g.options.append(["我自己去找，娘先回家吧","motherwalk:back"])
@@ -77,7 +77,7 @@ func act(g,id:String)->void:
 		"invite":invite(g)
 		"hand":g.screen="walk";hand.take(g)
 		"back":
-			if location=="street":
+			if location in ["street","tea"]:
 				if mode in ["hand","waiting"]:
 					mode="homeward";hand.home_steps.clear()
 				else:mode="back";leg=clampi(leg-1,0,STREET.size()-1)
@@ -85,6 +85,7 @@ func act(g,id:String)->void:
 			g.say("阿芸","好，我回去温着饭。你见着你爹，叫他别急着走。");g.persist()
 		"ask":
 			var line:="我走慢些。你来开门，我们从门前那条石路下去。"
+			if location=="tea":line="你去借茶伯的炉子，泡一碗带盖的来。咱们坐到窗边慢慢喝。"
 			if location=="street":
 				if mode in ["back","homeward"]:line="娘认得路。你去吧，灶上的饭我还得看着。"
 				elif mode=="hand":line="你带路。桥上能望见水，低阶才好问船。"

@@ -714,6 +714,7 @@ func overlay()->void:
 		"wayside_look":g.wayslip.draw(self,g)
 		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)
+		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)
 		"ferry_knock":g.ferry_knock.draw(self,g)

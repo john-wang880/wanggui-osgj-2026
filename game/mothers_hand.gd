@@ -51,7 +51,7 @@ func take(g)->void:
 	side=1 if trip.foot.x>=g.hero.x else -1
 	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
 	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
-	g.alert("娘把手递过来。咱们去西渡低阶看看过路船。",3.1)
+	g.alert("娘牵住我的手。她往茶铺靠窗的桌子看了一眼。" if g.room=="tea" else "娘把手递过来。咱们去西渡低阶看看过路船。",3.1)
 
 func step(g,dt:float)->void:
 	var trip=g.mother_walk
@@ -74,15 +74,16 @@ func step(g,dt:float)->void:
 
 func walk_home(g,dt:float)->void:
 	var trip=g.mother_walk
+	var door:Vector2=g.local_spots.exit.p if g.room=="tea" else trip.STREET[0]
 	home_route.configure(g,"mother")
 	if not home_route.built:home_route.fill_slice(g);return
 	if home_steps.is_empty():
-		home_steps=home_route.find_path(g,{"id":g.Mark.ID,"p":trip.STREET[0]},trip.foot)
+		home_steps=home_route.find_path(g,{"id":g.Mark.ID,"p":door},trip.foot)
 		if home_steps.is_empty():return
 	var goal:=home_steps[0]
 	trip.move_foot(g,trip.foot.move_toward(goal,91*dt))
 	if trip.foot==goal:home_steps.remove_at(0)
-	if trip.foot.distance_to(trip.STREET[0])<1:trip.clear_walk(g)
+	if trip.foot.distance_to(door)<1:trip.clear_walk(g)
 
 func button_text(g)->String:return "松开手" if joined(g) else "牵娘的手"
 

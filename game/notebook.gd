@@ -9,6 +9,7 @@ const ENTRIES={
 	"gate_fish":["门闩背后的小鱼","亲眼所见","street","gate","后巷格门"],
 	"gate_fish_child":["尾巴旁的那一点","当面听到","mill","douzi","豆子"],
 	"tea_at_counter":["半盏清茶递过柜台","亲手冲过","tea","teaman","茶铺柜边"],
+	"tea_together":["窗边的两只茶盏","一起喝过","tea","teaman","靠窗的茶桌"],
 	"tea_for_mother":["揭开茶盖给娘","亲手送到","home","mother","娘手里的茶碗"],
 	"tea_for_ferrier":["收缆人的茶","亲手送到","west","boatwoman","渡口茶香"],
 	"walked_west_slip":["我认得去西渡的路","实地认过","west","lamp","西渡低阶"],

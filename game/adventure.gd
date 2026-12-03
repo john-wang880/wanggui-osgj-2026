@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var shared_tea:=preload("res://shared_tea.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
 var wayslip:=preload("res://wayside_slip.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
@@ -230,6 +231,7 @@ func hush()->void:
 	for n in [music,steps,sound,knocking]:n.stop()
 func shutdown()->void:
 	if closing:return
+	if screen=="shared_tea":shared_tea.rest(self)
 	if screen=="tea_counter":tea_counter.set_down(self)
 	if screen=="ford":ford.record(self)
 	if screen=="skiff_cast_off":cast_off.keep(self)
@@ -299,6 +301,7 @@ func _notification(what:int)->void:
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="lattice_gate":lattice_gate.cancel(self)
+		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
 		if screen=="family_map":family_map.cancel()
 		if screen=="travel_bundle":travel_bundle.cancel()
@@ -563,6 +566,7 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	age+=dt
 	whistle.tick(self,dt)
+	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
@@ -697,6 +701,7 @@ func choices(id:String)->void:
 	umbrella.menu(self,id)
 	wayslip.menu(self,id)
 	tea_counter.menu(self,id)
+	shared_tea.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
@@ -1039,6 +1044,11 @@ func _input(e:InputEvent)->void:
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="shared_tea":
+		if e is InputEventMouse:shared_tea.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:shared_tea.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="tea_counter":

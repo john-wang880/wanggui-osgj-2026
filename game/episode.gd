@@ -9,6 +9,7 @@ const JOURNAL={
 	"gate_fish":"格门的横木抬起后，灯下显出一条炭笔小鱼，尾巴旁多了个点。",
 	"gate_fish_child":"豆子说画尾巴时炭头断了。画在格门上的小鱼，是他小时候留下的。",
 	"tea_at_counter":"茶伯端起我冲的半盏清茶，说爹也总留一边碗沿给他端。",
+	"tea_together":"娘跟我进了桥东茶铺。一碗刚泡的茶，分成了两盏。",
 	"tea_for_mother":"我从茶铺带回一碗盖好的热茶，亲手递给娘。",
 	"tea_for_ferrier":"我把亲手冲的茶递给沈娘，等她收了缆再喝。",
 	"walked_west_slip":"我认出了门上垂着的渔网、白花下的一对瓮，还有西渡石岸系着的乌篷。",
@@ -198,6 +199,8 @@ static func run(g,a:String)->void:
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
 	if a.begins_with("eaves:"):g.umbrella.run(g,a.trim_prefix("eaves:"));return
+	if a=="teatable:sit":g.shared_tea.open(g);return
+	if a=="teatable:pack":g.shared_tea.pack(g);return
 	if a=="teabrew:open":g.tea_counter.open(g);return
 	if a=="teabrew:give":g.tea_counter.give(g,g.source);return
 	if a.begins_with("wayslip:"):g.wayslip.take(g,a.trim_prefix("wayslip:"));return

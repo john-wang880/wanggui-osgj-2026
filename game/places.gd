@@ -40,10 +40,10 @@ static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
 	for b in preload("res://caltrop_yoke.gd").spots(room,world):result.append(point(b[0],b[1].x,b[1].y,b[2]))
 	var outing:Dictionary=world.get("mother_walk",{})
-	if room=="home" and outing.get("room","")=="street" and outing.get("mode","")=="waiting":result=result.filter(func(b):return b.id!="mother")
-	if outing.get("room","")==room and room in ["home","street"]:
+	if room=="home" and outing.get("room","") in ["street","tea"] and outing.get("mode","")=="waiting":result=result.filter(func(b):return b.id!="mother")
+	if outing.get("room","")==room and room in ["home","street","tea"]:
 		var at:Vector2=outing.at
-		if room=="street":result.append(point("mother",at.x,at.y,"阿芸",true))
+		if room!="home":result.append(point("mother",at.x,at.y,"阿芸",true))
 		else:
 			for b in result:
 				if b.id=="mother":b.p=at
