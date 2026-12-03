@@ -722,6 +722,8 @@ func overlay()->void:
 		"witness_chart":g.testimony.draw(self,g)
 		"piling_rubbing":g.piling.draw(self,g)
 		"eaves_garden":g.garden.draw(self,g)
+		"balsam_pod":g.seeds.draw(self,g)
+		"balsam_sow":g.seeds.draw_sow(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)

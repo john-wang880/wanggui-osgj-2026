@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="balsam_seedcloth":
+		draw_texture_rect(g.seeds.BRANCH,card,false);draw_texture_rect(g.seeds.CLOTH,Rect2(card.position+card.size*Vector2(.34,.54),card.size*Vector2(.55,.37)),false);return
 	if id=="balsam_eaves":
 		draw_texture_rect(g.garden.WALL,card,false)
 		var height:=card.size.y*.81

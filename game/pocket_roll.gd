@@ -2,6 +2,7 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"裹凤仙籽的手帕":preload("res://assets/balsam_cloth.webp"),
 	"桂花油纸伞":preload("res://assets/umbrella_folded.webp"),"给茶伯的字条":preload("res://assets/route_paper.webp"),
 	"纸包桂花":preload("res://assets/osmanthus_packet.webp"),
 	"空手":preload("res://assets/roll_palm.webp"),"长钩":preload("res://assets/roll_hook.webp"),

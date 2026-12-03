@@ -36,6 +36,7 @@ var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
+var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
@@ -299,7 +300,8 @@ func _exit_tree()->void:
 	if writer.poll(true)!=OK:push_error("未能完成写档")
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
-	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():umbrella.unfocused=false
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+		umbrella.unfocused=false;seeds.paused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		umbrella.dragging=false;umbrella.unfocused=true
 		scene_walk.stop();scene_walk.hover_id=""
@@ -308,6 +310,8 @@ func _notification(what:int)->void:
 		if screen=="witness_chart":testimony.dragging=-1
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
+		if screen=="balsam_pod":seeds.focus_lost(self)
+		if screen=="balsam_sow":seeds.picked=false
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
@@ -580,7 +584,8 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	age+=dt
 	whistle.tick(self,dt)
-	if screen=="eaves_garden" or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
+	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
+	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
 		garden.tick(self,dt)
 		if screen=="eaves_garden":renderer.queue_redraw()
 	if screen=="piling_rubbing" and piling.direction!=0:piling.tick(self,dt);renderer.queue_redraw()
@@ -770,6 +775,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id=="eaves_flower":garden.open(self);return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:say("阿澄","铁圈上的红线头都磨白了。桥那头还有一道粉线。");return
@@ -822,6 +828,7 @@ func interact()->void:
 	if near.is_empty():return
 	var id:String=near.id;source=id
 	if id=="eaves_flower":garden.open(self);return
+	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:hoop.action(self);return
@@ -914,8 +921,11 @@ func carried_items()->Array:
 	if skiff.post.stage(self)=="carrying":a.append("小满的染样")
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
+	if seeds.stock(world)>0:a.append(seeds.POCKET)
 	return a
 func use_carried(item:String)->void:
+	if item==seeds.POCKET:
+		say("阿澄","布角里裹了%d粒凤仙籽。家门外和茶铺前各有一道松土的石缝。"%seeds.stock(world));return
 	if item in [umbrella.NOTE,umbrella.PACKET]:umbrella.read(self);return
 	if item=="扣盖的茶碗":say("阿澄",tea_counter.description(tea_counter.cup(self))+"，碗沿盖得稳稳的。递到人手里再揭盖。");return
 	if item=="娘的指路笺":wayslip.take(self,wayslip.route(self));return
@@ -1069,6 +1079,16 @@ func _input(e:InputEvent)->void:
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="balsam_pod":
+		if e is InputEventMouse:seeds.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:seeds.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="balsam_sow":
+		if e is InputEventMouse:seeds.sow_pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:seeds.sow_key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="eaves_garden":

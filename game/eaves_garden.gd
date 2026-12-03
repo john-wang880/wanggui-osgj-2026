@@ -84,6 +84,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		if held>=0:rest(g)
 		return
 	if CLOSE.has_point(at):rest(g);g.screen="walk";return
+	if g.seeds.PEEK.has_point(at) or POT.has_point(at):g.seeds.open(g);return
 	if TURN.has_point(at):reverse(selected);remember(g);return
 	var i:=trough_at(at)
 	if i<0:return
@@ -96,6 +97,7 @@ func key(g,k:Key,down:bool)->void:
 		return
 	match k:
 		KEY_ESCAPE:rest(g);g.screen="walk"
+		KEY_F:g.seeds.open(g)
 		KEY_UP,KEY_W:selected=0;moving=0
 		KEY_DOWN,KEY_S:selected=1;moving=0
 		KEY_R,KEY_E,KEY_ENTER:reverse(selected);remember(g)
@@ -157,7 +159,7 @@ func step(g,dt:float)->void:
 		if splashes[j].life<=0:splashes.remove_at(j)
 
 func tick(g,dt:float)->void:
-	var here:bool=g.screen=="eaves_garden"
+	var here:bool=g.screen in ["eaves_garden","balsam_pod"]
 	if not here and (g.screen!="walk" or g.room!="street" or xs.is_empty() or soil(g)>=NEED):return
 	if here and moving!=0:shift(selected,xs[selected]+moving*dt*150)
 	var left:=minf(dt,.2)
@@ -234,6 +236,7 @@ func draw(v,g)->void:
 	v.draw_set_transform(Vector2(ROOT.x,478),0,Vector2(1,.18))
 	v.draw_circle(Vector2.ZERO,45,Color("#4c433d69"),true,-1,true);v.draw_set_transform(Vector2.ZERO)
 	plant(v,POT,soil(g)/float(NEED));water(v)
+	g.testimony.button(v,g.seeds.PEEK,"F  看果荚")
 	v.draw_rect(Rect2(0,479,960,61),Color("#263e36ed"))
 	g.testimony.button(v,TURN,"R  调转"+("上槽" if selected==0 else "下槽"))
 	var help:="把檐水从两截竹槽引进瓦盆。"

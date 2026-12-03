@@ -4,6 +4,9 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"balsam_seedcloth":"荚皮弹开，里面的籽四下飞。我把小小的花籽裹在蓝花手帕里。",
+	"balsam_by_home":"我在家门边铺石间的松土里留下一粒籽，用一片碎瓦做了记号。",
+	"balsam_by_tea":"我从家门一路带来一粒凤仙籽，把它种在茶铺门前有日光的石缝里。",
 	"balsam_eaves":"我把两截竹槽挪到一块儿，檐水穿过竹节，一滴滴落进门边凤仙的根土。",
 	"piling_print":"薄纸贴在空桩上。用炭从一边擦到另一边，上下留下两道白印。下面那道宽得多。",
 	"piling_reader":"沈娘说，她用细绳拴小划子，留下上头的窄印。爹的船使粗缆，常在下头那道宽印里系稳。",
