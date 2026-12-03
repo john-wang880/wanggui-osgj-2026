@@ -25,6 +25,7 @@ var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
 var ferry_cargo:=preload("res://ferry_cargo.gd").new()
 var gangway:=preload("res://mill_gangway.gd").new()
+var helm:=preload("res://ferry_helm.gd").new()
 var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
@@ -216,6 +217,7 @@ func shutdown()->void:
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
+	if screen=="ferry_helm":helm.keep(self)
 	if screen=="carp_steamer":steamer.keep(self)
 	if screen=="ferry_cargo":ferry_cargo.keep(self)
 	if screen=="ferry_mooring":mooring.keep(self)
@@ -274,6 +276,7 @@ func _notification(what:int)->void:
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self)
 		if screen=="mill_gangway":gangway.rest(self)
+		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
 		heel_trail.drag=""
@@ -322,6 +325,7 @@ func begin(fresh:bool)->void:
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
 	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
 	if world.get("boarding",false):
+		if world.has("ferry_at_helm"):helm.open(self);return
 		if world.get("own_mooring",false):mooring.open(self,true)
 		else:Mill.land(self)
 		return
@@ -516,6 +520,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
@@ -948,6 +953,11 @@ func _input(e:InputEvent)->void:
 	if screen=="river_skiff":
 		if e is InputEventMouse:skiff.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:skiff.press(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="ferry_helm":
+		if e is InputEventMouse:helm.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:helm.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_mooring":

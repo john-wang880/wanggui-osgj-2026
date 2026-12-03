@@ -213,7 +213,7 @@ static func act(g,verb:String)->void:
 		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
 		"child_view","boat_view":
 			g.look_view=verb;g.screen="sightline"
-		"board","seats","escort":
+		"board","seats","escort","helm":
 			if w.get("rescued",false):return
 			if not ready(w):g.say("陈和","我能扶栏。可这中间要是少一级，就得有人把我背过去。")
 			elif w.get("lamp_seat","bag")!="low":g.say("豆子","娘，你先别走。坡最下面那一级，我还没看见。")
@@ -222,6 +222,9 @@ static func act(g,verb:String)->void:
 			else:
 				w.erase("ferry_seat_draft");w.erase("gangway_steps")
 				w["boarding"]=true;g.crossing_time=0;g.screen="crossing";g.notice_time=0
+				if verb=="helm":
+					w["ferry_at_helm"]={"trim":g.ferry_seats.moment()}
+					g.helm.open(g)
 		"home":g.enter("home",Vector2(468,617),3);g.source="mother";g.say("阿芸","鞋留在门口。人都进来，让我好好看看。")
 		"ashore":
 			match g.source:

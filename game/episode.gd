@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"ferry_helm":"苇尖和残桥往身后退。我把一船人慢慢送到西渡的红灯下，放平了手里的桨。",
 	"steamed_carp":"西渡钓来的银鲫上了竹笼。等汽细下来，揭盖，连同葱姜一块端到家里的桌边。",
 	"quay_carp":"漂尖先点了两下，接着整个沉了。鱼挣的时候松些线，一尾银鲫便慢慢游到了脚边。",
 	"rice_saved":"门缝里灌风。我把青碗从矮凳上端回来，扣在爹平日坐的那一边。",
