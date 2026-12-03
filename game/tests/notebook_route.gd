@@ -1,5 +1,12 @@
 extends "res://tests/guide_route.gd"
 
+func click_book(at:Vector2)->void:
+	var pos:Vector2=g.renderer.get_global_transform_with_canvas()*at
+	for down in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=pos;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
+		root.push_input(e,true)
+
 func select_note(id:String)->void:
 	tap(KEY_TAB)
 	for i in g.notes.size():
@@ -29,6 +36,8 @@ func run()->void:
 	check(g.Notebook.related(g.notes,"departure").size()==1,"two independent witnesses can be read together")
 	use("bridge");use("plank")
 	select_note("plank");check(g.Notebook.related(g.notes,"plank").size()==1,"both firsthand observations are available")
+	check(g.folded_note=="","ordinary saves have no fold")
+	tap(KEY_F);check(g.folded_note=="plank","fold a named record")
 	await capture("阿澄的手记");tap(KEY_R)
 	check(g.pair_index==0,"open two pages");await capture("桥东的两声")
 	tap(KEY_ESCAPE);check(g.screen=="journal" and g.current_note()=="plank","return to same entry")
@@ -36,7 +45,19 @@ func run()->void:
 	tap(KEY_TAB);use("tea");choose_at("teaman","问桥东的响声")
 	g.persist();g.writer.poll(true)
 	check(DirAccess.copy_absolute(chapter_file,chapter_file+".before_notebook")==OK,"preserve real notebook fixture")
-	select_note("plank");tap(KEY_E)
+	g.hush();cleanup();spawn();tap(KEY_ENTER);tap(KEY_TAB)
+	check(g.current_note()=="tea" and g.folded_note=="plank","new observations and old folded record both survive restart")
+	click_book(g.Notebook.BACK_TO_FOLD.get_center())
+	check(g.current_note()=="plank","click turns to a fold after a detour")
+	click_book(g.Notebook.NOTE_ROWS.position+Vector2(32,12))
+	check(g.current_note()=="tea","select another page by mouse")
+	click_book(g.Notebook.FOLD_BUTTON.get_center())
+	check(g.folded_note=="tea","move the only fold using the page button")
+	tap(KEY_S);tap(KEY_J);check(g.current_note()=="tea","keyboard jumps to the moved fold")
+	tap(KEY_F);check(g.folded_note=="" and not g.known_save.has("folded_note"),"unfold also clears the saved marker")
+	tap(KEY_S);var previous:String=g.current_note();tap(KEY_J)
+	check(previous==g.current_note(),"jump with no fold leaves the book alone")
+	tap(KEY_TAB);select_note("plank");tap(KEY_E)
 	check(g.guide_target=="bridge" and g.guide_note=="plank" and g.guided_spot().id=="exit","pin a particular scene from another room")
 	g.hush();cleanup();spawn();tap(KEY_ENTER)
 	check(g.guide_note=="plank" and g.guided_spot().id=="exit" and g.route_name()=="桥东木桩","saved pin preserves exact site")

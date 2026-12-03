@@ -93,6 +93,29 @@ const PAIRS=[
 	["night","supper","早些时候，娘摆了三双筷子，爹的碗却扣着。如今那只碗里也盛上饭了。"]
 ]
 
+const FOLD_BUTTON:=Rect2(698,375,159,38)
+const BACK_TO_FOLD:=Rect2(77,414,220,30)
+const NOTE_ROWS:=Rect2(77,146,220,266)
+
+static func first_row(g)->int:
+	return clampi(g.note_scroll-3,0,maxi(0,g.notes.size()-7))
+
+static func click_page(g,at:Vector2,button:MouseButton)->bool:
+	if button==MOUSE_BUTTON_LEFT:
+		if FOLD_BUTTON.has_point(at):
+			g.fold_page()
+		elif BACK_TO_FOLD.has_point(at) and g.folded_note!="":
+			g.turn_to_fold()
+		elif NOTE_ROWS.has_point(at):
+			var index:=first_row(g)+floori((at.y-NOTE_ROWS.position.y)/38)
+			if index>=g.notes.size():return false
+			g.note_scroll=index
+		else:return false
+	elif NOTE_ROWS.has_point(at) and button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		g.note_scroll=clampi(g.note_scroll+(-1 if button==MOUSE_BUTTON_WHEEL_UP else 1),0,maxi(0,g.notes.size()-1))
+	else:return false
+	return true
+
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
 	if id=="tide_print" and g.rubbing.saved(g.world).is_empty() and not g.rubbing.saved(g.world,"tide_shop_print").is_empty():

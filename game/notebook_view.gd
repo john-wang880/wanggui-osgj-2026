@@ -5,6 +5,7 @@ const PEN=Color("#1e394e")
 const FADED=Color("#4c6370")
 const RULE=Color("#adb4aa")
 const SCENERY={
+	"shed":preload("res://assets/net_shed.png"),
 	"court":preload("res://assets/drying_court.webp"),
 	"hinge":preload("res://assets/hinge_lane.webp"),
 	"loft":preload("res://assets/dye_loft.png"),
@@ -15,6 +16,7 @@ const SCENERY={
 	"mill":preload("res://assets/mill.png")
 }
 const SCENE_CENTER={
+	"shed":Vector2(770,522),
 	"court":Vector2(758,469),
 	"hinge":Vector2(780,515),
 	"quay":Vector2(780,650),
@@ -119,7 +121,7 @@ func note_list()->void:
 	if id=="":return
 	var info:Array=g.Notebook.entry(g,id)
 	var count:int=g.notes.size()
-	var first:=clampi(g.note_scroll-3,0,maxi(0,count-7))
+	var first:int=g.Notebook.first_row(g)
 	journal_label(Vector2(80,131),"见闻",18,MINT,true)
 	journal_label(Vector2(228,130),"%d / %d"%[g.note_scroll+1,count],14,MINT)
 	for i in range(first,mini(first+7,count)):
@@ -129,6 +131,10 @@ func note_list()->void:
 		if i==g.note_scroll:
 			rect(77,row_y,220,34,Color("#385650"));rect(77,row_y,3,34,GOLD)
 		journal_label(Vector2(90,row_y+23),title,16,CREAM if i==g.note_scroll else MINT)
+		if key==g.folded_note:
+			draw_colored_polygon(PackedVector2Array([Vector2(280,row_y+3),Vector2(293,row_y+3),Vector2(293,row_y+16)]),GOLD)
+	if g.folded_note!="":
+		journal_label(g.Notebook.BACK_TO_FOLD.position+Vector2(9,21),"J  翻到折角",15,GOLD)
 	var card:=Rect2(314,115,565,313)
 	draw_rect(card,PAPER)
 	journal_label(Vector2(340,153),g.Notebook.source_for(g,id),16,FADED)
@@ -138,6 +144,9 @@ func note_list()->void:
 	draw_line(Vector2(340,224),Vector2(854,224),RULE,1)
 	journal_body(Vector2(341,265),g.Notebook.text_for(g,id),510,20,PEN,33)
 	if info[4]!="":journal_label(Vector2(340,399),"重访处  ·  "+str(info[4]),16,FADED)
+	var button:Rect2=g.Notebook.FOLD_BUTTON
+	draw_rect(button,Color("#d4c8ae"))
+	journal_label(button.position+Vector2(13,25),"F  展平这一页" if id==g.folded_note else ("F  把折角移来" if g.folded_note!="" else "F  折起这一页"),16,PEN)
 	journal_label(Vector2(79,469),"W / S 翻页",15,MINT)
 	if info[4]!="":journal_label(Vector2(234,469),"E 标记重访处",15,GOLD)
 	if not g.Notebook.related(g.notes,id).is_empty():journal_label(Vector2(405,469),"R 对照两页",15,GOLD)

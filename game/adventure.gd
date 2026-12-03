@@ -104,6 +104,7 @@ var lines:Array=[]
 var speaker:=""
 var after:=""
 var note_scroll:=0
+var folded_note:=""
 var pair_index:=-1
 var journal_page:=0
 var hint_level:=0
@@ -201,6 +202,7 @@ func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite"]:return
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
+	if folded_note!="":data["folded_note"]=folded_note
 	if sync_to_display!=DEFAULT_DISPLAY_SYNC:data["display_sync"]=sync_to_display
 	if walking_with_father():data["companion"]={"foot":follow_foot,"trail":PackedVector2Array(follow_path),"facing":follow_facing}
 	if not retry_save and known_save==data and muted_on_disk==muted:return
@@ -223,6 +225,8 @@ func begin(fresh:bool)->void:
 	world=Story.START.duplicate()
 	world.merge(v.get("world",{}),true)
 	notes=v.get("notes",["night"]).duplicate();told=v.get("told",{}).duplicate()
+	var fold = v.get("folded_note","")
+	folded_note=fold if fold is String and notes.has(fold) and Notebook.ENTRIES.has(fold) else ""
 	active=v.get("active","hands");float_left=float(v.get("float_left",0));seen_end=v.get("seen_end",false)
 	show_minimap=v.get("show_minimap",true)
 	map_mark=Mark.restore(self,v.get("map_mark",{}))
@@ -681,6 +685,16 @@ func open_book()->void:
 func current_note()->String:
 	return str(notes[notes.size()-1-note_scroll]) if note_scroll<notes.size() else ""
 
+func fold_page()->void:
+	var id:=current_note()
+	if not Notebook.ENTRIES.has(id):return
+	folded_note="" if folded_note==id else id
+	persist()
+
+func turn_to_fold()->void:
+	var index:=notes.find(folded_note)
+	if index>=0:note_scroll=notes.size()-1-index
+
 func route_name()->String:
 	if guide_target==Mark.ID:
 		var place:String=Map.NAMES[map_mark.room]
@@ -769,6 +783,8 @@ func _input(e:InputEvent)->void:
 			elif rubbing.Art.CLOSE_COMPARISON.has_point(at):screen="walk"
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
+		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
+			if not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif screen=="interact" and source in ["gauge","tea_paper"] and e.button_index==MOUSE_BUTTON_LEFT:
 			var row:int=renderer.front_row(at)
@@ -865,6 +881,8 @@ func _input(e:InputEvent)->void:
 		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
 		elif reading_hint and k==KEY_R:reading_hint=false
+		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
+		elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()
 		elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0
 		elif not reading_hint and k in [KEY_E,KEY_ENTER]:revisit_note()
 		elif k in [KEY_W,KEY_UP]:note_scroll=maxi(0,note_scroll-1)
