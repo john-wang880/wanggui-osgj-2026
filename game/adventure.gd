@@ -15,6 +15,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
+var skiff:=preload("res://river_skiff.gd").new()
 var mooring:=preload("res://ferry_mooring.gd").new()
 var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
@@ -204,6 +205,7 @@ func hush()->void:
 	for n in [music,steps,sound,knocking]:n.stop()
 func shutdown()->void:
 	if closing:return
+	if screen=="river_skiff":skiff.keep(self)
 	if screen=="ferry_mooring":mooring.keep(self)
 	closing=true;persist();hush();set_process(false);set_physics_process(false)
 	await get_tree().create_timer(.20).timeout
@@ -265,6 +267,7 @@ func _notification(what:int)->void:
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
 		lamp_marks.release_grip()
+		if screen=="river_skiff":skiff.brake(self)
 		if screen=="ferry_mooring":mooring.cancel_grip(self)
 		if screen=="net_haul" and net_haul.gripping:
 			net_haul.gripping=false;net_haul.keep(self)
@@ -302,6 +305,9 @@ func begin(fresh:bool)->void:
 		if world.get("own_mooring",false):mooring.open(self,true)
 		else:Mill.land(self)
 		return
+	if world.has("skiff_afloat"):
+		if room==skiff.ROOMS[skiff.dock(world)]:skiff.open(self);return
+		world.erase("skiff_afloat");persist()
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	show_first_steps=false
@@ -487,6 +493,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_knock":ferry_knock.advance(self,dt)
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
+	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
@@ -587,6 +594,7 @@ func choices(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
 	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
 	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
 		options.append(["问起窗里瞧见的西渡","sill_ferry"])
@@ -672,6 +680,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id=="river_skiff":skiff.open(self);return
 	if id in punt.IDS:punt.board(self,punt.IDS.find(id));return
 	if id=="ferry_board":
 		var raised:bool=world.get("ferry_board_up",false)
@@ -740,6 +749,7 @@ func release_plank()->void:
 func menu_items()->Array:
 	match screen:
 		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
+		"skiff_pause":return ["继续划船","存档并回标题"]
 		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
@@ -776,8 +786,9 @@ func select()->void:
 					var topic:=Conversation.topic_key(self,focus)
 					if topic!="":told[topic]=true
 				Story.run(self,options[focus][1])
-		"ending","pause":
+		"ending","pause","skiff_pause":
 			match items[focus]:
+				"继续划船":screen="river_skiff"
 				"坐下夹一筷菜":serving.open(self)
 				"继续行走","再沿河走走":screen="walk"
 				"翻开手记":open_book()
@@ -871,6 +882,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="river_skiff":
+		if e is InputEventMouse:skiff.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:skiff.press(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_mooring":
 		if e is InputEventMouse:mooring.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:mooring.handle(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -952,7 +968,7 @@ func _input(e:InputEvent)->void:
 	if e is InputEventMouseMotion and screen=="walk":
 		scene_walk.hover(self,renderer.make_input_local(e).position)
 		return
-	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples"]:
+	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples","skiff_pause"]:
 		var row:int=renderer.front_row(renderer.make_input_local(e).position)
 		if row>=0 and row!=focus:
 			focus=row;renderer.queue_redraw()
@@ -960,7 +976,7 @@ func _input(e:InputEvent)->void:
 	if e is InputEventMouseButton and e.pressed:
 		var at:Vector2=renderer.make_input_local(e).position
 		if screen=="samples" and Samples.flip_click(self,at,e.button_index):get_viewport().set_input_as_handled();return
-		if screen in ["title","overwrite","pause","ending","samples"] and e.button_index==MOUSE_BUTTON_LEFT:
+		if screen in ["title","overwrite","pause","ending","samples","skiff_pause"] and e.button_index==MOUSE_BUTTON_LEFT:
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			focus=row;select()
@@ -1146,6 +1162,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
+	if screen=="skiff_pause" and k in [KEY_ESCAPE,KEY_Q]:screen="river_skiff";return
 	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
 		screen="title" if screen=="overwrite" else "walk";focus=0;return
 	var n:=menu_items().size()

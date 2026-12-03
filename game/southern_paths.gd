@@ -1,6 +1,8 @@
 extends RefCounted
 # Walkable outlines follow the stone paving and the raised embankments in the source art.
 static var market_polys:Array[PackedVector2Array]=[
+	# Landing steps below the western bridge abutment.
+	PackedVector2Array([Vector2(397,610),Vector2(465,610),Vector2(450,676),Vector2(445,731),Vector2(383,731)]),
 	PackedVector2Array([Vector2(380,167),Vector2(408,167),Vector2(430,265),Vector2(415,305),Vector2(374,305),Vector2(385,255)]),
 	PackedVector2Array([Vector2(1005,246),Vector2(1120,238),Vector2(1196,273),Vector2(1232,284),Vector2(1322,266),Vector2(1386,283),Vector2(1447,301),Vector2(1502,330),Vector2(1495,349),Vector2(1386,351),Vector2(1302,341),Vector2(1267,369),Vector2(1160,386),Vector2(1042,379),Vector2(983,314)]),
 	PackedVector2Array([Vector2(1210,642),Vector2(1343,634),Vector2(1406,625),Vector2(1504,620),Vector2(1511,701),Vector2(1460,722),Vector2(1376,715),Vector2(1287,756),Vector2(1203,696)]),

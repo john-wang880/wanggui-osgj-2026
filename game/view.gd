@@ -96,6 +96,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
 	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
+	if id=="river_skiff":return "E　解缆划船"
 	if id in g.punt.IDS:return "E　解缆撑排" if g.punt.IDS[g.punt.dock(g.world)]==id else "E　查看空桩"
 	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片　 R　俯身辨声"
 	var action:String=ACTIONS.get(id,b.label)
@@ -666,6 +667,10 @@ func overlay()->void:
 		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)
+		"river_skiff","skiff_pause":
+			g.skiff.draw(self,g)
+			if g.screen=="skiff_pause":
+				rect(0,0,960,540,Color("#182e2bdc"));front_menu()
 		"ferry_mooring":g.mooring.draw(self,g)
 		"ferry_seats":g.ferry_seats.draw(self,g)
 		"net_haul":g.net_haul.draw(self,g)

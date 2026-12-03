@@ -1,4 +1,5 @@
 extends RefCounted
+const Skiff=preload("res://river_skiff.gd")
 const Punt=preload("res://reed_punt.gd")
 const Court=preload("res://drying_court.gd")
 const Hinge=preload("res://hinge_lane.gd")
@@ -36,6 +37,9 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 	return {"id":id,"p":Vector2(x,y),"label":label,"person":person}
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
+	if Skiff.waiting(room,world):
+		var foot:Vector2=Skiff.FEET[Skiff.dock(world)]
+		result.append(point("river_skiff",foot.x,foot.y,"系在岸边的小划子"))
 	if room=="tea" and world.has("tide_shop_print"):
 		result.append(point("tea_paper",325,422,"茶柜边的拓片"))
 	for b in Court.spots(room):result.append(point(b[0],b[1],b[2],b[3]))

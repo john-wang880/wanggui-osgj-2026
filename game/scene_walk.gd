@@ -33,6 +33,7 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	if g.skiff.visible_hull(g,place):return "river_skiff"
 	if g.room=="marsh":
 		if g.Needle.NET.has_point(place):return "net"
 		var berth:String=g.punt.target(g,place)
@@ -107,6 +108,8 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if spot_id=="river_skiff":
+		stop();g.skiff.open(g);return true
 	if spot_id in g.punt.IDS:
 		var pier:int=g.punt.IDS.find(spot_id)
 		stop();g.punt.board(g,pier);return true

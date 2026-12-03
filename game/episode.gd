@@ -147,6 +147,7 @@ static func run(g,a:String)->void:
 		var slip:Dictionary=g.rubbing.saved(w,"tide_shop_print")
 		if not slip.is_empty():g.say("阿澄",g.rubbing.describe(slip.slot,slip.mask))
 		return
+	if a=="skiff:borrow":g.skiff.open(g);return
 	if a=="mooring:practice":g.mooring.open(g,false);return
 	if a=="board:invite":g.board.invite(g);return
 	if a in ["quay:witness","quay:lender"]:g.quay.speak(g,"teaman" if a=="quay:witness" else "boatwoman");return
