@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id=="home_umbrella":return "E　拿起门边的油纸伞"
 	if b.id in g.ford.IDS:return "E　踩上桥下的汀步"
 	if b.id=="bundle_chest":return "E　打开箱子，收拾包袱"
 	if b.id=="chestnut_yoke":return "E　挑一担菱角"
@@ -276,6 +277,7 @@ func hud()->void:
 		draw_rect(Rect2(edge-w,492,w,30),Color("#34483ded"))
 		label_text(Vector2(edge-w+11,512),item,15,CREAM)
 	g.pocket.hud(self,g)
+	g.umbrella.hud(self,g)
 	if g.room=="street" and g.knocking.can_hear(g.hero) and g.closest().is_empty() and not g.knocking.listening:
 		draw_rect(Rect2(18,492,100,30),Color("#18334aee"));draw_key(Vector2(24,497),"R",25)
 		label_text(Vector2(58,513),"听声",15,CREAM)
@@ -710,6 +712,7 @@ func overlay()->void:
 		"travel_bundle":g.travel_bundle.draw(self,g)
 		"family_map":g.family_map.draw(self,g)
 		"wayside_look":g.wayslip.draw(self,g)
+		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)

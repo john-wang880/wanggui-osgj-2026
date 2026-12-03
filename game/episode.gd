@@ -2,8 +2,10 @@ extends RefCounted
 const Excursion=preload("res://excursion.gd")
 const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
-const ITEMS={"whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
+const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"dry_tea_note":"檐水落在石板上，茶伯接过字条时，「桂花」两个字还清楚。",
+	"osmanthus_home":"我把茶伯包的桂花带回娘身边。她说要在热饭里留一撮，叫一家人都尝得到。",
 	"gate_fish":"格门的横木抬起后，灯下显出一条炭笔小鱼，尾巴旁多了个点。",
 	"gate_fish_child":"豆子说画尾巴时炭头断了。画在格门上的小鱼，是他小时候留下的。",
 	"tea_at_counter":"茶伯端起我冲的半盏清茶，说爹也总留一边碗沿给他端。",
@@ -96,6 +98,7 @@ const DETAIL={
 	"teaman":["茶伯用抹布拢走木屑，留心听外边的动静。"]
 }
 static func entries(g,id:String)->Array:
+	if id=="eaves_order":return [["娘说要桂花","eaves:flowers"],["是炒青茶叶吧","eaves:green"]]
 	if id=="sketch_first":return [["让豆子画出他看过去的方向","sketch:start"]]
 	if id in g.Dye.SPOTS:return g.Dye.entries(g,id)
 	if id in g.Wharf.LOOK:return g.Wharf.entries(g,id)
@@ -194,6 +197,7 @@ static func run(g,a:String)->void:
 	if a=="bundle:fill":g.travel_bundle.fill(g);return
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
+	if a.begins_with("eaves:"):g.umbrella.run(g,a.trim_prefix("eaves:"));return
 	if a=="teabrew:open":g.tea_counter.open(g);return
 	if a=="teabrew:give":g.tea_counter.give(g,g.source);return
 	if a.begins_with("wayslip:"):g.wayslip.take(g,a.trim_prefix("wayslip:"));return

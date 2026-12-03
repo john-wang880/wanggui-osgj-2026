@@ -4,6 +4,7 @@ func _draw()->void:
 	g.bell_cat.draw(self,g)
 	if g.room=="street":
 		street_motion()
+		g.umbrella.drops(self,g)
 		g.ford.draw_world(self,g)
 		g.mother_walk.draw_boat(self)
 		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))

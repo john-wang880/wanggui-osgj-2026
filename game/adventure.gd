@@ -33,6 +33,7 @@ var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
 var whistle:=preload("res://family_whistle.gd").new()
+var umbrella:=preload("res://eaves_umbrella.gd").new()
 var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
@@ -291,7 +292,9 @@ func _exit_tree()->void:
 	if writer.poll(true)!=OK:push_error("未能完成写档")
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():umbrella.unfocused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		umbrella.dragging=false;umbrella.unfocused=true
 		scene_walk.stop();scene_walk.hover_id=""
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
@@ -331,6 +334,7 @@ func _notification(what:int)->void:
 		rubbing.release_pad()
 		release_plank();running=false;minimap.cancel_map_key()
 func begin(fresh:bool)->void:
+	umbrella.pulse=0;umbrella.checked_zone=-1;umbrella.dragging=false;umbrella.unfocused=false
 	board.reset_motion()
 	greeting.clear();greeting.heard.clear()
 	greeting.fresh_doorstep=fresh
@@ -507,6 +511,7 @@ func _physics_process(dt:float)->void:
 	if screen!="walk" or hold or minimap.aiming:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
+	umbrella.step(self,dt)
 	bell_cat.step(self,dt)
 	mother_walk.step(self,dt)
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
@@ -689,6 +694,7 @@ func choices(id:String)->void:
 	travel_bundle.menu(self,id)
 	family_map.menu(self,id)
 	whistle.menu(self,id)
+	umbrella.menu(self,id)
 	wayslip.menu(self,id)
 	tea_counter.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
@@ -789,6 +795,7 @@ func interact()->void:
 	if near.is_empty():return
 	var id:String=near.id;source=id
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
+	if id=="home_umbrella":umbrella.collect(self);return
 	if id=="family_whistle":whistle.collect(self);return
 	if id=="bundle_chest":travel_bundle.open(self,"home");return
 	if id=="chestnut_yoke":chestnuts.unpack(self);return
@@ -863,6 +870,9 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
 	var a:Array=["空手"]
+	if world.get("oil_umbrella",false):a.append(Story.ITEMS.umbrella)
+	if umbrella.stage(self)=="note":a.append(umbrella.NOTE)
+	if umbrella.stage(self)=="packet":a.append(umbrella.PACKET)
 	if world.hook:a.append("长钩")
 	if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
 	if world.rag:a.append("红布木浮")
@@ -876,6 +886,7 @@ func carried_items()->Array:
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	return a
 func use_carried(item:String)->void:
+	if item in [umbrella.NOTE,umbrella.PACKET]:umbrella.read(self);return
 	if item=="扣盖的茶碗":say("阿澄",tea_counter.description(tea_counter.cup(self))+"，碗沿盖得稳稳的。递到人手里再揭盖。");return
 	if item=="娘的指路笺":wayslip.take(self,wayslip.route(self));return
 	if item=="小满的染样":say("阿澄","绳结扎得紧，口边露出一点靛蓝。小满在南市晾布架旁等它。");return
@@ -1035,6 +1046,7 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:tea_counter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if umbrella.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if wayslip.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if whistle.handle(self,e):get_viewport().set_input_as_handled();return
 	if screen=="family_map":

@@ -2,6 +2,8 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"桂花油纸伞":preload("res://assets/umbrella_folded.webp"),"给茶伯的字条":preload("res://assets/route_paper.webp"),
+	"纸包桂花":preload("res://assets/osmanthus_packet.webp"),
 	"空手":preload("res://assets/roll_palm.webp"),"长钩":preload("res://assets/roll_hook.webp"),
 	"木托旧灯":preload("res://assets/lamp_body.webp"),"红布木浮":preload("res://assets/roll_float.webp"),
 	"小铜铃":preload("res://assets/roll_bell.webp"),"爹削的竹哨":preload("res://assets/family_whistle.webp"),
@@ -11,6 +13,8 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"桂花油纸伞":"伞面画着一枝桂花。出门能挡从屋檐上斜落的水。",
+	"给茶伯的字条":"娘刚写下的几行字。展开看看纸上的墨。","纸包桂花":"茶伯留的桂花，带到娘手里再拆。",
 	"空手":"把手里的东西放回布囊。","长钩":"竹竿轻，钩头沉。能探到水上的木托，也能托起门闩。",
 	"木托旧灯":"提梁留下了掌心的光，灯底有一道补片。","红布木浮":"一放手，它就顺水走。收回来，布尾还能再用。",
 	"小铜铃":"蓝线软了。轻轻摇一声，橘子会循声抬头。","爹削的竹哨":"两根短竹，一低一高。爹认得我吹的那两声。",
@@ -143,6 +147,10 @@ func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 	if item=="扣盖的茶碗":
 		var lid:=Rect2(Vector2(box.get_center().x-box.size.x*.36,box.position.y-1),Vector2(box.size.x*.72,box.size.y*.31))
 		v.draw_texture_rect(LID,lid,false,Color(1,1,1,opacity))
+	elif item=="给茶伯的字条":
+		for j in 3:
+			var left:=box.position+box.size*Vector2(.23,.33+j*.12)
+			v.draw_line(left,left+Vector2(box.size.x*(.35 if j<2 else .15),0),Color(.23,.22,.18,opacity*.8),maxf(.8,box.size.y*.026),true)
 	elif item=="娘的指路笺":
 		var ink:=preload("res://assets/wayside_vignettes.webp")
 		v.draw_texture_rect_region(ink,Rect2(box.get_center()-box.size*.26,box.size*.52),Rect2(0,0,256,152),Color(1,1,1,opacity))

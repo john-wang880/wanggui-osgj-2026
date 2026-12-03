@@ -67,6 +67,7 @@ func confirm(g)->void:
 			var served:Array=g.world.get("quay_fish_seats",[]).duplicate()
 			served.append(focus);g.world["quay_fish_seats"]=served
 			words=["爹尝了一口：「西渡石阶下的吧？你小的时候，就在我身边等着漂沉。」","娘笑着把鱼肉拨散：「你钓的，你看着火蒸的。这回我就坐着吃了。」","鱼肉和姜丝一起进了嘴。阿澄想起漂尖沉下去时，手心那一下轻轻的劲。"][focus]
+		if focus==1 and g.notes.has("osmanthus_home"):words+=" 娘捧起碗：「你从茶铺捎的桂花，暖起来更香。」"
 		if focus==0 and g.notes.has("rice_saved"):words="爹把早上留好的青碗往前送了送。"+words
 		g.fact("first_bites")
 		g.persist()
@@ -105,6 +106,9 @@ func draw(v,g)->void:
 	v.draw_texture_rect_region(MEAL,PHOTO,CROP)
 	for seat in FAMILY.size():
 		var dish:=portion(g.world,seat)
+		if g.notes.has("osmanthus_home"):
+			var center:=screen_point(BOWL_AT[seat])
+			for petal in [Vector2(-4,-2),Vector2(3,1),Vector2(0,-4)]:v.draw_circle(center+petal,1.7,Color("#e9b749"),true,-1,true)
 		if dish<0:continue
 		var bowl:=screen_point(BOWL_AT[seat])
 		var width:=66 if dish_name(g.world,dish,seat)=="西渡蒸鲫" else 52

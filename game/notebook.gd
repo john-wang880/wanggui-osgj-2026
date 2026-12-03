@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"dry_tea_note":["檐下护住的字","亲手送到","tea","teaman","茶铺柜台"],
+	"osmanthus_home":["饭里的一撮桂花","亲手送到","home","mother","娘身边"],
 	"gate_fish":["门闩背后的小鱼","亲眼所见","street","gate","后巷格门"],
 	"gate_fish_child":["尾巴旁的那一点","当面听到","mill","douzi","豆子"],
 	"tea_at_counter":["半盏清茶递过柜台","亲手冲过","tea","teaman","茶铺柜边"],

@@ -25,6 +25,8 @@ var kitchen:=Node2D.new()
 var dinner_table:=KitchenPiece.new()
 var bowl_bench:=KitchenPiece.new()
 var carried_bowl:=KitchenPiece.new()
+var stand_umbrella:=Sprite2D.new()
+var carried_umbrella:=Sprite2D.new()
 var travel_tea:=Sprite2D.new()
 var joined_sleeves:=Sprite2D.new()
 var mother_actor:Node2D
@@ -59,7 +61,11 @@ func _ready()->void:
 	bedside_whistle.scale=g.whistle.BED.size/bedside_whistle.texture.get_size();bedside_whistle.visible=false;crowd.add_child(bedside_whistle)
 	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
 	joined_sleeves.texture=g.mother_walk.hand.SLEEVES;joined_sleeves.visible=false;joined_sleeves.z_index=1;crowd.add_child(joined_sleeves)
+	stand_umbrella.texture=g.umbrella.FOLDED;stand_umbrella.centered=false;stand_umbrella.offset=Vector2(-43,-480)
+	stand_umbrella.scale=Vector2(.20,.205);stand_umbrella.rotation=-.15;stand_umbrella.position=g.umbrella.HOME_BASE
+	stand_umbrella.visible=false;crowd.add_child(stand_umbrella)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
+	carried_umbrella.centered=false;carried_umbrella.visible=false;hero_actor.add_child(carried_umbrella)
 	travel_tea.texture=g.tea_counter.BOWL;travel_tea.scale=Vector2.ONE*.069;travel_tea.visible=false;hero_actor.add_child(travel_tea)
 	var tea_cover:=Sprite2D.new();tea_cover.texture=g.tea_counter.LID;tea_cover.position=Vector2(0,-66);travel_tea.add_child(tea_cover)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
@@ -123,6 +129,7 @@ func sync()->void:
 	if position!=origin:position=origin
 	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
 	mail_swatch.visible=scene_room=="market" and g.skiff.post.stage(g)=="hung"
+	g.umbrella.visuals(self,g)
 	bedside_whistle.visible=scene_room=="home" and not g.world.get("family_whistle",false)
 	var bundled:bool=g.world.get("travel_bundle",{}).get("sealed",false)
 	parcel.visible=(scene_room=="home" or bundled) and g.screen=="walk"
