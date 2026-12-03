@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var rice:=preload("res://rice_wrap.gd").new()
 var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
@@ -291,7 +292,7 @@ func persist()->void:
 	hoop.keep(self);kite.keep(self)
 	bell_cat.capture(self)
 	mother_walk.capture_state(self)
-	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
+	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(true),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
 	if folded_note!="":data["folded_note"]=folded_note
 	if sync_to_display!=DEFAULT_DISPLAY_SYNC:data["display_sync"]=sync_to_display
 	if walking_with_father():data["companion"]={"foot":follow_foot,"trail":PackedVector2Array(follow_path),"facing":follow_facing}
@@ -316,6 +317,7 @@ func _notification(what:int)->void:
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
 		if screen=="balsam_pod":seeds.focus_lost(self)
+		if screen=="rice_wrap":rice.cancel();persist()
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
 		if screen=="balsam_sow":seeds.picked=false
 		if screen=="lattice_gate":lattice_gate.cancel(self)
@@ -362,7 +364,7 @@ func begin(fresh:bool)->void:
 	greeting.fresh_doorstep=fresh
 	var v:Dictionary={} if fresh else known_save
 	world=Story.START.duplicate()
-	world.merge(v.get("world",{}),true)
+	world.merge(v.get("world",{}).duplicate(true),true)
 	garden.restore(self)
 	notes=v.get("notes",["night"]).duplicate();told=v.get("told",{}).duplicate()
 	var fold = v.get("folded_note","")
@@ -727,7 +729,7 @@ func advance()->void:
 	if follow!="":choices(follow)
 func prepare_options(id:String)->void:
 	source=id;options=Story.entries(self,id)
-	stub.menu(self,id)
+	stub.menu(self,id);rice.menu(self,id)
 	mother_walk.menu(self)
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
@@ -793,6 +795,7 @@ func door(id:String)->void:
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
 	if id==kite.ID:kite.borrow(self);return
+	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id==stub.ID:stub.take(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
@@ -870,6 +873,7 @@ func interact()->void:
 		persist()
 		return
 	if id==kite.ID:kite.borrow(self);return
+	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id=="fishing_rod":fishing.open(self);return
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
@@ -930,6 +934,7 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
 	var a:Array=["空手"]
+	if rice.parcel(self):a.append(rice.ITEM)
 	if world.get("swallow_kite",false):a.append(kite.ITEM)
 	if world.get("oil_umbrella",false):a.append(Story.ITEMS.umbrella)
 	if umbrella.stage(self)=="note":a.append(umbrella.NOTE)
@@ -949,6 +954,7 @@ func carried_items()->Array:
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==rice.ITEM:rice.inspect(self);return
 	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
 	if item==seeds.POCKET:
 		say("阿澄","布角里裹了%d粒凤仙籽。家门外和茶铺前各有一道松土的石缝。"%seeds.stock(world));return
@@ -1116,6 +1122,11 @@ func _input(e:InputEvent)->void:
 	if screen=="stone_skip":
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen in ["rice_wrap","rice_parcel"]:
+		if e is InputEventMouse:rice.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:rice.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_tickets":

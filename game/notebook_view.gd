@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["rice_packed","rice_shared"]:
+		draw_texture_rect(g.rice.TABLE,card,false);draw_texture_rect(g.rice.PACKET,Rect2(card.position+card.size*Vector2(.19,.26),card.size*Vector2(.62,.51)),false);return
 	if id=="kite_span":
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
 	if id=="skipping_arch":

@@ -2,6 +2,7 @@ extends RefCounted
 
 # Each action must also be available in this person's current conversation.
 const ACTIONS:={
+	"荷叶粢饭团":["ricewrap:give"],
 	"爹留下的渡条":["guest_ticket:match","guest_ticket:mother","guest_ticket:guest"],
 	"给茶伯的字条":["eaves:show"],"纸包桂花":["eaves:home"],
 	"扣盖的茶碗":["teabrew:give"],"木托旧灯":["showlamp","motherlamp"],

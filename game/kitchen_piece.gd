@@ -50,6 +50,13 @@ func _draw()->void:
 	match piece:
 		"table":
 			paint_table(self,Vector2.ZERO,bowl_state)
+			var rice:=preload("res://rice_wrap.gd")
+			var box:=Rect2(rice.PROP.position-Vector2(552,511),rice.PROP.size)
+			var top:=box.get_center()-Vector2(0,3)
+			oval(self,top+Vector2(0,5),16,7,Color("#6d462a"))
+			oval(self,top+Vector2(0,3),16,7,Color("#b48148"))
+			oval(self,top,16,7,Color("#d2a269"))
+			draw_texture_rect(rice.BITS[0],Rect2(top-Vector2(15,6),Vector2(30,12)),false)
 			if ticket:
 				var stub:=preload("res://ferry_ticket.gd")
 				draw_texture_rect_region(stub.HOME,Rect2(stub.PROP.position-Vector2(552,511),stub.PROP.size),Rect2(0,0,340,255))

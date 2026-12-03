@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"rice_packed":"从笼里取一捧热米，横着铺在叶子上，左右向里一折。我自己包的粢饭，揣在身上还暖。",
+	"rice_shared":"把自己包的粢饭送到手上。对方咬开荷叶的那一头，我才晓得送吃的是要看人怎么吃。",
 	"kite_span":"我迎着桥上的东风跑，等线绷直才松线轴。娘糊的纸燕扬起两根红尾巴，飞到了后窗能看见的柳梢上头。",
 	"skipping_arch":"我从柳桥西岸挑了一片青石，贴着水掷出去。石片沿一道道水圈弹进上游的拱洞，最后那声在石壁间转了回来。",
 	"ferry_guest_names":"程素认出自己托沈娘留的渡条。豆子踮脚在柜上放过两枚船钱，一枚替娘，一枚替自己。纸上的二客如今都有了名字。",
@@ -185,6 +187,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="ricewrap:give":g.rice.give(g,g.source);return
+	if a=="ricewrap:make":g.rice.open(g);return
 	if a=="guest_ticket:guest":g.stub.witness(g,g.source);return
 	if a=="guest_ticket:mother":g.stub.ask(g);return
 	if a=="guest_ticket:match":g.stub.open(g,"counter");return
