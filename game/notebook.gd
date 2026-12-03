@@ -59,6 +59,7 @@ const ENTRIES={
 	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
 	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
 	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"sill_signal":["窗里窗外一声招呼","亲手试过","west","scoop_post","西渡网桩"],
 	"sill_woman":["窗外的沈娘","隔窗亲见","west","boatwoman","西渡木埠"],
 	"sill_float":["窗外的一点亮","隔窗亲见","west","lamp","西渡低阶"],
 	"mill_stair":["脚下的检修道","亲自走过","alley","landing","后巷石阶"],
@@ -126,6 +127,7 @@ static func click_page(g,at:Vector2,button:MouseButton)->bool:
 
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
+	if id=="sill_signal" and g.world.lamp:return [ENTRIES[id][0],ENTRIES[id][1],"west","lamp","西渡低阶"]
 	if id=="punt_landing":
 		var to:=clampi(int(g.world.get("punt_to",0)),0,2)
 		return [ENTRIES[id][0],ENTRIES[id][1],"hide",g.punt.IDS[to],str(g.punt.NAMES[to])+"的小排桩"]
@@ -146,6 +148,7 @@ static func text_for(g,id:String)->String:
 	if id=="egret" and g.world.has("egret_bank"):
 		var bank:=clampi(int(g.world.egret_bank),0,2)
 		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
+	if id=="sill_signal":return "先让沈娘看见红帕，再把桩边的木托指给她。她转身把竹圈送下了水。我得自己下低阶，才能把木托推到她那边。"
 	if id=="sill_woman":return "我把身子挪过木棂，看见沈娘在西渡埠头望着水面。出门就能去找她。"
 	if id=="sill_float":return "对岸窗子的倒影散成碎光。西渡低阶那一点却跟着一块木托一起晃，岸边的人兴许知道它的来历。"
 	if id=="mill_stair":return "靠墙的草鞋印绕开两处泛白的石头，到了拐角就看不见了。我自己走上去，才认出墙后的晾纸架。"
