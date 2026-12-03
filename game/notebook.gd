@@ -59,6 +59,7 @@ const ENTRIES={
 	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
 	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
 	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"needle_home":["晒网架上的朱线","亲手试过","marsh","net","南堤晒网架"],
 	"punt_landing":["亲手撑过芦湾","亲身经历","hide","blind","芦湾听鸟棚"],
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
@@ -141,6 +142,7 @@ static func text_for(g,id:String)->String:
 	if id=="egret" and g.world.has("egret_bank"):
 		var bank:=clampi(int(g.world.egret_bank),0,2)
 		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
+	if id=="needle_home":return "湾心漂着一把吊朱线的木梭。我在水上把它捞起来，挂回了南堤晒网架上的旧木钉。"
 	if id=="punt_landing":return g.punt.journal(g.world)
 	if id=="first_bites":return g.serving.journal(g.world)
 	if id=="tide_witness":return g.tide_inquiry.journal(g.world)

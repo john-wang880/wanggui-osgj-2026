@@ -2,7 +2,7 @@ extends RefCounted
 const Excursion=preload("res://excursion.gd")
 const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
-const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃"}
+const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭"}
 const JOURNAL={
 	"rice_saved":"门缝里灌风。我把青碗从矮凳上端回来，扣在爹平日坐的那一边。",
 	"court_cloth":"我托着布耳走到墙钩旁。挂好了，水顺着墙根滴，没有一角蹭到泥。",

@@ -34,6 +34,7 @@ func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
 	if g.room=="marsh":
+		if g.Needle.NET.has_point(place):return "net"
 		var berth:String=g.punt.target(g,place)
 		if berth!="":return berth
 		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"

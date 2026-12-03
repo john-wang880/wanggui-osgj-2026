@@ -5,6 +5,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
@@ -641,7 +642,7 @@ func detail(id:String)->void:
 	elif id in ["home","tea","exit"]:alert("靠近门口按 E，"+str(local_spots[id].label)+"。")
 	elif id=="gateback":say("阿澄","门闩就在手边，抬起来就能回水街。" if not world.gate_open else "过了这道门，就是东岸水街。")
 func interact()->void:
-	if punt.aboard(self):punt.disembark(self);return
+	if punt.aboard(self):punt.action(self);return
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
@@ -723,6 +724,7 @@ func menu_items()->Array:
 			if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
 			if world.rag:a.append("红布木浮")
 			if world.get("bell",false):a.append("小铜铃")
+			if Needle.state(self)=="carried":a.append("朱线网梭")
 			return a
 	return []
 func select()->void:
@@ -1058,8 +1060,9 @@ func _input(e:InputEvent)->void:
 		elif k==KEY_H:show_hint(journal_page==0)
 		return
 	if screen=="walk":
-		if punt.aboard(self) and k not in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_G]:
-			if k in [KEY_E,KEY_SPACE,KEY_ENTER]:punt.disembark(self)
+		if punt.aboard(self) and k not in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_G,KEY_Q]:
+			if k in [KEY_E,KEY_SPACE,KEY_ENTER]:punt.action(self)
+			elif k==KEY_R:punt.brake()
 			return
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
@@ -1083,6 +1086,8 @@ func _input(e:InputEvent)->void:
 			KEY_ESCAPE:screen="pause";focus=0;persist()
 		return
 	if screen=="interact" and k==KEY_R and present_to(source):return
+	if screen=="bag" and k==KEY_R and menu_items()[focus]=="朱线网梭":
+		say("阿澄","两股朱线绕着梭舌，另一头打了个小绳圈。正好能套在晒网架的木钉上。");return
 	if screen=="bag" and k==KEY_R and menu_items()[focus]=="小铜铃":
 		play_foley(preload("res://assets/little_bell.wav"));source="perch";say("阿澄","铃舌敲了一下。系着的那截蓝线，已经叫指尖捻软了。");return
 	if screen=="bag" and k==KEY_R and menu_items()[focus]=="木托旧灯":choices("lamp_detail");return

@@ -85,7 +85,10 @@ static func entries(g,id:String)->Array:
 			if g.world.get("gangway",false):return [["试试系紧的绳结","tension"]]
 			return [["收绳，放下浮桥跳板","lower_ramp"],["看绳子牵着哪里","look_south"]]
 		"blind":return [["靠着棚柱静静看水面","birdwatch"],["看看棚下的苇丛","look_south"]]
-		"net":return [["翻看网眼","read_net"]]
+		"net":
+			var rows:=[["翻看网眼","read_net"]]
+			if g.Needle.state(g)=="carried":rows.push_front(["把朱线网梭挂回木钉","hang_needle"])
+			return rows
 		"southbridge":return [["从桥顶辨方向","look_south"]]
 	return []
 
@@ -112,7 +115,10 @@ static func act(g,action:String)->void:
 		"tension":g.say("阿澄","绳套吃住了力。脚踩上去，跳板只是轻轻晃了一下。")
 		"birdwatch":g.reed_hide.open(g)
 		"reedwind":g.say("阿澄","风从左边压过去。一片芦花先低了头，后头的才跟着低下去。")
-		"read_net":g.say("阿澄","大网摊在南堤，网眼里的水草已经半干。沿堤继续走，就能绕回对岸的棚子。")
+		"hang_needle":g.Needle.hang_up(g)
+		"read_net":
+			if g.Needle.state(g)=="returned":g.say("阿澄","几道朱线在风里轻轻晃。网梭挂在木钉上，已经晾干了。")
+			else:g.say("阿澄","网边的木钉上挂着半寸朱线。湾心也有一点红，跟着水在走。","竹排这会儿拴在"+str(g.punt.NAMES[g.punt.dock(g.world)])+"。撑到湾心，就能看清了。")
 		"look_south":
 			if g.source=="blind":g.bird_time=3.2
 			observe(g,g.source)

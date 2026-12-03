@@ -13,6 +13,7 @@ static var water_polygon:=PackedVector2Array([
 	Vector2(980,602),Vector2(890,625),Vector2(827,660),Vector2(773,673),Vector2(654,619),
 	Vector2(589,618),Vector2(490,695),Vector2(426,690),Vector2(391,654),Vector2(328,624),Vector2(291,574)
 ])
+const BRAKE:=Rect2(561,481,155,40)
 const MOOR:=Rect2(744,481,194,40)
 var velocity:=Vector2.ZERO
 var cooldown:=0.0
@@ -63,7 +64,7 @@ func disembark(g)->void:
 	var from:=dock(g.world)
 	g.world["punt_dock"]=to;g.world.erase("punt_aboard");reset()
 	g.hero=POSTS[to];g.previous_hero=g.hero;g.drawn_hero=g.hero
-	g.chosen_spot=IDS[to];g.facing=3;g.play_foley(TIE)
+	g.chosen_spot="";g.facing=3;g.play_foley(TIE)
 	if g.walking_with_father():g.reset_companion(g.hero)
 	if from!=to and not g.notes.has("punt_landing"):
 		g.world["punt_from"]=from;g.world["punt_to"]=to;g.fact("punt_landing")
@@ -78,9 +79,19 @@ func push(g,dir:Vector2)->void:
 	g.facing=(2 if dir.x>0 else 1) if absf(dir.x)>absf(dir.y) else (0 if dir.y>0 else 3)
 	g.play_foley(SPLASH)
 
+func brake()->void:
+	velocity*=.12;cooldown=.5
+	touch_message="篙尖抵住了泥底，排头慢下来了。";message_time=2
+
+func action(g)->void:
+	if g.Needle.within_reach(g):g.Needle.try_lift(g)
+	else:disembark(g)
+
 func click(g,at:Vector2)->void:
 	var place:Vector2=g.cam+at/g.zoom_factor
-	if MOOR.has_point(at):disembark(g);return
+	if BRAKE.has_point(at):brake();return
+	if MOOR.has_point(at):action(g);return
+	if g.Needle.hit(g,place) and g.Needle.within_reach(g):g.Needle.try_lift(g);return
 	var near:=nearest(g.hero)
 	if near>=0 and place.distance_to(POSTS[near])<39:
 		disembark(g);return
@@ -120,6 +131,7 @@ func draw_world(v,g)->void:
 		v.draw_line(foot+Vector2(1,1),foot+Vector2(-1,-26),Color("#574b33"),6,true)
 		v.draw_line(foot,foot+Vector2(-1,-25),Color("#b59764"),2,true)
 		v.draw_colored_polygon(PackedVector2Array([foot+Vector2(-4,-22),foot+Vector2(2,-22),foot+Vector2(13,-14),foot+Vector2(4,-15)]),Color("#648c9c"))
+	g.Needle.draw(v,g)
 	var afloat:=aboard(g)
 	var center:Vector2=g.drawn_hero if afloat else BERTHS[dock(g.world)]
 	var size:=Vector2(136,45)
@@ -145,9 +157,14 @@ func hud(v,g)->void:
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,386,70),false)
 	v.label_text(Vector2(29,44),"芦湾撑排",25,v.CREAM,true)
 	v.rect(0,463,960,77,Color("#283e35ed"))
-	var words:="点想去的水面撑一篙　／　WASD 连续撑排"
+	var ready:bool=g.Needle.within_reach(g)
+	var words:="点水面撑一篙　／　WASD 连撑"
+	if ready:words="旁边漂着一缕朱线。等排头稳了再伸手。"
 	if message_time>0:words=touch_message
 	v.label_text(Vector2(28,509),words,17,v.CREAM)
-	if near>=0:
+	v.draw_rect(BRAKE,Color("#435b4c"));v.center(BRAKE.get_center()+Vector2(0,5),"R　插篙刹住",16,v.CREAM)
+	if ready:
+		v.draw_rect(MOOR,Color("#dcc59a"));v.center(MOOR.get_center()+Vector2(0,5),"E　捞起网梭",16,Color("#304039"))
+	elif near>=0:
 		v.draw_rect(MOOR,Color("#e0c796"));v.center(MOOR.get_center()+Vector2(0,5),"E　靠"+str(NAMES[near]),16,Color("#304039"))
 	else:v.center(MOOR.get_center()+Vector2(0,5),"找岸边的蓝布桩",15,v.MINT)
