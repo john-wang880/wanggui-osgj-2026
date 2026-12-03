@@ -144,9 +144,7 @@ static func act(g,verb:String)->void:
 	match verb:
 		"fit":g.fit.open(g)
 		"raise_sheet":g.paper_tilt=0;g.screen="paper"
-		"fold":
-			g.fact("paper_boat");w.erase("kept_paper")
-			g.say("豆子","鱼在船底下。它能帮我游！","他把两头的尖角压平，轻轻塞进袖口。")
+		"fold":g.paper_boat.open(g)
 		"child_chat":g.say("豆子","那张纸上，是不是真的有条鱼？")
 		"walk_home":
 			w["walking_home"]=true;g.reset_companion(g.local_spots.father.p);g.say("陈和","你按你的步子走。过门槛时，我扶一把门框。")
@@ -202,7 +200,11 @@ static func act(g,verb:String)->void:
 		"ashore":
 			match g.source:
 				"teaman":g.say("茶伯","豆子的那碗我没倒满，小手捧得稳。程婶那碗可得趁热。")
-				"douzi":g.say("豆子","看，纸船真的漂起来了！" if g.notes.has("paper_boat") else "阿澄姐，岸一动也不动。船刚才还摇呢。")
+				"douzi":
+					match w.get("paper_boat_face",""):
+						"inside":g.say("豆子","嘘，船肚里那条鱼在睡觉。我把它放得轻轻的。")
+						"outside":g.say("豆子","姐，看船边的鱼！它和我的船一样快。")
+						_:g.say("豆子","看，纸船真的漂起来了！" if g.notes.has("paper_boat") else "阿澄姐，岸一动也不动。船刚才还摇呢。")
 				"chengsu":
 					if not w.get("sketch_site","").is_empty():g.say("程素","这回不用我说了。你问他在哪儿上的岸，他自己就把你领到最后一张。")
 					else:g.say("程素","等他把这半块饼吃完，我就带他回家。")

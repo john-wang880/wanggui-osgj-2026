@@ -5,6 +5,7 @@ var knot_pick:=0
 var knot_flipped:=false
 var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
+var paper_boat:=preload("res://paper_boat.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
@@ -247,6 +248,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
+		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
@@ -818,7 +820,24 @@ func question()->String:
 	if world.identified:return "灯倒是找着了。爹呢？"
 	return "雨都停了，爹怎么还没回来？"
 
+func tilt_sheet(direction:int)->void:
+	paper_tilt=clampi(paper_tilt+direction,-2,2)
+	if absi(paper_tilt)==2 and not notes.has("watermark"):fact("watermark");persist()
+
+func keep_sheet()->void:
+	if notes.has("watermark") and not notes.has("paper_boat") and not world.get("kept_paper",false):
+		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
+
 func _input(e:InputEvent)->void:
+	if screen=="paper_boat" and e is InputEventMouse:
+		paper_boat.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="paper" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+		var p:Vector2=renderer.make_input_local(e).position
+		if Rect2(310,120,340,262).has_point(p):tilt_sheet(-1 if p.x<480 else 1)
+		elif renderer.SHEET_KEEP.has_point(p):keep_sheet()
+		elif renderer.SHEET_EXIT.has_point(p):screen="walk"
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="west_catch" and e is InputEventMouse:
 		if west_catch.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled();return
@@ -936,6 +955,7 @@ func _input(e:InputEvent)->void:
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
 	if screen=="quay_detail":quay.key(self,k);return
+	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return
 	if screen=="lamp_marks":lamp_marks.key(self,k);return
@@ -977,10 +997,8 @@ func _input(e:InputEvent)->void:
 	if screen=="paper":
 		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
 			play_foley(preload("res://assets/paper_rustle.wav"))
-			paper_tilt=clampi(paper_tilt+(-1 if k in [KEY_A,KEY_LEFT] else 1),-2,2)
-			if absi(paper_tilt)==2:fact("watermark");persist()
-		elif k in [KEY_E,KEY_ENTER] and notes.has("watermark") and not notes.has("paper_boat") and not world.get("kept_paper",false):
-			world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
+			tilt_sheet(-1 if k in [KEY_A,KEY_LEFT] else 1)
+		elif k in [KEY_E,KEY_ENTER]:keep_sheet()
 		elif k in [KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen in ["crossing","arriving"]:

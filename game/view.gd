@@ -562,6 +562,17 @@ func cloth_detail()->void:
 	label_text(Vector2(486,466),"R 察看夹子" if front_rod else "R 察看缝边",15,MINT)
 	label_text(Vector2(741,466),"Esc 离开",15,MINT)
 
+func fish_watermark(ink:Color)->void:
+	draw_arc(Vector2(-6,2),35,.14,2.97,40,ink,2.2,true)
+	draw_arc(Vector2(-6,13),35,3.27,6.12,40,ink,2.2,true)
+	draw_arc(Vector2(-22,5),13,-1.2,1.2,19,ink,1.5,true)
+	draw_polyline(PackedVector2Array([Vector2(-5,-20),Vector2(4,-34),Vector2(12,-20)]),ink,1.7,true)
+	draw_polyline(PackedVector2Array([Vector2(24,6),Vector2(49,-10),Vector2(46,26),Vector2(24,8)]),ink,2,true)
+	draw_circle(Vector2(-25,6),2.3,ink,true,-1,true)
+
+const SHEET_KEEP:=Rect2(430,421,198,42)
+const SHEET_EXIT:=Rect2(682,421,130,42)
+
 func paper_detail()->void:
 	panel(Rect2(99,49,762,436))
 	label_text(Vector2(129,99),"纸帘里藏着什么？",26,GOLD,true)
@@ -578,19 +589,17 @@ func paper_detail()->void:
 		draw_line(Vector2(x,y),Vector2(x+2+i%8,y+sin(i*1.4)*2),Color("#96785233"),.8,true)
 	var ink:=Color("#826640");ink.a=absi(g.paper_tilt)*.31
 	draw_set_transform(Vector2(480,252),bend,Vector2(1.0-absi(g.paper_tilt)*.08,.61))
-	draw_arc(Vector2(-6,2),35,.14,2.97,40,ink,2.2,true)
-	draw_arc(Vector2(-6,13),35,3.27,6.12,40,ink,2.2,true)
-	draw_arc(Vector2(-22,5),13,-1.2,1.2,19,ink,1.5,true)
-	draw_polyline(PackedVector2Array([Vector2(-5,-20),Vector2(4,-34),Vector2(12,-20)]),ink,1.7,true)
-	draw_polyline(PackedVector2Array([Vector2(24,6),Vector2(49,-10),Vector2(46,26),Vector2(24,8)]),ink,2,true)
-	draw_circle(Vector2(-25,6),2.3,ink,true,-1,true)
+	fish_watermark(ink)
 	draw_set_transform(Vector2.ZERO)
 	var words:="从正面看，纸上只有细细的帘纹。"
 	if absi(g.paper_tilt)==1:words="纸薄的地方先亮起来。好像还有一笔藏着。"
 	elif absi(g.paper_tilt)==2:words="一尾鱼！它的尾巴，就在裁剩的纸角上。"
 	label_text(Vector2(134,394),words,18,CREAM)
 	var take:bool=g.notes.has("watermark") and not g.notes.has("paper_boat") and not g.world.get("kept_paper",false)
-	label_text(Vector2(135,449),"A / D　转动纸面　　 "+("E　留下这枚纸角　　 " if take else "")+"Esc　放下",15,MINT)
+	label_text(Vector2(135,449),"点纸的两侧转动　／　A D",15,MINT)
+	if take:
+		draw_rect(SHEET_KEEP,Color("#3f544a"));center(SHEET_KEEP.get_center()+Vector2(0,5),"E　留下鱼纹纸角",16,CREAM)
+	draw_rect(SHEET_EXIT,Color("#374b42"));center(SHEET_EXIT.get_center()+Vector2(0,5),"Esc　放下",15,CREAM)
 
 func sightline()->void:
 	var child:bool=g.look_view=="child_view"
@@ -648,6 +657,7 @@ func overlay()->void:
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
+		"paper_boat":g.paper_boat.draw(self,g)
 		"west_catch":g.west_catch.draw(self,g)
 		"bridge_trial":g.bridge_trial.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)

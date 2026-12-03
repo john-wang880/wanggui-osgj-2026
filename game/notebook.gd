@@ -132,6 +132,8 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="paper_boat" and g.world.has("paper_boat_face"):
+		return "我和豆子一人牵着一头，把鱼纹纸撑成了船。小鱼贴在外侧船舷上。" if g.world.paper_boat_face=="outside" else "我和豆子一人牵着一头，把鱼纹纸撑成了船。他低下头，在船肚里找到了那尾鱼。"
 	if id=="first_bites":return g.serving.journal(g.world)
 	if id=="tide_witness":return g.tide_inquiry.journal(g.world)
 	if id=="tide_letter":
