@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"skipping_arch":"我从柳桥西岸挑了一片青石，贴着水掷出去。石片沿一道道水圈弹进上游的拱洞，最后那声在石壁间转了回来。",
 	"ferry_guest_names":"程素认出自己托沈娘留的渡条。豆子踮脚在柜上放过两枚船钱，一枚替娘，一枚替自己。纸上的二客如今都有了名字。",
 	"ferry_guest_stub":"爹从袖里掏出的半张渡条留在饭桌边。上头有西渡的字，红印从中间断了。",
 	"ferry_guest_pair":"沈娘存根的毛边同桌角半张渡条严丝合缝。上面记着西渡候船二客。约过船的人数有了，谁上了船还说不准。",
@@ -254,6 +255,7 @@ static func run(g,a:String)->void:
 		"dent":g.lamp_marks.open(g)
 		"fiber":g.fact("fiber");g.say("阿澄","一边毛得扎手，一边却磨亮了。木托还好好的。")
 		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
+		"skip_echo":g.say("沈娘","你那一下我听到了。石片掠水是噗、噗，进洞又回过来一声。","柳桥下那两响可硬多了。你站到桥心，扶着栏听听。")
 		"showlamp":
 			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
 		"light":g.lamp_bench.open(g)

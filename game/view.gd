@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id==g.skipping.ID:return "E　拣片石头打水漂"
 	if b.id=="witness_post":return "E　摸摸桩上的旧缆槽"
 	if b.id==g.hoop.ID:return "E　轻推圈沿" if g.hoop.upright else "E　扶起铁环"
 	if b.id=="home_umbrella":return "E　拿起门边的油纸伞"
@@ -686,6 +687,7 @@ func overlay()->void:
 		"journal":book()
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
+		"stone_skip":g.skipping.draw(self,g)
 		"quay_fishing":g.fishing.draw(self)
 		"heel_trail":g.heel_trail.draw(self,g)
 		"home_window":g.home_window.draw(self,g)

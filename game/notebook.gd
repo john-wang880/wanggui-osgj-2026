@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"skipping_arch":["桥洞里回过一声","亲手掷过","west","skipping_bank","柳桥西岸石阶"],
 	"ferry_guest_names":["渡条上的两个人","母子亲口说起","west","boatwoman","西渡候船处"],
 	"ferry_guest_stub":["碗旁的半张渡条","亲手收起","west","boatwoman","西渡沈娘处"],
 	"ferry_guest_pair":["合缝后是候船二客","亲手对合","west","boatwoman","西渡沈娘处"],

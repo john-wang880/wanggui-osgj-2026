@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var skipping:=preload("res://stone_skip.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
@@ -303,7 +304,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		umbrella.dragging=false;umbrella.unfocused=true
 		scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
@@ -332,6 +333,7 @@ func _notification(what:int)->void:
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
+		if screen=="stone_skip":skipping.rest();skipping.paused=true
 		heel_trail.drag=""
 		home_window.grip=false
 		net_mend.held=false
@@ -599,6 +601,7 @@ func _process(dt:float)->void:
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
+	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
@@ -739,6 +742,7 @@ func prepare_options(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
 	if id=="boatwoman" and room=="street" and notes.has("heel_quay"):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
 	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
@@ -782,6 +786,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==skipping.ID:skipping.open(self);return
 	if id==stub.ID:stub.take(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id=="eaves_flower":garden.open(self);return
@@ -857,6 +862,7 @@ func interact()->void:
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
+	if id==skipping.ID:skipping.open(self);return
 	if id=="fishing_rod":fishing.open(self);return
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
 	if id=="home_window":home_window.open(self);return
@@ -1093,6 +1099,11 @@ func _input(e:InputEvent)->void:
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="stone_skip":
+		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_tickets":
