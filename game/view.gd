@@ -122,6 +122,7 @@ func nearby_caption(b:Dictionary)->String:
 		"shed_boat":action="看看缆桩旁"
 		"shed_net":action="把网放回木板" if g.world.get("shed_net_up",false) else "把湿网挽到桩边"
 		"measure_cart":action="把量布案推回桌间" if g.world.get("measure_parked",false) else "把量布案挪到栏边"
+		"family_whistle":action="拿起床沿的竹哨"
 		"mother":action="坐到桌边" if g.world.get("father_home",false) else ("给娘报信" if g.notes.has("report") and not g.told.has("mother") else "和娘说话")
 		"perch":
 			if g.world.get("cat_home",false):action="看看折好的网架"
@@ -193,6 +194,7 @@ func draw_key(at:Vector2,key:String,width:float)->void:
 	center(at+Vector2(width*.5,15),key,13,INK)
 
 func focus_point(spot:Dictionary)->Vector2:
+	if spot.id=="family_whistle":return g.whistle.BED.get_center()
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
@@ -267,7 +269,7 @@ func hud()->void:
 	var carried:String=g.world.get("yard_load","") if g.room=="court" else ""
 	var item:String="湿布角" if carried=="cloth" else ("空竹筐" if carried=="basket" else (str(g.Story.ITEMS[g.active]) if g.active!="hands" else ""))
 	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":item="爹的饭碗"
-	if not item.is_empty():
+	if not item.is_empty() and (g.active!="whistle" or not g.whistle.available(g)):
 		var w:=SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+36
 		draw_rect(Rect2(837-w,492,w,30),Color("#18334aee"))
 		label_text(Vector2(849-w,512),item,15,GOLD)
@@ -289,6 +291,7 @@ func hud()->void:
 	g.mother_walk.prompt(self,g)
 	g.bell_cat.hud(self,g)
 	g.chestnuts.hud(self,g)
+	g.whistle.draw(self,g)
 	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")

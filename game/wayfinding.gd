@@ -28,7 +28,7 @@ static func room_for(g,id:String)->String:
 static func choices(g)->Array:
 	var result:Array=PLACES.keys()
 	if not g.world.gate_open and not g.world.get("towpath",false):result.erase("alley")
-	if not g.seen_end and not g.notes.has("report") and not g.notes.has("mill_meet"):result.erase("mill")
+	if not g.seen_end and not g.notes.has("report") and not g.notes.has("mill_meet") and not g.notes.has("whistle_father"):result.erase("mill")
 	if not g.map_mark.is_empty():result.append(g.Mark.ID)
 	result.append("")
 	return result

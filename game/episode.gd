@@ -2,8 +2,9 @@ extends RefCounted
 const Excursion=preload("res://excursion.gd")
 const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
-const ITEMS={"hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
+const ITEMS={"whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"whistle_father":"我吹一低一高，旧纸坊有人从另一头应了一高一低。那是我家里约好的哨声。",
 	"map_lamp_thread":"娘记得爹要去西渡，补过的旧灯也从西渡捞起来。灯到过那里，后面的路还得再问。",
 	"map_sound_thread":"茶伯隔墙听见两下，我在桥边按住木片，两响就停了。这条线连的是水拍桩的声音。",
 	"old_ford":"西渡的桥脚露出了旧墩石。竹排荡到两端时，各能送我到另一块石面，我踩着它过了水街。",
@@ -184,6 +185,8 @@ static func run(g,a:String)->void:
 	if a=="bundle:fill":g.travel_bundle.fill(g);return
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
+	if a=="whistle:teach":g.whistle.demonstrate(g);return
+	if a=="whistle:father":g.say("陈和","是爹。腿还使不上劲，亏得你记着这两声。","我听你那声越吹越长，就知道你在找我。");return
 	if a=="rivermap:open":g.family_map.open(g);return
 	if a=="riverpost:start":g.skiff.post.start(g);return
 	if a=="riverpost:deliver":g.skiff.post.receive(g);return

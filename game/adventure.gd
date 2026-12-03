@@ -32,6 +32,7 @@ var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
+var whistle:=preload("res://family_whistle.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
 var travel_bundle:=preload("res://travel_bundle.gd").new()
 var chestnuts:=preload("res://caltrop_yoke.gd").new()
@@ -191,7 +192,7 @@ func _ready()->void:
 	scene_view.g=self;add_child(scene_view);scene_view.hide()
 	renderer.g=self;renderer.z_index=2;add_child(renderer)
 	minimap.g=self;minimap.z_index=1;add_child(minimap);minimap.hide()
-	for n in [music,steps,sound,knocking]:add_child(n)
+	for n in [music,steps,sound,knocking,whistle]:add_child(n)
 	music.stream=preload("res://assets/water_night.ogg");music.stream.loop=true;music.volume_db=-18;music.play()
 	steps.volume_db=-14;sound.volume_db=-11
 	load_slot()
@@ -220,6 +221,7 @@ func play_foley(stream:AudioStream)->void:
 	sound.stream=stream;sound.play()
 
 func hush()->void:
+	whistle.quiet()
 	for n in [music,steps,sound,knocking]:n.stop()
 func shutdown()->void:
 	if closing:return
@@ -286,6 +288,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		scene_walk.stop();scene_walk.hover_id=""
+		whistle.quiet();renderer.queue_redraw()
 		if screen=="family_map":family_map.cancel()
 		if screen=="travel_bundle":travel_bundle.cancel()
 		if screen=="caltrop_yoke":chestnuts.drag_side=-1
@@ -358,6 +361,7 @@ func begin(fresh:bool)->void:
 		world.erase("skiff_afloat");persist()
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
+	whistle.quiet()
 	show_first_steps=false
 	chestnuts.leaving(self,target)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
@@ -543,6 +547,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	age+=dt
+	whistle.tick(self,dt)
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
 	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
@@ -672,6 +677,7 @@ func choices(id:String)->void:
 	family_letter.menu(self,id)
 	travel_bundle.menu(self,id)
 	family_map.menu(self,id)
+	whistle.menu(self,id)
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
@@ -769,6 +775,7 @@ func interact()->void:
 	if near.is_empty():return
 	var id:String=near.id;source=id
 	if id in ford.IDS:ford.begin(self,ford.IDS.find(id));return
+	if id=="family_whistle":whistle.collect(self);return
 	if id=="bundle_chest":travel_bundle.open(self,"home");return
 	if id=="chestnut_yoke":chestnuts.unpack(self);return
 	if id=="loose_caltrop":chestnuts.pickup(self);return
@@ -857,6 +864,7 @@ func menu_items()->Array:
 			if world.lamp and world.get("lamp_seat","bag")=="bag":a.append("木托旧灯")
 			if world.rag:a.append("红布木浮")
 			if world.get("bell",false):a.append("小铜铃")
+			if world.get("family_whistle",false):a.append(Story.ITEMS.whistle)
 			if Needle.state(self)=="carried":a.append("朱线网梭")
 			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
 			if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
@@ -985,6 +993,7 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if whistle.handle(self,e):get_viewport().set_input_as_handled();return
 	if screen=="family_map":
 		if e is InputEventMouse:family_map.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:family_map.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)

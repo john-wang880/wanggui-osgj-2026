@@ -16,6 +16,7 @@ var yard_cloth:=preload("res://drying_props.gd").new()
 var yard_baskets:=preload("res://drying_props.gd").new()
 var mail_swatch:=Sprite2D.new()
 var parcel:=Sprite2D.new()
+var bedside_whistle:=Sprite2D.new()
 var chestnut_load:=preload("res://caltrop_load_view.gd").new()
 var chestnut_loose:=preload("res://caltrop_load_view.gd").new()
 var cart_actor:=preload("res://measure_cart_art.gd").new()
@@ -52,6 +53,8 @@ func _ready()->void:
 	add_child(effects);shed_net.position=Vector2(766,764);shed_net.visible=false;add_child(shed_net);add_child(crowd)
 	crowd.y_sort_enabled=true
 	mail_swatch.texture=preload("res://assets/mail_egret.webp");mail_swatch.position=Vector2(403,242);mail_swatch.scale=Vector2.ONE*.121;mail_swatch.visible=false;crowd.add_child(mail_swatch)
+	bedside_whistle.texture=g.whistle.WOOD;bedside_whistle.centered=false;bedside_whistle.position=g.whistle.BED.position
+	bedside_whistle.scale=g.whistle.BED.size/bedside_whistle.texture.get_size();bedside_whistle.visible=false;crowd.add_child(bedside_whistle)
 	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
@@ -115,6 +118,7 @@ func sync()->void:
 	if position!=origin:position=origin
 	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
 	mail_swatch.visible=scene_room=="market" and g.skiff.post.stage(g)=="hung"
+	bedside_whistle.visible=scene_room=="home" and not g.world.get("family_whistle",false)
 	var bundled:bool=g.world.get("travel_bundle",{}).get("sealed",false)
 	parcel.visible=(scene_room=="home" or bundled) and g.screen=="walk"
 	if parcel.visible:
