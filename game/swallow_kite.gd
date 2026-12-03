@@ -1,0 +1,135 @@
+extends RefCounted
+
+const PAPER:=preload("res://assets/swallow_kite.webp")
+const REEL:=preload("res://assets/kite_reel.webp")
+const ID:="kite_rail"
+const ITEM:="桥头的纸燕"
+const FOOT:=Vector2(603,511)
+const PROP:=Rect2(591,453,66,38)
+const PAY:=Rect2(373,486,105,39)
+const REEL_IN:=Rect2(480,486,94,39)
+const SHORT:=28.
+const LONG:=172.
+var cord:=SHORT
+var height:=0.
+var pull:=0.
+var phase:=0.
+var aslant:=0.
+var winding:=0
+var mouse_hold:=false
+var unfocused:=false
+
+func held(g)->bool:return g.active=="kite" and g.room=="street" and g.world.get("swallow_kite",false)
+
+func release()->void:
+	winding=0;mouse_hold=false
+
+func fold()->void:
+	release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
+
+func restore(g)->void:
+	fold();unfocused=false
+	if not held(g):return
+	var saved:Dictionary=g.world.get("kite_flight",{})
+	cord=clampf(float(saved.get("cord",SHORT)),SHORT,LONG)
+	height=clampf(float(saved.get("height",0.)),0.,cord)
+	pull=clampf(float(saved.get("pull",0.)),0,1);phase=fposmod(float(saved.get("phase",0.)),TAU)
+	aslant=clampf(float(saved.get("slant",0.)),-.3,.3)
+
+func keep(g)->void:
+	if held(g) and (height>1 or cord>SHORT+1):
+		g.world["kite_flight"]={"cord":cord,"height":height,"pull":pull,"phase":phase,"slant":aslant}
+	else:
+		g.world.erase("kite_flight")
+		if not held(g):fold()
+
+func borrow(g)->void:
+	if g.world.get("swallow_kite",false):return
+	g.world["swallow_kite"]=true;g.active="kite";fold()
+	g.scene_walk.stop();g.refresh_sketch_spots();g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
+	g.say("阿澄","娘糊的纸燕还靠在桥栏上。红尾巴朝西飘，风从东边来。","握住线轴往东跑，等纸燕抬头，再放些线给它。")
+
+func step(g,displacement:Vector2,dt:float)->void:
+	if not held(g) or unfocused or g.screen!="walk" or dt<=0:return
+	var open_span:float=smoothstep(532.,661.,g.hero.x)*(1.-smoothstep(883.,1010.,g.hero.x))
+	var wind:float=.09+open_span*(.48+.1*sin(phase*.97))
+	var into_wind:float=displacement.x/(g.SPEED*dt)
+	var lift:=clampf(wind+into_wind*.82,0.,1.)
+	var change:=float(winding)*dt*(115. if winding>0 else 109.)
+	cord=clampf(cord+change,SHORT,LONG)
+	phase=fposmod(phase+dt*(1.2+lift*2.4),TAU)
+	pull=lerpf(pull,lift,1.-exp(-dt*3.8))
+	# Paying line into slack air lowers the nose. Reeling supplies brief tension.
+	var taut:=clampf((pull-.27)/.70,0.,1.)
+	if winding>0:taut*=smoothstep(.17,.66,pull)
+	elif winding<0:taut=minf(1.,taut+.18)
+	var lift_to:=cord*.84*taut
+	height=clampf(move_toward(height,lift_to,dt*(124. if lift_to>height else 58.)),0.,cord)
+	aslant=lerpf(aslant,clampf((.56-pull)*.30+sin(phase)*.10,-.26,.27),1.-exp(-dt*4))
+	if height>105 and g.hero.x>630 and g.hero.x<900 and not g.notes.has("kite_span"):
+		g.fact("kite_span");g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
+		g.alert("红尾巴越过了柳梢。家里的后窗也望得见。",3)
+
+func control(g,e:InputEvent)->bool:
+	if not held(g) or g.screen!="walk" or g.minimap.expanded or g.hold:return false
+	if e is InputEventKey:
+		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+		if k not in [KEY_SPACE,KEY_Z]:return false
+		if e.echo or unfocused:return true
+		var direction:=1 if k==KEY_SPACE else -1
+		if e.pressed:winding=direction;mouse_hold=false
+		elif winding==direction:release();g.persist()
+		return true
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+		if mouse_hold and not e.pressed:release();g.persist();return true
+		if not e.pressed or unfocused:return false
+		var at:Vector2=g.renderer.make_input_local(e).position
+		if PAY.has_point(at) or REEL_IN.has_point(at):
+			winding=1 if PAY.has_point(at) else -1;mouse_hold=true;return true
+	return false
+
+func prop(v)->void:
+	v.draw_texture_rect(PAPER,PROP,false)
+	v.draw_texture_rect(REEL,Rect2(PROP.end-Vector2(10,7),Vector2(16,8)),false)
+
+func body(v,where:Vector2,width:float,angle:float)->void:
+	v.draw_set_transform(where,angle,Vector2.ONE)
+	var size_:=Vector2(width,width*PAPER.get_height()/PAPER.get_width())
+	v.draw_texture_rect(PAPER,Rect2(-size_*.5,size_),false)
+	v.draw_set_transform(Vector2.ZERO)
+
+func hand_offset(g)->Vector2:return Vector2(-17 if g.facing==1 else 17,-38)
+
+func world(v,g)->void:
+	if not g.world.get("swallow_kite",false):prop(v);return
+	if not held(g):return
+	var hand:Vector2=g.drawn_hero+hand_offset(g)
+	var taut:=clampf(pull*1.3,0,1)
+	var drift:=sqrt(maxf(0.,cord*cord-height*height))*(.25+.6*taut)
+	var at:=hand+Vector2(-drift-8*sin(phase)*taut,19-height)
+	var size_:=68.-height*.065
+	var sag:=lerpf(5.,20.,1.-taut)+maxf(0,cord-height-drift)*.18
+	var strand:=PackedVector2Array()
+	for i in 18:
+		var t:=float(i)/17
+		strand.append(hand.lerp(at,t)+Vector2(0,4*t*(1-t)*sag))
+	v.draw_polyline(strand,Color("#503e2caa"),2,true)
+	v.draw_polyline(strand,Color("#f7dda4"),.95,true)
+	for i in [-1,1]:
+		var start:=at+Vector2(i*size_*.35,size_*.07).rotated(aslant)
+		var tail:=PackedVector2Array()
+		for j in 12:
+			var t:=float(j)/11
+			tail.append(start+Vector2(-19*t*taut+sin(phase*2-t*5+i)*4*t,t*(20+height*.10)))
+		v.draw_polyline(tail,Color("#a34d37"),2.8,true)
+	body(v,at,size_,aslant)
+
+func hud(v,g)->void:
+	if not held(g) or g.minimap.expanded:return
+	for i in 2:
+		var box:=PAY if i==0 else REEL_IN
+		var pressed:=winding==(1 if i==0 else -1)
+		v.draw_rect(Rect2(box.position+Vector2(2,2),box.size),Color("#23372e75"))
+		v.draw_texture_rect(g.piling.PAPER,box,false)
+		if pressed:v.draw_line(box.position+Vector2(5,box.size.y-3),box.end-Vector2(5,3),Color("#a05a42"),2)
+		v.center(box.get_center()+Vector2(0,5),"空格  放线" if i==0 else "Z  收线",15,Color("#4b4132"),true)

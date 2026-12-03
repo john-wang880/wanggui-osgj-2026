@@ -48,6 +48,7 @@ func target_at(g,place:Vector2)->String:
 	if g.room=="street":
 		for i in 2:
 			if g.local_spots.has(g.seeds.PLACES[i]) and place.distance_to(g.seeds.FEET[i])<24:return g.seeds.PLACES[i]
+		if g.local_spots.has(g.kite.ID) and g.kite.PROP.grow(4).has_point(place):return g.kite.ID
 		if g.skipping.PROP.grow(3).has_point(place):return g.skipping.ID
 		if g.garden.PROP.grow(4).has_point(place):return "eaves_flower"
 		if g.local_spots.has("witness_post") and g.testimony.PROP.grow(6).has_point(place):return "witness_post"

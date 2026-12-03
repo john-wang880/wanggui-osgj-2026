@@ -28,6 +28,7 @@ var carried_bowl:=KitchenPiece.new()
 var stand_umbrella:=Sprite2D.new()
 var carried_umbrella:=Sprite2D.new()
 var travel_tea:=Sprite2D.new()
+var kite_winder:=Sprite2D.new()
 var joined_sleeves:=Sprite2D.new()
 var mother_actor:Node2D
 var hero_actor:=Resident.new()
@@ -66,6 +67,7 @@ func _ready()->void:
 	stand_umbrella.visible=false;crowd.add_child(stand_umbrella)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
 	carried_umbrella.centered=false;carried_umbrella.visible=false;hero_actor.add_child(carried_umbrella)
+	kite_winder.texture=g.kite.REEL;kite_winder.scale=Vector2.ONE*(17./g.kite.REEL.get_width());kite_winder.visible=false;hero_actor.add_child(kite_winder)
 	travel_tea.texture=g.tea_counter.BOWL;travel_tea.scale=Vector2.ONE*.069;travel_tea.visible=false;hero_actor.add_child(travel_tea)
 	var tea_cover:=Sprite2D.new();tea_cover.texture=g.tea_counter.LID;tea_cover.position=Vector2(0,-66);travel_tea.add_child(tea_cover)
 	kitchen.y_sort_enabled=true;kitchen.visible=false;crowd.add_child(kitchen)
@@ -216,6 +218,8 @@ func sync()->void:
 	if destination.visible:destination.position=g.map_mark.p
 	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
 	lamp_pool.visible = g.active=="lamp" and g.world.lit
+	kite_winder.visible=g.kite.held(g) and g.screen in ["walk","talk","interact"]
+	if kite_winder.visible:kite_winder.position=g.kite.hand_offset(g)
 	travel_tea.visible=g.screen in ["walk","talk","interact"] and g.tea_counter.own(g)
 	if travel_tea.visible:
 		travel_tea.position=Vector2(-14 if g.facing==1 else 14,-43.5)

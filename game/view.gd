@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id==g.kite.ID:return "E　拿起娘糊的纸燕"
 	if b.id==g.skipping.ID:return "E　拣片石头打水漂"
 	if b.id=="witness_post":return "E　摸摸桩上的旧缆槽"
 	if b.id==g.hoop.ID:return "E　轻推圈沿" if g.hoop.upright else "E　扶起铁环"
@@ -283,7 +284,8 @@ func hud()->void:
 		label_text(Vector2(edge-w+11,512),item,15,CREAM)
 	g.pocket.hud(self,g)
 	g.umbrella.hud(self,g)
-	g.hoop.hud(self,g)
+	if g.kite.held(g):g.kite.hud(self,g)
+	else:g.hoop.hud(self,g)
 	if g.room=="street" and g.knocking.can_hear(g.hero) and g.closest().is_empty() and not g.knocking.listening:
 		draw_rect(Rect2(18,492,100,30),Color("#18334aee"));draw_key(Vector2(24,497),"R",25)
 		label_text(Vector2(58,513),"听声",15,CREAM)

@@ -14,6 +14,7 @@ var reed_hide:=preload("res://reed_hide.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
+var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
@@ -287,7 +288,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
-	hoop.keep(self)
+	hoop.keep(self);kite.keep(self)
 	bell_cat.capture(self)
 	mother_walk.capture_state(self)
 	var data:={"id":Story.ID,"version":1,"room":room,"pos":hero,"dir":facing,"world":world.duplicate(),"notes":notes.duplicate(),"told":told.duplicate(),"active":active,"float_left":float_left,"seen_end":seen_end,"show_minimap":show_minimap,"guide_target":guide_target,"guide_note":guide_note,"map_mark":map_mark.duplicate()}
@@ -304,8 +305,9 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
 		scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
 		whistle.quiet();renderer.queue_redraw()
@@ -396,7 +398,7 @@ func begin(fresh:bool)->void:
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	whistle.quiet()
 	if target!=room and room=="street" and screen not in ["title","overwrite","samples"]:
-		hoop.volley.end(self);hoop.keep(self,true)
+		hoop.volley.end(self);hoop.keep(self,true);world.erase("kite_flight")
 	show_first_steps=false
 	chestnuts.leaving(self,target)
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
@@ -412,7 +414,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!="marsh":world.erase("punt_aboard")
 	room=target;hero=p;previous_hero=p;drawn_hero=p;facing=dir;moving=false;screen="walk";focus=0
 	source="";after="";lines.clear();fade=.22;notice_time=0;step_distance=0
-	hoop.enter(self)
+	hoop.enter(self);kite.restore(self)
 	bell_cat.enter(self)
 	mother_walk.enter(self)
 	hotspots=Map.objects(room,world);local_spots.clear()
@@ -534,6 +536,7 @@ func _physics_process(dt:float)->void:
 	previous_hero=hero;previous_foot=follow_foot
 	moving=false
 	if screen!="walk" or hold or minimap.aiming:
+		kite.release()
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
 	hoop.tick(self,dt)
@@ -549,6 +552,7 @@ func _physics_process(dt:float)->void:
 	if v.length_squared()<.01:
 		step=scene_walk.step(self,travel)
 		if step.is_zero_approx():
+			kite.step(self,Vector2.ZERO,dt)
 			chestnuts.motion(self,Vector2.ZERO,dt)
 			if room=="hinge":board.pressing=false
 			return
@@ -563,6 +567,7 @@ func _physics_process(dt:float)->void:
 	if room=="alley" and Map.Stair.after_step(self,before):return
 	if show_first_steps and hero.distance_squared_to(Map.SPAWN.home)>24*24:
 		show_first_steps=false;renderer.queue_redraw()
+	kite.step(self,hero-before,dt)
 	chestnuts.motion(self,hero-before,dt)
 	var d:=before.distance_to(hero)
 	if scene_walk.destination.is_finite() and d<.001:
@@ -742,6 +747,7 @@ func prepare_options(id:String)->void:
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
+	if id=="mother" and room=="home" and notes.has("kite_span"):options.append(["问娘窗里有没有看见纸燕","kite_window"])
 	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
 	if id=="boatwoman" and room=="street" and notes.has("heel_quay"):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
@@ -786,6 +792,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==kite.ID:kite.borrow(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id==stub.ID:stub.take(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
@@ -862,6 +869,7 @@ func interact()->void:
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
+	if id==kite.ID:kite.borrow(self);return
 	if id==skipping.ID:skipping.open(self);return
 	if id=="fishing_rod":fishing.open(self);return
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
@@ -922,6 +930,7 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
 	var a:Array=["空手"]
+	if world.get("swallow_kite",false):a.append(kite.ITEM)
 	if world.get("oil_umbrella",false):a.append(Story.ITEMS.umbrella)
 	if umbrella.stage(self)=="note":a.append(umbrella.NOTE)
 	if umbrella.stage(self)=="packet":a.append(umbrella.PACKET)
@@ -952,6 +961,7 @@ func use_carried(item:String)->void:
 		travel_bundle.open(self,"bag")
 		if from_walk:travel_bundle.return_screen="walk"
 		return
+	if active=="kite" and item!=kite.ITEM:kite.fold()
 	active=Story.ITEMS.find_key(item);screen="walk";alert("手中 · "+item);persist()
 func inspect_carried(item:String)->void:
 	if item=="朱线网梭":
@@ -1091,6 +1101,8 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
+	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()

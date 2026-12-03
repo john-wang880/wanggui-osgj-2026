@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="kite_span":
+		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
 	if id=="skipping_arch":
 		draw_texture_rect(g.skipping.BANK,card,false);g.skipping.stone(self,0,card.position+card.size*Vector2(.25,.92),card.size.x*.15);return
 	if id in ["ferry_guest_stub","ferry_guest_pair","ferry_guest_names"]:

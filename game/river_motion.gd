@@ -6,7 +6,7 @@ func _draw()->void:
 		street_motion()
 		g.umbrella.drops(self,g)
 		g.garden.street(self,g);g.seeds.street(self,g)
-		g.hoop.draw(self,g)
+		g.hoop.draw(self,g);g.kite.world(self,g)
 		draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
 		g.ford.draw_world(self,g)
 		g.mother_walk.draw_boat(self)

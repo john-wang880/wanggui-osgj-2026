@@ -60,6 +60,9 @@ static func objects(room:String,world:Dictionary)->Array:
 		var chest:=preload("res://travel_bundle.gd").FOOT
 		result.append(point("bundle_chest",chest.x,chest.y,"床头的旧木箱"))
 	if room=="street":
+		if not world.get("swallow_kite",false):
+			var kite:=preload("res://swallow_kite.gd")
+			result.append(point(kite.ID,kite.FOOT.x,kite.FOOT.y,"桥栏上的纸燕"))
 		var skip:=preload("res://stone_skip.gd")
 		result.append(point(skip.ID,skip.FOOT.x,skip.FOOT.y,"临水石阶上的扁石片"))
 		var bare:Vector2=preload("res://witness_chart.gd").FOOT
