@@ -1,16 +1,17 @@
 extends Node2D
 const Places=preload("res://places.gd")
 const FONT=preload("res://assets/NotoSansSC-Regular.otf")
-const SIZE=Vector2(198,119)
-const MAP_AREA=Rect2(10,32,178,75)
+const PAPER=preload("res://assets/route_paper.webp")
+const SIZE=Vector2(168,97)
+const MAP_AREA=Rect2(9,28,150,60)
 const OPEN_SIZE=Vector2(424,220)
 const OPEN_AREA=Rect2(22,39,380,138)
 const HOLD_SECONDS:=0.30
-const INK=Color("#162f44")
-const WATER=Color("#375974")
-const PATH_COLOR=Color("#d2c4a3ba")
-const GOLD=Color("#ffce78")
-const TEXT=Color("#f2edda")
+const INK=Color("#3c453a")
+const WATER=Color("#aab9a1b8")
+const PATH_COLOR=Color("#e9d8a6a3")
+const GOLD=Color("#ad5438")
+const TEXT=Color("#393b30")
 const BOUNDS={
 	"court":Rect2(35,315,1460,505),
 	"hinge":Rect2(0,170,1536,677),
@@ -76,17 +77,17 @@ var trail_revision:=-1
 
 func _ready()->void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	position=Vector2(743,14)
+	position=Vector2(941-SIZE.x,14)
 	pointer.polygon=PackedVector2Array([Vector2(0,-8),Vector2(5.8,5.8),Vector2(0,3.4),Vector2(-5.8,5.8)])
-	pointer.color=INK;pointer.antialiased=true
+	pointer.color=Color("#fff4d9");pointer.antialiased=true
 	arrow.polygon=PackedVector2Array([Vector2(0,-5.5),Vector2(3.9,3.7),Vector2(0,1.8),Vector2(-3.9,3.7)])
 	arrow.color=GOLD;arrow.antialiased=true
 	pin.polygon=PackedVector2Array([Vector2(0,-5),Vector2(4,0),Vector2(0,5),Vector2(-4,0)])
-	trail_edge.width=3.2;trail_edge.default_color=INK;trail_edge.antialiased=true
+	trail_edge.width=3.2;trail_edge.default_color=Color("#fff4db");trail_edge.antialiased=true
 	trail_edge.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail_edge)
-	trail.width=1.55;trail.default_color=Color("#97ffe2");trail.antialiased=true
+	trail.width=1.55;trail.default_color=Color("#286753");trail.antialiased=true
 	trail.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail)
-	pin.color=Color("#73f1de");pin.antialiased=true;add_child(pin)
+	pin.color=Color("#215e49");pin.antialiased=true;add_child(pin)
 	mark_sprite.width=1.7;mark_sprite.default_color=GOLD;mark_sprite.antialiased=true
 	mark_sprite.points=PackedVector2Array([Vector2(-3,-4),Vector2(3,4),Vector2.ZERO,Vector2(-3,4),Vector2(3,-4)])
 	add_child(mark_sprite);add_child(pointer);pointer.add_child(arrow)
@@ -204,7 +205,7 @@ func sync(delta:=0.0)->void:
 		ramp_open=g.world.get("gangway",false)
 		room=g.room;gate_open=g.world.gate_open;shortcut=g.world.shortcut;cached_open=open
 		cached_expanded=expanded
-		position=Vector2(941-OPEN_SIZE.x,14) if expanded else Vector2(743,14)
+		position=Vector2(941-OPEN_SIZE.x,14) if expanded else Vector2(941-SIZE.x,14)
 		var area:=OPEN_AREA if expanded else MAP_AREA
 		var extent:Rect2=BOUNDS[room]
 		factor=minf(area.size.x/extent.size.x,area.size.y/extent.size.y)
@@ -254,23 +255,22 @@ func draw_painted_map(paper:Rect2)->void:
 	if not extent.has_area():return
 	var source := Rect2(Vector2(MAP_CELLS[room])+extent.position*0.25,extent.size*0.25)
 	var target := Rect2(map_point(extent.position),extent.size*factor)
-	draw_texture_rect_region(MAP_PAINTINGS,target,source,Color("#d8e4cbb8"),false,true)
+	draw_texture_rect_region(MAP_PAINTINGS,target,source,Color("#e7d9baa9"),false,true)
 
 func _draw()->void:
 	if room=="":return
 	if not cached_open:
-		draw_rect(Rect2(63,0,135,25),INK)
-		caption(Vector2(71,18),"M 显示 / 长按点图",13,TEXT);return
+		draw_texture_rect(PAPER,Rect2(SIZE.x-69,0,69,25),false)
+		caption(Vector2(SIZE.x-59,18),"M  地图",13,TEXT);return
 	var size:=OPEN_SIZE if cached_expanded else SIZE
 	if cached_expanded and not picker.feedback.is_empty():size.y+=21
-	draw_rect(Rect2(Vector2(2,3),size),Color("#101c2bb8"))
-	draw_rect(Rect2(Vector2.ZERO,size),INK)
-	draw_rect(Rect2(Vector2.ONE,size-Vector2(2,2)),Color("#829bac"),false,1)
+	draw_texture_rect(PAPER,Rect2(Vector2(1,3),size),false,Color("#302b2468"))
+	draw_texture_rect(PAPER,Rect2(Vector2.ZERO,size),false)
 	var paper:=paper_rect()
 	draw_rect(paper,WATER)
 	draw_painted_map(paper)
 	caption(Vector2(11,19),Places.NAMES[room],14,TEXT)
-	caption(Vector2(size.x-101,18),"松开 M 收图" if cached_expanded else "M 收起 / 长按点图",12,Color("#c1d1bc"))
+	caption(Vector2(size.x-83,18),"松开 M 收图" if cached_expanded else "长按 M 展开",12,Color("#5a5b49"))
 	if cached_expanded:
 		var controls:="方向键 / WASD 移笔　 E 落签　 Tab 返回行走" if aiming else "点地面落签　 Tab 用键盘选点"
 		caption(Vector2(12,209),controls,14,TEXT)
@@ -322,12 +322,12 @@ func _draw()->void:
 		var mark:Vector2=map_point(b.p)
 		var desc:Array=LEGENDS[room].get(b.id,[label,Vector2(6,-5)])
 		draw_circle(mark,3.2,INK,true,-1,true)
-		draw_circle(mark,1.65,TEXT,true,-1,true)
+		draw_circle(mark,1.65,Color("#f4e4bd"),true,-1,true)
 		var at:Vector2=mark+desc[1]
-		if cached_expanded:
-			at=label_position(mark,at,label,occupied)
-			if at==Vector2.INF:continue
-		draw_string_outline(FONT,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,INK)
+		if not cached_expanded and room=="street" and b.id not in ["home","bridge","tea","lamp"]:continue
+		at=label_position(mark,at,label,occupied)
+		if at==Vector2.INF:continue
+		draw_string_outline(FONT,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color("#e9ddbd"))
 		caption(at,label,12,TEXT)
 
 # Place each name once when the room or the map size changes.

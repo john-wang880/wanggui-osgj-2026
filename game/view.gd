@@ -292,6 +292,7 @@ func hud()->void:
 	g.bell_cat.hud(self,g)
 	g.chestnuts.hud(self,g)
 	g.whistle.draw(self,g)
+	g.wayslip.draw(self,g)
 	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
@@ -708,6 +709,7 @@ func overlay()->void:
 		"caltrop_yoke":g.chestnuts.draw(self,g)
 		"travel_bundle":g.travel_bundle.draw(self,g)
 		"family_map":g.family_map.draw(self,g)
+		"wayside_look":g.wayslip.draw(self,g)
 		"ford":g.ford.hud(self)
 		"ferry_knock":g.ferry_knock.draw(self,g)
 		"tide_inquiry":g.tide_inquiry.draw(self,g)

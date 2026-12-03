@@ -33,6 +33,7 @@ var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
 var whistle:=preload("res://family_whistle.gd").new()
+var wayslip:=preload("res://wayside_slip.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
 var travel_bundle:=preload("res://travel_bundle.gd").new()
 var chestnuts:=preload("res://caltrop_yoke.gd").new()
@@ -680,6 +681,7 @@ func choices(id:String)->void:
 	travel_bundle.menu(self,id)
 	family_map.menu(self,id)
 	whistle.menu(self,id)
+	wayslip.menu(self,id)
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
@@ -871,6 +873,7 @@ func menu_items()->Array:
 			if world.get("quay_carp_basket",false):a.append(Story.ITEMS.carp)
 			if world.get("travel_bundle",{}).get("sealed",false):a.append("蓝花包袱")
 			if skiff.post.stage(self)=="carrying":a.append("小满的染样")
+			if wayslip.has_paper(self):a.append("娘的指路笺")
 			return a
 	return []
 func select()->void:
@@ -887,6 +890,7 @@ func select()->void:
 			if focus==1:begin(true)
 			else:screen="title";focus=0
 		"bag":
+			if items[focus]=="娘的指路笺":wayslip.take(self,wayslip.route(self));return
 			if items[focus]=="小满的染样":say("阿澄","绳结扎得紧，口边露出一点靛蓝。小满在南市晾布架旁等它。");return
 			if items[focus]=="蓝花包袱":travel_bundle.open(self,"bag");return
 			active=Story.ITEMS.find_key(items[focus]);screen="walk";alert("手中 · "+items[focus]);persist()
@@ -995,6 +999,7 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if wayslip.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if whistle.handle(self,e):get_viewport().set_input_as_handled();return
 	if screen=="family_map":
 		if e is InputEventMouse:family_map.pointer(self,e,renderer.make_input_local(e).position)

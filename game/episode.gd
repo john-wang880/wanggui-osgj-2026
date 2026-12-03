@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"walked_west_slip":"我认出了门上垂着的渔网、白花下的一对瓮，还有西渡石岸系着的乌篷。",
+	"walked_tea_slip":"数过柳桥的四根石柱，绕到大壶的布篷下，再往里，便瞧见了茶伯的炉火。",
 	"hand_bridge":"小的时候爹牵我数桥板，今天我牵娘上桥，她又提起这件事。",
 	"hand_to_ferry":"这回是我领娘下到西渡低阶。娘把手松开，我们一起看河上过来的船。",
 	"whistle_father":"我吹一低一高，旧纸坊有人从另一头应了一高一低。那是我家里约好的哨声。",
@@ -187,6 +189,7 @@ static func run(g,a:String)->void:
 	if a=="bundle:fill":g.travel_bundle.fill(g);return
 	if a=="chestnut_give":g.chestnuts.deliver(g);return
 	if a.begins_with("motherwalk:"):g.mother_walk.act(g,a.trim_prefix("motherwalk:"));return
+	if a.begins_with("wayslip:"):g.wayslip.take(g,a.trim_prefix("wayslip:"));return
 	if a=="whistle:teach":g.whistle.demonstrate(g);return
 	if a=="whistle:father":g.say("陈和","是爹。腿还使不上劲，亏得你记着这两声。","我听你那声越吹越长，就知道你在找我。");return
 	if a=="rivermap:open":g.family_map.open(g);return
