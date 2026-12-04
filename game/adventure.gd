@@ -322,6 +322,7 @@ func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
 	if screen=="door_wedge":door_wedge.save(self)
+	if screen=="stone_skip" and skipping.boat.active:skipping.boat.save(self,skipping)
 	if screen=="duck_duet":duck_duet.snapshot(self)
 	if screen=="duck_course":duck_course.snapshot(self)
 	if screen=="bowl_setting":bowl_setting.snapshot(self)
@@ -399,7 +400,7 @@ func _notification(what:int)->void:
 		if screen=="fog_ferry":fog_ferry.pause(self)
 		if screen=="live_fish_pen":fish_pen.rest_hand()
 		if screen=="quay_fishing":fishing.rest()
-		if screen=="stone_skip":skipping.rest();skipping.paused=true
+		if screen=="stone_skip":skipping.rest();skipping.paused=true;persist()
 		heel_trail.drag="";heel_walk.rubbing=false
 		home_window.grip=false;window_study.dragging=false
 		net_mend.held=false
@@ -687,7 +688,7 @@ func _process(dt:float)->void:
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
-	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="stone_skip" and (skipping.boat.active or skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
 	if screen=="door_wedge":door_wedge.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_duet":duck_duet.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()

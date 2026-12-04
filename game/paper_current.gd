@@ -178,17 +178,25 @@ func paper(v,g)->void:
 	v.draw_set_transform(at+Vector2(3,5),lean,Vector2(1,.42))
 	v.draw_circle(Vector2.ZERO,25,Color("#43564b55"))
 	v.draw_set_transform(at,lean,Vector2.ONE)
-	var bow:=Vector2(33,-5);var stern:=Vector2(-32,-7)
-	var lip:=Vector2(1,3);var keel:=Vector2(4,12)
-	v.draw_colored_polygon(PackedVector2Array([stern,Vector2(-9,-9),bow,lip]),Color("#9d885e"))
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-17,-2),Vector2(2,-20),lip]),Color("#cbb486"))
-	v.draw_colored_polygon(PackedVector2Array([Vector2(2,-20),Vector2(17,-4),lip]),Color("#f5e7c8"))
-	v.draw_colored_polygon(PackedVector2Array([stern,lip,keel,Vector2(-21,7)]),Color("#ebd7a8"))
-	v.draw_colored_polygon(PackedVector2Array([lip,bow,Vector2(19,7),keel]),Color("#c5aa7d"))
-	v.draw_polyline(PackedVector2Array([stern,lip,bow]),Color("#fff3cd"),1.5,true)
+	folded_hull(v)
 	v.draw_set_transform(at+(Vector2(11,5) if g.world.get("paper_boat_face","")=="outside" else Vector2(-11,-4)).rotated(lean),lean,Vector2(.13,.085))
 	v.fish_watermark(Color("#736947"))
 	v.draw_set_transform(Vector2.ZERO)
+
+static func paper_face(v,shape:PackedVector2Array,tint:Color)->void:
+	var uv:=PackedVector2Array()
+	for corner in shape:uv.append((corner+Vector2(38,27))/Vector2(80,46))
+	v.draw_polygon(shape,PackedColorArray([tint]),uv,preload("res://assets/piling_paper.webp"))
+
+static func folded_hull(v)->void:
+	var bow:=Vector2(33,-5);var stern:=Vector2(-32,-7)
+	var lip:=Vector2(1,3);var keel:=Vector2(4,12)
+	paper_face(v,PackedVector2Array([stern,Vector2(-9,-9),bow,lip]),Color("#9d885e"))
+	paper_face(v,PackedVector2Array([Vector2(-17,-2),Vector2(2,-20),lip]),Color("#cbb486"))
+	paper_face(v,PackedVector2Array([Vector2(2,-20),Vector2(17,-4),lip]),Color("#f5e7c8"))
+	paper_face(v,PackedVector2Array([stern,lip,keel,Vector2(-21,7)]),Color("#ebd7a8"))
+	paper_face(v,PackedVector2Array([lip,bow,Vector2(19,7),keel]),Color("#c5aa7d"))
+	v.draw_polyline(PackedVector2Array([stern,lip,bow]),Color("#fff3cd"),1.5,true)
 
 func draw(v,g)->void:
 	v.draw_texture_rect(POOL,Rect2(0,0,960,540),false)
