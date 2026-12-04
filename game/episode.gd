@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"sandal_lesson":"娘按住鞋，我把跟绳穿过四个旧眼。里外翻了三回，鞋底两道横线贴得平平的，手上一收就牢了。",
+	"sandal_father":"爹的左草鞋就是门槛上那种横绳跟。我循着四个旧眼把绳子重新穿紧。他踩了踩地，鞋跟终于跟着他一起抬起来。",
 	"heel_walk_west":"我从岔路一直跟到西渡空桩，三处印子都和门槛那只左鞋相合。两道横绳留在跟上，右角缺了一块。",
 	"heel_walk_bridge":"往柳桥的一行也有草席纹，鞋跟却是齐整的。桥头与桥上的两枚都不是我从家门带出来那只。",
 	"tea_window_shaving":"从茶伯的纸窗向外瞧，我认出一片卷边刨花。它在石嘴下翻身，从桥东钻入阴影，又从西边漂出来。",
@@ -201,6 +203,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a in ["sandal:home","sandal:father"]:g.sandal.open(g,a=="sandal:father");return
 	if a=="teasight:open":g.tea_sight.open(g);return
 	if a=="teasight:report":g.tea_sight.report(g);return
 	if a=="windowknock:desk":g.window_knock.open(g);return

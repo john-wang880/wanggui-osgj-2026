@@ -61,6 +61,10 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["sandal_lesson","sandal_father"]:
+		var art=g.sandal.BENCH;var half:float=art.get_height()*.5
+		draw_texture_rect_region(art,card,Rect2(0,half if id=="sandal_father" else 0,art.get_width(),half))
+		draw_texture_rect(g.sandal.SOLE,Rect2(card.get_center()-Vector2(18,43),Vector2(36,86)),false);return
 	if id in ["heel_walk_west","heel_walk_bridge"]:
 		var marks=g.heel_trail.PLATE
 		draw_texture_rect_region(marks,card,Rect2(0,marks.get_height()*.5,marks.get_width(),marks.get_height()*.5));g.heel_trail.ink(self,card.get_center(),-.29,id=="heel_walk_west",Vector2(43,72));return

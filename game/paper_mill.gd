@@ -167,7 +167,7 @@ static func act(g,verb:String)->void:
 		"fold":g.paper_boat.open(g)
 		"child_chat":g.say("豆子","那张纸上，是不是真的有条鱼？")
 		"walk_home":
-			w["walking_home"]=true;g.reset_companion(g.local_spots.father.p);g.say("陈和","你按你的步子走。过门槛时，我扶一把门框。")
+			w["walking_home"]=true;g.reset_companion(g.local_spots.father.p);g.say("陈和","你补的两道绳没松。我跟着你走，到了门槛扶一把。" if g.notes.has("sandal_father") else "你按你的步子走。过门槛时，我扶一把门框。")
 		"rest":g.say("陈和","我站稳了。你呢，这一路鞋子都潮了吧？")
 		"leave":g.enter("alley",g.Map.Stair.RETURN_FOOT if w.get("mill_high_stair",false) else Vector2(1267,587),0)
 		"wet":g.say("阿澄","门才推开一掌，就顶住了纸框。墙根倒是空着。")

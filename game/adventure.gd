@@ -7,6 +7,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
+var sandal:=preload("res://sandal_mend.gd").new()
 var heel_walk:=preload("res://heel_walk.gd").new()
 var heel_trail:=preload("res://heel_trail.gd").new()
 var home_window:=preload("res://home_window.gd").new()
@@ -316,6 +317,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
 		window_knock.taps.clear();window_knock.paused=true
 		jianzi.unfocused=true;jianzi.rest()
@@ -610,6 +612,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	sandal.advance(self,dt)
 	tea_sight.advance(self,dt)
 	window_knock.advance(self,dt)
 	jianzi.advance(self,dt)
@@ -763,6 +766,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
+	sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -1157,6 +1161,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="sandal_mend":
+		if e is InputEventMouse:sandal.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:sandal.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="heel_walk":
 		if e is InputEventMouse:heel_walk.pointer(self,e,renderer.make_input_local(e).position)
