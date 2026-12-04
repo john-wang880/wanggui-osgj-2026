@@ -24,13 +24,77 @@ var gripping:=false
 var grip_offset:=0.0
 var words:=""
 
+const PALM:=Vector2(772,346)
+const SLACK:=13.
+const REACH:=104.
+var hauling:=false
+var manual_keys:=false
+var grab:=Vector2.ZERO
+var along:=Vector2.RIGHT
+var at_start:=START
+var travel:=0.
+var creaked:=false
+
+func near_hand()->Vector2:
+	return grab+along*travel if hauling else PALM+Vector2(4,5)*angle/78.
+
+func line_grip(p:Vector2)->bool:
+	var hand:=near_hand()
+	var end:=knot().lerp(hand,.42)
+	var rope_point:=Geometry2D.get_closest_point_to_segment(p,end,hand)
+	var t:=clampf(end.distance_to(rope_point)/maxf(end.distance_to(hand),1.),0.,1.)
+	rope_point.y+=sin(PI*lerpf(.42,1.,t))*13.
+	return rope_point.distance_to(p)<24. or hand.distance_to(p)<35.
+
+func grasp(at:Vector2,keyboard:bool)->void:
+	# Finish the previous displayed stroke before attaching a new hand to its rope.
+	glide=1.;gripping=false;manual_keys=keyboard
+	along=knot().direction_to(near_hand())
+	grab=at;at_start=depth;travel=0.;hauling=true;creaked=false
+	words="先把绳肚收直。"
+
+func slide_to(target:float)->bool:
+	target=clampf(target,BANK,START)
+	for i in ceili(absf(target-depth)):
+		var next:=move_toward(depth,target,1.)
+		if blocked(next,angle):return false
+		depth=next
+	return true
+
+func draw_line_in(g,distance:float)->void:
+	travel=clampf(distance,-REACH,REACH)
+	if absf(travel)<=SLACK:
+		if absf(depth-at_start)<.1:words="绳肚还垂着，木托没动。"
+	var length:=signf(travel)*maxf(0.,absf(travel)-SLACK)
+	var clear:=slide_to(at_start-length*.79)
+	if not clear:
+		words="托底抵着桩。把缆往水上送一点，再转托头。"
+	elif absf(length)>0.:
+		if not creaked:
+			g.play_foley(g.landing.SPLASH);creaked=true
+		if depth<=BANK+.1:
+			words="沈娘扶着靠岸的那头。顺平木托，再收一次绳。" if absf(angle)>16. else "托底挨着石阶了，两手再合着提一回。"
+		else:
+			words="我往回收，沈娘也在收。" if length>0. else "松出去了一截，木托顺水退开。"
+	moving_from=depth;glide=1.
+
+func rest_hand()->void:
+	hauling=false;manual_keys=false;gripping=false;travel=0.
+
+func release_line(g,finish:bool)->void:
+	var lift:=finish and at_start<=BANK+.1 and travel>65. and absf(angle)<=16.
+	rest_hand()
+	if lift:
+		g.fact("paired_haul");g.landing.land(g);g.landing.advance(g,2)
+	else:keep(g)
+
 func open(g)->void:
 	if g.world.lamp or not g.world.get("landing_in_net",false):return
 	var saved:Dictionary=g.world.get("haul_net",{})
 	depth=clampf(float(saved.get("y",START)),BANK,START)
 	angle=clampf(float(saved.get("angle",0)),-78,78)
 	if blocked(depth,angle):depth=START
-	moving_from=depth;glide=1;gripping=false;words=""
+	moving_from=depth;glide=1;rest_hand();words=""
 	g.screen="net_haul";g.moving=false
 
 func keep(g)->void:
@@ -74,16 +138,18 @@ func stroke(g,toward_bank:bool)->void:
 	moving_from=shown_depth()
 	var before:=depth
 	words=""
-	for i in ceili(absf(target-depth)):
-		var next:=move_toward(depth,target,1)
-		if blocked(next,angle):
-			words="木头轻轻碰了桩。沈娘停住缆，等我把一头转过去。";break
-		depth=next
+	if not slide_to(target):words="木头轻轻碰了桩。沈娘停住缆，等我把一头转过去。"
 	if depth!=before:
 		glide=0;g.play_foley(g.landing.SPLASH);keep(g)
 	if depth<=BANK+.1:words="到石阶了。顺过长边，就能一起提上岸。"
 
 func key(g,k:Key)->void:
+	if hauling:
+		if k in [KEY_ESCAPE,KEY_Q]:release_line(g,false)
+		elif k in [KEY_F,KEY_E,KEY_ENTER,KEY_SPACE]:release_line(g,true)
+		elif manual_keys and k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:draw_line_in(g,travel+(15 if k in [KEY_W,KEY_UP] else -15))
+		return
+	if k==KEY_F:grasp(near_hand(),true);return
 	if k in [KEY_ESCAPE,KEY_Q]:
 		gripping=false;keep(g);g.screen="walk";return
 	if k in [KEY_A,KEY_LEFT,KEY_RIGHT,KEY_D]:
@@ -97,6 +163,12 @@ func pointer_angle(p:Vector2)->float:
 	return rad_to_deg(atan2(delta.y/FLAT,delta.x))
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if hauling:
+		if manual_keys:return
+		if e is InputEventMouseMotion:draw_line_in(g,(p-grab).dot(along))
+		elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and not e.pressed:
+			draw_line_in(g,(p-grab).dot(along));release_line(g,true)
+		return
 	if gripping and (e is InputEventMouseMotion or e is InputEventMouseButton and not e.pressed):
 		if p.distance_to(Vector2(MIDDLE,shown_depth()))>20:turn(g,pointer_angle(p)+grip_offset,false)
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
@@ -108,6 +180,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	elif GIVE.has_point(p):stroke(g,false)
 	elif knot().distance_to(p)<42:
 		glide=1;grip_offset=angle-pointer_angle(p);gripping=true
+	elif line_grip(p):grasp(p,false)
 
 func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color)->void:
 	var points:=PackedVector2Array()
@@ -127,9 +200,10 @@ func draw(v,g)->void:
 	var left:Vector2=hull*Vector2(-140,3)
 	var right:=knot()
 	var shen:=Vector2(298,52)-Vector2(7,10)*sin(glide*PI)
-	var hand:=Vector2(819,378)+Vector2(4,5)*angle/78.0
-	rope(v,shen,left,9 if glide==1 else 3,Color("#b99c71"))
-	rope(v,hand,right,13 if not gripping else 3,Color("#a69977"))
+	if hauling:shen-=Vector2(13,10)*clampf((travel-SLACK)/REACH,-.8,1.)
+	var hand:=near_hand()
+	rope(v,shen,left,3 if glide<1 or hauling and travel>SLACK else 9,Color("#b99c71"))
+	rope(v,hand,right,clampf(14.-travel*.55,1.5,30.) if hauling else (3. if gripping else 13.),Color("#a69977"))
 	var body:=Rect2(-156,-52,312,104)
 	var shadow:=hull;shadow.origin+=Vector2(2,5)
 	v.draw_set_transform_matrix(shadow)
@@ -138,6 +212,12 @@ func draw(v,g)->void:
 	v.draw_texture_rect(TRAY,body,false)
 	v.draw_set_transform(Vector2.ZERO)
 	v.draw_texture_rect(FERRY_HAND,Rect2(shen-Vector2(94,72),Vector2(115,98)),false)
+	var sleeve:=hand+Vector2(52,64)
+	var stretch:=Vector2(.53,.85)
+	var across:=stretch.orthogonal()
+	var offscreen:=sleeve+stretch*maxf(38.,(460.-sleeve.y)/stretch.y)
+	var fabric:=PackedVector2Array([sleeve+across*10.,sleeve-across*10.,offscreen-across*16.,offscreen+across*18.])
+	v.draw_polygon(fabric,PackedColorArray([Color.WHITE]),PackedVector2Array([Vector2(.36,.12),Vector2(.32,.12),Vector2(.30,.05),Vector2(.37,.045)]),NEAR_HAND)
 	v.draw_set_transform(hand,PI,Vector2.ONE)
 	v.draw_texture_rect(NEAR_HAND,Rect2(-100,-77,121,105),false)
 	v.draw_set_transform(Vector2.ZERO)
@@ -147,9 +227,12 @@ func draw(v,g)->void:
 	v.draw_rect(EXIT,Color("#253b35ef"));v.center(EXIT.get_center()+Vector2(0,6),"起身  Esc",15,v.CREAM)
 	v.rect(0,427,960,113,Color("#263b33"))
 	var line:=words
-	if line=="":line="我管蓝结这头。沈娘在岸上等我的声音，两根桩间得让木托过去。"
+	if line=="":line="这头的缆在我手里。沈娘扶着另一头，两根桩中间刚好能过。"
 	v.label_text(Vector2(29,464),line,18,v.CREAM)
-	v.label_text(Vector2(29,507),"拖蓝结转木托　·　← → 转向　 W / S 收放",15,v.DIM)
+	if hauling:
+		v.label_text(Vector2(29,507),"W / S 收放，F 松手" if manual_keys else "顺着缆往身边收，松手换一把",16,v.MINT)
+		return
+	v.label_text(Vector2(29,507),"拖绳收放　·　拖蓝结转向　·　F 握缆　← → 转向",15,v.MINT)
 	v.draw_rect(PULL,Color("#dfc093"))
 	v.center(PULL.get_center()+Vector2(0,6),"一起提灯  E" if depth<=BANK+.1 else "唤沈娘收缆  E",16,Color("#29392e"))
 	v.draw_rect(GIVE,Color("#3c5245"));v.center(GIVE.get_center()+Vector2(0,6),"回一段缆  S",15,v.CREAM)

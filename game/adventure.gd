@@ -271,6 +271,7 @@ func shutdown()->void:
 	if screen=="shared_tea":shared_tea.rest(self)
 	if screen=="tea_counter":tea_counter.set_down(self)
 	if screen=="ford":ford.record(self)
+	if screen=="net_haul":net_haul.rest_hand();net_haul.keep(self)
 	if screen=="sill_net":sill_net.record(self)
 	if screen=="mill_rope_match":mill_rope.remember(self)
 	if screen=="lamp_fiber":lamp_fiber.keep(self)
@@ -409,8 +410,8 @@ func _notification(what:int)->void:
 		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
 		if screen=="ferry_cargo":ferry_cargo.dragging=false;ferry_cargo.keep(self)
 		if screen=="ferry_mooring":mooring.cancel_grip(self)
-		if screen=="net_haul" and net_haul.gripping:
-			net_haul.gripping=false;net_haul.keep(self)
+		if screen=="net_haul" and (net_haul.gripping or net_haul.hauling):
+			net_haul.rest_hand();net_haul.keep(self)
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
@@ -1538,6 +1539,10 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ferry_seats" and e is InputEventMouse:
 		ferry_seats.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="net_haul" and net_haul.manual_keys and e is InputEventKey and e.pressed and e.echo:
+		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+		if k in [KEY_W,KEY_S,KEY_UP,KEY_DOWN]:net_haul.key(self,k)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="net_haul" and e is InputEventMouse:
 		net_haul.pointer(self,e,renderer.make_input_local(e).position)

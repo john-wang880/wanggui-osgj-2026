@@ -124,6 +124,7 @@ const ENTRIES={
 	"lamp_account":["爹说起那一滑","陈和口述","mill","frame","旧纸坊干阶"],
 	"night":["留着的饭","亲眼所见","home","mother","家中饭桌"],
 	"owner":["灯底的月牙","认过的旧物","west","lamp","西渡低木阶"],
+	"paired_haul":["两双手收回来的一盏灯","亲手试过","west","lamp","西渡低阶"],
 	"sill_net_catch":["隔着一条河兜住了灯","亲手引网","west","scoop_post","西渡兜网桩"],
 	"hemp_fitted":["绳口贴住纸坊断钩","亲手查验","mill","iron","旧纸坊门槽"],
 	"fiber_witness":["磨亮的一面碰过哪儿","沈娘的经验","west","boatwoman","西渡木埠"],
@@ -260,6 +261,7 @@ static func text_for(g,id:String)->String:
 	if id=="egret" and g.world.has("egret_bank"):
 		var bank:=clampi(int(g.world.egret_bank),0,2)
 		return "白鹭在"+str(g.reed_hide.NAMES[(bank+1)%3])+"低着头觅食。我跟着它的翅影，看到它落在"+str(g.reed_hide.NAMES[bank])+"的浅水里。"
+	if id=="dock_scoop" and g.notes.has("sill_net_catch"):return "我从后窗用红帕引她下网，又自己到西渡低阶接了绳。沈娘管着另一头，我们一起把旧灯提上来。"
 	if id=="sill_net_catch" and g.world.lamp:return "窗边红帕一扬，沈娘就在洄水里兜住了那盏灯。后来我走下低阶，跟她一块把它接上岸。"
 	if id=="sill_signal" and g.notes.has("sill_net_catch"):return "她看见了我的红帕，跟着我的手把竹圈沉进洄水里。那盏灯就是这么兜住的。"
 	if id=="sill_signal":return "先让沈娘看见红帕，再把桩边的木托指给她。她转身把竹圈送下了水。我得自己下低阶，才能把木托推到她那边。"

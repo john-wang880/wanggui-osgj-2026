@@ -1,0 +1,45 @@
+extends "res://tests/fog_ferry_route.gd"
+
+func draw_cord(amount:float)->void:
+	var n=g.net_haul;var start:Vector2=n.near_hand()
+	mouse(start,true);check(n.hauling,"the palm on the near end is directly grabbable")
+	var end:Vector2=start+n.along*amount
+	lift_at(end);mouse(end,false)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("hand-haul-%d.cfg"%Time.get_ticks_usec())
+	spawn();pick("水街片段");pick("两股缆过桩");use("scoop_post");tap(KEY_E)
+	check(g.screen=="net_haul" and not g.world.lamp,"begin with the real caught lamp through the playable chapter")
+	var n=g.net_haul;var start:Vector2=n.near_hand()
+	mouse(start,true);var axis:Vector2=n.along;lift_at(start+axis.orthogonal()*33)
+	check(n.depth==n.START,"moving the hand across the rope does not pull in any length")
+	lift_at(start+axis*9);check(n.depth==n.START,"the first few centimetres take up slack")
+	lift_at(start+axis*46);var partial:float=n.depth
+	check(partial<n.START-20 and partial>n.START-35,"a short pull changes the load continuously")
+	await capture("收紧手边的绳，沈娘的手也跟着动")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);mouse(start+axis*90,false)
+	check(not n.hauling and n.depth==partial and not g.notes.has("paired_haul"),"focus loss holds the exact load at the waterline")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN);tap(KEY_ESCAPE);tap(KEY_ESCAPE);pick("存档并回标题")
+	pick("水街片段");pick("两股缆过桩");use("scoop_post");tap(KEY_E)
+	check(n.depth==partial and not n.hauling,"a resumed chapter keeps the depth between whole strokes")
+	draw_cord(100);draw_cord(103)
+	check(n.depth>n.BANK+90 and n.words.contains("桩"),"pulling the hull broadside hits the actual post")
+	var stopped:float=n.depth;draw_cord(-91)
+	check(n.depth>stopped+35,"pushing the line back offers turning room")
+	for i in 5:tap(KEY_LEFT)
+	draw_cord(100);draw_cord(100);draw_cord(100);draw_cord(100);draw_cord(100)
+	check(n.depth==n.BANK and not g.world.lamp,"the tilted end still sticks out even when the line is short")
+	draw_cord(103);check(not g.world.lamp and not g.notes.has("paired_haul"),"a final pull on the skewed tray is not a clean lift")
+	for i in 5:tap(KEY_RIGHT)
+	tap(KEY_F);tap(KEY_W);tap(KEY_W);tap(KEY_F)
+	check(not g.world.lamp,"a little slack taken in at the bank does not lift the load")
+	tap(KEY_F)
+	for i in 6:tap(KEY_W)
+	await capture("两头贴住石阶，再合力提最后一把")
+	tap(KEY_F)
+	check(g.world.lamp and g.notes.has("paired_haul") and g.notes.has("dock_scoop") and not g.world.has("haul_net"),"a full final pull gives one shared lift and one recovered lamp")
+	tap(KEY_ESCAPE);tap(KEY_ESCAPE);pick("存档并回标题");pick("水街片段");pick("两股缆过桩")
+	check(g.world.lamp and g.notes.count("paired_haul")==1 and g.save_path!=chapter_file and not FileAccess.file_exists(chapter_file),"chapter progress persists independently of the new player's main save")
+	g.hush();g.writer.poll(true);await create_timer(.21).timeout;cleanup();await create_timer(.21).timeout
+	print("HAND_HAUL ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)
