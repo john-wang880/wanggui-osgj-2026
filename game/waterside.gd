@@ -147,6 +147,7 @@ func street_fixtures()->void:
 	timber(Vector2(446,626),Vector2(483,624),8)
 	timber(Vector2(451,626),Vector2(452,639),4);timber(Vector2(478,625),Vector2(479,637),4)
 	if not w.hook:hook_icon(Vector2(454,620),.52)
+	g.duck_course.duck(self,g.duck_course.world_box(g))
 	draw_rect(Rect2(467,616,10,5),Color("#d9cbb0"))
 	draw_arc(Vector2(971,657),17,PI,TAU,16,Color("#766f57"),8,true)
 	draw_arc(Vector2(971,657),12,PI,TAU,16,Color("#263d3e"),7,true)

@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"duck_gates":"我从红布和蓝布之间把木鸭送到了埠口。水自己往前送，我只须从侧面拨它。",
 	"bowl_by_window":"我找到爹常用的那圈碗印，把青碗的锔钉转向窗，给他的筷子空出右手边。",
 	"tofu_fried":"从周伯船头带回家的八两豆腐，在自家的铁锅里煎成了三片。火候和铲子落过的印子，都留在那只青盘里。",
 	"tofu_weighed":"周伯案上的一斤豆腐，我用棉线分成块。把砣推到红线，添减到一杆平，领回了八两。",
@@ -149,6 +150,9 @@ const DETAIL={
 	"adu":["阿渡的草鞋还湿着。他用布包着一把木工夹具。"],
 	"teaman":["茶伯用抹布拢走木屑，留心听外边的动静。"]
 }
+static func take_hook(g)->void:
+	g.world.hook=true;g.active="hook"
+
 static func entries(g,id:String)->Array:
 	if id=="eaves_order":return [["娘说要桂花","eaves:flowers"],["是炒青茶叶吧","eaves:green"]]
 	if id=="sketch_first":return [["让豆子画出他看过去的方向","sketch:start"]]
@@ -163,6 +167,7 @@ static func entries(g,id:String)->Array:
 			var a:Array=[["擦干灯把，借火点灯","light"]] if g.fit.carried(w) and not w.lit else []
 			if not w.hook:a.append(["拿起借用台上的长钩","borrow"])
 			a.append(["看台上的干布和火种","racklook"])
+			a.append(["接着拨水里的木鸭" if g.world.has("duck_current") else "用长钩拨木鸭过苇门","duck:open"])
 			return a
 		"lamp","lamp_detail":
 			if w.get("lamp_seat","bag")!="bag":return [["回想纸坊灯座的位置","mounted"]]
@@ -220,6 +225,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="duck:open":g.duck_course.open(g);return
 	if a=="tofu:give":g.tofu.give(g);return
 	if a=="fog:begin":g.fog_ferry.open(g);return
 	if a=="scoop:give":g.lost_scoop.give(g);return
@@ -307,7 +313,7 @@ static func run(g,a:String)->void:
 		g.screen="walk";Excursion.act(g,a);return
 	match a:
 		"borrow":
-			w.hook=true;g.active="hook";g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","再往下有三级木阶。靠水那一级旁边，木托正绕着桩打转。")
+			take_hook(g);g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","再往下有三级木阶。靠水那一级旁边，木托正绕着桩打转。")
 		"dent":g.lamp_marks.open(g)
 		"fiber":g.fact("fiber");g.say("阿澄","一边毛得扎手，一边却磨亮了。木托还好好的。")
 		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")

@@ -710,6 +710,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"duck_course":g.duck_course.draw(self,g)
 		"bowl_setting":g.bowl_setting.draw(self,g)
 		"tofu_fry":g.fry.draw(self,g)
 		"tofu_scale":g.tofu.draw(self,g)

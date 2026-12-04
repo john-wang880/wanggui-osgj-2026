@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var duck_course:=preload("res://duck_course.gd").new()
 var bowl_setting:=preload("res://bowl_setting.gd").new()
 var fry:=preload("res://tofu_fry.gd").new()
 var tofu:=preload("res://tofu_scale.gd").new()
@@ -309,6 +310,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	if screen=="duck_course":duck_course.snapshot(self)
 	if screen=="bowl_setting":bowl_setting.snapshot(self)
 	if screen=="tofu_fry":fry.snapshot(self)
 	hoop.keep(self);kite.keep(self)
@@ -328,7 +330,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -370,6 +372,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
@@ -655,6 +658,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_fry":fry.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_scale":tofu.tick(self,dt);renderer.queue_redraw()
 	if screen=="fog_ferry":fog_ferry.tick(self,dt);renderer.queue_redraw()
@@ -1194,6 +1198,10 @@ func _input(e:InputEvent)->void:
 	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()
 	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="duck_course":
+		if e is InputEventMouse:duck_course.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:duck_course.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bowl_setting":
 		if e is InputEventMouse:bowl_setting.pointer(self,e,renderer.make_input_local(e).position)

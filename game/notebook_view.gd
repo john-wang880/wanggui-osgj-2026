@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="duck_gates":
+		draw_texture_rect(g.duck_course.COVE,card,false);g.duck_course.duck(self,Rect2(card.get_center()-Vector2(49,29),Vector2(98,58)));return
 	if id=="bowl_by_window":
 		draw_texture_rect(g.bowl_setting.TABLE,card,false);draw_texture_rect(g.bowl_setting.BOWL,Rect2(card.get_center()-Vector2(44,44),Vector2(88,88)),false);return
 	if id=="tofu_fried":

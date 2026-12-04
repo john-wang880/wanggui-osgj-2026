@@ -5,7 +5,9 @@ var spot_id:=""
 var carried:=""
 var bowl_action:=""
 var by_serving_dishes:=false
+var by_duck:=false
 var by_red_strip:=false
+var hover_duck:=false
 var hover_red_strip:=false
 var hover_id:=""
 var points:=PackedVector2Array()
@@ -15,7 +17,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action=""
 	by_serving_dishes=false
-	by_red_strip=false
+	by_red_strip=false;by_duck=false
 	points.clear()
 	next=0
 
@@ -68,6 +70,7 @@ func target_at(g,place:Vector2)->String:
 		if g.ribbon.WORLD_INLET.has_point(place):return "inlet"
 		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
+		if g.duck_course.world_box(g).has_point(place):return "rack"
 		if Rect2(434,602,56,42).has_point(place):return "rack"
 		if Rect2(493,695,57,36).has_point(place):return "lamp"
 		if not g.world.lamp:
@@ -96,7 +99,9 @@ func hover(g,at:Vector2)->void:
 	if not over_map and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
-	if id!=hover_id or over_strip!=hover_red_strip:
+	var over_duck:bool=id=="rack" and g.duck_course.world_box(g).has_point(g.cam+at/g.zoom_factor)
+	if id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
+		hover_duck=over_duck
 		hover_red_strip=over_strip
 		hover_id=id
 		g.renderer.queue_redraw()
@@ -124,6 +129,7 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
+	by_duck=spot_id=="rack" and g.duck_course.world_box(g).has_point(place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
 	if spot_id=="" and not g.can_stand(place):
@@ -175,6 +181,8 @@ func act_if_close(g)->bool:
 		stop();g.reed_hide.open(g);return true
 	if spot_id=="drift_west":
 		stop();g.west_catch.open(g);return true
+	if by_duck:
+		stop();g.duck_course.open(g);return true
 	if by_red_strip:
 		stop();g.Channel.open_knot(g);return true
 	if spot_id=="plank":
@@ -235,6 +243,8 @@ func draw(view,g)->void:
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
 		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"
+		if hover_id=="rack" and hover_duck:
+			words="放木鸭过苇门";anchor=(g.duck_course.world_box(g).get_center()-g.cam)*g.zoom_factor-Vector2(0,24)
 		if hover_id=="drift_west":words="蹲下看看拦枝"
 		if hover_id=="plank":words="俯身辨一辨响声"
 		if hover_id=="bridge":words="扶栏听两声"
