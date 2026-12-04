@@ -125,6 +125,7 @@ var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
+var mill_rope:=preload("res://mill_rope_match.gd").new()
 var lamp_fiber:=preload("res://lamp_fiber.gd").new()
 var bank_hook:=preload("res://bank_hook.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
@@ -269,6 +270,7 @@ func shutdown()->void:
 	if screen=="shared_tea":shared_tea.rest(self)
 	if screen=="tea_counter":tea_counter.set_down(self)
 	if screen=="ford":ford.record(self)
+	if screen=="mill_rope_match":mill_rope.remember(self)
 	if screen=="lamp_fiber":lamp_fiber.keep(self)
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
@@ -346,6 +348,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="mill_rope_match":mill_rope.grip="";mill_rope.remember(self)
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
 		if screen=="bank_hook":bank_hook.loosen(self)
 		if screen=="scene_glance":glance.close(self)
@@ -1213,6 +1216,14 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="mill_rope_match":
+		if e is InputEventMouse:mill_rope.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:mill_rope.key(self,k)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="lamp_fit" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and fit.placed==fit.HAND and (renderer.rope_tag().has_point(renderer.make_input_local(e).position) or renderer.make_input_local(e).position.distance_to(renderer.BROKEN_HOOK+Vector2(12,7))<31.):
+		fit.cursor=fit.LOW;mill_rope.open(self);renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_fiber":
 		if e is InputEventMouse:lamp_fiber.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:lamp_fiber.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

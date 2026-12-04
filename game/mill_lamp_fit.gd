@@ -73,6 +73,9 @@ func inspect(g)->void:
 	if placed==HIGH:
 		feedback="湿木上浮出两道浅白印，一左一右。"
 		return
+	g.mill_rope.open(g)
+
+func confirm_rope(g)->void:
 	comparing=true
 	feedback="绳端贴着断钩，一面起毛，一面正好挨着磨亮的铁口。"
 	g.world["mill_fit_rope"]=true

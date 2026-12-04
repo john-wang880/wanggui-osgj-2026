@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"hemp_fitted":"手里的断绳翻到磨亮的一面，绳尾斜贴着纸坊断钩内侧。那道窄亮槽正好吃住被磨平的麻纤维。",
 	"fiber_witness":"沈娘把平的那一边朝外翻。绳能磨亮，搭过绳的硬边多半也会留下一条同宽的亮槽。",
 	"sill_study_witness":"在自家窗前描下的一角西渡，我带到了沈娘的岸桩上。我亲手指给她看，画里那道木边属于托灯的小架。",
 	"door_left_ajar":"木楔是我放的。我先用肩抵着门，等风把门推到薄头上，家里就给爹留了一道光。",

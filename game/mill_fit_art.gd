@@ -120,9 +120,14 @@ func fit_scene(placed:int,comparing:bool,lit:bool)->void:
 	else:
 		fit_fray(left_end,left_end+Vector2(-8,5),left_end+Vector2(-13,13))
 
+func rope_tag()->Rect2:return Rect2(BROKEN_HOOK+Vector2(28,8),Vector2(98,28))
+
 func fit_page()->void:
 	var fit=g.fit
 	fit_scene(fit.placed,fit.comparing,g.world.lit)
+	if fit.placed==fit.HAND and not fit.comparing:
+		var tag:=rope_tag()
+		draw_rect(tag,Color("#293e36e6"));center(tag.get_center()+Vector2(0,5),"断钩 · 对绳端",14,CREAM)
 	var mark:=LOW_SEAT+Vector2(58,-2) if fit.cursor==0 else HIGH_PEG+Vector2(23,9)
 	for start in [-PI*.90,PI*.08]:
 		draw_arc(mark,13,start,start+PI*.52,12,Color("#3b362bdc"),3.6,true)

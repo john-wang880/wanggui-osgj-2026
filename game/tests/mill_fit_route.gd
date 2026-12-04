@@ -23,6 +23,13 @@ func reload_copy(path:String)->void:
 	check(DirAccess.copy_absolute(path,chapter_file)==OK,"restored walked checkpoint")
 	spawn();tap(KEY_ENTER)
 
+func line_up_rope()->void:
+	tap(KEY_F)
+	for j in 3:tap(KEY_R)
+	for j in 14:tap(KEY_RIGHT)
+	for j in 4:tap(KEY_UP)
+	tap(KEY_E)
+
 func run()->void:
 	var args:=OS.get_cmdline_user_args()
 	dest=args[0];graphics=args.has("graphics")
@@ -56,6 +63,8 @@ func run()->void:
 	check(g.screen=="walk" and g.hero==foot and g.active=="hook","restart returns to the same floor and previous equipment")
 	tap(KEY_Q);check(g.menu_items().count("木托旧灯")==1,"restarting with a temporarily placed lamp restores one carried item");tap(KEY_Q)
 	choose_at("iron",FIT);tap(KEY_R)
+	check(g.screen=="mill_rope_match" and not g.notes.has("mill_iron"),"the player first raises the cord beside the real iron")
+	line_up_rope()
 	check(g.fit.comparing and g.world.get("mill_fit_rope",false) and g.Notebook.source_for(g,"mill_iron")=="亲手查验","compare real cord to the broken iron in hand")
 	tap(KEY_ESCAPE);choose_at("father","问起那盏旧灯")
 	check(g.notes.count("lamp_imprint")==1 and g.notes.has("lamp_account") and g.Notebook.source_for(g,"lamp_account")=="陈和口述","fitting before speaking with father")
@@ -73,7 +82,7 @@ func run()->void:
 	tap(KEY_E);tap(KEY_A);tap(KEY_E)
 	check(g.fit.placed==0 and g.world.get("mill_fit_lit",false) and not g.notes.has("mill_iron"),"lamp in its original lit seat is an independent discovery")
 	await capture("02_木托照亮旧门槽")
-	tap(KEY_E);tap(KEY_R)
+	tap(KEY_E);tap(KEY_R);line_up_rope()
 	check(g.fit.comparing and g.world.get("mill_fit_rope",false) and g.notes.count("lamp_imprint")==1,"lift the same lamp to compare the worn cord")
 	await capture("03_绳头贴住断铁口")
 	tap(KEY_ESCAPE);choose_at("iron",FIT);tap(KEY_E);tap(KEY_ESCAPE)

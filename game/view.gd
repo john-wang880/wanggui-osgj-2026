@@ -711,6 +711,7 @@ func overlay()->void:
 		"scene_glance":g.glance.draw(self,g)
 		"bank_hook":g.bank_hook.draw(self,g)
 		"lamp_fiber":g.lamp_fiber.draw(self,g)
+		"mill_rope_match":g.mill_rope.draw(self,g)
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
