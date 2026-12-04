@@ -59,6 +59,8 @@ const JOURNAL={
 	"ticket_fibre":"渡条举到亮处，斜持着看，纸里的细丝分成两叉，像一截鱼尾。那道纹和纸上的朱印不一样。",
 	"ticket_stock":"沈娘说，旧纸坊从抄好的纸边裁出这一摞渡条。同一张帘抄出来的纸，迎光时都能见到细丝里的一尾鱼。",
 	"rice_packed":"从笼里取一捧热米，横着铺在叶子上，左右向里一折。我自己包的粢饭，揣在身上还暖。",
+	"rice_torn":"我沿着自己捏的地方把糯米丝掰开。馅还在我裹进去的那头。一份递出去，另一份用荷叶折好。",
+	"rice_two_people":"同一团粢饭分成两份，最后落到了两个人手上。",
 	"rice_shared":"把自己包的粢饭送到手上。对方咬开荷叶的那一头，我才晓得送吃的是要看人怎么吃。",
 	"kite_span":"我迎着桥上的东风跑，等线绷直才松线轴。娘糊的纸燕扬起两根红尾巴，飞到了后窗能看见的柳梢上头。",
 	"skipping_arch":"我从柳桥西岸挑了一片青石，贴着水掷出去。石片沿一道道水圈弹进上游的拱洞，最后那声在石壁间转了回来。",
@@ -268,6 +270,7 @@ static func run(g,a:String)->void:
 		g.say("阿芸","真进去了？从前你爹教你踢，毽子总掉到我择菜的匾里。那两道粉圈，就是他蹲下画的。");return
 	if a=="vat:gift":g.vat.give(g,false);return
 	if a=="vat:boat":g.vat.give(g,true);return
+	if a=="ricewrap:split":g.rice_split.open(g,g.source);return
 	if a=="ricewrap:give":g.rice.give(g,g.source);return
 	if a=="ricewrap:make":g.rice.open(g);return
 	if a=="guest_ticket:guest":g.stub.witness(g,g.source);return

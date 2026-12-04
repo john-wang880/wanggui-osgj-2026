@@ -31,7 +31,10 @@ func menu(g,id:String)->void:
 	if id=="mother" and g.room=="home" and not parcel(g):
 		g.options.append(["接着包灶上的粢饭" if g.world.has("rice_work") else "跟娘包一团路上吃的粢饭","ricewrap:make"])
 	if id in ["mother","father","douzi"] and parcel(g):
-		g.options.append(["递上我自己包的粢饭团","ricewrap:give"])
+		if not g.rice_split.half_left(g):
+			g.options.append(["递上我自己包的粢饭团","ricewrap:give"])
+			g.options.append(["分一份粢饭给"+str(g.rice_split.NAMES[id]),"ricewrap:split"])
+		else:g.options.append(["递上留下的那份粢饭","ricewrap:give"])
 
 func open(g)->void:
 	if parcel(g):inspect(g);return
@@ -40,11 +43,26 @@ func open(g)->void:
 	g.scene_walk.stop();g.screen="rice_wrap"
 
 func inspect(g)->void:
-	g.say("阿澄","荷叶里是我包的"+taste(g)+"粢饭。一手捧着还有些暖，正好给人留着。")
+	if g.rice_split.half_left(g):
+		g.say("阿澄","荷叶里还留着一份"+taste(g)+"粢饭，折好就能带走。")
+	elif g.rice_split.divided(g):g.say("阿澄","饭团从我掰的地方分开了，两份都还裹在叶子里。")
+	else:g.say("阿澄","荷叶里是我包的"+taste(g)+"粢饭。一手捧着还有些暖，正好给人留着。")
 
 func give(g,id:String)->void:
-	if not parcel(g):return
-	var fillings:=int(g.world.wrapped_rice)
+	if not parcel(g) or id not in g.rice_split.NAMES:return
+	if g.rice_split.divided(g):
+		g.rice_split.open(g,id);return
+	var fillings:=clampi(int(g.world.wrapped_rice),0,3)
+	var split:Dictionary=g.world.get(g.rice_split.FIELD,{})
+	var first:String=split.get("first","")
+	if first!="" and first!=id and not g.notes.has("rice_two_people"):
+		g.world["rice_shared_pair"]=[first,id];g.fact("rice_two_people")
+	g.world.erase(g.rice_split.FIELD);g.world.erase("wrapped_rice")
+	var slot:int=g.pocket.ties(g).find(ITEM)
+	if slot>=0:g.pocket.bind(g,"",slot)
+	serve(g,id,fillings,first!="")
+
+func serve(g,id:String,fillings:int,portion:=false)->void:
 	var line:String
 	var who:String
 	match id:
@@ -55,9 +73,12 @@ func give(g,id:String)->void:
 		"mother":
 			who="阿芸";line=["一粒馅也没放呀。好，那娘就尝尝米本来的甜。","咸菜脆，米又软。你爹出船就爱带这样的。","你小时候光挑芝麻糖吃。如今倒知道把甜的裹在里头了。","这头咸，那头甜。好，我从你折得最齐的那头咬。"][fillings]
 		_:return
-	g.world.erase("wrapped_rice")
-	var slot:int=g.pocket.ties(g).find(ITEM)
-	if slot>=0:g.pocket.bind(g,"",slot)
+	if portion:
+		var bites:Dictionary={
+			"mother":["我这份是白饭。嚼两下，米里就有甜味了。","咸菜在我这边，脆生生的。米粒还黏在荷叶上呢。","这一口咬着了芝麻糖。回头我也给你包一团甜的。","这份两样馅都尝得出。慢点吃，别掉到衣襟上。"],
+			"father":["白糯米暖胃。我正惦记家里这一口。","我这份咬到了咸菜。出船带它，正对胃口。","芝麻是甜的。你娘从前也给我船上捎过。","甜里带咸。你把家里两只碟子的味道都带来了。"],
+			"douzi":["我这份净是软米！等我慢慢嚼。","我咬到一块脆的咸菜，你听见没有？","这边有芝麻糖！我用荷叶兜着吃。","先甜一口，再嚼出咸菜。你是怎么把馅放成这样的？"]}
+		line=bites[id][fillings]
 	g.fact("rice_shared");g.say(who,line);g.persist()
 
 func cancel()->void:
@@ -101,6 +122,7 @@ func put(g,at:Vector2)->void:
 func finish(g)->void:
 	var work:Dictionary=g.world.rice_work
 	g.world["wrapped_rice"]=(1 if work.has(NAMES[1]) else 0)+(2 if work.has(NAMES[2]) else 0)
+	g.rice_split.record(g,work)
 	g.world.erase("rice_work");cancel()
 	var slots:Array=g.pocket.ties(g)
 	if not slots.has(ITEM) and slots.has(""):g.pocket.bind(g,ITEM,slots.find(""))
@@ -234,7 +256,7 @@ func draw(v,g)->void:
 		if pressed and folding<0 and tool>=0:
 			v.draw_texture_rect(BITS[tool],Rect2(finger-Vector2(21,15),Vector2(42,30)),false)
 	var help:=words
-	if packed:help="包好了。把暖乎乎的饭团带给娘、爹，或西渡的豆子。"
+	if packed:help="包好了。当面给娘、爹或豆子，可以整团递过去，也可以掰一份。"
 	elif help=="":
 		var w:Dictionary=g.world.rice_work
 		if folded(w):help="一头已经收住。捏住另一边荷叶，朝米饭折过来。"

@@ -47,7 +47,7 @@ const TASKS := [
 	"scoop:give",
 	"lines:lend","lines:return",
 	"steam_carp","chestnut_give","whistle:teach","teabrew:open","teabrew:give","teatable:sit","teatable:pack",
-	"ricewrap:make","ricewrap:give","sandal:home","sandal:father","teasight:open","windowknock:desk",
+	"ricewrap:make","ricewrap:give","ricewrap:split","sandal:home","sandal:father","teasight:open","windowknock:desk",
 	"motherwalk:invite","motherwalk:hand","motherwalk:back","eaves:ask","eaves:again","eaves:show","eaves:home",
 	"hoop:invite","hoop:end","shuttle:invite","shuttle:rest","mooring:practice","board:invite","landing:invite",
 	"skiff:borrow","letter:make","letter:read","letter:home","bundle:give","bundle:fill","vat:boat","vat:gift",

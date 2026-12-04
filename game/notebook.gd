@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"rice_torn":["掰开热粢饭","亲手分过","home","rice_steamer","阿澄家饭桌"],
+	"rice_two_people":["一团饭，两个人","带给人吃","home","rice_steamer","阿澄家饭桌"],
 	"warm_cuff":["火边的袖口","挨着娘坐","home","mother","阿澄家灶边"],
 	"warm_palms":["娘的小火炉","掌心相贴","home","mother","阿澄家灶边"],
 	"bamboo_inlet":["拖着长竹进内埠","亲手撑过","quay","quay_tag","内埠系缆桩"],
@@ -262,6 +264,10 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="rice_two_people":
+		var pair:Array=g.world.get("rice_shared_pair",[])
+		if pair.size()==2 and g.rice_split.NAMES.has(pair[0]) and g.rice_split.NAMES.has(pair[1]):
+			return "这团粢饭是我亲手包的。我先把一份分给"+str(g.rice_split.NAMES[pair[0]])+"，另一份折在荷叶里，后来带给了"+str(g.rice_split.NAMES[pair[1]])+"。"
 	if id=="scarf_berth":
 		var who:="菜船阿婆" if int(g.world.get("scarf_boat_kind",0))==0 else "竹行船工"
 		return "我把红手巾挥了一个来回，"+who+"横住桨等着。我把手巾往石阶一带，船头就转向了西渡低阶。"
