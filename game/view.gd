@@ -109,6 +109,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
 	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
+	if id==g.fog_ferry.ID:return "E　问问船上的周伯"
 	if id==g.fish_pen.ID:return "E　俯身看活水鱼围"
 	if id=="fishing_rod":return "E　坐到石阶上钓鱼"
 	if id=="river_skiff":return "E　解缆划船"
@@ -416,10 +417,12 @@ func speech_card()->bool:
 const NARRATION_BOX:=Rect2(26,360,908,157)
 
 func dialog_hit_box()->Rect2:
+	if g.source==g.fog_ferry.ID and g.speaker=="周伯":return g.fog_ferry.WORDS
 	var card:=speech_rect()
 	return card if card.has_area() else NARRATION_BOX
 
 func dialog()->void:
+	if g.source==g.fog_ferry.ID and g.speaker=="周伯":g.fog_ferry.witness(self,g);return
 	if speech_card():
 		if g.testimony.speech(g):g.testimony.button(self,g.testimony.badge(speech_rect()),"B  摊开见闻图")
 		return
@@ -698,6 +701,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"fog_ferry":g.fog_ferry.draw(self,g)
 		"live_fish_pen":g.fish_pen.draw(self,g)
 		"quay_fishing":g.fishing.draw(self)
 		"cat_pounce":g.cat_pounce.draw(self,g)

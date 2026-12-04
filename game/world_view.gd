@@ -310,7 +310,7 @@ func _draw()->void:
 			var a:=Vector2(546,524)
 			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)
 			draw_line(a,a+(Vector2(0,15) if g.world.shortcut else Vector2(-10,3)),Color("#b9aa84"),3,true)
-	if scene_room=="street":g.fish_pen.prop(self);g.fishing.prop(self);g.skipping.prop(self)
+	if scene_room=="street":g.fog_ferry.prop(self,g);g.fish_pen.prop(self);g.fishing.prop(self);g.skipping.prop(self)
 	g.skiff.shore(self,g)
 	if scene_room=="street":signpost(Vector2(974,408),"内埠")
 	if scene_room=="tea":

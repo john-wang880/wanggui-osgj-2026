@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var fog_ferry:=preload("res://fog_ferry.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var tide_window:=preload("res://tide_window.gd").new()
@@ -364,6 +365,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="fog_ferry":fog_ferry.pause(self)
 		if screen=="live_fish_pen":fish_pen.rest_hand()
 		if screen=="quay_fishing":fishing.rest()
 		if screen=="stone_skip":skipping.rest();skipping.paused=true
@@ -645,6 +647,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="fog_ferry":fog_ferry.tick(self,dt);renderer.queue_redraw()
 	if screen=="live_fish_pen":fish_pen.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
@@ -780,7 +783,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
-	lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
+	fog_ferry.menu(self,id);lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -840,6 +843,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if id==fish_pen.ID:fish_pen.open(self);return
 	if lost_scoop.use(self,id):return
 	if id==jianzi.ID:jianzi.open(self);return
@@ -900,6 +904,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if lost_scoop.use(self,id):return
 	if id=="eaves_flower":garden.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
@@ -1332,6 +1337,12 @@ func _input(e:InputEvent)->void:
 			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:steamer.key(self,code,e.pressed)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="fog_ferry":
+		if e is InputEventMouse:fog_ferry.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:fog_ferry.key(self,code)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="live_fish_pen":
 		if e is InputEventMouse:fish_pen.pointer(self,e,renderer.make_input_local(e).position)

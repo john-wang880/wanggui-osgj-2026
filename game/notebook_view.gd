@@ -61,6 +61,10 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["tofu_ferry_in","tofu_boat_witness"]:
+		draw_texture_rect(g.fog_ferry.RIVER,card,false)
+		draw_texture_rect(g.fog_ferry.SKIFF,Rect2(card.position+card.size*Vector2(.36,.11),card.size*Vector2(.20,.68)),false)
+		return
 	if id in ["west_pen_stock","west_pen_feed","west_pen_river"]:
 		draw_texture_rect(g.fish_pen.WATER,card,false)
 		draw_texture_rect(g.fish_pen.FISH,Rect2(card.position+card.size*Vector2(.20,.35),card.size*Vector2(.57,.22)),false)

@@ -43,6 +43,7 @@ func gather(g)->void:
 			if not g.world.lamp:
 				add_point(g,"scoop_post" if g.world.get("landing_in_net",false) and g.active!="hook" else "lamp",g.landing.float_box(g).get_center(),"水上的木托","木边慢慢打着转，中间像是搁着什么。得下到低阶才够得着。")
 			add_point(g,"rack",Vector2(454,620),"木埠借用台","挂钩处露着一道浅浅的木色。" if g.world.hook else "一根细长的钩柄横在木架边，伸手便能取下来。")
+			add_point(g,g.fog_ferry.ID,g.fog_ferry.WORLD_BOAT.get_center(),"卖豆腐的小船","豆腐盘上还冒着热汽，船家把桨横搭在舷边。")
 			add_point(g,"witness_post",g.testimony.PROP.get_center(),"西渡的缆桩","木头上横着两道不同宽窄的旧槽。")
 			add_point(g,g.heel_trail.WEST_ID,g.heel_trail.WEST_FOOT,"岔开的泥印","一行泥点朝桥，一行往低阶。足印的细纹要凑近看。")
 			add_point(g,"plank",g.bridge_trial.WORLD_WOOD.get_center(),"桥下的木片","一角浸着水，另一角靠在木桩边。")

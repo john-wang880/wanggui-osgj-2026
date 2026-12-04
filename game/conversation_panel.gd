@@ -42,6 +42,7 @@ const SOFT := Color("#685947")
 const ACCENT := Color("#864a39")
 const RULE := Color("#91785b59")
 const TASKS := [
+	"fog:begin",
 	"scoop:give",
 	"lines:lend","lines:return",
 	"steam_carp","chestnut_give","whistle:teach","teabrew:open","teabrew:give","teatable:sit","teatable:pack",
