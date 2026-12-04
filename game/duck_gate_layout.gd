@@ -52,6 +52,7 @@ func key(g,toy,k:Key)->void:
 		KEY_E,KEY_ENTER,KEY_SPACE:launch(g,toy)
 		KEY_T:launch(g,toy,true)
 		KEY_V:g.duck_duet.open(g,draft)
+		KEY_C:g.duck_duet.open(g,draft,true)
 
 func snap(y:float)->int:
 	var nearest:=0
@@ -69,6 +70,7 @@ func pointer(g,toy,e:InputEventMouse,p:Vector2)->void:
 			choose(snap(p.y-offset));dragging=false;g.play_foley(toy.WOOD)
 		return
 	if CANCEL.has_point(p):close();return
+	if g.duck_duet.ferrier.available(g) and g.duck_duet.ferrier.ENTRY.has_point(p):g.duck_duet.open(g,draft,true);return
 	if g.duck_duet.ENTRY.has_point(p):g.duck_duet.open(g,draft);return
 	if LAUNCH.has_point(p):launch(g,toy);return
 	if CHASE.has_point(p):launch(g,toy,true);return
@@ -95,6 +97,7 @@ func draw(v,g,toy)->void:
 		toy.barrier(v,c,i)
 		v.draw_arc(c+Vector2(7,-65),18,-PI*.66,PI*.8,22,ink,2.3,true)
 	g.duck_duet.entry(v)
+	if g.duck_duet.ferrier.available(g):g.duck_duet.ferrier.button(v)
 	v.draw_rect(CANCEL,Color("#32493fec"));v.center(CANCEL.get_center()+Vector2(0,5),"Esc　收手",15,v.CREAM)
 	v.draw_rect(Rect2(0,451,960,89),Color("#273e36f2"))
 	var rows:=["远岸","水心","近岸"]

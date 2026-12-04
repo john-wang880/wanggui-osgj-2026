@@ -166,6 +166,7 @@ func key(g,k:Key,down:bool)->void:
 		return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if frozen:return
+	if mode in ["home","tied"] and k==KEY_C:g.duck_duet.open(g,layout.course,true);return
 	if mode in ["home","tied"] and k==KEY_V:g.duck_duet.open(g,layout.course);return
 	if mode in ["home","tied"] and k==KEY_B:layout.begin();return
 	if mode=="home":
@@ -196,6 +197,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if hand=="mouse":push(g,p-contact)
 		return
 	if CLOSE.has_point(p):leave(g);return
+	if mode in ["tied","home"] and g.duck_duet.ferrier.ENTRY.has_point(p) and g.duck_duet.ferrier.available(g):g.duck_duet.open(g,layout.course,true);return
 	if mode in ["tied","home"] and g.duck_duet.ENTRY.has_point(p):g.duck_duet.open(g,layout.course);return
 	if mode in ["tied","home"] and layout.EDIT.has_point(p):layout.begin();return
 	if mode in ["tied","home"] and g.world.has(layout.stat_key("duck_fastest")) and RACE.has_point(p):race(g);return
@@ -272,6 +274,7 @@ func draw(v,g)->void:
 				v.draw_circle(pos+delta,3.4,Color("#fff2c4"),true,-1,true)
 	if mode in ["tied","home"]:
 		g.duck_duet.entry(v)
+		if g.duck_duet.ferrier.available(g):g.duck_duet.ferrier.button(v)
 		v.draw_rect(layout.EDIT,Color("#32493fec"));v.center(layout.EDIT.get_center()+Vector2(0,5),"B　挪两道苇门",15,v.CREAM)
 	v.draw_rect(CLOSE,Color("#32493fec"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　回岸上",15,v.CREAM)
 	v.draw_rect(Rect2(0,451,960,89),Color("#273e36f2"))

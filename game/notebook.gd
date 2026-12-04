@@ -124,6 +124,8 @@ const ENTRIES={
 	"lamp_account":["爹说起那一滑","陈和口述","mill","frame","旧纸坊干阶"],
 	"night":["留着的饭","亲眼所见","home","mother","家中饭桌"],
 	"owner":["灯底的月牙","认过的旧物","west","lamp","西渡低木阶"],
+	"duck_ferrier":["沈娘放鸭的那一竿","亲手试过","west","rack","西渡借用台"],
+	"duck_ferrier_win":["这一趟我先靠岸","亲手试过","west","rack","西渡借用台"],
 	"duck_pair":["两只木鸭到了同一个埠口","亲手试过","west","rack","西渡借用台"],
 	"paired_haul":["两双手收回来的一盏灯","亲手试过","west","lamp","西渡低阶"],
 	"sill_net_catch":["隔着一条河兜住了灯","亲手引网","west","scoop_post","西渡兜网桩"],

@@ -1,13 +1,14 @@
 extends RefCounted
 
-const TITLES:=["给爹留饭","茶柜对拓","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","回到标题"]
-const SEEDS:=["supper","tea_prints","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites"]
+const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","回到标题"]
+const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites"]
 const SKIFF:=preload("res://assets/skiff_stories.webp")
 const PLATES:=preload("res://assets/street_stories.webp")
 const RIVER:=preload("res://assets/river_stories.webp")
 const FERRY:=preload("res://assets/ferry_stories.webp")
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	"duck_ferrier":["西渡 · 借用台","你放枣木鸭，沈娘放白头鸭。看她怎样拨水过门，也试试能不能先靠岸。",preload("res://assets/duck_ferrier_cover.webp"),-1],
 	"paper_water":["旧纸坊 · 纸渠","一叶小划子停在碎纸漂来的汊口。按住右键画过浅滩，去晾纸墙下的木梯找爹。",SKIFF,0],
 	"blue_sail":["南市 · 染坊埠头","小满把靛布帆借给了你。升帆，放松帆脚，试试能不能一路借风到白芦花下。",SKIFF,1],
 	"supper":["阿澄家","门边矮凳上留着一只青碗。端去饭桌，给还没回家的爹留个位子。",PLATES,0],
@@ -63,6 +64,9 @@ static func open(g,index:int)->void:
 	g.apply_frame_pacing()
 	AudioServer.set_bus_mute(0,g.muted)
 	g.begin(false)
+	if SEEDS[index]=="duck_ferrier" and g.screen=="walk" and g.duck_duet.ferrier.available(g) and (not existing or g.world.has("sample_ferrier_course")):
+		g.duck_course.open(g)
+		g.duck_duet.open(g,int(g.world.get("sample_ferrier_course",g.duck_course.layout.ORIGINAL)),true)
 
 static func page_at(focus:int)->int:
 	return floori(float(focus)/PAGE_SIZE)
@@ -91,6 +95,8 @@ static func row_at(g,at:Vector2,box:Rect2)->int:
 
 static func picture(v,chapter:Array,box:Rect2)->void:
 	var index:int=chapter[3]
+	if index<0:
+		v.draw_texture_rect(chapter[2],box,false);return
 	v.draw_texture_rect_region(chapter[2],box,Rect2((index%2)*600,floori(index/2.0)*345,600,345))
 
 static func draw(v,g)->void:
