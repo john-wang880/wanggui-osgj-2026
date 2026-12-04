@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"door_left_ajar":"木楔是我放的。我先用肩抵着门，等风把门推到薄头上，家里就给爹留了一道光。",
+	"door_came_home":"爹扶着门框回来了。一低头，就看见我出门前给他留的那道缝。",
 	"duck_gates":"我从红布和蓝布之间把木鸭送到了埠口。水自己往前送，我只须从侧面拨它。",
 	"bowl_by_window":"我找到爹常用的那圈碗印，把青碗的锔钉转向窗，给他的筷子空出右手边。",
 	"tofu_fried":"从周伯船头带回家的八两豆腐，在自家的铁锅里煎成了三片。火候和铲子落过的印子，都留在那只青盘里。",

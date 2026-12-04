@@ -91,6 +91,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id=="exit" and g.room=="home":return "E　去水街　 R　给门垫木楔"
 	if b.id==g.jianzi.ID:return "E　踢门前的花毽"
 	if b.id==g.kite.ID:return "E　拿起娘糊的纸燕"
 	if b.id==g.vat.ID:return "E　到浆槽边抄纸"
@@ -710,6 +711,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"door_wedge":g.door_wedge.draw(self,g)
 		"duck_course":g.duck_course.draw(self,g)
 		"bowl_setting":g.bowl_setting.draw(self,g)
 		"tofu_fry":g.fry.draw(self,g)

@@ -226,7 +226,9 @@ static func act(g,verb:String)->void:
 				if verb=="helm":
 					w["ferry_at_helm"]={"trim":g.ferry_seats.moment()}
 					g.helm.open(g)
-		"home":g.enter("home",Vector2(468,617),3);g.source="mother";g.say("阿芸","鞋留在门口。人都进来，让我好好看看。")
+		"home":
+			g.enter("home",Vector2(468,617),3);g.source="mother"
+			g.say("阿芸","鞋留在门口。人都进来，让我好好看看。","门楔是阿澄出门前搁的。你看，她一直给你留着门。" if g.notes.has("door_came_home") else "")
 		"ashore":
 			match g.source:
 				"teaman":g.say("茶伯","豆子的那碗我没倒满，小手捧得稳。程婶那碗可得趁热。")

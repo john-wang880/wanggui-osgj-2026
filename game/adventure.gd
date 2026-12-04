@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var door_wedge:=preload("res://door_wedge.gd").new()
 var duck_course:=preload("res://duck_course.gd").new()
 var bowl_setting:=preload("res://bowl_setting.gd").new()
 var fry:=preload("res://tofu_fry.gd").new()
@@ -310,6 +311,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	if screen=="door_wedge":door_wedge.save(self)
 	if screen=="duck_course":duck_course.snapshot(self)
 	if screen=="bowl_setting":bowl_setting.snapshot(self)
 	if screen=="tofu_fry":fry.snapshot(self)
@@ -330,7 +332,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -372,6 +374,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		if screen=="tofu_fry":fry.rest(self)
@@ -451,6 +454,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
 	greeting.clear();chosen_spot=""
 	release_plank();knocking.end_listening();knocking.stop()
+	var family_enters:bool=target=="home" and world.get("rescued",false) and not world.get("father_home",false)
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
 	scene_view.scene_room=""
 	if room!=target:board.reset_motion()
@@ -472,6 +476,10 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	steps.stream=preload("res://assets/step_stone.wav") if room in Map.OUTDOORS and room!="shed" else preload("res://assets/step_wood.wav")
 	cam=camera_target();persist()
 	if put_bowl_down:alert("临出门，阿澄把饭碗搁回门边的矮凳。")
+	if family_enters and world.get("door_wedge_gap",0.)>0. and notes.has("door_left_ajar"):
+		fact("door_came_home");play_foley(door_wedge.TAP)
+		var welcome:String=door_wedge.breadth(world.door_wedge_gap)
+		alert("爹扶住门框：「这线光一直给我留着呀。」" if welcome=="一线光" else ("爹伸手试了试门缝：「一掌宽，正好握住门边。」" if welcome=="一掌宽" else "爹慢慢跨过门槛：「留得好，脚不用侧着挤了。」"),4.2);persist()
 func refresh_sketch_spots()->void:
 	# The companion's foot can be halfway around a corner when the chart changes.
 	hotspots=Map.objects(room,world);local_spots.clear()
@@ -658,6 +666,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="door_wedge":door_wedge.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_fry":fry.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_scale":tofu.tick(self,dt);renderer.queue_redraw()
@@ -857,6 +866,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="exit" and room=="home":door_wedge.open(self);return
 	if id=="chair" and bowl_setting.may_open(self):bowl_setting.open(self);return
 	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
@@ -1198,6 +1208,10 @@ func _input(e:InputEvent)->void:
 	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()
 	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="door_wedge":
+		if e is InputEventMouse:door_wedge.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:door_wedge.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="duck_course":
 		if e is InputEventMouse:duck_course.pointer(self,e,renderer.make_input_local(e).position)

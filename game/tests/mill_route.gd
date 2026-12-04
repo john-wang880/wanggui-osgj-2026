@@ -16,6 +16,11 @@ func run()->void:
 	DirAccess.make_dir_recursive_absolute(dest)
 	chapter_file=dest.path_join("mill-%d.cfg"%Time.get_ticks_usec())
 	spawn();tap(KEY_ENTER)
+	approach("exit");tap(KEY_R)
+	for i in 6:tap(KEY_RIGHT)
+	tap(KEY_TAB);tap(KEY_E);g._process(.2);g._process(.2);g._process(.2);g._process(.2)
+	check(g.notes.has("door_left_ajar"),"leave a real wedge for father's return before the trip")
+	tap(KEY_ESCAPE)
 	use("rice_bench");use("chair");check(g.notes.has("rice_saved"),"left a bowl at father\'s seat before going out")
 	# Take the embankment first: no lamp, long hook, river experiment or witness flags.
 	use("exit");use("south_w");use("reed_e")
@@ -117,7 +122,7 @@ func run()->void:
 	check(DirAccess.copy_absolute(crossing_save,chapter_file)==OK,"resume the mid-crossing fixture on a copy")
 	spawn();tap(KEY_ENTER);finish_talk()
 	check(g.room=="street" and g.world.get("rescued",false) and not g.world.has("boarding"),"mid-crossing reload delivers entire party")
-	choose_at("father","扶爹回家");check(g.room=="home","direct walk-home alternative")
+	choose_at("father","扶爹回家");check(g.room=="home" and g.notes.has("door_came_home"),"direct walk-home remembers the wedge placed before finding father")
 	cleanup();chapter_file=before_board+".skip_test"
 	check(DirAccess.copy_absolute(before_board,chapter_file)==OK,"exercise skip on a separate test slot")
 	spawn();tap(KEY_ENTER);choose_at("boatwoman","可以接人了");tap(KEY_ESCAPE);finish_talk()

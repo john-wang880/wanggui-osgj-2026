@@ -5,6 +5,8 @@ var spot_id:=""
 var carried:=""
 var bowl_action:=""
 var by_serving_dishes:=false
+var by_wedge:=false
+var over_wedge:=false
 var by_duck:=false
 var by_red_strip:=false
 var hover_duck:=false
@@ -17,7 +19,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action=""
 	by_serving_dishes=false
-	by_red_strip=false;by_duck=false
+	by_red_strip=false;by_duck=false;by_wedge=false
 	points.clear()
 	next=0
 
@@ -51,6 +53,7 @@ func target_at(g,place:Vector2)->String:
 		var berth:String=g.punt.target(g,place)
 		if berth!="":return berth
 		if g.reed_hide.WORLD_SHELTER.has_point(place):return "blind"
+	if g.room=="home" and g.door_wedge.PROP.has_point(place):return "exit"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
 		for i in 2:
@@ -100,7 +103,9 @@ func hover(g,at:Vector2)->void:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
 	var over_duck:bool=id=="rack" and g.duck_course.world_box(g).has_point(g.cam+at/g.zoom_factor)
-	if id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
+	var wedge:bool=id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(g.cam+at/g.zoom_factor)
+	if wedge!=over_wedge or id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
+		over_wedge=wedge
 		hover_duck=over_duck
 		hover_red_strip=over_strip
 		hover_id=id
@@ -129,6 +134,7 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
+	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_duck=spot_id=="rack" and g.duck_course.world_box(g).has_point(place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
@@ -181,6 +187,8 @@ func act_if_close(g)->bool:
 		stop();g.reed_hide.open(g);return true
 	if spot_id=="drift_west":
 		stop();g.west_catch.open(g);return true
+	if by_wedge:
+		stop();g.door_wedge.open(g);return true
 	if by_duck:
 		stop();g.duck_course.open(g);return true
 	if by_red_strip:
@@ -242,6 +250,8 @@ func draw(view,g)->void:
 		if hover_id=="rice_bench":anchor.y-=25
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="exit" and over_wedge:
+			words="给门垫木楔";anchor=(g.door_wedge.PROP.get_center()-g.cam)*g.zoom_factor-Vector2(0,19)
 		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"
 		if hover_id=="rack" and hover_duck:
 			words="放木鸭过苇门";anchor=(g.duck_course.world_box(g).get_center()-g.cam)*g.zoom_factor-Vector2(0,24)
