@@ -25,10 +25,7 @@ static func bowl(canvas:CanvasItem,at:Vector2,upturned:bool,filled:=false)->void
 	var glaze:=Color("#b8c9b3")
 	oval(canvas,at+Vector2(1,3),12,5,Color("#31342f66"))
 	if upturned:
-		oval(canvas,at,13,6,side)
-		oval(canvas,at-Vector2(0,2),12,6,glaze)
-		oval(canvas,at-Vector2(0,7),5,2.4,side)
-		oval(canvas,at-Vector2(0,7.6),3.5,1.3,glaze)
+		canvas.draw_texture_rect(preload("res://assets/mended_rice_bowl.webp"),Rect2(at-Vector2(14,10),Vector2(28,16)),false)
 	else:
 		oval(canvas,at+Vector2(0,2),8,5,side)
 		oval(canvas,at,11,5,glaze)
@@ -62,5 +59,5 @@ func _draw()->void:
 				draw_texture_rect_region(stub.HOME,Rect2(stub.PROP.position-Vector2(552,511),stub.PROP.size),Rect2(0,0,340,255))
 		"bench":
 			draw_texture_rect(preload("res://assets/rice_bench.webp"),Rect2(-28,-42,56,43),false)
-			if bowl_state=="bench":bowl(self,Vector2(0,-31),false)
+			if bowl_state=="bench":bowl(self,Vector2(0,-31),true)
 		"carried":bowl(self,Vector2.ZERO,false)

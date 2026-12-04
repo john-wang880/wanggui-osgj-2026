@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"bowl_by_window":["青碗的锔钉朝着窗","家里的习惯","home","chair","爹的位子"],
 	"tofu_fried":["我煎的一盘豆腐","亲手下厨","home","tofu_hearth","家里灶边"],
 	"tofu_weighed":["棉线分出的八两","亲手称量","west","tofu_ferry","周伯的豆腐船"],
 	"tofu_home":["荷叶包送到灶边","亲手送还","home","tofu_hearth","家里灶边"],

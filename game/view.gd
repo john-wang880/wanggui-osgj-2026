@@ -120,7 +120,7 @@ func nearby_caption(b:Dictionary)->String:
 	match id:
 		"rice_bench":action="把碗搁回矮凳" if g.Map.Supper.where(g.world)=="hand" else "端起爹的饭碗"
 		"chair":
-			if g.Map.Supper.where(g.world)=="hand":action="把饭碗扣在爹的位子上"
+			if g.bowl_setting.may_open(g):action="放好饭碗　 R 亲手摆碗" if g.Map.Supper.where(g.world)=="hand" else "看看爹的椅子　 R 摆碗"
 		"board_rim":action="看看踏板" if g.board.locked(g.world) else "试压踏板" if g.board.down(g.world) else ("用长钩带拉环" if g.active=="hook" else "探看拉环")
 		"board_pin":action="查看锁销" if g.board.locked(g.world) else "推入短链销"
 		"board_ring":action="将绳套上墙环" if g.world.get("board_line",false) and not g.board.down(g.world) else "看墙环"
@@ -302,9 +302,9 @@ func hud()->void:
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
 	if g.show_first_steps and g.closest().is_empty():
-		draw_rect(Rect2(18,492,272,31),Color("#182f2df2"))
+		draw_rect(Rect2(18,492,318,31),Color("#182f2df2"))
 		draw_key(Vector2(26,497),"WASD",47)
-		label_text(Vector2(83,514),"走动　或点地面、点人",16,CREAM)
+		label_text(Vector2(83,514),"走动　也可拖青碗到空椅前",16,CREAM)
 	nearby();passing_words()
 	g.mother_walk.prompt(self,g)
 	g.heel_walk.hud(self,g)
@@ -710,6 +710,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"bowl_setting":g.bowl_setting.draw(self,g)
 		"tofu_fry":g.fry.draw(self,g)
 		"tofu_scale":g.tofu.draw(self,g)
 		"fog_ferry":g.fog_ferry.draw(self,g)
@@ -824,6 +825,7 @@ func _draw()->void:
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
 	elif g.screen=="walk":
 		g.scene_walk.draw(self,g)
+		g.bowl_setting.room_hint(self,g)
 		hud()
 		var kind:int=g.Sketch.pocket_kind(g)
 		if kind>=0:pocket_sketch(kind)

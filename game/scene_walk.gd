@@ -3,6 +3,7 @@ extends RefCounted
 var destination:=Vector2.INF
 var spot_id:=""
 var carried:=""
+var bowl_action:=""
 var by_serving_dishes:=false
 var by_red_strip:=false
 var hover_red_strip:=false
@@ -12,7 +13,7 @@ var next:=0
 
 func stop()->void:
 	destination=Vector2.INF
-	spot_id="";carried=""
+	spot_id="";carried="";bowl_action=""
 	by_serving_dishes=false
 	by_red_strip=false
 	points.clear()
@@ -130,6 +131,9 @@ func click(g,at:Vector2)->void:
 		return
 	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
 
+func bowl_trip(g,id:String,action:String)->void:
+	stop();spot_id=id;bowl_action=action;route_to(g,g.local_spots[id].p)
+
 func carry_to(g,who:String,item:String)->void:
 	stop();spot_id=who;carried=item
 	route_to(g,g.local_spots[who].p)
@@ -156,6 +160,9 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if bowl_action!="":
+		var id:=spot_id;var action:=bowl_action
+		stop();g.bowl_setting.reach(g,id,action);return true
 	if carried!="":
 		var item:=carried;var who:=spot_id
 		stop();g.handoff.deliver(g,who,item);return true

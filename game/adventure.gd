@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var bowl_setting:=preload("res://bowl_setting.gd").new()
 var fry:=preload("res://tofu_fry.gd").new()
 var tofu:=preload("res://tofu_scale.gd").new()
 var fog_ferry:=preload("res://fog_ferry.gd").new()
@@ -308,6 +309,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	if screen=="bowl_setting":bowl_setting.snapshot(self)
 	if screen=="tofu_fry":fry.snapshot(self)
 	hoop.keep(self);kite.keep(self)
 	bell_cat.capture(self)
@@ -368,6 +370,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
 		if screen=="fog_ferry":fog_ferry.pause(self)
@@ -850,6 +853,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="chair" and bowl_setting.may_open(self):bowl_setting.open(self);return
 	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if id==fish_pen.ID:fish_pen.open(self);return
@@ -1188,6 +1192,15 @@ func _input(e:InputEvent)->void:
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()
+	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
+	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="bowl_setting":
+		if e is InputEventMouse:bowl_setting.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:bowl_setting.key(self,code)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bag" and e is InputEventMouse:
 		pocket.pointer(self,e,renderer.make_input_local(e).position);renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lattice_gate":

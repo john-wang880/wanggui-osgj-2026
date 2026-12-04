@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="bowl_by_window":
+		draw_texture_rect(g.bowl_setting.TABLE,card,false);draw_texture_rect(g.bowl_setting.BOWL,Rect2(card.get_center()-Vector2(44,44),Vector2(88,88)),false);return
 	if id=="tofu_fried":
 		draw_texture_rect(g.fry.STOVE,card,false)
 		g.fry.draw_plate(self,Rect2(card.position+card.size*Vector2(.28,.04),card.size*Vector2(.44,.88)),g.world.get("tofu_fried",[]));return
