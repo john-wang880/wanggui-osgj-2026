@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var fry:=preload("res://tofu_fry.gd").new()
 var tofu:=preload("res://tofu_scale.gd").new()
 var fog_ferry:=preload("res://fog_ferry.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
@@ -307,6 +308,7 @@ func return_to_title()->void:
 func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
+	if screen=="tofu_fry":fry.snapshot(self)
 	hoop.keep(self);kite.keep(self)
 	bell_cat.capture(self)
 	mother_walk.capture_state(self)
@@ -324,7 +326,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -366,6 +368,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
 		if screen=="fog_ferry":fog_ferry.pause(self)
 		if screen=="live_fish_pen":fish_pen.rest_hand()
@@ -649,6 +652,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="tofu_fry":fry.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_scale":tofu.tick(self,dt);renderer.queue_redraw()
 	if screen=="fog_ferry":fog_ferry.tick(self,dt);renderer.queue_redraw()
 	if screen=="live_fish_pen":fish_pen.tick(self,dt);renderer.queue_redraw()
@@ -1345,6 +1349,10 @@ func _input(e:InputEvent)->void:
 			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:steamer.key(self,code,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="tofu_fry":
+		if e is InputEventMouse:fry.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:fry.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="tofu_scale":
 		if e is InputEventMouse:tofu.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey:
@@ -1512,6 +1520,7 @@ func _input(e:InputEvent)->void:
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and window_knock.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and stub.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and fry.invited(self) and fry.INVITE.has_point(at):fry.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and tofu.at_vendor(self) and tofu.OFFER.has_point(at):tofu.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
 		else:return
@@ -1612,6 +1621,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
+		if k==KEY_T and fry.invited(self):fry.open(self);return
 		if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
 		if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 		if k==KEY_F and stub.original(self):stub.ask(self);return

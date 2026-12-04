@@ -119,6 +119,10 @@ func give(g)->void:
 	g.say("阿芸","荷叶还凉着，打开却有股暖豆香。周伯今早亲自磨的吧？","先把它搁到灶边。等爹进门，正好吃这口嫩的。" if not g.world.get("father_home",false) else "你爹就在桌边，今儿咱们三人能吃顿嫩豆腐了。");g.persist()
 
 func inspect(g)->void:
+	if g.world.has("tofu_fried"):
+		g.say("阿澄",g.fry.meal_words(g.world.tofu_fried,false));return
+	if g.world.has("tofu_frying"):
+		g.say("阿澄","铲子还搁在灶沿。刚才煎的那几片，就在眼前。");return
 	g.say("阿澄","荷叶上的棉线还是我系的。轻轻碰一下，里头那方豆腐还会颤。")
 
 func tick(g,dt:float)->void:

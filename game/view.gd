@@ -109,7 +109,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
 	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
-	if id==g.tofu.HOME:return "E　看看灶边的荷叶包"
+	if id==g.tofu.HOME:return "E　看看灶边的青盘" if g.world.has("tofu_fried") else ("E　回到铁锅旁" if g.world.has("tofu_frying") else "E　看看灶边的荷叶包")
 	if id==g.fog_ferry.ID:return "E　问问船上的周伯"
 	if id==g.fish_pen.ID:return "E　俯身看活水鱼围"
 	if id=="fishing_rod":return "E　坐到石阶上钓鱼"
@@ -428,7 +428,15 @@ func dialog()->void:
 		if g.testimony.speech(g):g.testimony.button(self,g.testimony.badge(speech_rect()),"B  摊开见闻图")
 		return
 	panel(NARRATION_BOX)
-	rect(220,380,1,111,Color("#546860"));illustration(g.source)
+	rect(220,380,1,111,Color("#546860"))
+	if g.source==g.tofu.HOME:
+		if g.world.has("tofu_fried"):g.fry.draw_plate(self,Rect2(68,382,106,101),g.world.tofu_fried)
+		elif g.world.has("tofu_frying"):g.fry.draw_saved_wok(self,Rect2(55,379,132,111),g.world.tofu_frying)
+		else:draw_texture_rect(g.tofu.PARCEL,Rect2(55,379,132,111),false)
+	else:illustration(g.source)
+	if g.fry.invited(g):
+		draw_rect(g.fry.INVITE,Color("#455c4b"))
+		label_text(g.fry.INVITE.position+Vector2(14,22),"T　接着煎锅里的豆腐" if g.world.has("tofu_frying") else "T　解开荷叶，煎一盘豆腐",17,CREAM)
 	label_text(Vector2(243,398),g.speaker,21,GOLD,true)
 	if not g.lines.is_empty():wrapped_text(Vector2(244,437),g.lines[0],650,20,CREAM,31)
 	var offer:String=g.present_label(g.source)
@@ -702,6 +710,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"tofu_fry":g.fry.draw(self,g)
 		"tofu_scale":g.tofu.draw(self,g)
 		"fog_ferry":g.fog_ferry.draw(self,g)
 		"live_fish_pen":g.fish_pen.draw(self,g)

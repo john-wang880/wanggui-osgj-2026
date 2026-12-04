@@ -274,7 +274,9 @@ func _draw()->void:
 	match scene_room:
 		"home":
 			g.home_window.cord(self)
-			if g.world.get("tofu_home",false):draw_texture_rect(g.tofu.PARCEL,g.tofu.HOME_BOX,false)
+			if g.world.has("tofu_fried"):g.fry.draw_plate(self,g.tofu.HOME_BOX,g.world.tofu_fried)
+			elif g.world.has("tofu_frying"):g.fry.draw_saved_wok(self,g.tofu.HOME_BOX,g.world.tofu_frying)
+			elif g.world.get("tofu_home",false):draw_texture_rect(g.tofu.PARCEL,g.tofu.HOME_BOX,false)
 		"street":
 			street_fixtures()
 			g.heel_walk.ground(self,g)
