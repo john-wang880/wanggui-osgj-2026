@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"tofu_weighed":["棉线分出的八两","亲手称量","west","tofu_ferry","周伯的豆腐船"],
+	"tofu_home":["荷叶包送到灶边","亲手送还","home","tofu_hearth","家里灶边"],
 	"tofu_ferry_in":["雾里的白豆腐船","亲手引船","west","tofu_ferry","西渡埠桩"],
 	"tofu_boat_witness":["船家看见的灯托","船上亲闻","west","lamp","西渡低木阶"],
 	"west_pen_stock":["围里多了一尾银鲫","亲手倾篓","west","west_fish_pen","西渡低阶"],

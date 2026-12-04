@@ -48,6 +48,9 @@ static func objects(room:String,world:Dictionary)->Array:
 			for b in result:
 				if b.id=="mother":b.p=at
 	if room=="home":
+		if world.get("tofu_home",false):
+			var fresh:=preload("res://tofu_scale.gd")
+			result.append(point(fresh.HOME,583,507,"灶边的荷叶包"))
 		var rice:=preload("res://rice_wrap.gd")
 		result.append(point(rice.ID,rice.FOOT.x,rice.FOOT.y,"桌上的糯米蒸笼"))
 		if not world.get("home_stub",false):

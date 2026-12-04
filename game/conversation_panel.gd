@@ -42,6 +42,7 @@ const SOFT := Color("#685947")
 const ACCENT := Color("#864a39")
 const RULE := Color("#91785b59")
 const TASKS := [
+	"tofu:give",
 	"fog:begin",
 	"scoop:give",
 	"lines:lend","lines:return",

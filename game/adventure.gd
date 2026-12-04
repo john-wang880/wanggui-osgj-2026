@@ -66,6 +66,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var tofu:=preload("res://tofu_scale.gd").new()
 var fog_ferry:=preload("res://fog_ferry.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
 var tide_inquiry:=preload("res://tide_inquiry.gd").new()
@@ -365,6 +366,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
 		if screen=="fog_ferry":fog_ferry.pause(self)
 		if screen=="live_fish_pen":fish_pen.rest_hand()
 		if screen=="quay_fishing":fishing.rest()
@@ -647,6 +649,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="tofu_scale":tofu.tick(self,dt);renderer.queue_redraw()
 	if screen=="fog_ferry":fog_ferry.tick(self,dt);renderer.queue_redraw()
 	if screen=="live_fish_pen":fish_pen.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
@@ -783,7 +786,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
-	fog_ferry.menu(self,id);lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
+	tofu.menu(self,id);fog_ferry.menu(self,id);lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -843,6 +846,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if id==fish_pen.ID:fish_pen.open(self);return
 	if lost_scoop.use(self,id):return
@@ -904,6 +908,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if lost_scoop.use(self,id):return
 	if id=="eaves_flower":garden.open(self);return
@@ -1011,11 +1016,13 @@ func carried_items()->Array:
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	if seeds.stock(world)>0:a.append(seeds.POCKET)
+	if tofu.carrying(self):a.append(tofu.ITEM)
 	if lost_scoop.carrying(self):a.append(lost_scoop.ITEM)
 	if world.get("piling_lines_lent",false):a.append(piling_lines.ITEM)
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==tofu.ITEM:say("阿澄","棉线捆得紧。八两豆腐平托在荷叶里，回家交给娘。");return
 	if item==lost_scoop.ITEM:say("阿澄","老竹子磨得很光。蓝线缠了三圈，竹口缺了一角。桥东茶铺的纸条上就是这么画的。" if world.get("scoop_notice_read",false) else "蓝线缠了三圈。竹子里面还粘着一片干茶叶，闻着有股炒青香。");return
 	if item==vat.ITEM:vat.inspect(self);return
 	if item==rice.ITEM:rice.inspect(self);return
@@ -1338,6 +1345,12 @@ func _input(e:InputEvent)->void:
 			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:steamer.key(self,code,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="tofu_scale":
+		if e is InputEventMouse:tofu.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:tofu.key(self,code,e.pressed)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="fog_ferry":
 		if e is InputEventMouse:fog_ferry.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:
@@ -1499,6 +1512,7 @@ func _input(e:InputEvent)->void:
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and window_knock.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and stub.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and tofu.at_vendor(self) and tofu.OFFER.has_point(at):tofu.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1598,6 +1612,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
+		if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
 		if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 		if k==KEY_F and stub.original(self):stub.ask(self);return
 		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return

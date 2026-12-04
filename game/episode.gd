@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"tofu_weighed":"周伯案上的一斤豆腐，我用棉线分成块。把砣推到红线，添减到一杆平，领回了八两。",
+	"tofu_home":"我把自己称的豆腐递给娘。荷叶裹住了水汽，小包搁在家中灶边，还带着豆香。",
 	"tofu_ferry_in":"周伯看着我手上的岸灯绕过两处浅石。他的豆腐船系在西渡的埠桩上了。",
 	"tofu_boat_witness":"卖豆腐的周伯亲眼见过：低阶外有道回水，枝桠里拦着一只托灯的木架。他没看见爹。",
 	"west_pen_stock":"把篓口放低，银鲫自己从篓里滑了出去。它就住在西渡低阶旁的活水鱼围里。",
@@ -216,6 +218,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="tofu:give":g.tofu.give(g);return
 	if a=="fog:begin":g.fog_ferry.open(g);return
 	if a=="scoop:give":g.lost_scoop.give(g);return
 	if a=="lines:lend":g.piling_lines.lend(g);return

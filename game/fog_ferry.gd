@@ -202,4 +202,6 @@ func witness(v,g)->void:
 	v.draw_texture_rect(preload("res://assets/route_paper.webp"),WORDS,false)
 	v.label_text(WORDS.position+Vector2(32,47),"周伯",24,Color("#684936"),true)
 	v.wrapped_text(WORDS.position+Vector2(32,82),str(g.lines[0]),384,19,Color("#3c3930"),28)
-	v.label_text(WORDS.position+Vector2(32,175),"E 或点击纸面继续　·　Esc 收起",14,Color("#665e4a"))
+	if g.tofu.at_vendor(g):
+		v.draw_rect(g.tofu.OFFER,Color("#485b47"));v.label_text(g.tofu.OFFER.position+Vector2(14,21),"T　接着称豆腐" if g.world.has("tofu_board") else "T　借周伯的棉线，分八两豆腐",16,v.CREAM)
+	v.label_text(WORDS.position+Vector2(32,192 if g.tofu.at_vendor(g) else 175),"E 或点击纸面继续　·　Esc 收起",14,Color("#665e4a"))

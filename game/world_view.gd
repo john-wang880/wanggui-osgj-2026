@@ -272,7 +272,9 @@ func _draw()->void:
 	if g==null:return
 	g.heel_trail.ground(self,scene_room)
 	match scene_room:
-		"home":g.home_window.cord(self)
+		"home":
+			g.home_window.cord(self)
+			if g.world.get("tofu_home",false):draw_texture_rect(g.tofu.PARCEL,g.tofu.HOME_BOX,false)
 		"street":
 			street_fixtures()
 			g.heel_walk.ground(self,g)
