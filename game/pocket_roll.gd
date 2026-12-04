@@ -21,6 +21,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"修灯时的旧纸样":"阿澄留下的补片轮廓。拿着灯时，可以把纸样铺在灯底比对。",
 	"窗前的双面画笺":"从自家的后窗望出去，照着水色描的。翻过来还能画一面，带到西渡给沈娘看看。",
 	"荷叶包的八两豆腐":"一杆八两刚好平，捆紧了带回家。",
 	"缠蓝线的竹茶则":"蓝线绕过三圈。浅浅的竹口边缺了一角。",
@@ -154,6 +155,8 @@ func walk_slot(g,at:Vector2)->int:
 	return -1
 
 func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
+	if item==v.g.repair_drawer.ITEM:
+		v.g.repair_drawer.paper(v,center,-.08,minf(space.x/224.,space.y/194.));return
 	if item==v.g.piling_lines.ITEM:
 		v.g.piling_lines.pocket_symbol(v,center,space);return
 	var sprite:Texture2D=PROPS[item];var dim:=sprite.get_size()

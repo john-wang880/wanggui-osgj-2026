@@ -5,6 +5,7 @@ const BACK:=preload("res://assets/lamp_underneath.webp")
 const BACK_CROP:=Rect2(84,95,1504,846)
 const BODY_BOX:=Rect2(375,38,210,345)
 const CLOSE:=Rect2(822,19,116,36)
+const MATCH_PAPER:=Rect2(664,17,145,36)
 const TURN_DISTANCE:=115.0
 const SPOTS:=[Vector2(190,110),Vector2(306,271),Vector2(721,239)]
 const RADII:=[23.0,46.0,42.0]
@@ -72,7 +73,8 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 		return true
 	if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT:return false
 	if event.pressed:
-		if CLOSE.has_point(at):close(g)
+		if turned and g.world.get("lamp_pattern",false) and MATCH_PAPER.has_point(at):g.repair_drawer.compare(g,"lamp_marks")
+		elif CLOSE.has_point(at):close(g)
 		elif turned:
 			var i:=spot_at(at)
 			if i<0:return false
@@ -94,6 +96,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:close(g);return
+	if turned and k==KEY_R and g.world.get("lamp_pattern",false):g.repair_drawer.compare(g,"lamp_marks");return
 	if not turned:
 		if k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_DOWN]:flip(g,true)
 		return
@@ -122,6 +125,7 @@ func draw(view,g)->void:
 	view.label_text(Vector2(30,48),"灯底的印子",27,view.CREAM,true)
 	view.draw_rect(CLOSE,Color("#203632e8"))
 	view.center(CLOSE.get_center()+Vector2(0,6),"收起　Esc",15,view.CREAM)
+	if turned and g.world.get("lamp_pattern",false):g.testimony.button(view,MATCH_PAPER,"R　拿纸样比对")
 	if turned and focus>=0:
 		var at:Vector2=SPOTS[focus]
 		var radius:float=RADII[focus]

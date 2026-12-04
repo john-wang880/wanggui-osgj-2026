@@ -37,6 +37,7 @@ func gather(g)->void:
 			add_point(g,g.rice.ID,g.rice.PROP.get_center(),"饭桌上的蒸笼","笼边有一圈竹箍，白糯米堆得快要冒出来。")
 			add_point(g,"chair",g.Map.Supper.TABLE+Vector2(33,-77),"筷子留着的位置","筷尖朝里摆，碗正扣在旁边。" if g.Map.Supper.where(g.world)=="table" else "两根筷子并排搁着，留出了放碗的位置。")
 			add_point(g,"rice_bench",g.Map.Supper.BENCH-Vector2(0,30),"矮凳上的青碗" if g.Map.Supper.where(g.world)=="bench" else "腾空的矮凳","倒扣的碗底还挂着水。" if g.Map.Supper.where(g.world)=="bench" else "刚端起来的青碗，底圈在凳上留了水印。")
+			add_point(g,g.repair_drawer.ID,g.repair_drawer.FACE.get_center(),"有铜拉手的木屉","铜拉手下露出一点擦灯布。")
 			add_point(g,"home_window",g.home_window.CORD.get_center(),"后窗的拉绳","细绳从窗格垂下来。顺着往上看，是朝西渡开的后窗。")
 			add_point(g,g.heel_trail.HOME_ID,g.heel_trail.HOME_FOOT,"门槛里的泥印","湿泥粘住了一道草鞋纹。要走到门边才能看清。")
 			add_point(g,"exit",Vector2(383,952),"敞着的门","再走几步就是门外的石路。")

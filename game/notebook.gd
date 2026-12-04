@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"lamp_pattern":["屉底的补灯纸样","亲手翻出","home","repair_drawer","家里的修灯抽屉"],
+	"lamp_pattern_fit":["纸上的弯痕对上了灯底","亲手比过","west","lamp","灯托上岸的低阶"],
 	"float_sketch_begin":["红布松手时的第一幅画","亲手画下","bridge","inlet","北渠木沿"],
 	"float_sketch_filed":["一趟排好的行水画","亲手排过","home","mother","阿澄家"],
 	"sieve_mark":["竹筛里的红布木浮","亲手提筛","bridge","bridge","柳桥石栏"],

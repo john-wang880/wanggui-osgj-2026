@@ -86,6 +86,7 @@ func target_at(g,place:Vector2)->String:
 	if g.room=="home":
 		if g.local_spots.has("home_umbrella") and g.umbrella.STAND.grow(5).has_point(place):return "home_umbrella"
 		if g.local_spots.has("family_whistle") and g.whistle.BED.grow(6).has_point(place):return "family_whistle"
+		if g.repair_drawer.FACE.has_point(place):return g.repair_drawer.ID
 		if g.travel_bundle.CHEST.has_point(place):return "bundle_chest"
 		if g.home_window.WINDOW.has_point(place) or g.home_window.CORD.has_point(place):return "home_window"
 		if g.Map.Supper.where(g.world)=="hand" and g.local_spots.has("chair") and Rect2(g.Map.Supper.TABLE-Vector2(65,108),Vector2(130,109)).has_point(place):return "chair"

@@ -102,6 +102,7 @@ func nearby_caption(b:Dictionary)->String:
 	if b.id==g.hoop.ID:return "E　轻推圈沿" if g.hoop.upright else "E　扶起铁环"
 	if b.id=="home_umbrella":return "E　拿起门边的油纸伞"
 	if b.id in g.ford.IDS:return "E　踩上桥下的汀步"
+	if b.id==g.repair_drawer.ID:return "E　拉开修灯的抽屉"
 	if b.id=="bundle_chest":return "E　打开箱子，收拾包袱"
 	if b.id=="chestnut_yoke":return "E　挑一担菱角"
 	if b.id=="loose_caltrop":return "E　拣起红菱"
@@ -711,6 +712,7 @@ func overlay()->void:
 		"scene_glance":g.glance.draw(self,g)
 		"bank_hook":g.bank_hook.draw(self,g)
 		"lamp_fiber":g.lamp_fiber.draw(self,g)
+		"repair_drawer","repair_fit","repair_paper":g.repair_drawer.draw(self,g)
 		"float_sketchbook":g.float_sketchbook.draw(self,g)
 		"rail_sieve":g.rail_sieve.draw(self,g)
 		"bridge_listen":g.bridge_listen.draw(self,g)

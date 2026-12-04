@@ -31,6 +31,7 @@ var tea_sight:=preload("res://tea_sight.gd").new()
 var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
+var repair_drawer:=preload("res://repair_drawer.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var fieldbook:=preload("res://skiff_fieldbook.gd").new()
 var ford:=preload("res://bridge_ford.gd").new()
@@ -329,6 +330,7 @@ func persist()->void:
 	if screen=="stone_skip" and skipping.boat.active:skipping.boat.save(self,skipping)
 	if screen=="duck_duet":duck_duet.snapshot(self)
 	if screen=="duck_course":duck_course.snapshot(self)
+	if screen=="repair_fit":repair_drawer.snapshot(self)
 	if screen=="bowl_setting":bowl_setting.snapshot(self)
 	if screen=="tofu_fry":fry.snapshot(self)
 	hoop.keep(self);kite.keep(self)
@@ -415,6 +417,7 @@ func _notification(what:int)->void:
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
+		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
 		if screen=="skiff_fieldbook":fieldbook.rest(self)
 		if screen=="skiff_cast_off":cast_off.rest(self)
@@ -904,6 +907,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==repair_drawer.ID:repair_drawer.open(self);return
 	if id=="exit" and room=="home":door_wedge.open(self);return
 	if id=="chair" and bowl_setting.may_open(self):bowl_setting.open(self);return
 	if id==tofu.HOME:tofu.inspect(self);return
@@ -968,6 +972,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id==repair_drawer.ID:repair_drawer.open(self);return
 	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if lost_scoop.use(self,id):return
@@ -1080,9 +1085,11 @@ func carried_items()->Array:
 	if tofu.carrying(self):a.append(tofu.ITEM)
 	if lost_scoop.carrying(self):a.append(lost_scoop.ITEM)
 	if world.get("piling_lines_lent",false):a.append(piling_lines.ITEM)
+	if world.get("lamp_pattern",false):a.append(repair_drawer.ITEM)
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==repair_drawer.ITEM:repair_drawer.compare(self,screen);return
 	if item==tofu.ITEM:say("阿澄","棉线捆得紧。八两豆腐平托在荷叶里，回家交给娘。");return
 	if item==lost_scoop.ITEM:say("阿澄","老竹子磨得很光。蓝线缠了三圈，竹口缺了一角。桥东茶铺的纸条上就是这么画的。" if world.get("scoop_notice_read",false) else "蓝线缠了三圈。竹子里面还粘着一片干茶叶，闻着有股炒青香。");return
 	if item==window_study.ITEM:window_study.open(self,screen);return
@@ -1240,6 +1247,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen in ["repair_drawer","repair_fit","repair_paper"]:
+		if e is InputEventMouse:repair_drawer.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:repair_drawer.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="float_sketchbook":
 		if e is InputEventMouse:float_sketchbook.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:float_sketchbook.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
