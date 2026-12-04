@@ -4,6 +4,8 @@ const BUTTON:=Rect2(19,98,100,31)
 const LEAVE:=Rect2(820,17,118,35)
 const BOUNDS:=Rect2(4,4,952,532)
 const PAPER:=preload("res://assets/piling_paper.webp")
+const STOW:=Rect2(693,17,116,35)
+var reply:=""
 var eye:=Vector2(480,237)
 var points:Array[Dictionary]=[]
 
@@ -46,6 +48,8 @@ func gather(g)->void:
 			add_point(g,g.fog_ferry.ID,g.fog_ferry.WORLD_BOAT.get_center(),"卖豆腐的小船","豆腐盘上还冒着热汽，船家把桨横搭在舷边。")
 			add_point(g,"witness_post",g.testimony.PROP.get_center(),"西渡的缆桩","木头上横着两道不同宽窄的旧槽。")
 			add_point(g,g.heel_trail.WEST_ID,g.heel_trail.WEST_FOOT,"岔开的泥印","一行泥点朝桥，一行往低阶。足印的细纹要凑近看。")
+			add_point(g,"inlet",g.ribbon.WORLD_INLET.get_center(),"墙边的渠口","木沿只容得下一块小木浮，水从这里钻进墙底。")
+			add_point(g,"outlet",g.Channel.NORTH_POINTS[2],"墙根的石嘴","石头下面湿漉漉的，刨花顺着水往外翻。")
 			add_point(g,"plank",g.bridge_trial.WORLD_WOOD.get_center(),"桥下的木片","一角浸着水，另一角靠在木桩边。")
 			add_point(g,"drift_west",g.west_catch.WORLD_BRANCH.get_center(),"低阶旁的浮枝","几根枝条拦住顺着水面漂来的东西。")
 			add_point(g,"bridge",Vector2(749,480),"柳桥的石栏","扶住低栏朝下看，两岸的声音都听得见。")
@@ -69,8 +73,8 @@ func nearest()->int:
 func open(g)->void:
 	if not available(g):return
 	g.scene_walk.stop();g.scene_walk.hover_id="";g.kite.release();g.moving=false
-	g.screen="scene_glance";g.cam=g.camera_target();g.scene_view.sync();g.minimap.sync()
-	gather(g);aim((g.hero-g.cam)*g.zoom_factor-Vector2(0,78));show()
+	g.screen="scene_glance";g.drawn_hero=g.hero;g.cam=g.camera_target();g.scene_view.sync();g.minimap.sync()
+	reply="";gather(g);aim((g.hero-g.cam)*g.zoom_factor-Vector2(0,78));show()
 
 func close(g)->void:
 	hide();points.clear();g.screen="walk";g.minimap.sync()
@@ -84,9 +88,20 @@ func walk_over(g)->void:
 	g.scene_walk.stop();g.scene_walk.spot_id=id
 	g.scene_walk.route_to(g,g.local_spots[id].p)
 
+func compare_here(g)->void:
+	var i:=nearest()
+	if i<0:
+		reply="把目光挪到河岸上的东西，再和画对一眼。";return
+	reply=g.float_sketchbook.compare(g,points[i].id)
+	if g.float_sketchbook.carried(g).is_empty():
+		close(g);g.alert(reply,4)
+
 func key(g,k:Key,echo:bool)->void:
 	if k in [KEY_X,KEY_ESCAPE]:
 		if not echo:close(g)
+		return
+	if k==KEY_Q and not g.float_sketchbook.carried(g).is_empty():
+		if not echo:g.float_sketchbook.put_away(g);close(g)
 		return
 	var shift:=Vector2.ZERO
 	match k:
@@ -97,7 +112,9 @@ func key(g,k:Key,echo:bool)->void:
 		KEY_F:
 			if not points.is_empty():aim(points[(nearest()+1)%points.size()].at)
 		KEY_E,KEY_ENTER:
-			if not echo:walk_over(g)
+			if not echo:
+				if g.float_sketchbook.carried(g).is_empty():walk_over(g)
+				else:compare_here(g)
 	if shift!=Vector2.ZERO:aim(eye+shift)
 
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
@@ -106,7 +123,10 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if e.button_index==MOUSE_BUTTON_RIGHT:close(g);return
 	if e.button_index!=MOUSE_BUTTON_LEFT:return
 	if LEAVE.has_point(at):close(g);return
-	aim(at);walk_over(g)
+	if not g.float_sketchbook.carried(g).is_empty():
+		if STOW.has_point(at):g.float_sketchbook.put_away(g);close(g);return
+		aim(at);compare_here(g)
+	else:aim(at);walk_over(g)
 
 func control(g,e:InputEvent)->bool:
 	if g.screen=="scene_glance":
@@ -120,11 +140,11 @@ func control(g,e:InputEvent)->bool:
 		open(g);return true
 	return false
 
-func button(v)->void:
+func button(v,g)->void:
 	v.draw_rect(BUTTON,Color("#263d32ee"))
 	v.draw_arc(BUTTON.position+Vector2(18,13),5,0,TAU,20,Color("#e9d5a1"),1.7,true)
 	v.draw_line(BUTTON.position+Vector2(22,17),BUTTON.position+Vector2(27,22),Color("#e9d5a1"),1.7,true)
-	v.label_text(BUTTON.position+Vector2(35,21),"X  环顾",15,Color("#f8ecd0"))
+	v.label_text(BUTTON.position+Vector2(35,21),"X  举画" if not g.float_sketchbook.carried(g).is_empty() else "X  环顾",15,Color("#f8ecd0"))
 
 func draw(v,g)->void:
 	g.testimony.button(v,LEAVE,"X  收回目光")
@@ -132,6 +152,21 @@ func draw(v,g)->void:
 	for j in 4:
 		var base:=j*PI*.5+.13
 		v.draw_arc(eye,92,base,base+.20,10,Color("#f6e2b998"),1.3,true)
+	var sheet:Dictionary=g.float_sketchbook.carried(g)
+	if not sheet.is_empty():
+		g.testimony.button(v,STOW,"Q  收好画")
+		var site:=int(g.world.shore_sketch_site)
+		var corner:=Vector2(19,65) if eye.x>455 else Vector2(727,65)
+		var card:=Rect2(corner,Vector2(213,162))
+		v.draw_rect(Rect2(card.position+Vector2(3,5),card.size),Color("#1d261b66"));v.draw_texture_rect(PAPER,card,false)
+		g.float_sketchbook.illustration(v,Rect2(corner+Vector2(9,10),Vector2(195,105)),site,int(sheet.knot))
+		v.label_text(corner+Vector2(12,142),g.float_sketchbook.NAMES[site],21,Color("#394736"),true)
+		var box:=Rect2(19,451,922,72)
+		v.draw_rect(box,Color("#23392fee"))
+		var line:String=reply if reply!="" else (points[i].title if i>=0 else g.float_sketchbook.DETAILS[site])
+		v.label_text(box.position+Vector2(17,28),line,19,Color("#f6ebd6"),true)
+		v.label_text(box.position+Vector2(17,55),"点实景或按 E 对画　·　F 换一处　·　X 放低画继续走",15,Color("#dbcba8"))
+		return
 	if i<0:
 		v.draw_rect(Rect2(20,484,412,38),Color("#20362fed"))
 		v.label_text(Vector2(33,509),"移动目光端详眼前的东西　·　F 换一处　·　X 返回",15,Color("#f1e6ca"))

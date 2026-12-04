@@ -34,6 +34,7 @@ func run()->void:
 	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("bridge-ford-%d.cfg"%Time.get_ticks_usec())
 	spawn();tap(KEY_ENTER);use("exit");approach("ford_west")
 	var ford=g.ford
+	check(ford.hit(ford.POINTS[5],PI/(2.*.72))==5,"a raft overlapping the pier cannot steal a click on the pier centre")
 	var at:Vector2=ford.POINTS[1]
 	check(g.scene_walk.target_at(g,at)=="ford_west","the first stone in the actual water can be clicked from the west")
 	point_world(at)
@@ -57,7 +58,19 @@ func run()->void:
 	check(g.screen=="ford" and ford.node==4 and g.hero.distance_to(ford.stone(4,ford.age))<1,"return to the moving raft after a title save")
 	jump_to(5);jump_to(10);jump_to(7);jump_to(8)
 	check(g.screen=="walk" and g.can_stand(g.hero) and g.hero.x>950 and g.notes.has("old_ford"),"step off on walkable paving on the east side")
-	use("tea");check(g.room=="tea","walk from the far bank to the existing tea shop");use("exit")
+	use("tea");check(g.room=="tea","walk from the far bank to the existing tea shop")
+	tap(KEY_TAB);tap(KEY_E)
+	check(g.guide_note=="old_ford" and g.guided_spot().get("id","")=="exit","revisit the ford from inside the teahouse")
+	g.hush();g.writer.poll(true)
+	var legacy:=ConfigFile.new()
+	check(legacy.load(chapter_file)==OK,"read the player's saved route")
+	var visit:Dictionary=legacy.get_value("episode","data")
+	visit["guide_target"]="street"
+	legacy.set_value("episode","data",visit)
+	cleanup();check(legacy.save(chapter_file)==OK,"open the same route in the older save format")
+	spawn();tap(KEY_ENTER);ford=g.ford
+	check(g.guide_note=="old_ford" and g.guide_target=="west" and g.guided_spot().get("id","")=="exit","a legacy street pin survives loading")
+	use("exit");check(g.guided_spot().get("id","")=="ford_west","the restored route reaches the exact west stepping stone")
 	approach("ford_east");tap(KEY_E);jump_to(7,false);jump_to(6);jump_to(5);jump_to(4);jump_to(3);jump_to(2);jump_to(1);jump_to(0)
 	check(g.screen=="walk" and g.hero.x<550 and not g.world.has("ford_crossing"),"both routes lead back to the real west bank")
 	approach("ford_west");tap(KEY_E);jump_to(1);tap(KEY_ESCAPE);pick("回到出发的岸边")

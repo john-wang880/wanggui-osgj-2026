@@ -22,9 +22,15 @@ func run()->void:
 		for id in catalog:check(g.Notebook.ENTRIES.has(id),"metadata for "+id)
 	for id in g.Notebook.ENTRIES:
 		var item:Array=g.Notebook.ENTRIES[id]
-		var area:String=g.Guide.PLACES[item[2]][1]
+		var area:String=g.Guide.room_for(g,item[2])
+		check(not area.is_empty(),"valid map destination for "+id)
+		if area.is_empty():continue
 		var found:=false
 		var when_recorded:Dictionary=g.world.duplicate()
+		match item[3]:
+			"tofu_hearth":when_recorded["tofu_home"]=true
+			"tofu_ferry":when_recorded["tofu_ferry_docked"]=true
+			"balsam_by_home","balsam_by_tea":when_recorded["balsam_sown"]=[g.seeds.PLACES.find(item[3])]
 		if g.Sketch.FACTS.has(id):when_recorded.merge({"rescued":true,"sketch_started":true,"sketch_ready":true},true)
 		if g.Sketch.BOARDS.has(item[3]):when_recorded["sketch_site"]=item[3]
 		for b in g.Map.objects(area,when_recorded):

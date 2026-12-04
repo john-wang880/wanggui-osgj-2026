@@ -37,10 +37,14 @@ func swamped(i:int,t:float)->bool:
 	return i in [2,6] and sin(t*1.05+i*1.6)>.82
 
 func hit(p:Vector2,t:float)->int:
+	var nearest:=-1
+	var best:=INF
 	for i in POINTS.size():
 		var gap:=p-stone(i,t)
-		if Vector2(gap.x,gap.y*1.75).length()<WIDTH[i]*.57:return i
-	return -1
+		var distance:=Vector2(gap.x,gap.y*1.75).length()
+		if distance<WIDTH[i]*.57 and distance<best:
+			nearest=i;best=distance
+	return nearest
 
 func entrance(g,p:Vector2)->String:
 	if g.room!="street":return ""

@@ -443,8 +443,10 @@ func begin(fresh:bool)->void:
 	show_minimap=v.get("show_minimap",true)
 	map_mark=Mark.restore(self,v.get("map_mark",{}))
 	guide_target=v.get("guide_target","")
-	if not Guide.choices(self).has(guide_target):guide_target=""
 	guide_note=v.get("guide_note","")
+	if guide_target=="street" and notes.has(guide_note) and guide_note in ["gate_fish","caught_mothers_hoop","rolled_bridge","old_ford","cat_hand"]:
+		guide_target=Notebook.entry(self,guide_note)[2]
+	if not Guide.choices(self).has(guide_target):guide_target=""
 	if not notes.has(guide_note) or not Notebook.ENTRIES.has(guide_note) or Notebook.entry(self,guide_note)[2]!=guide_target:guide_note=""
 	hint_level=0;hint_topic="";motion_time=0;beat=0;hold=false;running=false
 	room=v.get("room","home")

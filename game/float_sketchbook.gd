@@ -7,6 +7,9 @@ const NAMES:=["北渠木沿","墙根石嘴","柳桥竹筛","西渡拦枝"]
 const LINES:=["松手时，红布还湿着。","结先出石嘴，木片才翻身。","提起竹筛，在筛底认出了结。","柳枝勾住了红布的尾巴。"]
 const POS:=[Vector2(.39,.72),Vector2(.51,.80),Vector2(.73,.66),Vector2(.63,.70)]
 const NOTE_IDS:=["float_sketch_begin","float_sketch_filed","sieve_mark","float_mouth","float_west","water"]
+const SITES:=["inlet","outlet","bridge","drift_west"]
+const DETAILS:=["画里，窄水贴着木沿钻进墙底。","画里，那圈水纹是从石嘴往外散的。","画里，竹筛是从两岸中间的栏边提上来的。","画里，伸过岸桩的是一枝低柳。"]
+const TAKE:=Rect2(53,453,179,42)
 const CLOSE:=Rect2(825,22,100,35)
 const EARLIER:=Rect2(54,92,83,34)
 const LATER:=Rect2(145,92,83,34)
@@ -32,14 +35,48 @@ func record(g,site:int,knot:int)->bool:
 	if fresh:
 		# A north trip number is assigned at the actual upstream launch, including in older saves.
 		pages.append({"trip":id,"knot":knot,"order":[0],"filed":false})
-		var drafts:=pages.filter(func(p):return not p.filed)
-		if drafts.size()>6:pages.erase(drafts[0])
+		var drafts:=pages.filter(func(p):return not p.filed and p.trip!=g.world.get("shore_sketch_trip",-1))
+		if pages.filter(func(p):return not p.filed).size()>6 and not drafts.is_empty():pages.erase(drafts[0])
 		index=pages.size()-1
 	var sheet:Dictionary=pages[index]
 	if int(sheet.knot)!=knot or (not fresh and sheet.order.has(site)):return false
 	if not sheet.order.has(site):sheet.order.push_front(site)
 	g.world["float_sketch_runs"]=pages
 	return true
+
+func carry(g)->void:
+	if grip>=0:return
+	var sheet:=row(g)
+	g.world["shore_sketch_trip"]=int(sheet.trip)
+	g.world["shore_sketch_site"]=int(sheet.order[selected])
+	g.glance.reply="";g.screen="walk";g.focus=0;g.scene_walk.stop();g.moving=false
+	g.alert("揣上了「"+NAMES[sheet.order[selected]]+"」。走到河边，按 X 举画认景。",3.5)
+	g.persist()
+
+func carried(g)->Dictionary:
+	if not g.world.has("shore_sketch_trip"):return {}
+	for sheet in sheets(g):
+		if sheet.trip==g.world.shore_sketch_trip and sheet.order.has(g.world.get("shore_sketch_site",-1)):return sheet
+	return {}
+
+func put_away(g)->void:
+	g.world.erase("shore_sketch_trip");g.world.erase("shore_sketch_site");g.persist()
+
+func compare(g,spot:String)->String:
+	var sheet:=carried(g)
+	if sheet.is_empty():return ""
+	var site:=int(g.world.shore_sketch_site)
+	if g.room!="street" or spot!=SITES[site]:return "再看看。"+DETAILS[site]
+	var checked:Array=sheet.get("checked",[])
+	if not checked.has(site):checked.append(site)
+	sheet["checked"]=checked
+	var rest:Array=sheet.order.filter(func(i):return not checked.has(i))
+	if rest.is_empty():
+		g.play_foley(preload("res://assets/paper_rustle.wav"))
+		put_away(g)
+		return "认出来了。这趟画过的 %d 处河岸，都跟眼前的景对上了。"%checked.size()
+	g.world["shore_sketch_site"]=int(rest[0]);g.persist()
+	return "认出来了。翻过这张，再找「"+NAMES[rest[0]]+"」。"
 
 func journal(g)->bool:return g.current_note() in NOTE_IDS and not sheets(g).is_empty()
 func open(g,from:String)->void:
@@ -88,6 +125,7 @@ func key(g,k:Key)->void:
 	if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
 		selected=clampi(selected+(-1 if k in [KEY_A,KEY_LEFT] else 1),0,row(g).order.size()-1);keyboard=true;return
 	if k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:turn(g,-1 if k in [KEY_UP,KEY_W] else 1);return
+	if k==KEY_R:carry(g);return
 	if k==KEY_SPACE and not row(g).filed:
 		keyboard=true
 		if grip<0:grip=selected
@@ -105,11 +143,17 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if CLOSE.has_point(p):close(g);return
 	if EARLIER.has_point(p):turn(g,-1);return
 	if LATER.has_point(p):turn(g,1);return
-	if FILE.has_point(p):file(g);return
+	if TAKE.has_point(p):carry(g);return
+	if not row(g).filed and FILE.has_point(p):file(g);return
 	var i:=at_card(g,p)
 	if i>=0:
 		selected=i;keyboard=false
 		if not row(g).filed:grip=i;finger=p;offset=card(g,i).position-p
+
+func illustration(v,art:Rect2,site:int,knot:int)->void:
+	var half:=PANELS.get_size()*.5
+	v.draw_texture_rect_region(PANELS,art,Rect2(Vector2(site%2,site/2)*half,half))
+	v.channel_piece(art.position+art.size*POS[site],minf(art.size.x*.23,55.),knot)
 
 func paint_card(v,g,i:int,rect:Rect2,lifted:bool)->void:
 	var sheet:=row(g);var site:int=sheet.order[i]
@@ -117,10 +161,11 @@ func paint_card(v,g,i:int,rect:Rect2,lifted:bool)->void:
 	v.draw_rect(Rect2(rect.position+shadow,rect.size),Color("#574b342b"))
 	v.draw_rect(rect,Color("#faf4e6"))
 	var art:=Rect2(rect.position+Vector2(6,7),Vector2(rect.size.x-12,rect.size.y-87))
-	var half:=PANELS.get_size()*.5
-	var src:=Rect2(Vector2(site%2,site/2)*half,half)
-	v.draw_texture_rect_region(PANELS,art,src)
-	v.channel_piece(art.position+art.size*POS[site],minf(art.size.x*.23,55.),int(sheet.knot))
+	illustration(v,art,site,int(sheet.knot))
+	if sheet.get("checked",[]).has(site):
+		var stamp:=Rect2(art.end-Vector2(60,23),Vector2(56,20))
+		v.draw_rect(stamp,Color("#f7eed6"));v.draw_rect(stamp,RED,false,1.2)
+		v.center(stamp.get_center()+Vector2(0,4),"认过岸",13,RED,true)
 	v.label_text(rect.position+Vector2(12,rect.size.y-53),NAMES[site],21,INK,true)
 	v.wrapped_text(rect.position+Vector2(12,rect.size.y-28),LINES[site],rect.size.x-22,14,Color("#635d49"),17)
 	if selected==i:
@@ -152,5 +197,8 @@ func draw(v,g)->void:
 	else:
 		v.label_text(Vector2(55,438),words if words!="" else "从松手到取回，把亲眼见过的地方排在一起。",17,INK,true)
 		v.draw_rect(FILE,Color("#405747"));v.center(FILE.get_center()+Vector2(0,6),"E　夹进手记",17,v.CREAM,true)
-	var help:="↑ ↓ 换一趟　·　Esc 收起" if sheet.filed else "拖动画纸换位置　·　← → 选位置，空格拿起或放下"
-	v.label_text(Vector2(54,495),help,15,Color("#625d49"))
+	v.draw_rect(TAKE,Color("#e4d7b9"));v.draw_rect(TAKE,Color("#a7906b"),false,1)
+	v.center(TAKE.get_center()+Vector2(0,6),"R　带这幅去河边",16,INK,true)
+	var help:="← → 选画" if sheet.filed else "拖动换位　·　← → 选画，空格拿放"
+	if pages.size()>1:help+="　·　↑ ↓ 换一趟"
+	v.label_text(Vector2(251,481),help,15,Color("#625d49"))

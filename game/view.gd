@@ -275,7 +275,7 @@ func hud()->void:
 		draw_rect(Rect2(19,15,150,38),Color("#142b41ef"));rect(19,15,3,38,GOLD)
 		label_text(Vector2(31,41),place,21,CREAM,true)
 
-	if g.glance.available(g):g.glance.button(self)
+	if g.glance.available(g):g.glance.button(self,g)
 	var direction:String=g.Guide.cue(g)
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
