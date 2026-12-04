@@ -114,7 +114,9 @@ static func release_marked(g,from:String)->void:
 		g.screen="walk";g.alert("上回那道红布还在水上。明沟边另搁着没系布的木片。",3.8);return
 	if g.world.get("float_rest_"+from,false):
 		g.screen="walk";g.alert("上一块还在西渡拦枝上。" if from==NORTH else "上一块还在南埠石阶旁。捡回来就能再试。",3.5);return
-	if from==NORTH:g.world.erase("float_west_loose")
+	if from==NORTH:
+		g.world.erase("float_west_loose")
+		g.world["float_trip"]=int(g.world.get("float_trip",0))+1
 	g.world["float_run_knot"]=g.world.get("float_knot",0)
 	g.world["float_course"]=from;g.world.drift="moving";g.float_left=duration(from)
 	g.screen="walk";g.play_foley(RUN)

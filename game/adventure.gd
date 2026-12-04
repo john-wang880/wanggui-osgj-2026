@@ -23,6 +23,7 @@ var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
+var tea_sight:=preload("res://tea_sight.gd").new()
 var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
@@ -312,8 +313,9 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		tea_sight.release();tea_sight.asleep=true
 		window_knock.taps.clear();window_knock.paused=true
 		jianzi.unfocused=true;jianzi.rest()
 		if screen=="shuttlecock":persist()
@@ -607,6 +609,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	tea_sight.advance(self,dt)
 	window_knock.advance(self,dt)
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
@@ -756,6 +759,9 @@ func prepare_options(id:String)->void:
 	tea_counter.menu(self,id)
 	shared_tea.menu(self,id)
 	if id=="mother" and notes.has("shuttle_ring"):options.append(["告诉娘毽子落进粉圈了","shuttle:mother"])
+	if id=="teaman" and room=="tea":
+		options.append(["站到茶伯的窗边看水","teasight:open"])
+		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -1150,6 +1156,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="tea_sight":
+		if e is InputEventMouse:tea_sight.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:tea_sight.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="window_knock":
 		if e is InputEventMouse:window_knock.pointer(self,e,renderer.make_input_local(e).position)

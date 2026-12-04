@@ -137,6 +137,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 		if agreed(g) and PILE.has_point(at):hit(g,at);return true
 		return false
 	if EXIT.has_point(at):quiet();g.screen="walk";return true
+	if g.tea_sight.DESK_GLASS.has_point(at):g.tea_sight.open(g,"window_knock");return true
 	if WOOD.has_point(at):hit(g,at);return true
 	if agreed(g) and (REPLAY.has_point(at) or TEACUP.has_point(at)):replay(g);return true
 	if agreed(g) and CHANGE.has_point(at):change();return true
@@ -145,6 +146,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 func key(g,k:Key)->void:
 	if k==KEY_ESCAPE:quiet();g.screen="walk"
 	elif k in [KEY_SPACE,KEY_E,KEY_ENTER]:hit(g,WOOD.get_center())
+	elif k==KEY_F:g.tea_sight.open(g,"window_knock")
 	elif k==KEY_C:replay(g)
 	elif k==KEY_R and agreed(g):change()
 
@@ -170,6 +172,7 @@ func chalk(v,g)->void:
 
 func draw(v,g)->void:
 	v.draw_texture_rect(DESK,Rect2(0,0,960,540),false);chalk(v,g)
+	v.rect(278,135,119,28,Color("#293a30da"));v.label_text(Vector2(289,155),"F　推窗看水",14,v.CREAM)
 	if glow>0:waves(v,spot,glow/.3,Color("#fff0be"))
 	v.draw_rect(EXIT,Color("#2a4038ed"));v.center(EXIT.get_center()+Vector2(0,5),"Esc　离桌",15,v.CREAM)
 	v.rect(0,470,960,70,Color("#293b33f0"))

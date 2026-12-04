@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["tea_window_float","tea_window_shaving"]:
+		draw_texture_rect(g.tea_sight.RIVER,card,false);return
 	if id in ["window_pact","window_answer","window_heard"]:
 		draw_texture_rect(g.window_knock.DESK if id!="window_answer" else g.bridge_trial.BANK,card,false);return
 	if id=="shuttle_duet":

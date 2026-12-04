@@ -740,6 +740,7 @@ func overlay()->void:
 		"balsam_pod":g.seeds.draw(self,g)
 		"rice_wrap","rice_parcel":g.rice.draw(self,g)
 		"shuttlecock":g.jianzi.draw(self,g)
+		"tea_sight":g.tea_sight.draw(self,g)
 		"window_knock":g.window_knock.draw(self,g)
 		"paper_vat":g.vat.draw(self,g)
 		"ticket_light":g.ticket_light.draw(self,g)
