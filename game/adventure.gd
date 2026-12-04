@@ -125,6 +125,7 @@ var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
+var lamp_fiber:=preload("res://lamp_fiber.gd").new()
 var bank_hook:=preload("res://bank_hook.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
@@ -268,6 +269,7 @@ func shutdown()->void:
 	if screen=="shared_tea":shared_tea.rest(self)
 	if screen=="tea_counter":tea_counter.set_down(self)
 	if screen=="ford":ford.record(self)
+	if screen=="lamp_fiber":lamp_fiber.keep(self)
 	if screen=="skiff_cast_off":cast_off.keep(self)
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
@@ -344,6 +346,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
 		if screen=="bank_hook":bank_hook.loosen(self)
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
@@ -656,6 +659,7 @@ func _process(dt:float)->void:
 	vat.advance(self,dt)
 	age+=dt
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
+	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
 	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
@@ -831,6 +835,7 @@ func prepare_options(id:String)->void:
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
 	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
 	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
+	if id=="boatwoman" and room=="street" and notes.has("fiber") and fit.carried(world):options.append(["请沈娘摸摸断绳磨亮的那面","fiber:witness"])
 	if id=="boatwoman" and room=="street" and window_study.owns(self):options.append(["把窗前画的那一角指给沈娘看","sill:show"])
 	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
 		options.append(["问起窗里瞧见的西渡","sill_ferry"])
@@ -1208,6 +1213,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="lamp_fiber":
+		if e is InputEventMouse:lamp_fiber.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:lamp_fiber.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen in ["sill_frame","sill_sheet"]:
 		if e is InputEventMouse:window_study.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:

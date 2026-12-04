@@ -124,6 +124,7 @@ const ENTRIES={
 	"lamp_account":["爹说起那一滑","陈和口述","mill","frame","旧纸坊干阶"],
 	"night":["留着的饭","亲眼所见","home","mother","家中饭桌"],
 	"owner":["灯底的月牙","认过的旧物","west","lamp","西渡低木阶"],
+	"fiber_witness":["磨亮的一面碰过哪儿","沈娘的经验","west","boatwoman","西渡木埠"],
 	"fiber":["麻绳的断口","摸到的痕迹","west","lamp","西渡低木阶"],
 	"bridge":["笃，笃","亲耳所闻","bridge","bridge","柳桥桥心"],
 	"plank":["木片一停，声音也停","亲手试过","bridge","plank","桥东木桩"],

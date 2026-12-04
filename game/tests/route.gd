@@ -31,6 +31,15 @@ func haul_through_posts()->void:
 	for i in 5:tap(KEY_RIGHT)
 	tap(KEY_E)
 
+func read_lamp_rope()->void:
+	pick("摸木托和绳端")
+	check(g.screen=="lamp_fiber","feel the two faces on the lamp tray")
+	key(KEY_LEFT,true)
+	for i in 17:g._process(.035)
+	key(KEY_LEFT,false);tap(KEY_R);key(KEY_RIGHT,true)
+	for i in 17:g._process(.035)
+	key(KEY_RIGHT,false);finish_talk()
+
 func read_lamp_dent()->void:
 	pick("翻看灯底的补片")
 	check(g.screen=="lamp_marks","the repair is on the underside")
@@ -114,7 +123,7 @@ func run()->void:
 	tap(KEY_Q)
 	var lamp_slot:int=g.menu_items().find("木托旧灯")
 	while g.focus!=lamp_slot:tap(KEY_S)
-	tap(KEY_R);pick("摸木托和绳端");check(g.notes.has("fiber"),"inspect carried lamp anywhere")
+	tap(KEY_R);read_lamp_rope();check(g.notes.has("fiber"),"inspect carried lamp anywhere")
 	if walk(Vector2(743,516)):
 		key(KEY_D,true);g._physics_process(1.0/60);key(KEY_D,false);g._process(.3)
 		check(g.minimap.room=="street" and absf(g.minimap.pointer.rotation-PI*.5)<.02,"street position and east bearing")
