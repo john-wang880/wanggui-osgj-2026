@@ -172,6 +172,8 @@ func passing_words()->void:
 	var b:Dictionary=g.local_spots[id]
 	var speak_at:Vector2=(b.p-g.cam)*g.zoom_factor
 	if not Rect2(-8,0,976,505).has_point(speak_at):return
+	var replies:Array=g.greeting.reply.actions(g)
+	if not replies.is_empty():g.greeting.reply.draw(self,g,replies);return
 	var can_talk:bool=g.closest().get("id","")==id
 	var words:String=g.greeting.words
 	var reply:="E  和"+str(b.label)+"说话"
@@ -248,7 +250,7 @@ func keyboard_page()->void:
 	var box:=Rect2(197,65,566,410)
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X","环顾家中、柳桥或茶铺，端详再走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
+	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X","环顾家中、柳桥或茶铺，端详再走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["Y","接附近刚才的话，按 1、2 回答"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
 	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
 	var pitch:=mini(27,floori(251./maxi(1,keys.size()-1)))
 	for i in keys.size():
@@ -276,7 +278,7 @@ func hud()->void:
 	var direction:String=g.Guide.cue(g)
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
-	if direction!="":
+	if direction!="" and not (g.greeting.reply.opened and g.guide_target==""):
 		var cw:=SANS.get_string_size(direction,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var cy:=58 if needs_title else 15
 		rect(19,cy,cw,29,Color("#193046ed"));label_text(Vector2(30,cy+20),direction,15,Color("#b5eee1") if g.guide_target!="" else CREAM)
@@ -302,7 +304,7 @@ func hud()->void:
 		var sound_words:String="木片压住了，只剩流水。" if g.hold else ("笃　·　"+g.knocking.direction(g.hero) if g.knocking.pulse>0 else "水声……")
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
-	if g.show_first_steps and g.closest().is_empty():
+	if g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened:
 		draw_rect(Rect2(18,492,318,31),Color("#182f2df2"))
 		draw_key(Vector2(26,497),"WASD",47)
 		label_text(Vector2(83,514),"走动　也可拖青碗到空椅前",16,CREAM)

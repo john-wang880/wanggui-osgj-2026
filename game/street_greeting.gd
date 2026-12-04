@@ -1,10 +1,24 @@
 extends RefCounted
 
+var reply:=preload("res://passing_reply.gd").new()
 var speaker:=""
 var words:=""
 var left:=0.0
 var next_check:=0.0
 var heard:Dictionary={}
+
+func recall(g)->void:
+	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	var id:="mother" if g.room=="home" else "boatwoman"
+	if not g.local_spots.has(id) or g.hero.distance_to(g.local_spots[id].p)>152:return
+	var line:=""
+	if g.room=="home" and not g.notes.has("departure") and g.mother_walk.location=="":
+		line=reply.SET_LINE if g.notes.has("rice_saved") else reply.BOWL_LINE
+	elif g.room=="street" and g.hero.y>=535 and not g.world.lamp and not g.world.get("landing_partner",false) and not g.world.get("met_father",false):
+		line=reply.HOOK_LINE if g.world.hook else reply.WATER_LINE
+	if heard.has(line):
+		speaker=id;words=line;left=3.8
+
 var fresh_doorstep := false
 var doorstep_time := 0.0
 const DOORSTEP_WORDS := "下边那条小划子系在红桩上。沈娘就在旁边。"
@@ -18,7 +32,7 @@ func home_doorstep(g)->void:
 		g.renderer.queue_redraw()
 
 func clear()->void:
-	speaker="";words="";left=0;next_check=0;doorstep_time=0
+	reply.close();speaker="";words="";left=0;next_check=0;doorstep_time=0
 
 func update(g,dt:float)->void:
 	if doorstep_time > 0:
@@ -31,7 +45,7 @@ func update(g,dt:float)->void:
 		if speaker!="":clear();g.renderer.queue_redraw()
 		return
 	if left>0:
-		left-=dt
+		if not reply.opened:left-=dt
 		if left<=0 or not g.local_spots.has(speaker) or g.hero.distance_squared_to(g.local_spots[speaker].p)>215*215:
 			clear();g.renderer.queue_redraw()
 		return
@@ -64,7 +78,7 @@ func update(g,dt:float)->void:
 		elif g.mother_walk.mode=="tied":cue="船家停了桨。阿澄，你来问吧。"
 		else:return
 	elif id=="mother":
-		cue="筷子齐了，还差你爹的碗。" if not g.notes.has("rice_saved") else "他一回来，正好坐这儿吃。"
+		cue=reply.BOWL_LINE if not g.notes.has("rice_saved") else reply.SET_LINE
 	elif id=="boatwoman":
 		if g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
 		elif g.world.get("met_father",false):cue="窄阶下不了人？我这船走外河。"
@@ -76,8 +90,8 @@ func update(g,dt:float)->void:
 			g.told["ferry_answer"]=true
 			g.persist()
 		elif g.world.get("landing_partner",false):cue="上头这截绳我握着呢。"
-		elif g.world.hook:cue="上头差一截。底下那级还露着。"
-		else:cue="水打着转儿，把什么抵在桩边了？"
+		elif g.world.hook:cue=reply.HOOK_LINE
+		else:cue=reply.WATER_LINE
 	else:
 		if g.skiff.post.stage(g)=="carrying":cue="那一角靛蓝……是河邮给我的布样吗？"
 		elif g.skiff.post.stage(g)=="hung" and not heard.has("风一起，白鹭的翅尖就动了。"):cue="风一起，白鹭的翅尖就动了。"
@@ -85,5 +99,5 @@ func update(g,dt:float)->void:
 		elif g.Dye.veil(g)=="table":cue="纱样在桌角，可别叫风卷跑了。"
 		else:cue="两只燕子这回能凑一块儿了。"
 	if heard.has(cue):return
-	heard[cue]=true;speaker=id;words=cue;left=3.8
+	heard[cue]=true;speaker=id;words=cue;left=6. if id=="mother" and cue in [reply.BOWL_LINE,reply.SET_LINE] else 3.8
 	g.renderer.queue_redraw()

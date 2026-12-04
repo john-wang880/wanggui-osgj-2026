@@ -345,7 +345,7 @@ func _notification(what:int)->void:
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
-		scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
+		scene_walk.stop();scene_walk.hover_id="";handoff.cancel();greeting.reply.close()
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
@@ -1203,6 +1203,7 @@ func _input(e:InputEvent)->void:
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
 	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="walk" and greeting.reply.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()

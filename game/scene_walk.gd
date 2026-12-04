@@ -2,6 +2,7 @@ extends RefCounted
 
 var destination:=Vector2.INF
 var spot_id:=""
+var reply_action:=""
 var carried:=""
 var bowl_action:=""
 var by_serving_dishes:=false
@@ -17,7 +18,7 @@ var next:=0
 
 func stop()->void:
 	destination=Vector2.INF
-	spot_id="";carried="";bowl_action=""
+	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
 	by_red_strip=false;by_duck=false;by_wedge=false
 	points.clear()
@@ -165,13 +166,16 @@ func act_if_close(g)->bool:
 	if spot_id=="" or not g.local_spots.has(spot_id):return false
 	var foot:Vector2=g.local_spots[spot_id].p
 	var gap:Vector2=foot-g.hero
-	if gap.length_squared()>=g.REACH_SQUARED:return false
+	var reach_sq:float=55.*55. if reply_action=="bowl" else g.REACH_SQUARED
+	if gap.length_squared()>=reach_sq:return false
 	var approach:Vector2=foot.move_toward(g.hero,23)
 	var nav=g.minimap.walking_route
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if reply_action!="":
+		var action:=reply_action;stop();g.greeting.reply.reach(g,action);return true
 	if bowl_action!="":
 		var id:=spot_id;var action:=bowl_action
 		stop();g.bowl_setting.reach(g,id,action);return true
