@@ -61,6 +61,10 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["cat_hopper_shelf","cat_hopper_mat"]:
+		draw_texture_rect(g.cat_pounce.MAT if id=="cat_hopper_mat" else g.cat_greeting.SHED,card,false)
+		var width:float=card.size.x*.65;var sz:Vector2=g.cat_pounce.LOW.get_size()*width/g.cat_pounce.LOW.get_width()
+		draw_texture_rect(g.cat_pounce.LOW,Rect2(card.get_center()-sz*.5,sz),false);return
 	if id in ["sandal_lesson","sandal_father"]:
 		var art=g.sandal.BENCH;var half:float=art.get_height()*.5
 		draw_texture_rect_region(art,card,Rect2(0,half if id=="sandal_father" else 0,art.get_width(),half))

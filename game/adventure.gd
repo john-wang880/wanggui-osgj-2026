@@ -60,6 +60,7 @@ var wayslip:=preload("res://wayside_slip.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
 var travel_bundle:=preload("res://travel_bundle.gd").new()
 var chestnuts:=preload("res://caltrop_yoke.gd").new()
+var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var ferry_knock:=preload("res://ferry_knock.gd").new()
@@ -315,8 +316,9 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
 		window_knock.taps.clear();window_knock.paused=true
@@ -612,6 +614,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	cat_pounce.advance(self,dt)
 	sandal.advance(self,dt)
 	tea_sight.advance(self,dt)
 	window_knock.advance(self,dt)
@@ -766,7 +769,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
-	sandal.menu(self,id)
+	cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -1161,6 +1164,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="cat_pounce":
+		if e is InputEventMouse:cat_pounce.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:cat_pounce.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="sandal_mend":
 		if e is InputEventMouse:sandal.pointer(self,e,renderer.make_input_local(e).position)

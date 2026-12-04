@@ -1,0 +1,202 @@
+extends RefCounted
+
+const LOW := preload("res://assets/cat_pounce_low.webp")
+const AIR := preload("res://assets/cat_pounce_air.webp")
+const HOPPER := preload("res://assets/reed_hopper.webp")
+const MAT := preload("res://assets/cat_reed_mat.webp")
+const SHADE := preload("res://assets/foot_shadow.tres")
+const REED := preload("res://assets/paper_rustle.wav")
+const BUTTON := Rect2(602,17,168,34)
+const EXIT := Rect2(818,17,118,37)
+const AREA := Rect2(111,124,742,279)
+const FLOOR := 392.
+enum Mood { WATCH, CROUCH, LEAP, PIN, REST }
+var mood := Mood.WATCH
+var origin := "walk"
+var paw := Vector2.ZERO
+var body_x := 0.
+var side := 1.
+var aim := Vector2.ZERO
+var toy := Vector2.ZERO
+var speed := Vector2.ZERO
+var launch := Vector2.ZERO
+var jump_at := Vector2.ZERO
+var land := Vector2.ZERO
+var clock := 0.
+var life := 0.
+var seen_motion := 0.
+var grip := false
+var pinned := false
+var slack := 0.
+var frozen := false
+var held := {}
+var words := ""
+
+func present(g)->bool:
+	return g.room=="street" and (g.bell_cat.room=="" or (g.bell_cat.room=="street" and g.bell_cat.foot.distance_to(g.Wharf.MAT)<48))
+
+func menu(g,id:String)->void:
+	if present(g) and (id=="perch" or (id=="basket" and g.world.get("cat_home",false))):
+		g.options.append(["用草蚱蜢逗一逗橘子","pounce:open"])
+
+func open(g,back:="walk")->void:
+	if not present(g):return
+	origin=back;g.scene_walk.stop();g.screen="cat_pounce"
+	paw=Vector2(392,FLOOR);body_x=293.;side=1.;aim=Vector2(700,181);toy=aim;speed=Vector2.ZERO
+	clock=0.;life=0.;seen_motion=0.;slack=0.;pinned=false;frozen=false;mood=Mood.WATCH
+	rest_input()
+	words="草叶编的蚱蜢还挂在细线上。橘子朝它转过脸来。"
+
+func rest_input()->void:
+	grip=false;held.clear()
+
+func leave(g)->void:
+	rest_input();g.screen=origin
+
+func move_rod(at:Vector2)->void:
+	var next:=at.clamp(AREA.position,AREA.end)
+	if aim.distance_to(next)>1.:seen_motion=2.5
+	aim=next
+
+func pointer(g,e:InputEventMouse,at:Vector2)->void:
+	if frozen:return
+	if e is InputEventMouseMotion:
+		if grip:move_rod(at)
+		return
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if not e.pressed:grip=false;return
+	if EXIT.has_point(at):leave(g);return
+	if at.y<459.:
+		grip=true;move_rod(at)
+
+func key(g,k:Key,down:bool)->void:
+	if frozen:return
+	if k==KEY_ESCAPE and down:leave(g);return
+	if k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+		if down:held[k]=true
+		else:held.erase(k)
+
+func axis(a:Key,b:Key,c:Key,d:Key)->float:
+	return float(held.has(a) or held.has(b))-float(held.has(c) or held.has(d))
+
+func step(g,dt:float)->void:
+	clock+=dt;life+=dt;seen_motion=maxf(0.,seen_motion-dt)
+	var dir:=Vector2(axis(KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT),axis(KEY_S,KEY_DOWN,KEY_W,KEY_UP))
+	if dir!=Vector2.ZERO:move_rod(aim+dir.normalized()*370.*dt)
+	if pinned:toy=paw
+	else:
+		var before:=toy
+		speed+=(aim-toy)*91.*dt
+		speed*=exp(-10.*dt)
+		toy+=speed*dt
+		if toy.y>FLOOR:toy.y=FLOOR;speed.y=-absf(speed.y)*.28
+		if before.distance_to(toy)>dt*48:seen_motion=2.5
+	match mood:
+		Mood.WATCH:
+			if seen_motion<=0.:return
+			if absf(toy.x-body_x)>55:side=signf(toy.x-body_x)
+			paw=Vector2(body_x+side*99.,FLOOR)
+			if toy.y<207.:return
+			if absf(toy.x-paw.x)>230.:
+				body_x=move_toward(body_x,clampf(toy.x-side*175.,145.,815.),dt*103.)
+				paw=Vector2(body_x+side*99.,FLOOR)
+			else:
+				mood=Mood.CROUCH;life=0.;words="它压低了前爪，尾尖轻轻一动。"
+		Mood.CROUCH:
+			if toy.y<186. or absf(toy.x-paw.x)>287.:
+				mood=Mood.WATCH;life=0.;words="草蚱蜢荡得远，它抬头看了一眼。";return
+			if life>=.42:
+				launch=paw;jump_at=toy+speed.limit_length(170.)*.12
+				jump_at=jump_at.clamp(Vector2(95,211),Vector2(868,FLOOR))
+				land=Vector2(clampf(jump_at.x+side*12.,100.,866.),FLOOR)
+				mood=Mood.LEAP;life=0.;words="它盯准草蚱蜢，伸出两只白爪扑了过去。";g.play_foley(REED)
+		Mood.LEAP:
+			var t:=minf(life/.70,1.)
+			if t<.64:
+				var u:=t/.64
+				paw=launch.lerp(jump_at,u)-Vector2(0,23.*sin(u*PI))
+			else:
+				var u:=(t-.64)/.36
+				paw=jump_at.lerp(land,u)-Vector2(0,9.*sin(u*PI))
+			body_x=paw.x-side*99.
+			if not pinned and t>.31 and paw.distance_to(toy)<24.:
+				pinned=true;toy=paw;speed=Vector2.ZERO;g.play_foley(g.cat_greeting.PURR)
+			if pinned:toy=paw
+			if t>=1.:
+				life=0.
+				if pinned:
+					mood=Mood.PIN;slack=0.;words="白爪把蚱蜢按住了。把草梢放低，给它松一截线。"
+				else:
+					mood=Mood.REST;words="扑空了。它舔了舔爪子，还等着再来。"
+		Mood.PIN:
+			var loose:bool=aim.y>FLOOR-36. and absf(aim.x-paw.x)<95.
+			slack=slack+dt if loose else 0.
+			if slack>.59:
+				pinned=false;mood=Mood.REST;life=0.;seen_motion=0.;toy=paw
+				if g.world.get("cat_home",false):
+					g.fact("cat_hopper_mat");words="橘子松开白爪，把草蚱蜢拨回我的脚边。"
+				else:
+					g.fact("cat_hopper_shelf");words="它把蚱蜢拨到架沿，伸爪探那只矮凳。凳脚还压在绳篓下。" if not g.world.get("basket_aside",false) else "它把蚱蜢拨到架沿，伸爪试了试矮凳。"
+				g.persist()
+		Mood.REST:
+			if life>1.05:mood=Mood.WATCH;life=0.;seen_motion=0.
+
+func advance(g,dt:float)->void:
+	if g.screen!="cat_pounce" or frozen:return
+	var left:=minf(dt,.25)
+	while left>.00001:
+		var slice:=minf(left,1./90.);step(g,slice);left-=slice
+	g.renderer.queue_redraw()
+
+func cat(v)->void:
+	var flying:=mood==Mood.LEAP
+	var tex:Texture2D=AIR if flying else LOW
+	var width:=284. if flying else 253.
+	if mood==Mood.CROUCH:width+=sin(life*13.)*2.6
+	var size:=tex.get_size()*width/tex.get_width()
+	var anchor:=Vector2(.979,.41) if flying else Vector2(.948,.904)
+	if not flying and mood!=Mood.CROUCH:size.y+=sin(clock*3.)*1.7
+	var shadow:=Rect2(body_x-98.,FLOOR-8.,193.,18.)
+	v.draw_texture_rect(SHADE,shadow,false,Color(1,1,1,.65 if flying else .96))
+	v.draw_set_transform(paw,0.,Vector2(side,1))
+	v.draw_texture_rect(tex,Rect2(-size*anchor,size),false)
+	v.draw_set_transform(Vector2.ZERO)
+
+func grass(v)->void:
+	var angle:=clampf(speed.x*.0015,-.38,.38)
+	v.draw_set_transform(toy,angle,Vector2.ONE)
+	v.draw_texture_rect(HOPPER,Rect2(-34,-21,66,40),false)
+	v.draw_set_transform(Vector2.ZERO)
+
+func line_and_rod(v)->void:
+	var tip:=aim+Vector2(10,-86)
+	var knots:=PackedVector2Array()
+	var droop:=clampf(104.-tip.distance_to(toy),4.,51.)
+	for i in 25:
+		var t:=i/24.
+		knots.append(tip.lerp(toy+Vector2(7,-2),t)+Vector2(6.,droop)*sin(t*PI))
+	v.draw_polyline(knots,Color("#514a39bc"),2.1,true)
+	v.draw_polyline(knots,Color("#eee0b6ed"),.95,true)
+	var rod:=PackedVector2Array()
+	for i in 19:
+		var t:=i/18.
+		rod.append(tip.lerp(Vector2(986,136),t)-Vector2(0,sin(t*PI)*46.))
+	for i in range(1,rod.size()):
+		var w:=1.7+i*.27
+		v.draw_line(rod[i-1],rod[i],Color("#685332"),w+1.4,true)
+		v.draw_line(rod[i-1]-Vector2(0,.6),rod[i]-Vector2(0,.6),Color("#baaa70"),w-1.,true)
+		if i%4==0:v.draw_circle(rod[i],w*.58,Color("#78714e"))
+
+func draw(v,g)->void:
+	v.draw_texture_rect(MAT if g.world.get("cat_home",false) else g.cat_greeting.SHED,Rect2(0,0,960,540),false)
+	line_and_rod(v)
+	if pinned:grass(v)
+	cat(v)
+	if not pinned:grass(v)
+	v.draw_rect(EXIT,Color("#2b4035ea"));v.center(EXIT.get_center()+Vector2(0,6),"Esc　收竿",15,v.CREAM)
+	v.rect(0,469,960,71,Color("#293a32f7"))
+	v.label_text(Vector2(26,498),words,17,v.CREAM)
+	v.label_text(Vector2(27,526),"按住并拖动，让草蚱蜢高低摇荡　·　方向键也能移动草梢",14,v.DIM)
+
+func button(v)->void:
+	v.draw_rect(BUTTON,Color("#2b4036ed"));v.center(BUTTON.get_center()+Vector2(0,6),"Y　拿起草蚱蜢",15,v.CREAM)

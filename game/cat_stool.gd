@@ -22,7 +22,7 @@ func open(g)->void:
 	dragging=false
 	selected="stool" if g.world.get("basket_aside",false) else "basket"
 	restore(g)
-	feedback="橘子在看凳子。绳篓压着一只凳脚。"
+	feedback="它刚才伸爪够过这边。凳脚正让绳篓压着。" if g.notes.has("cat_hopper_shelf") else "橘子在看凳子。绳篓压着一只凳脚。"
 	if g.world.get("basket_aside",false):feedback="把凳脚挪到石板上磨白的地方。"
 	if g.world.get("stool_at","")=="marks":feedback="橘子已经探出爪子。起身，往旁边退几步。"
 	g.screen="cat_stool"
@@ -68,6 +68,7 @@ func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:
 		dragging=false;g.screen="walk";return
 	if dragging:return
+	if k==KEY_Y:g.cat_pounce.open(g,"cat_stool");return
 	if k==KEY_P:g.cat_greeting.open(g,"cat_stool");return
 	match k:
 		KEY_TAB:
@@ -90,6 +91,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 		if dragging:
 			move(g,at-grip);drop(g)
 		return
+	if g.cat_pounce.BUTTON.has_point(at):g.cat_pounce.open(g,"cat_stool");return
 	if GREET.has_point(at):g.cat_greeting.open(g,"cat_stool");return
 	if BACK.has_point(at):key(g,KEY_ESCAPE);return
 	if Rect2(basket-Vector2(53,94),Vector2(106,97)).has_point(at):selected="basket"
@@ -100,6 +102,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 
 func draw(v,g)->void:
 	v.draw_texture_rect_region(v.STREET,FIELD,SOURCE)
+	g.cat_pounce.button(v)
 	var beam:=on_stones(Wharf.PERCH)
 	v.timber(beam-Vector2(143,0),beam+Vector2(44,0),12)
 	for dx in [-110,27]:v.timber(beam+Vector2(dx,0),beam+Vector2(dx-6,49),8)
