@@ -138,6 +138,7 @@ func ferry_board()->void:
 	center(foot+Vector2(4,-13),"西渡",9,Color("#f2dfb0"))
 
 func street_fixtures()->void:
+	g.lost_scoop.prop(self,g)
 	net_shed()
 	ferry_board()
 	var w:Dictionary=g.world

@@ -62,6 +62,7 @@ static func objects(room:String,world:Dictionary)->Array:
 		var chest:=preload("res://travel_bundle.gd").FOOT
 		result.append(point("bundle_chest",chest.x,chest.y,"床头的旧木箱"))
 	if room=="street":
+		for p in preload("res://bridge_lost_scoop.gd").spots(world):result.append(point(p[0],p[1].x,p[1].y,p[2]))
 		if not world.get("swallow_kite",false):
 			var kite:=preload("res://swallow_kite.gd")
 			result.append(point(kite.ID,kite.FOOT.x,kite.FOOT.y,"桥栏上的纸燕"))

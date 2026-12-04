@@ -2,6 +2,7 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"缠蓝线的竹茶则":preload("res://assets/lost_tea_scoop.webp"),
 	"自己抄的鱼纹纸":preload("res://assets/piling_paper.webp"),
 	"荷叶粢饭团":preload("res://assets/rice_roll_packet.webp"),
 	"桥头的纸燕":preload("res://assets/swallow_kite.webp"),
@@ -18,6 +19,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"缠蓝线的竹茶则":"蓝线绕过三圈。浅浅的竹口边缺了一角。",
 	"沈娘的两段缆绳":"一段细，一段粗。拿在手里，到西渡空桩上试试。",
 	"自己抄的鱼纹纸":"从旧纸坊的蓝毡上揭下来的。豆子能拿来折船，沈娘能裁成渡条。",
 	"荷叶粢饭团":"自己铺米、折叶包好的粢饭。带给家人，或递给豆子尝尝。",

@@ -4,6 +4,9 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"scoop_notice":"茶伯从西渡往茶铺挑茶，临到对岸，筐左边碰了石柱。他丢的竹茶则上缠着三圈蓝线。",
+	"scoop_find":"我把石缝里蓝线缠柄的竹物侧过来，顺着薄边抽出来。竹口有一小缺，内面一股炒青香。",
+	"scoop_home":"茶伯认出竹口那一小缺，把茶则放回炒青罐旁。一平则抵两撮，下回冲茶我也用得着。",
 	"piling_lines_fit":"我把两段绳从左到右抿过空桩，绕到另一头用力一拉。上槽咬得住细绳，粗缆搁在下槽里才不滚。",
 	"piling_lines_owner":"我把试过的两道缆槽拿去问沈娘。上面是她小划子的细绳，下面才是爹的粗缆。",
 	"fold_ferry_word":"我把娘那句「西渡还有客」指给沈娘看。她说约船条撕成两半，一半跟订船人走，一半留在柜里。要认那趟船，得把两半放在一处。",
@@ -208,6 +211,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="scoop:give":g.lost_scoop.give(g);return
 	if a=="lines:lend":g.piling_lines.lend(g);return
 	if a=="lines:return":g.piling_lines.give_back(g);return
 	if a=="lines:owner":g.piling_lines.identify(g);return

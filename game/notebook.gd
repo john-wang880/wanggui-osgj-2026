@@ -4,6 +4,9 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"scoop_notice":["柳桥头的寻物纸","桥头读过","bridge","bridge_scoop_notice","柳桥西头的红棚"],
+	"scoop_find":["蓝线缠柄的茶则","亲手取回","tea","teaman","桥东茶铺"],
+	"scoop_home":["炒青罐旁的一平则","亲手送还","tea","kettle","茶铺炉边"],
 	"piling_lines_fit":["吃住粗缆的槽","亲手试过","west","boatwoman","西渡沈娘处"],
 	"piling_lines_owner":["沈娘分出的两条船","当面问清","west","lamp","西渡低木阶"],
 	"fold_ferry_word":["沈娘说的两半渡条","拿着原话问过","home","ferry_ticket","家里放碗的桌角"],

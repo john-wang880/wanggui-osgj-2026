@@ -51,6 +51,7 @@ var handoff:=preload("res://hand_to_person.gd").new()
 var stub:=preload("res://ferry_ticket.gd").new()
 var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
+var lost_scoop:=preload("res://bridge_lost_scoop.gd").new()
 var piling_lines:=preload("res://piling_lines.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
@@ -337,6 +338,7 @@ func _notification(what:int)->void:
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
+		if screen=="scoop_seam":lost_scoop.keep(self)
 		if screen=="piling_lines":piling_lines.rest(self)
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
@@ -775,7 +777,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
-	piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
+	lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -835,6 +837,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if lost_scoop.use(self,id):return
 	if id==jianzi.ID:jianzi.open(self);return
 	if id==kite.ID:kite.borrow(self);return
 	if id==vat.ID:vat.open(self);return
@@ -893,6 +896,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if lost_scoop.use(self,id):return
 	if id=="eaves_flower":garden.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id==stub.ID:stub.take(self);return
@@ -997,10 +1001,12 @@ func carried_items()->Array:
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	if seeds.stock(world)>0:a.append(seeds.POCKET)
+	if lost_scoop.carrying(self):a.append(lost_scoop.ITEM)
 	if world.get("piling_lines_lent",false):a.append(piling_lines.ITEM)
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
+	if item==lost_scoop.ITEM:say("阿澄","老竹子磨得很光。蓝线缠了三圈，竹口缺了一角。桥东茶铺的纸条上就是这么画的。" if world.get("scoop_notice_read",false) else "蓝线缠了三圈。竹子里面还粘着一片干茶叶，闻着有股炒青香。");return
 	if item==vat.ITEM:vat.inspect(self);return
 	if item==rice.ITEM:rice.inspect(self);return
 	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
@@ -1233,6 +1239,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:garden.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:garden.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen in ["scoop_notice","scoop_seam"]:
+		if e is InputEventMouse:lost_scoop.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:lost_scoop.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="piling_lines":
 		if e is InputEventMouse:piling_lines.pointer(self,e,renderer.make_input_local(e).position)

@@ -4,6 +4,7 @@ const COUNTER:=preload("res://assets/tea_counter.webp")
 const KETTLE:=preload("res://assets/bronze_kettle.webp")
 const BOWL:=preload("res://assets/celadon_bowl.webp")
 const LID:=preload("res://assets/celadon_lid.webp")
+const MEASURE:=Rect2(187,401,121,31)
 const GREEN:=Rect2(29,307,159,87)
 const GOLD:=Rect2(18,402,159,92)
 const CUP:=Rect2(323,361,199,123)
@@ -72,7 +73,11 @@ func focus_lost(g)->void:
 	set_down(g);resting=true;words="壶放稳了。回来，接着冲这一碗。"
 
 func add(g,id:String)->void:
-	if id=="leaves":
+	if id=="measure":
+		if not g.lost_scoop.returned(g):return
+		if leaves>0:words="碗底已有茶。要试一平则的量，就换一碗再来。";return
+		leaves=2;words="一平则炒青顺着竹口落进碗里。正好两撮。"
+	elif id=="leaves":
 		if leaves>=2:words="两撮已经够浓了。";return
 		leaves+=1;words="茶叶落进碗底。"
 	else:
@@ -161,6 +166,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		return
 	if LEAVE.has_point(at):set_down(g);g.screen="walk";return
 	if RINSE.has_point(at):rinse(g);return
+	if g.lost_scoop.returned(g) and MEASURE.grow(6).has_point(at):scoop="measure";words="把一平则炒青送到碗口。";return
 	if GREEN.has_point(at):scoop="leaves";words="把这一撮炒青放进碗里。";return
 	if GOLD.has_point(at):scoop="flowers";words="捻着花，放到碗口。";return
 	if COVER.has_point(at):scoop="lid";words="盖到碗上，就能带出去。";return
@@ -178,6 +184,7 @@ func key(g,k:Key,down:bool)->void:
 	match k:
 		KEY_1:add(g,"leaves")
 		KEY_2:add(g,"flowers")
+		KEY_3:add(g,"measure")
 		KEY_R:rinse(g)
 		KEY_F:finish(g,false)
 		KEY_C:finish(g,true)
@@ -245,6 +252,10 @@ func draw(v,g)->void:
 		if hits_bowl():oval(v,end,Vector2(4+sin(g.age*17)*2,1.4),Color("#f2e8bf"))
 	v.draw_set_transform(grip,angle,Vector2.ONE)
 	v.draw_texture_rect(KETTLE,Rect2(-86,-38,172,156),false);v.draw_set_transform(Vector2.ZERO)
+	if g.lost_scoop.returned(g):
+		var scale_box:=Rect2(finger-Vector2(53,18),MEASURE.size) if scoop=="measure" else MEASURE
+		v.draw_texture_rect(g.lost_scoop.SPOON,scale_box,false)
+		if scoop!="measure":tag(v,MEASURE.get_center()+Vector2(0,34),"3  一平则")
 	if scoop=="lid":v.draw_texture_rect(LID,Rect2(finger-Vector2(42,22),Vector2(84,45)),false)
 	elif scoop!="":
 		for i in 4:leaf(v,finger+TRAY[i]*8,scoop=="flowers",0)
