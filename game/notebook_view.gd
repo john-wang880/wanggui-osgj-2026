@@ -61,6 +61,8 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["piling_lines_fit","piling_lines_owner"]:
+		draw_texture_rect(g.piling.WOOD,card,false);g.piling_lines.pocket_symbol(self,card.position+card.size*Vector2(.28,.74),card.size*Vector2(.48,.48));return
 	if id in ["cat_hopper_shelf","cat_hopper_mat"]:
 		draw_texture_rect(g.cat_pounce.MAT if id=="cat_hopper_mat" else g.cat_greeting.SHED,card,false)
 		var width:float=card.size.x*.65;var sz:Vector2=g.cat_pounce.LOW.get_size()*width/g.cat_pounce.LOW.get_width()

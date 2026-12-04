@@ -98,6 +98,7 @@ func travel(g,id:String)->void:
 	g.alert("路签 · "+g.route_name(),2.2);g.persist()
 
 func inspect_post(g)->void:
+	if g.active=="piling_lines" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"walk");return
 	g.piling.open(g)
 
 func pointer(g,e:InputEvent,at:Vector2)->void:

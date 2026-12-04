@@ -18,6 +18,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"沈娘的两段缆绳":"一段细，一段粗。拿在手里，到西渡空桩上试试。",
 	"自己抄的鱼纹纸":"从旧纸坊的蓝毡上揭下来的。豆子能拿来折船，沈娘能裁成渡条。",
 	"荷叶粢饭团":"自己铺米、折叶包好的粢饭。带给家人，或递给豆子尝尝。",
 	"桥头的纸燕":"娘糊的沙燕，翅下两根细竹弯得恰好。在柳桥上迎着东风跑，等线紧了再松开。",
@@ -147,6 +148,8 @@ func walk_slot(g,at:Vector2)->int:
 	return -1
 
 func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
+	if item==v.g.piling_lines.ITEM:
+		v.g.piling_lines.pocket_symbol(v,center,space);return
 	var sprite:Texture2D=PROPS[item];var dim:=sprite.get_size()
 	var fit:=minf(space.x/dim.x,space.y/dim.y)
 	var box:=Rect2(center-dim*fit*.5,dim*fit)

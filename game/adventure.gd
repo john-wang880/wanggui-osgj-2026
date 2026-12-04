@@ -51,6 +51,7 @@ var handoff:=preload("res://hand_to_person.gd").new()
 var stub:=preload("res://ferry_ticket.gd").new()
 var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
+var piling_lines:=preload("res://piling_lines.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
@@ -336,6 +337,7 @@ func _notification(what:int)->void:
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
+		if screen=="piling_lines":piling_lines.rest(self)
 		if screen=="piling_rubbing":piling.rest(self)
 		if screen=="eaves_garden":garden.rest(self)
 		if screen=="balsam_pod":seeds.focus_lost(self)
@@ -629,6 +631,7 @@ func _process(dt:float)->void:
 	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
 		garden.tick(self,dt)
 		if screen=="eaves_garden":renderer.queue_redraw()
+	if screen=="piling_lines":piling_lines.tick(self,dt)
 	if screen=="piling_rubbing" and piling.direction!=0:piling.tick(self,dt);renderer.queue_redraw()
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
@@ -772,7 +775,7 @@ func prepare_options(id:String)->void:
 	if id=="teaman" and room=="tea":
 		options.append(["站到茶伯的窗边看水","teasight:open"])
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
-	cat_pounce.menu(self,id);sandal.menu(self,id)
+	piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
@@ -994,6 +997,7 @@ func carried_items()->Array:
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	if seeds.stock(world)>0:a.append(seeds.POCKET)
+	if world.get("piling_lines_lent",false):a.append(piling_lines.ITEM)
 	if world.get("home_stub",false):a.append(stub.ITEM)
 	return a
 func use_carried(item:String)->void:
@@ -1229,6 +1233,10 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:garden.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:garden.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="piling_lines":
+		if e is InputEventMouse:piling_lines.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:piling_lines.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="piling_rubbing":
 		if e is InputEventMouse:piling.pointer(self,e,renderer.make_input_local(e).position)

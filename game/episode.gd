@@ -2,8 +2,10 @@ extends RefCounted
 const Excursion=preload("res://excursion.gd")
 const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
-const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
+const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"piling_lines_fit":"我把两段绳从左到右抿过空桩，绕到另一头用力一拉。上槽咬得住细绳，粗缆搁在下槽里才不滚。",
+	"piling_lines_owner":"我把试过的两道缆槽拿去问沈娘。上面是她小划子的细绳，下面才是爹的粗缆。",
 	"fold_ferry_word":"我把娘那句「西渡还有客」指给沈娘看。她说约船条撕成两半，一半跟订船人走，一半留在柜里。要认那趟船，得把两半放在一处。",
 	"cat_hopper_shelf":"我把草编的蚱蜢抖低。橘子扑到架沿用白爪按住它。我放松细线，它才把草蚱蜢拨开，伸爪去试矮凳。",
 	"cat_hopper_mat":"橘子蹲在席上，盯着我手里的草梢。扑住草蚱蜢以后，它把玩具又往我的脚边拨了拨。",
@@ -206,6 +208,9 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="lines:lend":g.piling_lines.lend(g);return
+	if a=="lines:return":g.piling_lines.give_back(g);return
+	if a=="lines:owner":g.piling_lines.identify(g);return
 	if a=="pounce:open":g.cat_pounce.open(g);return
 	if a in ["sandal:home","sandal:father"]:g.sandal.open(g,a=="sandal:father");return
 	if a=="teasight:open":g.tea_sight.open(g);return

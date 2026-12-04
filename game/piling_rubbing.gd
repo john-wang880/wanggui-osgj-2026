@@ -92,6 +92,7 @@ func key(g,k:Key,down:bool)->void:
 	if not down:
 		if (direction<0 and k in [KEY_A,KEY_LEFT]) or (direction>0 and k in [KEY_D,KEY_RIGHT]):rest(g)
 		return
+	if k==KEY_Y and return_to=="walk" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"piling_rubbing");return
 	if k==KEY_ESCAPE:leave(g);return
 	if k in [KEY_E,KEY_ENTER]:lift(g);return
 	if lifted or not mounted:return
@@ -122,6 +123,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 			else:holding_paper=false
 		if rubbing:stroke(g,at);rest(g)
 		return
+	if g.piling_lines.ENTRY.has_point(at) and return_to=="walk" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"piling_rubbing");return
 	if CLOSE.has_point(at):leave(g);return
 	if ACTION.has_point(at):lift(g);return
 	if lifted:return
@@ -195,6 +197,7 @@ func draw(v,g)->void:
 	var cmd:="E  收好拓片" if lifted else ("E  揭下拓片" if mounted else "E  把纸贴上木桩")
 	if lifted and return_to=="journal":cmd="E  合上拓片"
 	g.testimony.button(v,ACTION,cmd)
+	if return_to=="walk" and g.world.get("piling_lines_lent",false):g.testimony.button(v,g.piling_lines.ENTRY,"Y　拿绳样试槽")
 	g.testimony.button(v,CLOSE,"Esc  "+("合起" if lifted else "离开"))
 	var help:="可以带给沈娘，问问宽窄两道印怎么来的。" if lifted else message
 	if lifted and g.notes.has("piling_reader"):help="沈娘的小划子系细绳，爹的船系在下头的宽槽里。"

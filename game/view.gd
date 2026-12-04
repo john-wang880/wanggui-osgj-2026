@@ -739,6 +739,7 @@ func overlay()->void:
 		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)
 		"witness_chart":g.testimony.draw(self,g)
+		"piling_lines":g.piling_lines.draw(self,g)
 		"piling_rubbing":g.piling.draw(self,g)
 		"eaves_garden":g.garden.draw(self,g)
 		"balsam_pod":g.seeds.draw(self,g)

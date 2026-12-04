@@ -42,6 +42,7 @@ const SOFT := Color("#685947")
 const ACCENT := Color("#864a39")
 const RULE := Color("#91785b59")
 const TASKS := [
+	"lines:lend","lines:return",
 	"steam_carp","chestnut_give","whistle:teach","teabrew:open","teabrew:give","teatable:sit","teatable:pack",
 	"ricewrap:make","ricewrap:give","sandal:home","sandal:father","teasight:open","windowknock:desk",
 	"motherwalk:invite","motherwalk:hand","motherwalk:back","eaves:ask","eaves:again","eaves:show","eaves:home",
@@ -52,6 +53,7 @@ const TASKS := [
 	"mill:home","mill:walk_home","pin_rubbing","point_tide_letter","sketch:start"]
 # A page has an addressee and a real story action. The action must still be available here.
 const FOLDS := {
+	"piling_lines_fit":["boatwoman","lines:owner"],
 	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
 	"ferry_guest_stub":["boatwoman","guest_ticket:match"],"piling_print":["boatwoman","read_piling"],
 	"heel_walk_west":["boatwoman","heel_witness"],"heel_quay":["boatwoman","heel_witness"],
