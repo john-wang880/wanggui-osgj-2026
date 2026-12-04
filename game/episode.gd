@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"fold_ferry_word":"我把娘那句「西渡还有客」指给沈娘看。她说约船条撕成两半，一半跟订船人走，一半留在柜里。要认那趟船，得把两半放在一处。",
 	"cat_hopper_shelf":"我把草编的蚱蜢抖低。橘子扑到架沿用白爪按住它。我放松细线，它才把草蚱蜢拨开，伸爪去试矮凳。",
 	"cat_hopper_mat":"橘子蹲在席上，盯着我手里的草梢。扑住草蚱蜢以后，它把玩具又往我的脚边拨了拨。",
 	"sandal_lesson":"娘按住鞋，我把跟绳穿过四个旧眼。里外翻了三回，鞋底两道横线贴得平平的，手上一收就牢了。",

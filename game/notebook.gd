@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"fold_ferry_word":["沈娘说的两半渡条","拿着原话问过","home","ferry_ticket","家里放碗的桌角"],
 	"cat_hopper_shelf":["架边伸出的一只白爪","亲手逗过","west","stool","西岸网棚"],
 	"cat_hopper_mat":["橘子拨回来的草蚱蜢","亲手逗过","west","basket","西岸网棚"],
 	"sandal_lesson":["娘教的两道横绳","亲手穿过","home","mother","家中灶边"],

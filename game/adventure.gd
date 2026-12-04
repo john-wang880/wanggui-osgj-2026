@@ -146,6 +146,9 @@ var closing:=false
 var seen_end:=false
 var muted:=false
 var focus:=0
+var talk_group:=0
+var talk_lists:Array=[]
+var talk_fold:=""
 var last_action:=""
 var show_minimap:=true
 var warming_first_room:=false
@@ -806,6 +809,7 @@ func prepare_options(id:String)->void:
 func choices(id:String)->void:
 	prepare_options(id)
 	if options.is_empty():detail(id);return
+	Conversation.prepare(self)
 	screen="interact";focus=0
 func travel(id:String)->void:
 	if room=="court" and not str(world.get("yard_load","")).is_empty():
@@ -1632,6 +1636,7 @@ func _input(e:InputEvent)->void:
 		return
 	if screen=="interact" and k in [KEY_1,KEY_2] and not Conversation.partner(self).is_empty():handoff.face_slot(self,k-KEY_1);return
 	if screen=="interact" and k==KEY_R and present_to(source):return
+	if screen=="interact" and not Conversation.partner(self).is_empty() and Conversation.key(self,k):renderer.queue_redraw();return
 	if screen=="bag":
 		if k in [KEY_1,KEY_2]:pocket.bind(self,menu_items()[focus],0 if k==KEY_1 else 1);renderer.queue_redraw();return
 		if k==KEY_R:inspect_carried(menu_items()[focus]);return

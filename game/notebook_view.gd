@@ -94,13 +94,13 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
 	if id=="skipping_arch":
 		draw_texture_rect(g.skipping.BANK,card,false);g.skipping.stone(self,0,card.position+card.size*Vector2(.25,.92),card.size.x*.15);return
-	if id in ["ferry_guest_stub","ferry_guest_pair","ferry_guest_names"]:
+	if id in ["fold_ferry_word","ferry_guest_stub","ferry_guest_pair","ferry_guest_names"]:
 		draw_texture_rect(g.stub.DESK,card,false)
 		var size_:=Vector2(card.size.x*.76,card.size.x*.76*g.stub.SPREAD.size.y/g.stub.SPREAD.size.x)
 		var pos_:=card.get_center()-size_*.5
-		if id=="ferry_guest_stub":pos_.x+=size_.x*.24
+		if id in ["fold_ferry_word","ferry_guest_stub"]:pos_.x+=size_.x*.24
 		draw_texture_rect(g.stub.HOME,Rect2(pos_,size_),false)
-		if id!="ferry_guest_stub":draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
+		if id not in ["fold_ferry_word","ferry_guest_stub"]:draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
 		return
 	if id=="balsam_seedcloth":
 		draw_texture_rect(g.seeds.BRANCH,card,false);draw_texture_rect(g.seeds.CLOTH,Rect2(card.position+card.size*Vector2(.34,.54),card.size*Vector2(.55,.37)),false);return
@@ -196,6 +196,8 @@ func note_list()->void:
 	if info[4]!="":journal_label(Vector2(340,399),"重访处  ·  "+str(info[4]),16,FADED)
 	if g.piling.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  展开缆痕拓片")
 	elif g.testimony.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  摊开见闻图")
+	var recipient:String=g.Conversation.fold_recipient(id)
+	if recipient!="":journal_label(Vector2(341,365),("这页折好了，带去问" if id==g.folded_note else "折起这页，可以问")+recipient,15,Color("#79523f"))
 	var button:Rect2=g.Notebook.FOLD_BUTTON
 	draw_rect(button,Color("#d4c8ae"))
 	journal_label(button.position+Vector2(13,25),"F  展平这一页" if id==g.folded_note else ("F  把折角移来" if g.folded_note!="" else "F  折起这一页"),16,PEN)
