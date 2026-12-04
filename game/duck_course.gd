@@ -90,16 +90,45 @@ func leave(g,visit:bool=false)->void:
 	if visit and not g.world.lamp:
 		g.scene_walk.stop();g.scene_walk.spot_id="lamp";g.scene_walk.route_to(g,g.local_spots.lamp.p)
 
+static func paddle(body,delta:Vector2)->void:
+	body.aim=delta.normalized()
+	body.strokes+=1
+	body.speed=(body.speed+body.aim*clampf(delta.length()*1.30,16.,157.)).limit_length(204.)
+
 func push(g,delta:Vector2)->void:
 	hand="";charge=0.
 	if delta.length()<8.:
 		words="轻碰一下，木鸭还在原来的水路上。";return
-	strokes+=1;aim=delta.normalized();speed=(speed+aim*clampf(delta.length()*1.30,16.,157.)).limit_length(204.)
+	paddle(self,delta)
 	swing=.37;words="木鸭借着竿劲滑出去，松手之后还会随水漂一段。"
 	g.play_foley(PLOP);g.persist()
 
-func flow(at:Vector2)->Vector2:
-	return Vector2(33.+5.*sin(at.y*.023),5.5*sin(at.x*.021+clock*.175))
+enum Drift { FREE, BLOCKED, GATE, BANK, PAST_BERTH }
+
+static func current(at:Vector2,phase:float)->Vector2:
+	return Vector2(33.+5.*sin(at.y*.023),5.5*sin(at.x*.021+phase*.175))
+
+static func float_step(body,course,phase:float,dt:float)->int:
+	var old:Vector2=body.pos
+	body.speed*=exp(-dt*.92)
+	body.pos+=(current(old,phase)+body.speed)*dt
+	body.pos=body.pos.clamp(Vector2(78,76),Vector2(BERTH.x,420))
+	var event:=Drift.FREE
+	for i in GATES.size():
+		var pole:Vector2=course.center(i)
+		var rightward:bool=body.pos.x>=old.x
+		var barrier:float=pole.x+(-19. if rightward else 19.)
+		if absf(body.pos.y-pole.y)>GATE_GAP-13.:
+			if (rightward and old.x<=pole.x and body.pos.x>barrier) or (not rightward and old.x>=pole.x and body.pos.x<barrier):
+				body.pos.x=barrier;body.speed.x=0.;event=Drift.BLOCKED
+		elif body.gates==i and old.x<=pole.x and body.pos.x>pole.x:
+			body.gates+=1;event=Drift.GATE
+	if body.pos.x>=BERTH.x-2.:
+		if body.gates==2 and absf(body.pos.y-BERTH.y)<35.:return Drift.BANK
+		body.pos.x=BERTH.x-2.;body.speed.x=0.;return Drift.PAST_BERTH
+	return event
+
+func flow(at:Vector2)->Vector2:return current(at,clock)
 
 func tick(g,dt:float)->void:
 	if frozen:return
@@ -109,28 +138,17 @@ func tick(g,dt:float)->void:
 		if mode!="running":continue
 		if shadow.recording:shadow.elapsed+=step
 		if hand=="keys":charge=minf(1.,charge+step*1.36)
-		var old:=pos
-		speed*=exp(-step*.92)
-		pos+=(flow(pos)+speed)*step
+		var hit:=float_step(self,layout,clock,step)
 		if hand=="mouse" and pos.distance_to(contact)>62.:
 			hand="";words="鸭子已经漂过了钩尖。挪一下竿，贴近了再拨。"
-		pos.y=clampf(pos.y,76.,420.);pos.x=clampf(pos.x,78.,BERTH.x)
-		for i in GATES.size():
-			var pole:=layout.center(i)
-			var rightward:=pos.x>=old.x
-			var barrier:=pole.x-19. if rightward else pole.x+19.
-			if absf(pos.y-pole.y)>GATE_GAP-13.:
-				if (rightward and old.x<=pole.x and pos.x>barrier) or (not rightward and old.x>=pole.x and pos.x<barrier):
-					pos.x=barrier;speed.x=0.
-					words="木鸭靠在拦绳上。沿绳拨一拨，等鸭头对准两根系布条的苇竿。"
-			elif gates==i and old.x<=pole.x and pos.x>pole.x:
-				gates+=1;shadow.gate(pos);g.play_foley(WOOD)
-				words=("红门过了。看前面的两条蓝布。" if layout.course!=layout.ORIGINAL else "红门过了。下边有两条蓝布，水路在那里。") if i==0 else "蓝门也过了。看右岸两块木板之间，那里能收住它。"
+		match hit:
+			Drift.BLOCKED:words="木鸭靠在拦绳上。沿绳拨一拨，等鸭头对准两根系布条的苇竿。"
+			Drift.GATE:
+				shadow.gate(pos);g.play_foley(WOOD)
+				words=("红门过了。看前面的两条蓝布。" if layout.course!=layout.ORIGINAL else "红门过了。下边有两条蓝布，水路在那里。") if gates==1 else "蓝门也过了。看右岸两块木板之间，那里能收住它。"
 				g.persist()
-		if mode=="running" and pos.x>=BERTH.x-2.:
-			if gates==2 and absf(pos.y-BERTH.y)<35.:land(g)
-			else:
-				pos.x=BERTH.x-2.;speed.x=0.;words="已经靠岸了。沿岸把木鸭送进右手边的小埠口。"
+			Drift.BANK:land(g)
+			Drift.PAST_BERTH:words="已经靠岸了。沿岸把木鸭送进右手边的小埠口。"
 	if mode=="running":shadow.sample(pos)
 	if mode=="running":
 		if wake.is_empty() or pos.distance_to(wake[-1])>5:
@@ -148,6 +166,7 @@ func key(g,k:Key,down:bool)->void:
 		return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if frozen:return
+	if mode in ["home","tied"] and k==KEY_V:g.duck_duet.open(g,layout.course);return
 	if mode in ["home","tied"] and k==KEY_B:layout.begin();return
 	if mode=="home":
 		if k==KEY_T:race(g)
@@ -177,6 +196,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if hand=="mouse":push(g,p-contact)
 		return
 	if CLOSE.has_point(p):leave(g);return
+	if mode in ["tied","home"] and g.duck_duet.ENTRY.has_point(p):g.duck_duet.open(g,layout.course);return
 	if mode in ["tied","home"] and layout.EDIT.has_point(p):layout.begin();return
 	if mode in ["tied","home"] and g.world.has(layout.stat_key("duck_fastest")) and RACE.has_point(p):race(g);return
 	if mode=="home":
@@ -191,7 +211,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 
 static func duck(v,box:Rect2,tint:=Color.WHITE)->void:v.draw_texture_rect(DUCK,box,false,tint)
 
-func barrier(v,point:Vector2,index:int)->void:
+func barrier(v,point:Vector2,index:int,phase:float=clock)->void:
 	var cloth:=Color("#b9503f") if index==0 else Color("#365f83")
 	for side in [-1,1]:
 		var foot:=point+Vector2(0,side*GATE_GAP)
@@ -205,7 +225,7 @@ func barrier(v,point:Vector2,index:int)->void:
 		var head:=foot+Vector2(-3,-25)
 		v.draw_line(foot,foot+Vector2(-6,17),Color("#4e655b75"),4,true)
 		v.draw_line(foot,head,Color("#705a39"),6.,true);v.draw_line(foot-Vector2(1.5,0),head-Vector2(1.5,0),Color("#ccb47b"),2.,true)
-		var wave:=sin(clock*2.+side)*2.7
+		var wave:=sin(phase*2.+side)*2.7
 		v.draw_colored_polygon(PackedVector2Array([head,head+Vector2(21,-3+wave),head+Vector2(17,3+wave),head+Vector2(23,7+wave),head+Vector2(0,8)]),cloth)
 
 func draw(v,g)->void:
@@ -251,6 +271,7 @@ func draw(v,g)->void:
 				v.draw_line(pos,pos+delta,Color("#f8e5acbe"),2.,true)
 				v.draw_circle(pos+delta,3.4,Color("#fff2c4"),true,-1,true)
 	if mode in ["tied","home"]:
+		g.duck_duet.entry(v)
 		v.draw_rect(layout.EDIT,Color("#32493fec"));v.center(layout.EDIT.get_center()+Vector2(0,5),"B　挪两道苇门",15,v.CREAM)
 	v.draw_rect(CLOSE,Color("#32493fec"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　回岸上",15,v.CREAM)
 	v.draw_rect(Rect2(0,451,960,89),Color("#273e36f2"))
