@@ -181,13 +181,16 @@ func on_step(g)->bool:
 func hailed(g)->void:
 	if not on_step(g):
 		g.alert("再往低阶走几步，娘在岸边等我。",2);return
-	if mode=="offer":g.market_lock.board(g);return
+	if mode=="offer":
+		if kind()==1:g.bamboo_inlet.board(g)
+		else:g.market_lock.board(g)
+		return
 	if mode=="tied":
 		var vegetable:=kind()==0
 		g.fact("greens_boat" if vegetable else "bamboo_boat")
-		mode="offer" if vegetable else "leaving";travel=0;g.source="market_vendor"
+		mode="offer";travel=0;g.source="market_vendor"
 		if vegetable:g.say("卖菜阿婆","你问上游？我从旧纸坊水口下来的。水里有一道白纸丝，逆着它就能到晒纸墙。","你爹？我没瞧清谁在墙根。我要回去装下一筐。想去看看？搭我的船，帮我过一道闸。")
-		else:g.say("竹行船工","陈家那道青篷边？我送竹子经过茶铺后窗，看见内埠停着这样一条船。","篷底下坐的是谁，我可没看见。你若要看船牌，从茶铺西墙绕过去。")
+		else:g.say("竹行船工","陈家那道青篷边？我送竹子经过茶铺后窗，看见内埠停着这样一条船。","篷底下坐的是谁，我可没看见。要认船牌？我正好要送这捆竹。上来吧，帮我带过茶铺后头的弯。")
 		g.persist();return
 	if mode=="listens":start_approach(g);return
 	if mode!="watch":return
@@ -258,4 +261,6 @@ func prompt(v,g)->void:
 		g.testimony.button(v,g.hailing_scarf.ENTER,"J　亲手挥红巾")
 	if mode not in ["tied","watch","offer","listens"]:return
 	v.draw_rect(ACTION,Color("#355046ed"))
-	v.center(ACTION.get_center()+Vector2(0,6),"T　搭菜船去纸坊" if mode=="offer" else ("C　问问船家" if mode=="tied" else "C　向过船扬手巾"),16,v.CREAM)
+	var label:="C　问问船家" if mode=="tied" else "C　向过船扬手巾"
+	if mode=="offer":label="T　搭竹船去内埠" if kind()==1 else "T　搭菜船去纸坊"
+	v.center(ACTION.get_center()+Vector2(0,6),label,16,v.CREAM)

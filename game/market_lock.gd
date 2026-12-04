@@ -46,7 +46,7 @@ var speaking:=0.0
 var save_age:=0.0
 
 func offer(g)->bool:
-	return g.mother_walk.on_step(g) and g.mother_walk.mode=="offer"
+	return g.mother_walk.on_step(g) and g.mother_walk.mode=="offer" and g.mother_walk.kind()==0
 
 func return_trip(g)->bool:
 	return g.room=="mill" and g.world.get("market_berthed",false) and not g.world.get("crew",false) and g.hero.distance_to(Reach.MILL_FOOT)<85

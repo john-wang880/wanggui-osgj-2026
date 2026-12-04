@@ -317,6 +317,7 @@ func hud()->void:
 	g.chestnuts.hud(self,g)
 	g.whistle.draw(self,g)
 	g.wayslip.draw(self,g)
+	if g.bamboo_inlet.at_quay(g):g.testimony.button(self,g.mother_walk.ACTION,"T　随竹船回西渡")
 	if g.market_lock.return_trip(g):g.market_lock.button(self,g.mother_walk.ACTION,"T　搭菜船回西渡")
 func draw_lamp_body(foot:Vector2,height:float)->void:
 	var lamp:=preload("res://assets/lamp_body.tres")
@@ -757,6 +758,7 @@ func overlay()->void:
 		"skiff_cast_off":g.cast_off.draw(self)
 		"mill_gangway":g.gangway.draw(self)
 		"family_letter":g.family_letter.draw(self)
+		"bamboo_inlet":g.bamboo_inlet.draw(self,g)
 		"market_lock":g.market_lock.draw(self)
 		"ferry_helm":g.helm.draw(self,g)
 		"ferry_seats":g.ferry_seats.draw(self,g)

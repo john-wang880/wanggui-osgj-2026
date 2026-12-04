@@ -46,7 +46,7 @@ func run()->void:
 	await capture("竹行的船擦着我指的石阶靠岸")
 	click_book(scarf.boat_box(g).get_center())
 	check(g.screen=="talk" and g.notes.has("bamboo_boat") and not g.notes.has("greens_boat"),"only the real tied boatman gives the canal witness account")
-	finish_talk();walk_time(4);tap(KEY_J);at_passing_boat(0);start_wave();pointer_move(Vector2(173,395));mouse(Vector2(173,395),false)
+	finish_talk();wait_for_boat(0);tap(KEY_J);start_wave();pointer_move(Vector2(173,395));mouse(Vector2(173,395),false)
 	flow(3.);tap(KEY_E);check(g.notes.has("greens_boat") and g.world.get("scarf_boat_kind",-1)==1 and g.notes.count("scarf_berth")==1,"both cargo boats can be hailed but the notebook retains the first actual witness")
 	finish_talk();tap(KEY_T);check(g.screen=="market_lock","boarding the vegetable boat continues the existing journey toward the paper mill")
 	g.hush();g.writer.poll(true);await create_timer(.23).timeout;cleanup();await create_timer(.23).timeout

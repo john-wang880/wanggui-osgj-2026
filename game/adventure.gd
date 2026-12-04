@@ -128,6 +128,7 @@ const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
 var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
+var bamboo_inlet:=preload("res://bamboo_inlet.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var hailing_scarf:=preload("res://hailing_scarf.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
@@ -285,6 +286,7 @@ func shutdown()->void:
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
 	if screen=="family_letter":family_letter.keep(self)
+	if screen=="bamboo_inlet":bamboo_inlet.keep(self)
 	if screen=="market_lock":market_lock.keep(self)
 	if screen=="ferry_helm":helm.keep(self)
 	if screen=="carp_steamer":steamer.keep(self)
@@ -399,6 +401,7 @@ func _notification(what:int)->void:
 		if screen=="paper_current":paper_current.rest(self)
 		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
+		if screen=="bamboo_inlet":bamboo_inlet.rest(self)
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
@@ -464,6 +467,7 @@ func begin(fresh:bool)->void:
 	if room=="home" and not Map.on_floor(room,at,world):at=Map.Supper.clear_foot(self,at)
 	enter(room,at if punt.aboard(self) or Map.on_floor(room,at,world) else Map.SPAWN[room],int(v.get("dir",0)),v.get("companion",{}))
 	if room=="street" and world.get("ford_crossing") is Dictionary:ford.restore(self);return
+	if room=="street" and world.get("bamboo_passage") is Dictionary:bamboo_inlet.open(self);return
 	if room=="street" and world.has("market_passage"):market_lock.open(self);return
 	if world.get("boarding",false):
 		if world.has("ferry_at_helm"):helm.open(self);return
@@ -728,6 +732,7 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
+	if screen=="bamboo_inlet":bamboo_inlet.step(self,dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
@@ -1468,6 +1473,11 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:family_letter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="bamboo_inlet":
+		if e is InputEventMouse:bamboo_inlet.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:bamboo_inlet.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="market_lock":
 		if e is InputEventMouse:market_lock.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:market_lock.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1821,7 +1831,9 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
 			KEY_T:
-				if market_lock.offer(self):market_lock.board(self)
+				if bamboo_inlet.offer(self):bamboo_inlet.board(self)
+				elif bamboo_inlet.at_quay(self):bamboo_inlet.home(self)
+				elif market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
 			KEY_L:
 				if bridge_listen.available(self):bridge_listen.open(self)

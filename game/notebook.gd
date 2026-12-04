@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"bamboo_inlet":["拖着长竹进内埠","亲手撑过","quay","quay_tag","内埠系缆桩"],
 	"scarf_berth":["船工横过了桨","亲手招船","west","lamp","西渡低阶"],
 	"lamp_pattern":["屉底的补灯纸样","亲手翻出","home","repair_drawer","家里的修灯抽屉"],
 	"lamp_pattern_fit":["纸上的弯痕对上了灯底","亲手比过","west","lamp","灯托上岸的低阶"],

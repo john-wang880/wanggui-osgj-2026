@@ -37,6 +37,7 @@ func quay_grate(at:Vector2,open:bool)->void:
 	draw_line(at-Vector2(2,20),at+Vector2(span+2,-20),Color("#6b5139"),5,true)
 
 func quay_field()->void:
+	if g.bamboo_inlet.waits(g):g.bamboo_inlet.quay_boat(self)
 	quay_grate(Vector2(1395,230),g.world.get("quay_unlatched",false))
 	if not QUAY.moored(g.world):return
 	quay_boat_frame(Rect2(643,747,596,199))
