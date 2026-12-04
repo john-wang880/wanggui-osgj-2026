@@ -8,6 +8,7 @@ var bowl_action:=""
 var by_serving_dishes:=false
 var by_wedge:=false
 var over_wedge:=false
+var by_sieve:=false
 var by_duck:=false
 var by_red_strip:=false
 var hover_duck:=false
@@ -20,7 +21,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
-	by_red_strip=false;by_duck=false;by_wedge=false
+	by_sieve=false;by_red_strip=false;by_duck=false;by_wedge=false
 	points.clear()
 	next=0
 
@@ -73,6 +74,7 @@ func target_at(g,place:Vector2)->String:
 		if g.west_catch.WORLD_BRANCH.has_point(place):return "drift_west"
 		if g.ribbon.WORLD_INLET.has_point(place):return "inlet"
 		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
+		if g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place):return "bridge"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
 		if g.duck_course.world_box(g).has_point(place):return "rack"
 		if Rect2(434,602,56,42).has_point(place):return "rack"
@@ -136,6 +138,7 @@ func click(g,at:Vector2)->void:
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
+	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
 	by_duck=spot_id=="rack" and g.duck_course.world_box(g).has_point(place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
@@ -191,6 +194,8 @@ func act_if_close(g)->bool:
 		stop();g.reed_hide.open(g);return true
 	if spot_id=="drift_west":
 		stop();g.west_catch.open(g);return true
+	if by_sieve:
+		stop();g.rail_sieve.open(g,false);return true
 	if by_wedge:
 		stop();g.door_wedge.open(g);return true
 	if by_duck:

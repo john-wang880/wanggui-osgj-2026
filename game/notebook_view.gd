@@ -168,6 +168,7 @@ func note_scene(id:String,card:Rect2)->void:
 	if id in ["rice_saved","night","departure"]:where=Vector2(551,441);span=175
 	elif id in ["supper","first_bites"]:texture=preload("res://assets/meal.png");where=Vector2(881,589)
 	elif id=="plank":where=Vector2(935,559);span=120
+	elif id=="sieve_mark" or (id=="water" and g.world.get("float_proof_site","")=="rail"):where=g.rail_sieve.PROP.get_center();span=105
 	elif id=="float_west" or (id=="water" and hub=="west"):where=g.Channel.WEST;span=125
 	elif id in ["mouth","water","float_mouth"]:where=Vector2(953,658);span=140
 	elif id=="wrongwater" and info[3]=="ditch":where=Vector2(1005,785);span=150
@@ -186,7 +187,9 @@ func note_scene(id:String,card:Rect2)->void:
 	if id in ["hinge_pin","hinge_cross"]:
 		timber(Vector2(675,509),Vector2(882,509),30);draw_line(Vector2(676,525),Vector2(882,525),Color("#574934"),2,true)
 	if id=="plank":plank_at(Vector2(941,574),.8)
-	if id=="float_west" or (id=="water" and hub=="west"):
+	if id=="sieve_mark" or (id=="water" and g.world.get("float_proof_site","")=="rail"):
+		draw_texture_rect(g.rail_sieve.BASKET,g.rail_sieve.PROP,false);channel_piece(g.rail_sieve.PROP.get_center(),29,g.world.get("sieve_first_knot",0))
+	elif id=="float_west" or (id=="water" and hub=="west"):
 		timber(Vector2(535,682),Vector2(565,672),3);channel_piece(g.Channel.WEST,34,g.world.get("float_west_mark",0))
 	elif id=="float_mouth" or id=="water":channel_piece(Vector2(950,662),34,g.world.get("float_mouth_mark",0))
 	elif id=="wrongwater":channel_piece(where,32,g.world.get("float_gutter_mark",-1))

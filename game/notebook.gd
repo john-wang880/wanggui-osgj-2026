@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"sieve_mark":["竹筛里的红布木浮","亲手提筛","bridge","bridge","柳桥石栏"],
 	"rail_pair":["石栏东头的两下震动","亲耳听见","bridge","plank","柳桥东桩"],
 	"skip_paper_gate":["水纹送过苇门的纸船","亲手玩过","west","skipping_bank","西渡石阶"],
 	"door_left_ajar":["给爹留了门","亲手做过","home","exit","阿澄家门槛"],
@@ -243,6 +244,7 @@ static func entry(g,id:String)->Array:
 	if id=="tide_print" and g.rubbing.saved(g.world).is_empty() and not g.rubbing.saved(g.world,"tide_shop_print").is_empty():
 		return ["夹在纸页里的石尺","留在茶铺","tea","tea_paper","茶柜木夹"]
 	if id=="wrongwater" and not g.world.has("float_gutter_mark"):return ["漂进大河的木片","亲手试过","bridge","ditch","东岸雨沟"]
+	if id=="water" and g.world.get("float_proof_site","")=="rail":return ["在柳桥认出北渠的红布","亲手提筛","bridge","bridge","柳桥石栏"]
 	if id=="water" and g.world.get("float_proof_site","")=="west":return WEST_PROOF
 	return ENTRIES.get(id,[id,"手记","","",""])
 
@@ -294,6 +296,7 @@ static func text_for(g,id:String)->String:
 		if g.world.get("mill_fit_rope",false):line+="绳头上磨亮的一面，正贴着断钩的铁口。"
 		return line
 	if g.board.FACTS.has(id):return g.board.FACTS[id]
+	if id=="sieve_mark" or (id=="water" and g.world.get("float_proof_site","")=="rail"):return "我把竹筛搁在细屑经过的水路上，又去北渠放木浮。提上来的"+g.Channel.knot_name(g.world.get("sieve_first_knot",0))+"，正是我系的那一块。"
 	if g.Channel.FACTS.has(id):return g.Channel.FACTS[id]
 	if id=="water" and g.world.get("float_proof_site","")=="west":return "我在北渠放手，又在西渡认出自己的红布。中间有一段藏进了墙根。"
 	if g.Map.Quay.EVIDENCE.has(id):return g.Map.Quay.EVIDENCE[id]

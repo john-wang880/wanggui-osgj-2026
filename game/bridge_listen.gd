@@ -88,6 +88,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if mouse_hold:release();g.persist()
 		return
 	if BACK.has_point(p):leave(g);return
+	if g.rail_sieve.INVITE.has_point(p):g.rail_sieve.open(g);return
 	if g.notes.has("rail_pair") and FOLLOW.has_point(p):follow(g);return
 	if not RAIL.has_point(p):return
 	var scene_x:=p.x+offset();move_to(scene_x);origin=p.x;from_x=ear;mouse_hold=true;held=true;first_at=-2000.
@@ -95,6 +96,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 func key(g,k:Key,down:bool)->void:
 	if down and k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
+	if down and k==KEY_N:g.rail_sieve.open(g);return
 	if k in [KEY_LEFT,KEY_A]:left=down
 	elif k in [KEY_RIGHT,KEY_D]:right=down
 	elif k in [KEY_SPACE,KEY_ENTER]:
@@ -133,6 +135,7 @@ func draw(v,g)->void:
 	v.draw_texture_rect(HAND,Rect2(-4,-13 if held else -23,143,52),false)
 	v.draw_set_transform(Vector2.ZERO)
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,276,70),false);v.label_text(Vector2(25,41),"柳桥 · 伏栏听水",23,v.CREAM,true)
+	g.rail_sieve.entry(v)
 	v.draw_rect(BACK,Color("#32463cf2"));v.center(BACK.get_center()+Vector2(0,6),"Esc　起身",16,v.CREAM)
 	v.rect(0,475,960,65,Color("#293d35"))
 	var line:=words

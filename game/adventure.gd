@@ -68,6 +68,7 @@ var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
+var rail_sieve:=preload("res://rail_sieve.gd").new()
 var bridge_listen:=preload("res://bridge_listen.gd").new()
 var duck_duet:=preload("res://duck_duet.gd").new()
 var duck_course:=preload("res://duck_course.gd").new()
@@ -346,7 +347,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -356,6 +357,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="rail_sieve":rail_sieve.rest(self);rail_sieve.paused=true
 		if screen=="bridge_listen":bridge_listen.release();bridge_listen.paused=true;knocking.stop();sound.stop();persist()
 		if screen=="duck_duet":duck_duet.rest();duck_duet.paused=true;persist()
 		if screen=="sill_net":sill_net.cancel();sill_net.paused=true;sill_net.record(self);persist()
@@ -673,6 +675,7 @@ func _process(dt:float)->void:
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
+	if screen=="rail_sieve" and not rail_sieve.paused:rail_sieve.age+=minf(dt,.25);renderer.queue_redraw()
 	if screen=="bridge_listen":bridge_listen.tick(self,dt);renderer.queue_redraw()
 	if screen=="sill_net":sill_net.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
@@ -765,7 +768,7 @@ func _process(dt:float)->void:
 			elif not point.is_empty():arrived=hero.distance_squared_to(point.p)<72*72 and nearest_spot().get("id","")==point.id
 			if arrived:
 				alert("已到 · "+route_name(),3);guide_target="";guide_note="";refresh_open_hint();persist()
-		Channel.advance(self,dt)
+		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
 		if knocking.listening:
 			if screen!="walk" or not knocking.can_hear(hero):knocking.end_listening()
@@ -1232,6 +1235,12 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="rail_sieve":
+		if e is InputEventMouse:rail_sieve.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or k in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_W,KEY_A,KEY_S,KEY_D]:rail_sieve.key(self,k)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="bridge_listen":
 		if e is InputEventMouse:bridge_listen.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:bridge_listen.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

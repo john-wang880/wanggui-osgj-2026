@@ -212,7 +212,8 @@ func street_motion()->void:
 	if w.drift=="caught" and course=="":float_piece(Vector2(950,670+sin(g.age)*1.5),true)
 	var inlet:=Vector2(1047,429)
 	draw_line(inlet-Vector2(21,3),inlet+Vector2(14,0),WATER,3,true)
-	if w.drift=="moving":
+	g.rail_sieve.world_prop(self,g)
+	if w.drift=="moving" and not g.rail_sieve.caught(g):
 		if course!="":run_piece(course,g.float_left,w.get("float_run_knot",0))
 		elif g.float_left>3:float_piece(inlet+Vector2((4.5-g.float_left)*17-16,-4),true)
 	var bob:=Vector2(0,sin(g.age*1.65))

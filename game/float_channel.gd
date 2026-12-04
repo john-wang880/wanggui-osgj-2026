@@ -93,8 +93,9 @@ static func witness_mouth(g)->void:
 	g.alert(knot_name(g.world.get("float_run_knot",0))+"先冒了出来。是刚才放下的那块！",3.6);g.persist()
 
 static func advance(g,dt:float)->void:
-	if g.world.drift=="moving":
-		g.float_left=maxf(0,g.float_left-dt)
+	if g.world.drift=="moving" and not g.rail_sieve.caught(g):
+		var prior:float=duration(course(g))-g.float_left
+		if not g.rail_sieve.intercept(g,prior,prior+dt):g.float_left=maxf(0,g.float_left-dt)
 		if at_mouth(g) and mouth_in_sight(g):witness_mouth(g)
 		if g.float_left<=0:
 			g.world.drift="caught"
