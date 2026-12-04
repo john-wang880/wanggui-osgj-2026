@@ -7,6 +7,7 @@ var board:=preload("res://hinge_lane.gd").new()
 var quay:=preload("res://inner_quay.gd").new()
 const Needle=preload("res://netting_needle.gd")
 var punt:=preload("res://reed_punt.gd").new()
+var heel_walk:=preload("res://heel_walk.gd").new()
 var heel_trail:=preload("res://heel_trail.gd").new()
 var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
@@ -353,7 +354,7 @@ func _notification(what:int)->void:
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="quay_fishing":fishing.rest()
 		if screen=="stone_skip":skipping.rest();skipping.paused=true
-		heel_trail.drag=""
+		heel_trail.drag="";heel_walk.rubbing=false
 		home_window.grip=false
 		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
@@ -777,7 +778,7 @@ func prepare_options(id:String)->void:
 	if id=="mother" and room=="home" and notes.has("kite_span"):options.append(["问娘窗里有没有看见纸燕","kite_window"])
 	if id=="boatwoman" and room=="street" and notes.has("ticket_fibre"):options.append(["问沈娘渡条里的鱼尾纹","ticket_stock"])
 	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
-	if id=="boatwoman" and room=="street" and notes.has("heel_quay"):
+	if id=="boatwoman" and room=="street" and (notes.has("heel_quay") or notes.has("heel_walk_west")):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
 	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
 	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
@@ -1156,6 +1157,12 @@ func _input(e:InputEvent)->void:
 		if e is InputEventMouse:skipping.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="heel_walk":
+		if e is InputEventMouse:heel_walk.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:heel_walk.key(self,code)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="tea_sight":
 		if e is InputEventMouse:tea_sight.pointer(self,e,renderer.make_input_local(e).position)
@@ -1583,6 +1590,7 @@ func _input(e:InputEvent)->void:
 			KEY_U:
 				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
 			KEY_K:hoop.push(self)
+			KEY_Z:heel_walk.walk_key(self)
 			KEY_J:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)

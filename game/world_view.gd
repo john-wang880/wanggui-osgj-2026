@@ -275,6 +275,7 @@ func _draw()->void:
 		"home":g.home_window.cord(self)
 		"street":
 			street_fixtures()
+			g.heel_walk.ground(self,g)
 			if g.world.get("rescued",false):
 				board_between(Vector2(521,708),Vector2(556,696),15)
 				if g.screen!="arriving":boat_at(quay_boat(1))

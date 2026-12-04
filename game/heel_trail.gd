@@ -78,7 +78,7 @@ func use_sheet(g)->void:
 		g.world["heel_ink_offset"]=(HOME_PRINT-at).rotated(-angle)
 		g.world["heel_ink_angle"]=HOME_ANGLE-angle;g.fact("heel_tracing")
 		g.play_foley(RUSTLE);g.persist();at=Vector2(259,243)
-		words="薄纸揭起来，两道横绳和缺掉的右角都留在了纸上。";return
+		words="薄纸上留下两道横绳和一个缺角。拿着纸出门，可以循印走。";return
 	if not g.notes.has("heel_tracing"):
 		words="石板上的两个鞋跟不一样宽。回家把门槛里那枚取在纸上。";return
 	var center:=traced_center(g)

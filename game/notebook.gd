@@ -4,6 +4,8 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"heel_walk_west":["双横绳走到空桩","沿路比过","west","boatwoman","西渡木埠"],
+	"heel_walk_bridge":["岔路分开的另一双鞋","沿路比过","west","crossed_heels","西渡岔路"],
 	"tea_window_shaving":["窗下卷边的刨花","亲眼所见","tea","teaman","桥东茶铺"],
 	"tea_window_float":["红结穿过了桥影","亲眼所见","west","drift_west","西渡拦枝"],
 	"window_pact":["茶柜上约的三下","亲手约定","bridge","plank","柳桥东头"],

@@ -61,6 +61,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["heel_walk_west","heel_walk_bridge"]:
+		var marks=g.heel_trail.PLATE
+		draw_texture_rect_region(marks,card,Rect2(0,marks.get_height()*.5,marks.get_width(),marks.get_height()*.5));g.heel_trail.ink(self,card.get_center(),-.29,id=="heel_walk_west",Vector2(43,72));return
 	if id in ["tea_window_float","tea_window_shaving"]:
 		draw_texture_rect(g.tea_sight.RIVER,card,false);return
 	if id in ["window_pact","window_answer","window_heard"]:

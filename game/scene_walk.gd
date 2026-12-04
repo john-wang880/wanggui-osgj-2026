@@ -115,6 +115,7 @@ func click(g,at:Vector2)->void:
 	if g.market_lock.return_trip(g) and Rect2(g.market_lock.Reach.MILL_TIE-Vector2(65,60),Vector2(148,75)).has_point(place):
 		g.market_lock.home(g);return
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
+	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
