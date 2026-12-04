@@ -130,6 +130,7 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.can_ring(g) and g.bell_cat.mode not in ["peek","emerge"] and g.bell_cat.ACTION.has_point(at):g.bell_cat.ring(g);return
 	if g.market_lock.return_trip(g) and g.mother_walk.ACTION.has_point(at):
 		g.market_lock.home(g);return
+	if g.hailing_scarf.available(g) and g.hailing_scarf.ENTER.has_point(at):g.hailing_scarf.open(g);return
 	if g.mother_walk.on_step(g) and g.mother_walk.ACTION.has_point(at):
 		g.mother_walk.hailed(g);return
 	var place:Vector2=g.cam+at/g.zoom_factor

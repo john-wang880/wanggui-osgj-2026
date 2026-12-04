@@ -129,6 +129,7 @@ const Excursion=preload("res://excursion.gd")
 var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
+var hailing_scarf:=preload("res://hailing_scarf.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
 var sill_net:=preload("res://sill_net.gd").new()
 var mill_rope:=preload("res://mill_rope_match.gd").new()
@@ -350,7 +351,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -417,6 +418,7 @@ func _notification(what:int)->void:
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
 		lamp_bench.held=""
+		if screen=="hail_scarf":hailing_scarf.paused=true;hailing_scarf.rest()
 		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
 		if screen=="skiff_fieldbook":fieldbook.rest(self)
@@ -738,6 +740,7 @@ func _process(dt:float)->void:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
 	if screen=="net_haul" and net_haul.glide<1:
 		net_haul.glide=minf(1,net_haul.glide+dt/.36);renderer.queue_redraw()
+	if screen=="hail_scarf":hailing_scarf.step(self,dt)
 	if screen=="landing_lamp":
 		landing.advance(self,dt);renderer.queue_redraw()
 	if screen=="sketch" and sketch_mode=="look" and not sketch_line.is_empty() and sketch_reveal<1.0:
@@ -1247,6 +1250,14 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="hail_scarf":
+		if e is InputEventMouse:hailing_scarf.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_W,KEY_A,KEY_S,KEY_D]:hailing_scarf.key(self,code,e.pressed)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
+	if screen=="walk" and e is InputEventKey and e.pressed and not e.echo and KEY_J in [e.keycode,e.physical_keycode] and hailing_scarf.available(self):
+		hailing_scarf.open(self);get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen in ["repair_drawer","repair_fit","repair_paper"]:
 		if e is InputEventMouse:repair_drawer.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:repair_drawer.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)

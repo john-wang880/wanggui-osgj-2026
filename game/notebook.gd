@@ -4,6 +4,7 @@ extends RefCounted
 # player comes back, so records about a person point to the place they met.
 # Each entry contains its short title, source, map destination, hotspot and place name.
 const ENTRIES={
+	"scarf_berth":["船工横过了桨","亲手招船","west","lamp","西渡低阶"],
 	"lamp_pattern":["屉底的补灯纸样","亲手翻出","home","repair_drawer","家里的修灯抽屉"],
 	"lamp_pattern_fit":["纸上的弯痕对上了灯底","亲手比过","west","lamp","灯托上岸的低阶"],
 	"float_sketch_begin":["红布松手时的第一幅画","亲手画下","bridge","inlet","北渠木沿"],
@@ -258,6 +259,9 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="scarf_berth":
+		var who:="菜船阿婆" if int(g.world.get("scarf_boat_kind",0))==0 else "竹行船工"
+		return "我把红手巾挥了一个来回，"+who+"横住桨等着。我把手巾往石阶一带，船头就转向了西渡低阶。"
 	if id=="paper_boat" and g.world.has("paper_boat_face"):
 		return "我和豆子一人牵着一头，把鱼纹纸撑成了船。小鱼贴在外侧船舷上。" if g.world.paper_boat_face=="outside" else "我和豆子一人牵着一头，把鱼纹纸撑成了船。他低下头，在船肚里找到了那尾鱼。"
 	if id=="egret_drawing":

@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"scarf_berth":"我把娘的红巾高高挥出一个来回。船工横住桨以后，我才把手往低阶一带，他沿着我指的岸靠了过来。",
 	"lamp_pattern":"擦灯布和剪子下面压着一张旧薄纸。上回替爹补灯，我把铜皮外沿和锤子滑出的弯痕都描下来了。",
 	"lamp_pattern_fit":"把纸样转到同一个方向，铜片的瘪角和那道偏向一侧的月牙都叠在描线里。这盏灯是我修过的。",
 	"float_sketch_begin":"在北渠松开红布木片，我把手里的样子画下来。这一趟要是再见到它，就接着记。",

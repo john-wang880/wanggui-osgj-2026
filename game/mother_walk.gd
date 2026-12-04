@@ -105,7 +105,7 @@ func clear_walk(g)->void:
 func kind()->int:return floori(age/PERIOD)%2
 
 func afloat()->bool:
-	return location=="street" and mode in ["watch","coming","tied","offer","leaving"]
+	return location=="street" and mode in ["watch","listens","coming","tied","offer","leaving"]
 
 func boat_position()->Vector2:
 	if mode in ["tied","offer"]:return BERTH
@@ -146,7 +146,14 @@ func step(g,dt:float)->void:
 			if location=="street" and leg==route.size():
 				mode="watch";facing=2;g.alert("娘在低阶上停下来，把手巾往河面扬了扬。",3.4)
 		g.persist();return
+	advance_boat(g,span)
+
+func advance_boat(g,span:float)->void:
 	if mode=="watch":age=fposmod(age+span,2*PERIOD)
+	elif mode=="listens":
+		age=fposmod(age+span*.12,2*PERIOD)
+		travel=minf(1,travel+span/7.5)
+		if travel>=1.:mode="watch";travel=0;g.persist()
 	elif mode=="offer":
 		travel=minf(1,travel+span/11.0)
 		if travel==1:
@@ -182,10 +189,14 @@ func hailed(g)->void:
 		if vegetable:g.say("卖菜阿婆","你问上游？我从旧纸坊水口下来的。水里有一道白纸丝，逆着它就能到晒纸墙。","你爹？我没瞧清谁在墙根。我要回去装下一筐。想去看看？搭我的船，帮我过一道闸。")
 		else:g.say("竹行船工","陈家那道青篷边？我送竹子经过茶铺后窗，看见内埠停着这样一条船。","篷底下坐的是谁，我可没看见。你若要看船牌，从茶铺西墙绕过去。")
 		g.persist();return
+	if mode=="listens":start_approach(g);return
 	if mode!="watch":return
 	raised=1.2
 	if boat_position().distance_to(g.hero)>255 or boat_position().y<594:
 		g.alert("手巾举起来了。离低阶还有些远，船家没看见。",1.6);return
+	start_approach(g)
+
+func start_approach(g)->void:
 	from=boat_position();travel=0;mode="coming"
 	g.play_foley(preload("res://assets/water_dip.wav"));g.alert("桨在水里一横。船家看见我的手巾了。",2.0);g.persist()
 
@@ -243,6 +254,8 @@ func prompt(v,g)->void:
 	hand.prompt(v,g)
 	if not on_step(g):return
 	draw_hand(v,g)
-	if mode not in ["tied","watch","offer"]:return
+	if g.hailing_scarf.available(g):
+		g.testimony.button(v,g.hailing_scarf.ENTER,"J　亲手挥红巾")
+	if mode not in ["tied","watch","offer","listens"]:return
 	v.draw_rect(ACTION,Color("#355046ed"))
 	v.center(ACTION.get_center()+Vector2(0,6),"T　搭菜船去纸坊" if mode=="offer" else ("C　问问船家" if mode=="tied" else "C　向过船扬手巾"),16,v.CREAM)

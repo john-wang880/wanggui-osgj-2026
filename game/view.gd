@@ -713,6 +713,7 @@ func overlay()->void:
 		"bank_hook":g.bank_hook.draw(self,g)
 		"lamp_fiber":g.lamp_fiber.draw(self,g)
 		"repair_drawer","repair_fit","repair_paper":g.repair_drawer.draw(self,g)
+		"hail_scarf":g.hailing_scarf.draw(self,g)
 		"float_sketchbook":g.float_sketchbook.draw(self,g)
 		"rail_sieve":g.rail_sieve.draw(self,g)
 		"bridge_listen":g.bridge_listen.draw(self,g)
