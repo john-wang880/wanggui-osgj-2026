@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"float_sketch_begin":"在北渠松开红布木片，我把手里的样子画下来。这一趟要是再见到它，就接着记。",
+	"float_sketch_filed":"从北渠到西渡，我把同一趟木浮沿途所见排成一页，夹回了手记。",
 	"rail_pair":"我的手沿柳桥石栏挪到东头才停下。桩旁一声紧接一声，两下都从同一处传来。",
 	"skip_paper_gate":"我在西渡朝小纸船旁边掷石。水纹轻轻撞上纸舷，一圈一圈把它送进了两面红旗。",
 	"duck_ferrier":"沈娘把白头鸭放在我旁边。她先把鸭头拨向布条，再让水把它送过去。我也把自己的枣木鸭送进了埠口。",
@@ -240,6 +242,7 @@ static func run(g,a:String)->void:
 	if a=="fiber:witness":
 		g.fact("fiber_witness");g.say("沈娘","你顺着摸过？经年吃力的一面才磨得平。找找绳子曾经搭过的地方，要看硬边上有没有一条同样宽的亮槽。");g.persist();return
 	if a=="sill:show":g.window_study.open(g,"boatwoman");return
+	if a=="float_sketch:home":g.float_sketchbook.open(g,"walk");return
 	if a=="duck:open":g.duck_course.open(g);return
 	if a=="tofu:give":g.tofu.give(g);return
 	if a=="fog:begin":g.fog_ferry.open(g);return

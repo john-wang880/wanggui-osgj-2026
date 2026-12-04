@@ -68,6 +68,7 @@ var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
+var float_sketchbook:=preload("res://float_sketchbook.gd").new()
 var rail_sieve:=preload("res://rail_sieve.gd").new()
 var bridge_listen:=preload("res://bridge_listen.gd").new()
 var duck_duet:=preload("res://duck_duet.gd").new()
@@ -357,6 +358,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="float_sketchbook":float_sketchbook.grip=-1
 		if screen=="rail_sieve":rail_sieve.rest(self);rail_sieve.paused=true
 		if screen=="bridge_listen":bridge_listen.release();bridge_listen.paused=true;knocking.stop();sound.stop();persist()
 		if screen=="duck_duet":duck_duet.rest();duck_duet.paused=true;persist()
@@ -839,6 +841,7 @@ func prepare_options(id:String)->void:
 		if notes.has("tea_window_shaving") or notes.has("tea_window_float"):options.append(["说起临桥那扇窗下的漂物","teasight:report"])
 	tofu.menu(self,id);fog_ferry.menu(self,id);lost_scoop.menu(self,id);piling_lines.menu(self,id);cat_pounce.menu(self,id);sandal.menu(self,id)
 	window_knock.menu(self,id)
+	if id=="mother" and not float_sketchbook.sheets(self).is_empty():options.append(["跟娘摊开红布木浮的行水画","float_sketch:home"])
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
@@ -1235,6 +1238,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="float_sketchbook":
+		if e is InputEventMouse:float_sketchbook.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:float_sketchbook.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="rail_sieve":
 		if e is InputEventMouse:rail_sieve.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:
@@ -1624,6 +1631,7 @@ func _input(e:InputEvent)->void:
 		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
 			if e.button_index==MOUSE_BUTTON_LEFT and piling.entry(self) and testimony.BOOK.has_point(at):piling.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and testimony.entry(self) and testimony.BOOK.has_point(at):testimony.open(self,"journal")
+			elif e.button_index==MOUSE_BUTTON_LEFT and float_sketchbook.journal(self) and fieldbook.ALBUM_BUTTON.has_point(at):float_sketchbook.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
 			elif e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
 			elif not Notebook.click_page(self,at,e.button_index):return
@@ -1766,6 +1774,7 @@ func _input(e:InputEvent)->void:
 		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
 		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+		elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 		elif reading_hint and k==KEY_R:reading_hint=false

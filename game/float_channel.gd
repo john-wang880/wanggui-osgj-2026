@@ -86,7 +86,10 @@ static func at_mouth(g)->bool:
 	return course(g)==NORTH and g.world.drift=="moving" and t>=MOUTH_TIME and t<9.55
 
 static func witness_mouth(g)->void:
-	if g.notes.has("float_mouth"):return
+	var added:bool=g.float_sketchbook.record(g,1,int(g.world.get("float_run_knot",0)))
+	if g.notes.has("float_mouth"):
+		if added:g.persist()
+		return
 	if not g.notes.has("water"):g.world["float_proof_site"]="mouth"
 	g.world["float_mouth_mark"]=g.world.get("float_run_knot",0)
 	g.fact("float_mouth");g.fact("water");g.play_foley(RUN)
@@ -119,6 +122,8 @@ static func release_marked(g,from:String)->void:
 		g.world.erase("float_west_loose")
 		g.world["float_trip"]=int(g.world.get("float_trip",0))+1
 	g.world["float_run_knot"]=g.world.get("float_knot",0)
+	if from==NORTH:
+		g.float_sketchbook.record(g,0,int(g.world.float_run_knot));g.fact("float_sketch_begin")
 	g.world["float_course"]=from;g.world.drift="moving";g.float_left=duration(from)
 	g.screen="walk";g.play_foley(RUN)
 	var words:="我松开手。红布在水面翻了一面。"
@@ -157,6 +162,7 @@ static func take_out(g)->void:
 static func collect_west(g)->void:
 	if not g.world.get("float_rest_north",false) or not g.world.get("float_west_loose",false):return
 	if not g.notes.has("water"):g.world["float_proof_site"]="west"
+	g.float_sketchbook.record(g,3,int(g.world.get("float_knot_north",0)))
 	if not g.notes.has("float_west"):g.world["float_west_mark"]=g.world.get("float_knot_north",0)
 	g.fact("float_west");g.fact("water")
 	g.world["float_rest_north"]=false

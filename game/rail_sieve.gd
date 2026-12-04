@@ -70,6 +70,7 @@ func lift(g)->void:
 	if not caught(g):return
 	grip=false;at=HOME;g.world["rail_sieve_lift"]=true
 	var mark:int=g.world.get("float_run_knot",0)
+	g.float_sketchbook.record(g,2,mark)
 	if not g.notes.has("sieve_mark"):g.world["sieve_first_knot"]=mark
 	if not g.notes.has("water"):g.world["float_proof_site"]="rail"
 	g.fact("sieve_mark");g.fact("water")
