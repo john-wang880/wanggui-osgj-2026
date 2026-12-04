@@ -86,6 +86,8 @@ static func objects(room:String,world:Dictionary)->Array:
 	if room=="home":result.append(point(Heel.HOME_ID,Heel.HOME_FOOT.x,Heel.HOME_FOOT.y,"看看门槛里的泥印"))
 	elif room=="street":result.append(point(Heel.WEST_ID,Heel.WEST_FOOT.x,Heel.WEST_FOOT.y,"辨认岔开的鞋印"))
 	if room=="street":
+		var pen:=preload("res://live_fish_pen.gd")
+		result.append(point(pen.ID,pen.FOOT.x,pen.FOOT.y,"石阶边的竹网鱼围"))
 		var foot:=preload("res://quay_fishing.gd").FOOT
 		result.append(point("fishing_rod",foot.x,foot.y,"石阶边的手竿"))
 	if Skiff.waiting(room,world):

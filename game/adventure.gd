@@ -23,6 +23,7 @@ var glance:=preload("res://scene_glance.gd").new()
 var rice:=preload("res://rice_wrap.gd").new()
 var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
+var fish_pen:=preload("res://live_fish_pen.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
 var tea_sight:=preload("res://tea_sight.gd").new()
@@ -363,6 +364,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="live_fish_pen":fish_pen.rest_hand()
 		if screen=="quay_fishing":fishing.rest()
 		if screen=="stone_skip":skipping.rest();skipping.paused=true
 		heel_trail.drag="";heel_walk.rubbing=false
@@ -643,6 +645,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip" and (skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="live_fish_pen":fish_pen.tick(self,dt);renderer.queue_redraw()
 	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
@@ -837,6 +840,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id==fish_pen.ID:fish_pen.open(self);return
 	if lost_scoop.use(self,id):return
 	if id==jianzi.ID:jianzi.open(self);return
 	if id==kite.ID:kite.borrow(self);return
@@ -924,6 +928,7 @@ func interact()->void:
 	if id==vat.ID:vat.open(self);return
 	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
+	if id==fish_pen.ID:fish_pen.open(self);return
 	if id=="fishing_rod":fishing.open(self);return
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
 	if id=="home_window":home_window.open(self);return
@@ -1327,6 +1332,12 @@ func _input(e:InputEvent)->void:
 			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 			if not e.echo or code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:steamer.key(self,code,e.pressed)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="live_fish_pen":
+		if e is InputEventMouse:fish_pen.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:fish_pen.key(self,code)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="quay_fishing":
 		if e is InputEventMouse:fishing.pointer(self,e,renderer.make_input_local(e).position)

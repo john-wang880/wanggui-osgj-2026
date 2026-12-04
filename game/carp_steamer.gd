@@ -30,7 +30,7 @@ func open(g)->void:
 	if not available(g.world):return
 	var draft:Dictionary=g.world.get("carp_steaming",{})
 	if draft.is_empty():
-		g.world.erase("quay_carp_basket")
+		g.world.erase("quay_carp_basket");g.world.erase("west_carp_creel")
 		if g.active=="carp":g.active="hands"
 	cover=clampf(float(draft.get("cover",0)),0,1)
 	heat=clampf(float(draft.get("heat",.2)),0,1)

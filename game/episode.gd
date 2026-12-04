@@ -4,6 +4,9 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"west_pen_stock":"把篓口放低，银鲫自己从篓里滑了出去。它就住在西渡低阶旁的活水鱼围里。",
+	"west_pen_feed":"撒下几粒米，银鲫转过身，游过来轻轻啄走。它游到浅处，我看清了背脊的颜色。",
+	"west_pen_river":"我掀起竹网门，把鱼引到网外的米粒边。尾巴亮了一下，银鲫回了河。",
 	"scoop_notice":"茶伯从西渡往茶铺挑茶，临到对岸，筐左边碰了石柱。他丢的竹茶则上缠着三圈蓝线。",
 	"scoop_find":"我把石缝里蓝线缠柄的竹物侧过来，顺着薄边抽出来。竹口有一小缺，内面一股炒青香。",
 	"scoop_home":"茶伯认出竹口那一小缺，把茶则放回炒青罐旁。一平则抵两撮，下回冲茶我也用得着。",

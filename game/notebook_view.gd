@@ -61,6 +61,10 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["west_pen_stock","west_pen_feed","west_pen_river"]:
+		draw_texture_rect(g.fish_pen.WATER,card,false)
+		draw_texture_rect(g.fish_pen.FISH,Rect2(card.position+card.size*Vector2(.20,.35),card.size*Vector2(.57,.22)),false)
+		return
 	if id in ["scoop_notice","scoop_find","scoop_home"]:
 		draw_texture_rect(g.lost_scoop.STONE if id=="scoop_find" else g.piling.PAPER,card,false)
 		if id=="scoop_notice":draw_texture_rect(g.lost_scoop.BOARD,Rect2(card.position+card.size*Vector2(.25,.01),card.size*Vector2(.5,.98)),false)

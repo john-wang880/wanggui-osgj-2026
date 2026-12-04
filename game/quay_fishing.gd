@@ -61,6 +61,7 @@ func float_at()->Vector2:
 
 func land(g)->void:
 	phase=Phase.LANDED;held=false;age=0;g.world["quay_carp_landed"]=true
+	g.fish_pen.landed(g,cast_count%POOLS.size(),cast_at.distance_to(school()))
 	g.fact("quay_carp");g.play_foley(SPLASH);g.persist()
 	words="鱼尾拍着石阶边的浅水。让它游，还是装进鱼篓？"
 
@@ -69,9 +70,13 @@ func put_away(g,keep:bool)->void:
 	if keep and g.world.get("quay_carp_basket",false):
 		words="篓里已经养着一尾。把这条放回水里吧。";return
 	g.world.erase("quay_carp_landed")
-	if keep:g.world["quay_carp_basket"]=true
+	if keep:
+		g.world["quay_carp_basket"]=true
+		if g.world.has("west_carp_live"):g.world["west_carp_creel"]=g.world["west_carp_live"]
+		else:g.world.erase("west_carp_creel")
+	g.world.erase("west_carp_live")
 	g.persist()
-	retry("一尾银鲫养进了鱼篓。" if keep else "一松手，鱼尾一拍就回了深水。")
+	retry("一尾银鲫养进了鱼篓。旁边的活水鱼围也能暂养。" if keep else "一松手，鱼尾一拍就回了深水。")
 
 func tick(g,dt:float)->void:
 	if resting:return
