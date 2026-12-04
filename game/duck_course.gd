@@ -16,6 +16,7 @@ const TO_LAMP := Rect2(783,464,155,42)
 
 const SHADOW := preload("res://assets/duck_water_shadow.webp")
 const RACE := Rect2(450,464,168,42)
+var layout := preload("res://duck_gate_layout.gd").new()
 var shadow := preload("res://duck_shadow.gd").new()
 
 var pos:=START
@@ -46,6 +47,7 @@ func open(g)->void:
 	if g.room!="street":return
 	g.Story.take_hook(g)
 	var saved:Dictionary=g.world.get("duck_current",{})
+	layout.course=clampi(int(saved.get("course",layout.ORIGINAL)),0,8);layout.close()
 	shadow.restore(saved.get("shadow",{}))
 	pos=saved.get("p",START);speed=saved.get("speed",Vector2.ZERO)
 	aim=saved.get("aim",Vector2.RIGHT);mode=saved.get("mode","tied")
@@ -55,17 +57,17 @@ func open(g)->void:
 	g.scene_walk.stop();g.screen="duck_course";g.moving=false;g.persist()
 
 func snapshot(g)->void:
-	g.world["duck_current"]={"p":pos,"speed":speed,"aim":aim,"mode":mode,"gates":gates,"strokes":strokes,"clock":clock,"shadow":shadow.save()}
+	g.world["duck_current"]={"p":pos,"speed":speed,"aim":aim,"mode":mode,"gates":gates,"strokes":strokes,"clock":clock,"shadow":shadow.save(),"course":layout.course}
 
 func rest(g)->void:
-	frozen=true;hand="";charge=0.;g.persist()
+	layout.dragging=false;frozen=true;hand="";charge=0.;g.persist()
 
 func untie(g,against_best:bool=false)->void:
 	if mode!="tied":return
 	clock=0.;shadow.begin(pos,against_best);mode="running";words="水推着它走。把钩尖贴到木鸭身侧，朝想去的方向轻轻拨。";g.play_foley(PLOP);g.persist()
 
 func race(g)->void:
-	if not g.world.has("duck_fastest"):return
+	if not g.world.has(layout.stat_key("duck_fastest")):return
 	reset(g);untie(g,true)
 	words="白的是上次最快的水影。试试在第一道红门前赶上它。"
 
@@ -76,10 +78,11 @@ func reset(g)->void:
 
 func land(g)->void:
 	mode="home";pos=BERTH;speed=Vector2.ZERO;hand="";charge=0.
-	shadow.finish(g,pos)
-	var old:int=g.world.get("duck_best",-1)
-	if old<0 or old>strokes:g.world["duck_best"]=strokes
-	words="木鸭碰了碰埠边。你拨了 %d 下，最省的一趟是 %d 下。"%[strokes,g.world.duck_best]
+	shadow.finish(g,pos,layout.stat_key("duck_fastest"))
+	var key_best:=layout.stat_key("duck_best")
+	var old:int=g.world.get(key_best,-1)
+	if old<0 or old>strokes:g.world[key_best]=strokes
+	words="木鸭碰了碰埠边。你拨了 %d 下，最省的一趟是 %d 下。"%[strokes,g.world[key_best]]
 	g.fact("duck_gates");g.play_foley(WOOD);g.persist()
 
 func leave(g,visit:bool=false)->void:
@@ -113,7 +116,7 @@ func tick(g,dt:float)->void:
 			hand="";words="鸭子已经漂过了钩尖。挪一下竿，贴近了再拨。"
 		pos.y=clampf(pos.y,76.,420.);pos.x=clampf(pos.x,78.,BERTH.x)
 		for i in GATES.size():
-			var pole:Vector2=GATES[i]
+			var pole:=layout.center(i)
 			var rightward:=pos.x>=old.x
 			var barrier:=pole.x-19. if rightward else pole.x+19.
 			if absf(pos.y-pole.y)>GATE_GAP-13.:
@@ -122,7 +125,7 @@ func tick(g,dt:float)->void:
 					words="木鸭靠在拦绳上。沿绳拨一拨，等鸭头对准两根系布条的苇竿。"
 			elif gates==i and old.x<=pole.x and pos.x>pole.x:
 				gates+=1;shadow.gate(pos);g.play_foley(WOOD)
-				words="红门过了。下边有两条蓝布，水路在那里。" if i==0 else "蓝门也过了。看右岸两块木板之间，那里能收住它。"
+				words=("红门过了。看前面的两条蓝布。" if layout.course!=layout.ORIGINAL else "红门过了。下边有两条蓝布，水路在那里。") if i==0 else "蓝门也过了。看右岸两块木板之间，那里能收住它。"
 				g.persist()
 		if mode=="running" and pos.x>=BERTH.x-2.:
 			if gates==2 and absf(pos.y-BERTH.y)<35.:land(g)
@@ -137,11 +140,15 @@ func tick(g,dt:float)->void:
 		if save_after>=1.35:save_after=0.;g.persist()
 
 func key(g,k:Key,down:bool)->void:
+	if layout.editing:
+		if down and not frozen:layout.key(g,self,k)
+		return
 	if not down:
 		if k in [KEY_E,KEY_SPACE,KEY_ENTER] and hand=="keys":push(g,aim*lerpf(27.,125.,charge))
 		return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if frozen:return
+	if mode in ["home","tied"] and k==KEY_B:layout.begin();return
 	if mode=="home":
 		if k==KEY_T:race(g)
 		elif k==KEY_R:reset(g)
@@ -161,6 +168,7 @@ func key(g,k:Key,down:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if frozen:return
+	if layout.editing:layout.pointer(g,self,e,p);return
 	if e is InputEventMouseMotion:
 		if hand=="mouse":finger=p
 		return
@@ -169,7 +177,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if hand=="mouse":push(g,p-contact)
 		return
 	if CLOSE.has_point(p):leave(g);return
-	if mode in ["tied","home"] and g.world.has("duck_fastest") and RACE.has_point(p):race(g);return
+	if mode in ["tied","home"] and layout.EDIT.has_point(p):layout.begin();return
+	if mode in ["tied","home"] and g.world.has(layout.stat_key("duck_fastest")) and RACE.has_point(p):race(g);return
 	if mode=="home":
 		if AGAIN.has_point(p):reset(g)
 		elif TO_LAMP.has_point(p):leave(g,true)
@@ -204,8 +213,11 @@ func draw(v,g)->void:
 	for i in 17:
 		var at:=Vector2(fposmod(clock*(19+i%4)+i*71.,923.)+15.,83.+fposmod(i*53.,330.))
 		v.draw_arc(at,12,PI*.11,PI*.25,7,Color(.85,1.,.93,.47),1.4,true)
-	for i in GATES.size():barrier(v,GATES[i],i)
-	var best:Dictionary=g.world.get("duck_fastest",{})
+	if layout.editing:
+		duck(v,Rect2(START-Vector2(30,22),Vector2(60,43)))
+		layout.draw(v,g,self);return
+	for i in GATES.size():barrier(v,layout.center(i),i)
+	var best:Dictionary=g.world.get(layout.stat_key("duck_fastest"),{})
 	if mode=="running" and shadow.racing and not best.is_empty():
 		var route:PackedVector3Array=best.samples
 		var ghost:Vector2=shadow.at(route,shadow.elapsed)
@@ -238,6 +250,8 @@ func draw(v,g)->void:
 			if delta.length()>8.:
 				v.draw_line(pos,pos+delta,Color("#f8e5acbe"),2.,true)
 				v.draw_circle(pos+delta,3.4,Color("#fff2c4"),true,-1,true)
+	if mode in ["tied","home"]:
+		v.draw_rect(layout.EDIT,Color("#32493fec"));v.center(layout.EDIT.get_center()+Vector2(0,5),"B　挪两道苇门",15,v.CREAM)
 	v.draw_rect(CLOSE,Color("#32493fec"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　回岸上",15,v.CREAM)
 	v.draw_rect(Rect2(0,451,960,89),Color("#273e36f2"))
 	if mode in ["home","tied"] and not best.is_empty():
@@ -250,7 +264,7 @@ func draw(v,g)->void:
 		if gates>0:split=("红门  " if gates==1 else "蓝门  ")+shadow.margin(shadow.splits[gates-1]-best.splits[gates-1])
 		v.label_text(Vector2(31,63),split,15,Color("#d3e7d7"))
 	if mode=="home":
-		var record:="这一趟 %d 拨。最省的一趟 %d 拨。"%[strokes,int(g.world.get("duck_best",strokes))]
+		var record:="这一趟 %d 拨。最省的一趟 %d 拨。"%[strokes,int(g.world.get(layout.stat_key("duck_best"),strokes))]
 		var headline:="木鸭顺着两道苇门，靠上了埠口。"
 		if shadow.elapsed>0. and not best.is_empty():
 			headline="靠岸  "+shadow.time_text(shadow.elapsed)+"　"+(shadow.result if shadow.result!="" else "水影最快  "+shadow.time_text(best.time))

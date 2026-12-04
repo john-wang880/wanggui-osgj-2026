@@ -44,13 +44,13 @@ func gate(pos:Vector2)->void:
 	if not recording:return
 	sample(pos,true);splits.append(elapsed)
 
-func finish(g,pos:Vector2)->void:
+func finish(g,pos:Vector2,record_key:String)->void:
 	if not recording or splits.size()!=2:return
 	sample(pos,true);recording=false
-	var old:Dictionary=g.world.get("duck_fastest",{})
+	var old:Dictionary=g.world.get(record_key,{})
 	if racing and not old.is_empty():result=margin(elapsed-old.time)
 	if old.is_empty() or elapsed<old.time:
-		g.world["duck_fastest"]={"time":elapsed,"samples":samples,"splits":splits}
+		g.world[record_key]={"time":elapsed,"samples":samples,"splits":splits}
 
 static func time_text(t:float)->String:
 	var ds:=roundi(t*10.)
