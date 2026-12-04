@@ -4,6 +4,8 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"warm_cuff":"我坐在娘跟前，把袖口挪到炭盆边。外边先褪了水色，翻过来，贴腕的针脚也干了。",
+	"warm_palms":"我把方才烘暖的指尖贴上娘的手。她把我的手拢在手心，说家里添了只小火炉。",
 	"bamboo_inlet":"我在竹行船头帮着撑篙。船头过了茶铺的木埠，竹梢还得绕过石尖。把它们顺着岸带直，才在红布下搭住缆绳。",
 	"scarf_berth":"我把娘的红巾高高挥出一个来回。船工横住桨以后，我才把手往低阶一带，他沿着我指的岸靠了过来。",
 	"lamp_pattern":"擦灯布和剪子下面压着一张旧薄纸。上回替爹补灯，我把铜皮外沿和锤子滑出的弯痕都描下来了。",
@@ -359,7 +361,10 @@ static func run(g,a:String)->void:
 		"askbalsam":g.say("阿芸","你爹从西渡石缝里移回来的。盆太沉，便削了竹槽接檐水。","方才听水滴在石板上，这会儿可听不到了。")
 		"asktime":
 			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。","门别掩紧。我在屋里也能听见他回来。")
-		"sit":g.say("阿芸","你袖口也沾上水了。来，挨着火坐一会儿。")
+		"sit":
+			var words:="你袖口也沾上水了。来，挨着火坐一会儿。"
+			if g.notes.has("warm_cuff"):words="袖口暖着了？来，再挨着娘坐一会儿。"
+			g.say("阿芸",words,"","hearth_cuff" if g.room=="home" else "")
 		"motherlamp":g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")
 		"tellmother":
 			g.told["mother"]=true;g.say("阿芸","人在干处就好。脚伤了……我把干布和衣裳拿出来。")

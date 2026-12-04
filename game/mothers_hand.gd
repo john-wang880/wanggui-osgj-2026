@@ -51,8 +51,12 @@ func take(g)->void:
 		trip.leg=1;trip.facing=0;trip.age=1;trip.travel=0;trip.from=trip.BERTH
 	side=1 if trip.foot.x>=g.hero.x else -1
 	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
+	var words:="娘牵住我的手。她往茶铺靠窗的桌子看了一眼。" if g.room=="tea" else "娘把手递过来。咱们去西渡低阶看看过路船。"
+	if g.room=="home" and g.notes.has("warm_palms") and not g.told.has("warm_hand_walk"):
+		g.told["warm_hand_walk"]=true
+		words="娘握了握我的手：“还是热的呢。走，咱们去西渡看看。”"
 	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
-	g.alert("娘牵住我的手。她往茶铺靠窗的桌子看了一眼。" if g.room=="tea" else "娘把手递过来。咱们去西渡低阶看看过路船。",3.1)
+	g.alert(words,3.1)
 
 func step(g,dt:float)->void:
 	var trip=g.mother_walk

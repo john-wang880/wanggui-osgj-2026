@@ -76,7 +76,7 @@ func target_at(g,place:Vector2)->String:
 		if g.bridge_trial.WORLD_WOOD.has_point(place):return "plank"
 		if g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place):return "bridge"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
-		if g.duck_course.world_box(g).has_point(place):return "rack"
+		if g.duck_course.at_duck(g,place):return "rack"
 		if Rect2(434,602,56,42).has_point(place):return "rack"
 		if Rect2(493,695,57,36).has_point(place):return "lamp"
 		if not g.world.lamp:
@@ -106,7 +106,7 @@ func hover(g,at:Vector2)->void:
 	if not over_map and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
-	var over_duck:bool=id=="rack" and g.duck_course.world_box(g).has_point(g.cam+at/g.zoom_factor)
+	var over_duck:bool=id=="rack" and g.duck_course.at_duck(g,g.cam+at/g.zoom_factor)
 	var wedge:bool=id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(g.cam+at/g.zoom_factor)
 	if wedge!=over_wedge or id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
 		over_wedge=wedge
@@ -143,7 +143,7 @@ func click(g,at:Vector2)->void:
 	spot_id=target_at(g,place)
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
-	by_duck=spot_id=="rack" and g.duck_course.world_box(g).has_point(place)
+	by_duck=spot_id=="rack" and g.duck_course.at_duck(g,place)
 	by_red_strip=spot_id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(place)
 	by_serving_dishes=spot_id=="chair" and place.x<g.Map.Supper.TABLE.x
 	if spot_id=="" and not g.can_stand(place):

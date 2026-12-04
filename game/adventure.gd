@@ -128,6 +128,7 @@ const Guide=preload("res://wayfinding.gd")
 const Excursion=preload("res://excursion.gd")
 var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
+var hearth_cuff:=preload("res://hearth_cuff.gd").new()
 var bamboo_inlet:=preload("res://bamboo_inlet.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var hailing_scarf:=preload("res://hailing_scarf.gd").new()
@@ -286,6 +287,7 @@ func shutdown()->void:
 	if screen=="river_skiff":skiff.keep(self)
 	if screen=="mill_gangway":gangway.keep(self)
 	if screen=="family_letter":family_letter.keep(self)
+	if screen=="hearth_cuff":hearth_cuff.keep(self)
 	if screen=="bamboo_inlet":bamboo_inlet.keep(self)
 	if screen=="market_lock":market_lock.keep(self)
 	if screen=="ferry_helm":helm.keep(self)
@@ -353,7 +355,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -401,6 +403,7 @@ func _notification(what:int)->void:
 		if screen=="paper_current":paper_current.rest(self)
 		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
+		if screen=="hearth_cuff":hearth_cuff.frozen=true;hearth_cuff.release();hearth_cuff.keep(self)
 		if screen=="bamboo_inlet":bamboo_inlet.rest(self)
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
@@ -732,6 +735,7 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
+	if screen=="hearth_cuff":hearth_cuff.step(self,dt);renderer.queue_redraw()
 	if screen=="bamboo_inlet":bamboo_inlet.step(self,dt);renderer.queue_redraw()
 	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
@@ -835,6 +839,7 @@ func advance()->void:
 	lines.pop_front()
 	if not lines.is_empty():return
 	var follow:=after;after="";screen="walk"
+	if follow=="hearth_cuff":hearth_cuff.open(self);return
 	if follow!="":choices(follow)
 func prepare_options(id:String)->void:
 	source=id;options=Story.entries(self,id)
@@ -1471,6 +1476,11 @@ func _input(e:InputEvent)->void:
 	if screen=="family_letter":
 		if e is InputEventMouse:family_letter.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:family_letter.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="hearth_cuff":
+		if e is InputEventMouse:hearth_cuff.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:hearth_cuff.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bamboo_inlet":

@@ -36,6 +36,17 @@ var frozen:=false
 var words:=""
 var wake:=PackedVector2Array()
 
+var duck_mask:BitMap
+
+func at_duck(g,point:Vector2)->bool:
+	var box:=world_box(g)
+	if not box.has_point(point):return false
+	if duck_mask==null:
+		duck_mask=BitMap.new()
+		duck_mask.create_from_image_alpha(DUCK.get_image(),.18)
+	var uv:Vector2=(point-box.position)/box.size
+	return duck_mask.get_bitv(Vector2i(uv*Vector2(duck_mask.get_size())))
+
 static func world_box(g)->Rect2:
 	var trip:Dictionary=g.world.get("duck_current",{})
 	if trip.get("mode","tied")=="tied":return WORLD_DUCK
