@@ -348,6 +348,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="lamp_fit":fit.let_go()
 		if screen=="mill_rope_match":mill_rope.grip="";mill_rope.remember(self)
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
 		if screen=="bank_hook":bank_hook.loosen(self)
@@ -661,6 +662,7 @@ func _process(dt:float)->void:
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
+	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
@@ -1222,8 +1224,13 @@ func _input(e:InputEvent)->void:
 			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 			if not e.echo or k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:mill_rope.key(self,k)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if screen=="lamp_fit" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and fit.placed==fit.HAND and (renderer.rope_tag().has_point(renderer.make_input_local(e).position) or renderer.make_input_local(e).position.distance_to(renderer.BROKEN_HOOK+Vector2(12,7))<31.):
-		fit.cursor=fit.LOW;mill_rope.open(self);renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="lamp_fit" and e is InputEventMouse:
+		fit.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="lamp_fit" and fit.keyboard_lift and e is InputEventKey and e.echo and e.pressed:
+		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+		if k in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:fit.lifting_key(self,k)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_fiber":
 		if e is InputEventMouse:lamp_fiber.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:lamp_fiber.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)

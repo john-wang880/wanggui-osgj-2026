@@ -92,58 +92,74 @@ func fit_lamp(at:Vector2,lit:bool)->void:
 		draw_colored_polygon(poly,Color("#ffce788c"))
 	fit_glow_patch(box.position+FLOAT_SIZE*Vector2(.426,.459),Vector2(34,36),0,.54)
 
-func fit_scene(placed:int,comparing:bool,lit:bool)->void:
+func fit_carrier(placed:int,comparing:bool)->Vector2:
+	if placed==0:return LOW_SEAT
+	if placed==1:return HIGH_PEG+Vector2(26,86)
+	if comparing:return BROKEN_HOOK+Vector2(176,85)
+	return Vector2(112,354)
+
+func fit_scene(placed:int,comparing:bool,lit:bool,held=null)->void:
 	draw_texture_rect(FIT_BACK,FIT_AREA,false)
 	fit_footprint()
 	fit_iron(BROKEN_HOOK,true);fit_iron(HIGH_PEG,false)
 	var hook_tip:=BROKEN_HOOK+Vector2(32,31)
 	fit_fray(BROKEN_HOOK+Vector2(11,9),BROKEN_HOOK+Vector2(17,22),hook_tip)
-	var carrier:=Vector2(97,361)
-	if placed==0:
-		carrier=LOW_SEAT
+	if lit:draw_rect(FIT_AREA,Color("#172c365c"))
+	var carrier:=fit_carrier(placed,comparing)
+	if held!=null:
+		carrier=held.carrier
+		if lit:fit_glow_patch(held.swung(Vector2(-2,-40)),Vector2(124,88),held.swing,.72)
+		for foot:Vector2 in held.FEET:
+			if held.foot_fits(LOW_SEAT,foot):
+				var contact:=LOW_SEAT+foot
+				draw_line(contact-Vector2(9,-1),contact+Vector2(9,-1),Color("#ffe3aa"),2.4,true)
+		if (carrier+held.LOOP).distance_to(HIGH_PEG+Vector2(23,-8))<26:
+			draw_arc(HIGH_PEG+Vector2(20,-5),8,-.8,.9,10,Color("#ffdfa5"),2,true)
+	elif placed==0:
 		pin_ellipse(carrier+Vector2(2,2),Vector2(99,10),Color("#292b244b"))
 		if lit:
-			fit_glow_patch(carrier+Vector2(97,-4),Vector2(113,20),-.16,.64)
+			fit_glow_patch(carrier+Vector2(97,-4),Vector2(124,28),-.16,.83)
 			draw_line(carrier+Vector2(69,3),carrier+Vector2(154,-8),Color("#d9af635b"),2,true)
-	elif placed==1:
-		carrier=HIGH_PEG+Vector2(22,119)
-		var top:=carrier-FLOAT_SIZE*Vector2(.01,.83)
-		draw_line(HIGH_PEG+Vector2(23,-5),top,Color("#4f422f"),4,true)
-		draw_line(HIGH_PEG+Vector2(22,-5),top,Color("#b39767"),1.6,true)
-		if lit:fit_glow_patch(HIGH_PEG+Vector2(11,69),Vector2(44,83),.03,.70)
-	elif comparing:
-		carrier=hook_tip+Vector2(144,54)
-	fit_lamp(carrier,lit)
-	var left_end:=carrier+Vector2(-96,10)
-	if comparing:
-		fit_fray(left_end,left_end.lerp(hook_tip,.57)+Vector2(-1,6),hook_tip+Vector2(4,7))
-	else:
-		fit_fray(left_end,left_end+Vector2(-8,5),left_end+Vector2(-13,13))
+	elif placed==1 and lit:fit_glow_patch(HIGH_PEG+Vector2(11,69),Vector2(57,87),.03,.90)
+	var local_center:=carrier
+	if held!=null:
+		draw_set_transform(carrier+held.LOOP,held.swing)
+		local_center=-held.LOOP
+	fit_lamp(local_center,lit)
+	var left_end:=local_center+Vector2(-96,10)
+	if comparing and held==null:fit_fray(left_end,left_end.lerp(hook_tip,.57)+Vector2(-1,6),hook_tip+Vector2(4,7))
+	else:fit_fray(left_end,left_end+Vector2(-8,5),left_end+Vector2(-13,13))
+	if held!=null:draw_set_transform(Vector2.ZERO)
 
 func rope_tag()->Rect2:return Rect2(BROKEN_HOOK+Vector2(28,8),Vector2(98,28))
 
 func fit_page()->void:
 	var fit=g.fit
-	fit_scene(fit.placed,fit.comparing,g.world.lit)
-	if fit.placed==fit.HAND and not fit.comparing:
+	fit_scene(fit.placed,fit.comparing,g.world.lit,fit if fit.lifting else null)
+	if fit.placed==fit.HAND and not fit.comparing and not fit.lifting:
 		var tag:=rope_tag()
 		draw_rect(tag,Color("#293e36e6"));center(tag.get_center()+Vector2(0,5),"断钩 · 对绳端",14,CREAM)
-	var mark:=LOW_SEAT+Vector2(58,-2) if fit.cursor==0 else HIGH_PEG+Vector2(23,9)
-	for start in [-PI*.90,PI*.08]:
-		draw_arc(mark,13,start,start+PI*.52,12,Color("#3b362bdc"),3.6,true)
-		draw_arc(mark,13,start,start+PI*.52,12,GOLD,1.7,true)
-	rect(0,400,960,140,Color("#192e2d"))
-	var place:="低槽" if fit.cursor==0 else "高钩"
-	label_text(Vector2(34,432),"旧纸坊 · 门槽",19,GOLD,true)
+	if not fit.lifting and (fit.hover_lamp or (fit.placed==fit.HAND and not fit.comparing)):
+		var above:Vector2=fit_carrier(fit.placed,fit.comparing)+fit.LOOP-Vector2(0,15)
+		draw_line(above,above-Vector2(0,14),CREAM,1.7,true)
+		draw_polyline(PackedVector2Array([above+Vector2(-5,-9),above-Vector2(0,14),above+Vector2(5,-9)]),CREAM,1.7,true)
+	draw_texture_rect(g.renderer.TITLE_SHADE,Rect2(0,0,362,75),false)
+	label_text(Vector2(26,42),"旧纸坊 · 门槽",23,CREAM,true)
+	draw_rect(fit.BACK,Color("#253e35ed"));center(fit.BACK.get_center()+Vector2(0,5),"Esc　起身",15,CREAM)
+	rect(0,400,960,140,Color("#253b34"))
 	var held:="木托在手" if fit.placed<0 else ("木托在低槽" if fit.placed==0 else "木托挂在高钩")
-	label_text(Vector2(770,431),held,16,MINT)
+	if fit.lifting:held="提着灯"
+	label_text(Vector2(30,430),held,16,GOLD,true)
 	var words:String=fit.feedback
-	if words.is_empty():words="石沿上留着一道浅印。上面那根横梁还钉着钩。"
-	wrapped_text(Vector2(34,467),words,890,19,CREAM,23)
-	var action:="E 放到"+place if fit.placed<0 else ("E 取回木托" if fit.placed==fit.cursor else "换回木托处可取回")
-	var observe:="R 对绳端" if fit.placed<0 and fit.cursor==0 else "R 细看"
-	label_text(Vector2(34,521),"A / D  换位置　　 "+action+"　　 "+observe+"　　 H 提示",16,MINT)
-	label_text(Vector2(822,521),"Esc　起身",15,MINT)
+	if fit.lifting:words="木托在晃。" if absf(fit.swing)>.085 else "稳住了。"
+	elif words=="":words="一处在门槛，一处在梁上。"
+	wrapped_text(Vector2(30,465),words,906,19,CREAM,23)
+	if fit.lifting:
+		label_text(Vector2(30,514),"方向键挪动　·　E 放下　·　Esc 收手" if fit.keyboard_lift else "松开提梁，把灯放下",16,MINT)
+	else:
+		label_text(Vector2(30,514),"拖住灯挪动，松手试放　·　空格提灯",16,CREAM)
+		var name_at:="低槽" if fit.cursor==fit.LOW else "高钩"
+		label_text(Vector2(477,514),"A / D 选位（"+name_at+"）　 E 取放　 R 察看　 H 提示",15,MINT)
 
 func note_scene(id:String,card:Rect2)->void:
 	if id!="lamp_imprint":
