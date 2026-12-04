@@ -10,6 +10,7 @@ var punt:=preload("res://reed_punt.gd").new()
 var sandal:=preload("res://sandal_mend.gd").new()
 var heel_walk:=preload("res://heel_walk.gd").new()
 var heel_trail:=preload("res://heel_trail.gd").new()
+var window_study:=preload("res://window_study.gd").new()
 var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
@@ -386,7 +387,7 @@ func _notification(what:int)->void:
 		if screen=="quay_fishing":fishing.rest()
 		if screen=="stone_skip":skipping.rest();skipping.paused=true
 		heel_trail.drag="";heel_walk.rubbing=false
-		home_window.grip=false
+		home_window.grip=false;window_study.dragging=false
 		net_mend.held=false
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
@@ -665,7 +666,7 @@ func _process(dt:float)->void:
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
-	if screen=="home_window":home_window.age+=dt;renderer.queue_redraw()
+	if screen in ["home_window","sill_frame"]:home_window.age+=dt;renderer.queue_redraw()
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
@@ -830,6 +831,7 @@ func prepare_options(id:String)->void:
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
 	if id=="boatwoman" and room=="street":options.append(["借小划子认水路" if not world.get("borrowed_skiff",false) else "问起那条小划子","skiff:borrow"])
 	if id=="boatwoman" and room=="street" and not world.get("rescued",false):options.append(["再试一回头缆" if world.get("learned_mooring",false) else "跟沈娘学抛头缆","mooring:practice"])
+	if id=="boatwoman" and room=="street" and window_study.owns(self):options.append(["把窗前画的那一角指给沈娘看","sill:show"])
 	if id=="boatwoman" and room=="street" and (notes.has("sill_woman") or notes.has("sill_float")):
 		options.append(["问起窗里瞧见的西渡","sill_ferry"])
 	if id=="boatwoman" and room=="street" and not world.lamp and not world.get("landing_partner",false):options.append(["和沈娘一起下兜网","landing:invite"])
@@ -1024,6 +1026,7 @@ func release_plank()->void:
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
 	var a:Array=["空手"]
+	if window_study.owns(self):a.append(window_study.ITEM)
 	if vat.owns(self):a.append(vat.ITEM)
 	if rice.parcel(self):a.append(rice.ITEM)
 	if world.get("swallow_kite",false):a.append(kite.ITEM)
@@ -1050,6 +1053,7 @@ func carried_items()->Array:
 func use_carried(item:String)->void:
 	if item==tofu.ITEM:say("阿澄","棉线捆得紧。八两豆腐平托在荷叶里，回家交给娘。");return
 	if item==lost_scoop.ITEM:say("阿澄","老竹子磨得很光。蓝线缠了三圈，竹口缺了一角。桥东茶铺的纸条上就是这么画的。" if world.get("scoop_notice_read",false) else "蓝线缠了三圈。竹子里面还粘着一片干茶叶，闻着有股炒青香。");return
+	if item==window_study.ITEM:window_study.open(self,screen);return
 	if item==vat.ITEM:vat.inspect(self);return
 	if item==rice.ITEM:rice.inspect(self);return
 	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
@@ -1204,6 +1208,12 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen in ["sill_frame","sill_sheet"]:
+		if e is InputEventMouse:window_study.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:
+			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or k in [KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_A,KEY_D,KEY_W,KEY_S]:window_study.key(self,k)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if bank_hook.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()

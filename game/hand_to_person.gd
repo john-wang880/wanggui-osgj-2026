@@ -2,6 +2,7 @@ extends RefCounted
 
 # Each action must also be available in this person's current conversation.
 const ACTIONS:={
+	"窗前的双面画笺":["sill:show"],
 	"荷叶包的八两豆腐":["tofu:give"],
 	"缠蓝线的竹茶则":["scoop:give"],
 	"沈娘的两段缆绳":["lines:return"],

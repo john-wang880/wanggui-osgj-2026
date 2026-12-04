@@ -728,6 +728,7 @@ func overlay()->void:
 		"heel_walk":g.heel_walk.draw(self,g)
 		"heel_trail":g.heel_trail.draw(self,g)
 		"home_window":g.home_window.draw(self,g)
+		"sill_sheet","sill_frame":g.window_study.draw(self,g)
 		"net_mend":g.net_mend.draw(self,g)
 		"reed_hide":g.reed_hide.draw(self,g)
 		"paper_boat":g.paper_boat.draw(self,g)

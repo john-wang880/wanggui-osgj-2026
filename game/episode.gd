@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"sill_study_witness":"在自家窗前描下的一角西渡，我带到了沈娘的岸桩上。我亲手指给她看，画里那道木边属于托灯的小架。",
 	"door_left_ajar":"木楔是我放的。我先用肩抵着门，等风把门推到薄头上，家里就给爹留了一道光。",
 	"door_came_home":"爹扶着门框回来了。一低头，就看见我出门前给他留的那道缝。",
 	"duck_gates":"我从红布和蓝布之间把木鸭送到了埠口。水自己往前送，我只须从侧面拨它。",
@@ -227,6 +228,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="sill:show":g.window_study.open(g,"boatwoman");return
 	if a=="duck:open":g.duck_course.open(g);return
 	if a=="tofu:give":g.tofu.give(g);return
 	if a=="fog:begin":g.fog_ferry.open(g);return

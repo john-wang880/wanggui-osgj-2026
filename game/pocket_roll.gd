@@ -2,6 +2,7 @@ extends RefCounted
 
 const CLOTH:=preload("res://assets/travelling_roll.webp")
 const PROPS:={
+	"窗前的双面画笺":preload("res://assets/route_paper.webp"),
 	"荷叶包的八两豆腐":preload("res://assets/tofu_leaf_parcel.webp"),
 	"缠蓝线的竹茶则":preload("res://assets/lost_tea_scoop.webp"),
 	"自己抄的鱼纹纸":preload("res://assets/piling_paper.webp"),
@@ -20,6 +21,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	"窗前的双面画笺":"从自家的后窗望出去，照着水色描的。翻过来还能画一面，带到西渡给沈娘看看。",
 	"荷叶包的八两豆腐":"一杆八两刚好平，捆紧了带回家。",
 	"缠蓝线的竹茶则":"蓝线绕过三圈。浅浅的竹口边缺了一角。",
 	"沈娘的两段缆绳":"一段细，一段粗。拿在手里，到西渡空桩上试试。",

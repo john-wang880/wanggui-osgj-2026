@@ -148,6 +148,7 @@ const ENTRIES={
 	"tidepair":["两地的水都退了","两处比对","gauge","gauge","南市水尺"],
 	"gangway":["系在西桩的绳","亲手试过","marsh","winch","芦湾西桩"],
 	"towpath":["沿墙的小门","亲手试过","hide","wallgate","北堤堡门"],
+	"sill_study_witness":["画里的托灯木架","当面对认","west","lamp","西渡低阶"],
 	"sill_signal":["窗里窗外一声招呼","亲手试过","west","scoop_post","西渡网桩"],
 	"sill_woman":["窗外的沈娘","隔窗亲见","west","boatwoman","西渡木埠"],
 	"sill_float":["窗外的一点亮","隔窗亲见","west","lamp","西渡低阶"],

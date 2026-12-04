@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="望归 · 木托上的灯"
-config/version="0.9.96"
+config/version="0.9.97"
 run/main_scene="res://main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="WangGui_ADV_Short_v3"

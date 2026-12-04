@@ -98,6 +98,7 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	if k==KEY_N:g.window_study.begin(g);return
 	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE:g.screen="walk";grip=false
 	elif k==KEY_R:wave(g)
@@ -112,6 +113,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed:
+		if g.window_study.ENTRY.has_point(p):g.window_study.begin(g);return
 		if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 		if EXIT.has_point(p):g.screen="walk";grip=false;return
 		if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
@@ -147,8 +149,9 @@ func rig(v,g,foot:Vector2)->void:
 	v.draw_arc(Vector2(0,-1),17,0,TAU,32,Color("#d5b47c"),2,true)
 	v.draw_set_transform(Vector2.ZERO)
 
-func draw(v,g)->void:
-	v.draw_texture_rect(VIEW,Rect2(-29+far_shift(),-48,1018,573),false)
+func scenery(v,g,layer:="all")->void:
+	if layer!="near":v.draw_texture_rect(VIEW,Rect2(-29+far_shift(),-48,1018,573),false)
+	if layer=="far":return
 	var reflection:=place(g,Site.GLINT)
 	for i in 7:
 		var glimmer:=reflection+Vector2(sin(age*.7+i*1.8)*2,(i-3)*3.6)
@@ -185,6 +188,9 @@ func draw(v,g)->void:
 		v.draw_set_transform(palm,.08*sin(age*4.4),Vector2.ONE)
 		v.draw_texture_rect(KERCHIEF,Rect2(-93,-133,148,135),false)
 		v.draw_set_transform(Vector2.ZERO)
+
+func draw(v,g)->void:
+	scenery(v,g)
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,294,63),false)
 	v.label_text(Vector2(27,42),"家里 · 临河后窗",24,v.CREAM,true)
 	g.ticket_light.button(v,g)
@@ -198,7 +204,8 @@ func draw(v,g)->void:
 		var box:Rect2=[LEFT,RIGHT][i]
 		v.draw_rect(box,Color("#3a4e40"))
 		v.center(box.get_center()+Vector2(0,6),["← 向左探","向右探 →"][i],15,v.CREAM)
-	v.label_text(Vector2(285,506),"拖动换站位，点人或水面细看",15,v.DIM)
+	g.window_study.button(v,g.window_study.ENTRY,"N　画一角窗景")
+	v.label_text(Vector2(404,505),"拖动探身，点景物细看",14,v.DIM)
 	if signalling or can_call(g):
 		v.draw_rect(WAVE,Color("#824d3d"))
 		v.center(WAVE.get_center()+Vector2(0,6),"放下帕子  R" if signalling else "扬起红帕  R",15,v.CREAM)
