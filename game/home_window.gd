@@ -36,7 +36,7 @@ func place(g,site:int)->Vector2:
 	if site==Site.WOMAN and rigged(g):p+=Vector2(53,8)*smoothstep(0,1.35,age-cast_time)
 	if site==Site.FLOAT:
 		p=Vector2(692+sin(age*.81)*4.3,348+sin(age*1.2)*1.5)
-		if g.world.get("landing_in_net",false):p+=Vector2(32,-4)
+		if g.world.get("landing_in_net",false):return place(g,Site.WOMAN)+Vector2(93,52)
 	elif site==Site.GLINT:p=Vector2(783,219)
 	return p+Vector2(far_shift(),0)
 
@@ -73,7 +73,7 @@ func point_out(g,site:int)->void:
 	if g.world.lamp or not ferrier_home(g):signalling=false;return
 	signalling=false;cast_time=age;g.world["landing_partner"]=true
 	g.fact("sill_float");g.fact("sill_signal");g.play_foley(g.landing.SPLASH);g.persist()
-	words="她跟着我的手望见了木托，把竹圈放下水。该去低阶跟她一起收网了。"
+	words="她跟着我的手望见了木托，把竹圈放下水。我还可以用帕子替她引网。"
 
 func look(g,site:int)->void:
 	if behind_wood(place(g,site)):words="正让木棂挡住了。扶着窗台，横挪半步。";return
@@ -85,6 +85,7 @@ func look(g,site:int)->void:
 			else:words="埠头上空着，沈娘已经往纸坊去了。"
 		Site.FLOAT:
 			if g.world.lamp:words="两根桩子间只有水纹。木托已经捞上岸了。"
+			elif g.world.get("landing_in_net",false):words="木托在沈娘的网里了，已经不跟水走了。"
 			else:
 				words="桩边那点亮跟着木板一起晃。去西渡低阶，应该够得到。";g.fact("sill_float")
 		Site.GLINT:words="这一道金光一直连着对岸的窗。只是倒影。"
@@ -98,6 +99,7 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	if k==KEY_G:g.sill_net.open(g);return
 	if k==KEY_N:g.window_study.begin(g);return
 	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE:g.screen="walk";grip=false
@@ -116,6 +118,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if g.window_study.ENTRY.has_point(p):g.window_study.begin(g);return
 		if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 		if EXIT.has_point(p):g.screen="walk";grip=false;return
+		if rigged(g) and (WAVE.has_point(p) or p.distance_to(place(g,Site.WOMAN)+Vector2(93,52))<26):g.sill_net.open(g);return
 		if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
 		if LEFT.has_point(p):move_to(lean-.36);return
 		if RIGHT.has_point(p):move_to(lean+.36);return
@@ -198,6 +201,7 @@ func draw(v,g)->void:
 	v.rect(0,440,960,100,Color("#27392f"))
 	var line:=words if words!="" else "岸边有人，水上也有一点亮。挪开木棂，看一眼。"
 	if words=="" and (g.world.lamp or not ferrier_home(g)):line="隔着窗，再看一眼今天的西渡。"
+	if rigged(g) and words=="":line="竹圈已经下了水。还可以用红帕指给沈娘看。" if not g.world.get("landing_in_net",false) else "网口沉了半截。走到西渡，帮沈娘把它提上来。"
 	if signalling and words=="":line="沈娘正朝这儿望。把漂动的东西指给她看。"
 	v.label_text(Vector2(28,469),line,18,v.CREAM)
 	for i in 2:
@@ -206,7 +210,9 @@ func draw(v,g)->void:
 		v.center(box.get_center()+Vector2(0,6),["← 向左探","向右探 →"][i],15,v.CREAM)
 	g.window_study.button(v,g.window_study.ENTRY,"N　画一角窗景")
 	v.label_text(Vector2(404,505),"拖动探身，点景物细看",14,v.DIM)
-	if signalling or can_call(g):
+	if rigged(g):
+		v.draw_rect(WAVE,Color("#824d3d"));v.center(WAVE.get_center()+Vector2(0,6),"G　看网里的灯" if g.world.get("landing_in_net",false) else "G　给沈娘引网",15,v.CREAM)
+	elif signalling or can_call(g):
 		v.draw_rect(WAVE,Color("#824d3d"))
 		v.center(WAVE.get_center()+Vector2(0,6),"放下帕子  R" if signalling else "扬起红帕  R",15,v.CREAM)
 	var action:String=["看岸上  E","看桩边  E","看远光  E"][aimed_site()]

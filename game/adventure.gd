@@ -125,6 +125,7 @@ var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
+var sill_net:=preload("res://sill_net.gd").new()
 var mill_rope:=preload("res://mill_rope_match.gd").new()
 var lamp_fiber:=preload("res://lamp_fiber.gd").new()
 var bank_hook:=preload("res://bank_hook.gd").new()
@@ -270,6 +271,7 @@ func shutdown()->void:
 	if screen=="shared_tea":shared_tea.rest(self)
 	if screen=="tea_counter":tea_counter.set_down(self)
 	if screen=="ford":ford.record(self)
+	if screen=="sill_net":sill_net.record(self)
 	if screen=="mill_rope_match":mill_rope.remember(self)
 	if screen=="lamp_fiber":lamp_fiber.keep(self)
 	if screen=="skiff_cast_off":cast_off.keep(self)
@@ -338,7 +340,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -348,6 +350,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="sill_net":sill_net.cancel();sill_net.paused=true;sill_net.record(self);persist()
 		if screen=="lamp_fit":fit.let_go()
 		if screen=="mill_rope_match":mill_rope.grip="";mill_rope.remember(self)
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
@@ -662,6 +665,7 @@ func _process(dt:float)->void:
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
+	if screen=="sill_net":sill_net.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
@@ -1218,6 +1222,12 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="sill_net":
+		if e is InputEventMouse:sill_net.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey:
+			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			if not e.echo or k in [KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN,KEY_A,KEY_W,KEY_D,KEY_S]:sill_net.key(self,k,e.pressed)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="mill_rope_match":
 		if e is InputEventMouse:mill_rope.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:
