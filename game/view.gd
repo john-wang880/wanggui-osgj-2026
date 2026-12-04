@@ -110,7 +110,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.LOOKOUTS.has(id):return "R　照着草图看"
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
-	if id=="bridge":return "E　扶栏看看　 R　循声" if not g.knocking.listening else "E　扶栏看看　 R　停听"
+	if id=="bridge":return "E　扶栏看看　 L　贴栏寻声" if not g.knocking.listening else "L　贴栏寻声　 R　停听"
 	if id==g.tofu.HOME:return "E　看看灶边的青盘" if g.world.has("tofu_fried") else ("E　回到铁锅旁" if g.world.has("tofu_frying") else "E　看看灶边的荷叶包")
 	if id==g.fog_ferry.ID:return "E　问问船上的周伯"
 	if id==g.fish_pen.ID:return "E　俯身看活水鱼围"
@@ -711,6 +711,7 @@ func overlay()->void:
 		"scene_glance":g.glance.draw(self,g)
 		"bank_hook":g.bank_hook.draw(self,g)
 		"lamp_fiber":g.lamp_fiber.draw(self,g)
+		"bridge_listen":g.bridge_listen.draw(self,g)
 		"duck_duet":g.duck_duet.draw(self,g)
 		"sill_net":g.sill_net.draw(self,g)
 		"mill_rope_match":g.mill_rope.draw(self,g)

@@ -33,12 +33,13 @@ func toggle(g)->void:
 		g.alert("边走边听。",1.4)
 	g.renderer.queue_redraw()
 
+func sound(pan:float,level:float)->void:
+	panner.pan=pan;volume_db=level;play()
+
 func strike(g,first:bool)->void:
 	var distance:float=g.hero.distance_to(POST)
 	if distance>=EARSHOT:return
-	panner.pan=clampf((POST.x-g.hero.x)/220.0,-.88,.88)
-	volume_db=lerpf(-8,-33,distance/EARSHOT)
-	play()
+	sound(clampf((POST.x-g.hero.x)/220.0,-.88,.88),lerpf(-8,-33,distance/EARSHOT))
 	if not listening or g.screen!="walk":return
 	pulse=.32
 	if first:first_strike=true

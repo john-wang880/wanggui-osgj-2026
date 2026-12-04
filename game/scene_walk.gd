@@ -201,9 +201,11 @@ func act_if_close(g)->bool:
 		stop();g.bridge_trial.open(g);return true
 	if spot_id=="bridge" and not g.walking_with_father():
 		stop()
-		if not g.knocking.listening:g.knocking.toggle(g)
+		if g.knocking.listening:
+			g.bridge_listen.open(g);return true
+		g.knocking.toggle(g)
 		g.fact("bridge");g.persist()
-		g.alert("桥东一声，接着又一声。几片刨花从桩边漂了出来。",3.5)
+		g.alert("桥东一声，又一声。再点石栏，贴着它听。",3.5)
 		return true
 	if spot_id=="perch" and not g.world.get("cat_home",false):
 		stop()
@@ -261,7 +263,7 @@ func draw(view,g)->void:
 			words="放木鸭过苇门";anchor=(g.duck_course.world_box(g).get_center()-g.cam)*g.zoom_factor-Vector2(0,24)
 		if hover_id=="drift_west":words="蹲下看看拦枝"
 		if hover_id=="plank":words="俯身辨一辨响声"
-		if hover_id=="bridge":words="扶栏听两声"
+		if hover_id=="bridge":words="贴栏寻声" if g.knocking.listening else "扶栏听两声"
 		if hover_id=="perch":words="蹲下给橘子挪地方"
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23

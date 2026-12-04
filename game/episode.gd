@@ -4,6 +4,7 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"piling_lines":"沈娘的两段缆绳","kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"rail_pair":"我的手沿柳桥石栏挪到东头才停下。桩旁一声紧接一声，两下都从同一处传来。",
 	"skip_paper_gate":"我在西渡朝小纸船旁边掷石。水纹轻轻撞上纸舷，一圈一圈把它送进了两面红旗。",
 	"duck_ferrier":"沈娘把白头鸭放在我旁边。她先把鸭头拨向布条，再让水把它送过去。我也把自己的枣木鸭送进了埠口。",
 	"duck_ferrier_win":"沈娘还在拨最后那一竿，我的枣木鸭先碰到了埠边。",

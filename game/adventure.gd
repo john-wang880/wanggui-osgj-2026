@@ -68,6 +68,7 @@ var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
+var bridge_listen:=preload("res://bridge_listen.gd").new()
 var duck_duet:=preload("res://duck_duet.gd").new()
 var duck_course:=preload("res://duck_course.gd").new()
 var bowl_setting:=preload("res://bowl_setting.gd").new()
@@ -322,6 +323,7 @@ func persist()->void:
 	if screen=="roll_cart":return
 	if screen in ["title","overwrite","samples"]:return
 	if screen=="door_wedge":door_wedge.save(self)
+	if screen=="bridge_listen":world["bridge_rail_ear"]=bridge_listen.ear
 	if screen=="stone_skip" and skipping.boat.active:skipping.boat.save(self,skipping)
 	if screen=="duck_duet":duck_duet.snapshot(self)
 	if screen=="duck_course":duck_course.snapshot(self)
@@ -344,7 +346,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -354,6 +356,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="bridge_listen":bridge_listen.release();bridge_listen.paused=true;knocking.stop();sound.stop();persist()
 		if screen=="duck_duet":duck_duet.rest();duck_duet.paused=true;persist()
 		if screen=="sill_net":sill_net.cancel();sill_net.paused=true;sill_net.record(self);persist()
 		if screen=="lamp_fit":fit.let_go()
@@ -670,6 +673,7 @@ func _process(dt:float)->void:
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
+	if screen=="bridge_listen":bridge_listen.tick(self,dt);renderer.queue_redraw()
 	if screen=="sill_net":sill_net.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
@@ -768,7 +772,7 @@ func _process(dt:float)->void:
 			elif knocking.pulse>0:
 				knocking.pulse=maxf(0,knocking.pulse-dt)
 				if knocking.pulse==0:renderer.queue_redraw()
-		if room=="street" and not hold and screen!="bridge_trial":
+		if room=="street" and not hold and screen not in ["bridge_trial","bridge_listen"]:
 			var past:=beat;beat=fmod(beat+dt,2.1)
 			if beat<past or (past<.40 and beat>=.40):
 				knocking.strike(self,beat<past)
@@ -1228,6 +1232,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="bridge_listen":
+		if e is InputEventMouse:bridge_listen.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:bridge_listen.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="duck_duet":
 		if e is InputEventMouse:duck_duet.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:duck_duet.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1773,6 +1781,8 @@ func _input(e:InputEvent)->void:
 			KEY_T:
 				if market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
+			KEY_L:
+				if bridge_listen.available(self):bridge_listen.open(self)
 			KEY_U:
 				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
 			KEY_K:hoop.push(self)
