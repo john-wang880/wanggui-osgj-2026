@@ -119,6 +119,9 @@ func inspect(g)->void:
 		1:words="罩里那截灯芯还黑着。两道绑绳从木框绕到托下。"
 		2:words="网口就在木托左边。板上有一块地方够竹竿抵住。" if method=="scoop" else "这是铆在厚木板上的铁环。水从环眼里穿过去。"
 
+func free_twig(g)->void:
+	g.world["landing_branch_free"]=true;g.play_foley(SPLASH);g.persist()
+
 func touch(g)->void:
 	hint=0
 	if method=="look":inspect(g);return
@@ -126,9 +129,9 @@ func touch(g)->void:
 		g.net_haul.open(g);return
 	if pick==0:
 		if g.world.get("landing_branch_free",false):inspect(g);return
-		g.world["landing_branch_free"]=true;movement="branch";progress=0
+		free_twig(g);movement="branch";progress=0
 		words="枝梢从板边滑开，打个转，贴上了岸桩。"
-		g.play_foley(SPLASH);g.persist();return
+		return
 	if pick==1:
 		movement="glass";progress=0;g.play_foley(GLASS)
 		words="钩尖碰着玻璃，我赶紧松了劲。该让木托吃力。" if method=="hook" else "竹竿碰到灯罩了。得把它往木板上放低些。"

@@ -124,6 +124,7 @@ var bell_cat:=preload("res://bell_cat.gd").new()
 var family_letter:=preload("res://family_letter.gd").new()
 var market_lock:=preload("res://market_lock.gd").new()
 var mother_walk:=preload("res://mother_walk.gd").new()
+var bank_hook:=preload("res://bank_hook.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
 var scene_walk:=preload("res://scene_walk.gd").new()
@@ -342,6 +343,7 @@ func _notification(what:int)->void:
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
 		if screen=="paper_vat":persist()
+		if screen=="bank_hook":bank_hook.loosen(self)
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
@@ -493,6 +495,7 @@ func refresh_sketch_spots()->void:
 func camera_target()->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
 	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
+	if screen=="bank_hook":p=Vector2(526,685)-visible*.5
 	if screen=="ford":p+=Vector2(70*ford.direction,52)
 	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])
 	return p
@@ -651,6 +654,7 @@ func _process(dt:float)->void:
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
+	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
 	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
@@ -1200,6 +1204,7 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if bank_hook.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
 	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return

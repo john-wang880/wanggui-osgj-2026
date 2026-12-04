@@ -92,6 +92,7 @@ const ACTIONS={
 
 func nearby_caption(b:Dictionary)->String:
 	if b.id=="exit" and g.room=="home":return "E　去水街　 R　给门垫木楔"
+	if b.id=="lamp" and g.bank_hook.available(g):return "N　伸钩下水　 E　蹲下细看"
 	if b.id==g.jianzi.ID:return "E　踢门前的花毽"
 	if b.id==g.kite.ID:return "E　拿起娘糊的纸燕"
 	if b.id==g.vat.ID:return "E　到浆槽边抄纸"
@@ -708,6 +709,7 @@ func overlay()->void:
 		"samples":g.Samples.draw(self,g)
 		"keyboard":keyboard_page()
 		"scene_glance":g.glance.draw(self,g)
+		"bank_hook":g.bank_hook.draw(self,g)
 		"talk":dialog()
 		"journal":book()
 		"quay_detail":quay_page()
@@ -830,6 +832,7 @@ func _draw()->void:
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
 	elif g.screen=="walk":
 		g.scene_walk.draw(self,g)
+		if g.bank_hook.available(g):g.bank_hook.draw(self,g)
 		g.bowl_setting.room_hint(self,g)
 		hud()
 		var kind:int=g.Sketch.pocket_kind(g)

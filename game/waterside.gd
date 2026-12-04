@@ -188,9 +188,11 @@ func street_motion()->void:
 		draw_line(hoop-Vector2(17,0),Vector2(504,760),Color("#9a8661"),2,true)
 		if w.get("landing_partner",false):
 			draw_polyline(PackedVector2Array([Vector2(462,574),Vector2(478,615),Vector2(487,684),Vector2(504,760)]),Color("#cfb27a"),1.6,true)
-		draw_texture_rect(g.landing.FLOAT,g.landing.float_box(g),false)
+		var box:Rect2=g.landing.float_box(g)
+		if g.screen=="bank_hook":box.position+=g.bank_hook.tray_shift(g)
+		draw_texture_rect(g.landing.FLOAT,box,false)
 	if not w.lamp or w.get("landing_branch_free",false):
-		var twig:=Vector2(541,687) if w.get("landing_branch_free",false) else Vector2(544,708)
+		var twig:Vector2=g.bank_hook.twig(g)
 		timber(twig-Vector2(9,0),twig+Vector2(15,-3),3)
 		timber(twig+Vector2(3,-1),twig+Vector2(9,-8),2)
 	# The source hits the post at exactly the same phase as the audible knock.
