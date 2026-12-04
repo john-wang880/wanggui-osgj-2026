@@ -34,7 +34,14 @@ func run()->void:
 	check(g.screen=="talk" and g.lines[0].contains("石嘴"),"asked about the back wall by mouse")
 	await capture("04_问茶伯后墙水口");click_at(g.renderer.speech_rect().get_center())
 	tap(KEY_E);check(g.Conversation.asked(g,1),"second tea question checked")
-	click_at(g.Conversation.row_box(card,g.options.size()).get_center());check(g.screen=="walk","mouse can say goodbye")
+	# Only the current six choices are on the card. Scroll to the last page.
+	for i in g.options.size():
+		if g.Conversation.first_row(g)+g.Conversation.ROWS>g.options.size():break
+		var wheel:=InputEventMouseButton.new()
+		wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN;wheel.pressed=true
+		wheel.position=g.renderer.get_global_transform_with_canvas()*card.get_center()
+		root.push_input(wheel,true)
+	click_at(g.Conversation.row_box(card,g.options.size()-g.Conversation.first_row(g)).get_center());check(g.screen=="walk","mouse can say goodbye")
 	cleanup();chapter_file=dest.path_join("boatwoman.cfg");check(DirAccess.copy_absolute(args[2],chapter_file)==OK,"old lamp save")
 	spawn();tap(KEY_ENTER);approach("boatwoman");tap(KEY_E);person=g.Conversation.partner(g);card=g.Conversation.box(g,person)
 	check(g.present_label(g.source)=="给沈娘看灯" and no_cover(card,person),"show the lamp from a nearby conversation")

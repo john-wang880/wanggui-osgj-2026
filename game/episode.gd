@@ -4,6 +4,9 @@ const ID="wanggui.short.v3"
 const START={"hook":false,"lamp":false,"identified":false,"wick":false,"lit":false,"rag":false,"drift":"none","gate_open":false,"shortcut":false}
 const ITEMS={"kite":"桥头的纸燕","umbrella":"桂花油纸伞","whistle":"爹削的竹哨","hands":"空手","hook":"长钩","lamp":"木托旧灯","float":"红布木浮","bell":"小铜铃","shuttle":"朱线网梭","carp":"盛银鲫的鱼篓"}
 const JOURNAL={
+	"window_pact":"我在茶柜的木梆上敲了三下，间隔是我自己定的。茶伯照样敲了一遍。说好从桥脚听见这三下，他就用盏盖来应。",
+	"window_answer":"我在柳桥脚的露水桩上敲完三下，窗里传来一声碰盏。桥下本来的两声木响还在。",
+	"window_heard":"茶伯把我在桥脚敲的三下说了出来，长短也合得上。他的窗确实收得到桥下的声响。至于昨晚，听见声音的人并没有看见是谁。",
 	"shuttle_duet":"我把门前的花毽踢给娘。她挪开两步，脚一挑，铜钱就从她那一头飞回来。我赶上去，把这一脚也接住了。",
 	"shuttle_ring":"娘把鸡毛扎在穿孔的铜钱上，绑成花毽。我追着它的影子一路踢过去，红羽毛正倒在门前的粉圈里。",
 	"vat_made":"两手托着帘子入水。换方向荡，浆才薄薄铺匀，平着提起来让水沥尽。湿纸一寸寸留在蓝毡上，帘里那尾鱼也跟着进了纸。",
@@ -194,6 +197,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="windowknock:desk":g.window_knock.open(g);return
+	if a=="windowknock:report":g.window_knock.report(g);return
 	if a=="shuttle:invite":g.jianzi.partner.invite(g);return
 	if a=="shuttle:rest":g.jianzi.partner.rest(g);return
 	if a=="shuttle:mother":

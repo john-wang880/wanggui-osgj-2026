@@ -4,6 +4,21 @@ const ROWS:=6
 const PITCH:=39
 const WIDTH:=327
 
+static func phrase_boxes(v,card:Rect2,line:String,phrase:String)->Array[Rect2]:
+	var result:Array[Rect2]=[]
+	if not card.has_area() or not line.contains(phrase):return result
+	var first:=line.find(phrase);var finish:=first+phrase.length()
+	var start:=0;var y:=card.position.y+52
+	for row in v.page_rows(line,card.size.x-132,19):
+		var end:int=start+row.length()
+		var a:=maxi(start,first);var b:=mini(end,finish)
+		if a<b:
+			var x:float=card.position.x+116+v.SANS.get_string_size(row.left(a-start),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+			var width:float=v.SANS.get_string_size(line.substr(a,b-a),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+			result.append(Rect2(x,y-19,width,24))
+		start=end;y+=26
+	return result
+
 static func partner(g)->Dictionary:
 	if g.source=="market_vendor" and g.mother_walk.afloat():
 		return {"id":"market_vendor","label":g.speaker,"p":g.mother_walk.boat_position()+Vector2(38,-6),"person":true}

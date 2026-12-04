@@ -25,19 +25,8 @@ func original(g)->bool:
 	return g.screen=="talk" and g.source=="mother" and g.speaker=="阿芸" and not g.lines.is_empty() and str(g.lines[0]).contains(PHRASE)
 
 func boxes(v,g,card:Rect2)->Array[Rect2]:
-	var result:Array[Rect2]=[]
-	if not original(g) or not card.has_area():return result
-	var line:String=g.lines[0];var first:=line.find(PHRASE);var finish:=first+PHRASE.length()
-	var start:=0;var y:=card.position.y+52
-	for row in v.page_rows(line,card.size.x-132,19):
-		var end:int=start+row.length()
-		var a:=maxi(start,first);var b:=mini(end,finish)
-		if a<b:
-			var x:float=card.position.x+116+v.SANS.get_string_size(row.left(a-start),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
-			var width:float=v.SANS.get_string_size(line.substr(a,b-a),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
-			result.append(Rect2(x,y-19,width,24))
-		start=end;y+=26
-	return result
+	if not original(g):return []
+	return g.Conversation.phrase_boxes(v,card,g.lines[0],PHRASE)
 
 func ask(g)->void:
 	g.last_action="ask_ferry_stub";g.told["heard_stub"]=true

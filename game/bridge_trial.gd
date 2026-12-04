@@ -25,6 +25,7 @@ var await_return:=false
 var caption:=""
 
 func open(g)->void:
+	g.window_knock.bridge(g)
 	g.knocking.end_listening()
 	g.knocking.stop()
 	clear_grip()
@@ -57,6 +58,7 @@ func object_at(at:Vector2)->int:
 
 func grasp(g,target:int,using_key:int)->void:
 	if held>=0:return
+	g.window_knock.words=""
 	focus=target
 	held=target
 	grip_key=using_key
@@ -115,10 +117,11 @@ func tick(g,dt:float)->void:
 		next_first=not next_first
 
 func leave(g)->void:
-	clear_grip()
+	g.window_knock.quiet();clear_grip()
 	g.screen="walk"
 
 func pointer(g,event:InputEventMouse,at:Vector2)->void:
+	if g.window_knock.pointer(g,event,at):return
 	if event is InputEventMouseMotion:
 		if held<0:focus=object_at(at)
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -133,6 +136,9 @@ func key(g,k:Key,pressed:bool)->void:
 		if held>=0 and grip_key==k:release_hand()
 		return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
+	if g.window_knock.agreed(g):
+		if k==KEY_Z:g.window_knock.hit(g,g.window_knock.PILE.get_center());return
+		if k==KEY_C:g.window_knock.replay(g);return
 	if held>=0:return
 	match k:
 		KEY_A,KEY_LEFT:focus=IRON
@@ -162,3 +168,4 @@ func draw(view,g)->void:
 	view.rect(0,432,960,108,Color("#20332ff5"))
 	view.label_text(Vector2(34,473),caption,22,view.CREAM,true)
 	view.label_text(Vector2(35,514),"按住一件东西，听一阵再松手　　← → 选择　按住 E",15,view.MINT)
+	g.window_knock.draw_bridge(view,g)

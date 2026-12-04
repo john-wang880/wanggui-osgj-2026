@@ -405,8 +405,8 @@ func speech_card()->bool:
 		inset=100.0
 	label_text(Vector2(x+16+inset,y+25),g.speaker,16,Color("#73452d"),true)
 	wrapped_text(Vector2(x+16+inset,y+52),line,w-32-inset,19,PEN,26)
-	if g.stub.original(g):
-		g.stub.ink(self,g,card)
+	if g.stub.original(g) or g.window_knock.original(g):
+		g.stub.ink(self,g,card);g.window_knock.ink(self,g)
 		controls="F 追问红线处　 E 继续　 Esc 收起"
 	label_text(Vector2(x+16+inset,y+h-11),controls,14,FADED)
 	return true
@@ -740,6 +740,7 @@ func overlay()->void:
 		"balsam_pod":g.seeds.draw(self,g)
 		"rice_wrap","rice_parcel":g.rice.draw(self,g)
 		"shuttlecock":g.jianzi.draw(self,g)
+		"window_knock":g.window_knock.draw(self,g)
 		"paper_vat":g.vat.draw(self,g)
 		"ticket_light":g.ticket_light.draw(self,g)
 		"ferry_tickets":g.stub.draw(self,g)

@@ -23,6 +23,7 @@ var kite:=preload("res://swallow_kite.gd").new()
 var skipping:=preload("res://stone_skip.gd").new()
 var fishing:=preload("res://quay_fishing.gd").new()
 var west_catch:=preload("res://west_catch.gd").new()
+var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
@@ -311,8 +312,9 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false
+		umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		window_knock.taps.clear();window_knock.paused=true
 		jianzi.unfocused=true;jianzi.rest()
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""
@@ -605,6 +607,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	window_knock.advance(self,dt)
 	jianzi.advance(self,dt)
 	vat.advance(self,dt)
 	age+=dt
@@ -753,6 +756,7 @@ func prepare_options(id:String)->void:
 	tea_counter.menu(self,id)
 	shared_tea.menu(self,id)
 	if id=="mother" and notes.has("shuttle_ring"):options.append(["告诉娘毽子落进粉圈了","shuttle:mother"])
+	window_knock.menu(self,id)
 	jianzi.partner.menu(self,id)
 	hoop.volley.menu(self,id)
 	if id=="douzi" and notes.has("gate_fish"):options.append(["问他格门背后的小鱼","lattice:child"])
@@ -1147,6 +1151,10 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and e.pressed:skipping.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="window_knock":
+		if e is InputEventMouse:window_knock.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo and e.pressed:window_knock.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="shuttlecock":
 		if e is InputEventMouse:jianzi.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:jianzi.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1412,6 +1420,7 @@ func _input(e:InputEvent)->void:
 				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
 				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
 				_:return
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and window_knock.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and stub.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
@@ -1513,6 +1522,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
+		if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 		if k==KEY_F and stub.original(self):stub.ask(self);return
 		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 		if k==KEY_ESCAPE:
