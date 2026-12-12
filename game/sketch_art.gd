@@ -4,28 +4,6 @@ const CHARCOAL=Color("#4b4840")
 const BLUE_INK=Color("#547f87")
 const RUST=Color("#a56148")
 
-func shed_bench()->void:
-	rect(0,0,960,540,Color("#1d302f"))
-	label_text(Vector2(36,53),"修网台",28,CREAM,true)
-	label_text(Vector2(741,52),"沈娘的旧网",16,MINT)
-	var frame:=Rect2(35,76,890,285)
-	var knot:Vector2=g.Map.Shed.JOINTS[g.shed_joint]
-	var source:=Rect2(0,270,1536,492)
-	if g.shed_zoom:
-		source=Rect2(clampf(knot.x-345,0,1536-690),knot.y-87,690,221)
-	draw_texture_rect_region(g.Map.Shed.KNOTS,frame,source)
-	var center_:Vector2=frame.position+(knot-source.position)/source.size*frame.size
-	for direction:Vector2 in [Vector2.LEFT,Vector2.RIGHT]:
-		var tip:=center_+direction*(68 if g.shed_zoom else 31)
-		draw_line(tip,tip+direction*12,Color("#fff1bc"),2.5,true)
-		draw_line(tip+direction*12-Vector2(0,4),tip+direction*12+Vector2(0,4),Color("#fff1bc"),2.0,true)
-	var words:String=g.shed_line if not g.shed_line.is_empty() else "旧网摊在木板上，梭子还绕着线。指头顺着一排网眼摸过去。"
-	wrapped_text(Vector2(42,407),words,860,20,CREAM,30)
-	label_text(Vector2(40,502),"A / D　顺着网眼摸",15,MINT)
-	label_text(Vector2(287,502),"R　放回台面" if g.shed_zoom else "R　凑近看",15,MINT)
-	label_text(Vector2(489,502),"E　捻一捻结心",15,GOLD)
-	label_text(Vector2(803,502),"Esc　起身",15,MINT)
-
 func pencil(points:Array,tint:Color,width:float)->void:
 	draw_polyline(PackedVector2Array(points),tint,width,true)
 

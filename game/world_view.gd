@@ -170,7 +170,7 @@ func covered() -> bool:
 			return true
 		"family_map", "travel_bundle", "door_wedge", "mill_rope_match", "paper_vat":
 			return true
-		"net_mend", "reed_hide", "paper_boat", "paper_current":
+		"net_mend", "shed_bench", "reed_hide", "paper_boat", "paper_current":
 			return true
 		"journal": return true
 		"interact": return g.renderer.inspecting_hand_lamp()

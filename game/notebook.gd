@@ -130,6 +130,7 @@ const ENTRIES={
 	"quay_window":["后窗的高度","亲眼所见","tea","tea_sill","茶铺后窗"],
 	"quay_witness":["茶伯认出的青边","茶伯所见","tea","teaman","桥东茶铺"],
 	"quay_lender":["借船的人","沈娘亲述","quay","quay_bench","背侧内埠"],
+	"thread_join":["两股线往一处捻","对过线头","west","boatwoman","西渡沈娘处"],
 	"shed_patch":["新线接旧网","指间所见","shed","shed_table","船娘棚屋"],
 	"shed_line":["临水的晒网长板","亲手挽网","shed","shed_net","船娘棚屋"],
 	"sketch_fish":["豆子的扁扁鱼","豆子的铅笔画","bridge","bridge","柳桥桥心"],

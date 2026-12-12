@@ -91,6 +91,7 @@ var tide_window:=preload("res://tide_window.gd").new()
 var rubbing:=preload("res://tide_rubbing.gd").new()
 const Loft=preload("res://dye_loft.gd")
 var loft_look:=0
+var shed_trace := preload("res://shed_trace.gd").new()
 var shed_joint:=1
 var shed_zoom:=false
 var shed_line:=""
@@ -463,6 +464,7 @@ func _notification(what:int)->void:
 		heel_trail.drag="";heel_walk.rubbing=false
 		home_window.grip=false;window_study.dragging=false
 		net_mend.hand.release()
+		shed_trace.release()
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
@@ -747,6 +749,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	if net_mend.sheet:net_mend.sync(self)
+	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)
 	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
@@ -1479,6 +1482,9 @@ func _input(e:InputEvent)->void:
 	if screen=="talk" and voice_focus.control(self,e):
 		get_viewport().set_input_as_handled()
 		return
+	if screen=="shed_bench" and shed_trace.control(self,e):
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="interact" and renderer.inspecting_hand_lamp() and tray_trace.control(self,e):
 		get_viewport().set_input_as_handled()
 		return
@@ -2126,6 +2132,11 @@ func _input(e:InputEvent)->void:
 			return
 		if k == KEY_O and scene_walk.can_follow(self):
 			scene_walk.toggle_pin(self)
+			return
+		# While following a sign, an early E must not open a different
+		# prop (or start fishing) just because we are walking past it.
+		if k==KEY_E and not scene_walk.pin_id.is_empty() and not scene_walk.at_pin(self,scene_walk.pin_id):
+			alert("还没到"+route_name()+"。按 O 停下。",1.6)
 			return
 		if k in [KEY_SPACE, KEY_ENTER] and handoff.offer(self): return
 		if scene_walk.destination.is_finite():scene_walk.stop()

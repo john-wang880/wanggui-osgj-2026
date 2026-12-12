@@ -143,6 +143,13 @@ func run() -> void:
 	g.vat.open(g)
 	await sample("paper_vat")
 	g.screen="walk"
+	g.enter("shed",Vector2(929,318),1)
+	g.Map.Shed.open_bench(g)
+	await sample("shed_bench")
+	g.Map.Shed.bench_key(g,KEY_D)
+	g.Map.Shed.bench_key(g,KEY_E)
+	await sample("shed_bench")
+	g.screen="walk"
 	g.enter("marsh",Vector2(300,405),1)
 	g.net_mend.open(g)
 	await sample("net_mend")

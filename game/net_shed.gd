@@ -50,9 +50,11 @@ static func toggle(g)->void:
 	g.persist()
 
 static func open_bench(g)->void:
+	g.shed_trace.reset()
 	g.shed_joint=1;g.shed_zoom=false;g.shed_line="";g.screen="shed_bench";g.moving=false
 
 static func bench_key(g,k:Key)->void:
+	g.shed_trace.release()
 	match k:
 		KEY_ESCAPE,KEY_Q:g.screen="walk"
 		KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT:
@@ -63,7 +65,7 @@ static func bench_key(g,k:Key)->void:
 				0:g.shed_line="麻丝都起毛了，扯一下，四股还是一齐绷紧。"
 				1:g.shed_line="拇指按住结心，旁边两个网眼跟着收窄。老绳从头到尾连着。"
 				2:
-					g.shed_line="两截红线头翘了起来。旧麻绳在这里断过，一股新线把两头接回了网里。"
+					g.shed_line="两截红线头翘起来了。旧麻绳断过，有人拿新线接上了。"
 					g.fact("shed_patch");g.persist()
 			g.shed_zoom=true
 
