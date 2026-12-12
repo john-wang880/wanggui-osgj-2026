@@ -446,7 +446,7 @@ func _notification(what:int)->void:
 		if screen=="stone_skip":skipping.rest();skipping.paused=true;persist()
 		heel_trail.drag="";heel_walk.rubbing=false
 		home_window.grip=false;window_study.dragging=false
-		net_mend.held=false
+		net_mend.hand.release()
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()

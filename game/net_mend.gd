@@ -16,9 +16,8 @@ var stitches:Array[int]=[]
 var tension:=0
 var focus:=0
 var by_key:=false
-var held:=false
-var grabbed_at:=0.0
-var grabbed_tension:=0
+const Detail:=preload("res://net_ink.gd")
+var hand:=preload("res://net_thread.gd").new()
 var hint:=""
 
 func open(g)->void:
@@ -29,7 +28,7 @@ func open(g)->void:
 		if n not in range(CELLS.size()) or n in stitches or stitches.size()==3:break
 		stitches.append(n)
 	tension=clampi(int(g.world.get("net_pull",0)),0,6)
-	focus=0;by_key=false;held=false;hint=""
+	focus=0;by_key=false;hand.release();hint=""
 	if DisplayServer.get_name()!="headless" and not is_instance_valid(sheet):
 		sheet=Sheet.new()
 		sheet.attach(g,self)
@@ -47,11 +46,11 @@ func keep(g)->void:
 	g.persist()
 
 func leave(g)->void:
-	held=false;g.screen="walk";sync(g);g.scene_view.effects.queue_redraw()
+	hand.release();g.screen="walk";sync(g);g.scene_view.effects.queue_redraw()
 
 func undo(g)->void:
 	if stitches.is_empty() or g.notes.has("mended_net"):return
-	stitches.pop_back();tension=0;hint="";held=false;keep(g)
+	focus=stitches.pop_back();tension=0;hint="";keep(g)
 
 func thread(g,n:int)->void:
 	if stitches.size()>=3 or g.notes.has("mended_net"):return
@@ -68,7 +67,7 @@ func cinch(g)->void:
 	if stitches[1]!=2:hint="梭线压过了旁边的旧网眼。退回下排，换一个结。";return
 	if tension<3:hint="线兜垂得低，水一冲就会翻。往右抽一点。";return
 	if tension>4:hint="连旁边的结都拽歪了。往左送回一点。";return
-	held=false;g.world.erase("net_stitches");g.world.erase("net_pull")
+	hand.release();g.world.erase("net_stitches");g.world.erase("net_pull")
 	g.fact("mended_net");g.notice_time=0;g.play_foley(g.punt.TIE);g.persist()
 
 func pull(g,amount:int)->void:
@@ -85,6 +84,7 @@ func node(c:Vector2i)->Vector2:
 
 func key(g,k:Key)->void:
 	by_key=true
+	hand.release()
 	if k==KEY_ESCAPE:leave(g);return
 	if g.notes.has("mended_net"):
 		if k in [KEY_ENTER,KEY_SPACE,KEY_E]:leave(g)
@@ -103,29 +103,16 @@ func shuttle_box()->Rect2:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	by_key=false
-	if held and (e is InputEventMouseMotion or e is InputEventMouseButton and not e.pressed):
-		pull(g,grabbed_tension+roundi((p.x-grabbed_at)/17))
-	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
-	if not e.pressed:held=false;return
-	if EXIT.has_point(p):leave(g);return
-	if TIE.has_point(p):cinch(g);return
-	if g.notes.has("mended_net"):return
-	if UNDO.has_point(p):undo(g);return
-	if stitches.size()==3:
-		if shuttle_box().grow(14).has_point(p):held=true;grabbed_at=p.x;grabbed_tension=tension
-		return
-	for i in CELLS.size():
-		if node(CELLS[i]).distance_to(p)<31:
-			thread(g,i);return
+	hand.pointer(g,self,e,p)
 
 # Slack follows the same sag as the old hemp once the eye is set.
-func strand(v,a:Vector2,b:Vector2,slack:float,col:Color)->void:
+func strand(v,a:Vector2,b:Vector2,slack:float,col:Color,drift:=0.)->void:
 	var line:=PackedVector2Array()
 	var shade:=PackedVector2Array()
 	var gleam:=PackedVector2Array()
 	for i in 13:
 		var t:=i/12.0
-		var p:=a.lerp(b,t)+Vector2.DOWN*sin(PI*t)*slack
+		var p:=a.lerp(b,t)+Vector2(drift,slack)*sin(PI*t)
 		line.append(p);shade.append(p+Vector2(2,4));gleam.append(p-Vector2(.4,1.3))
 	v.draw_polyline(shade,Color("#1e342f99"),5.8,true)
 	v.draw_polyline(line,col.darkened(.34),5.4,true)
@@ -170,26 +157,4 @@ func draw(v,g)->void:
 	for i in range(1,path.size()):
 		strand(v,node(CELLS[path[i-1]]),node(CELLS[path[i]]),slack,RED)
 	for n in path:knot(v,node(CELLS[n]),RED)
-	if not done:
-		var tip:=Vector2(700+tension*18,374)
-		var anchor:Vector2=node(CELLS[0]) if path.is_empty() else node(CELLS[path.back()])
-		if not path.is_empty():strand(v,anchor,tip+Vector2(10,8),42-tension*5,RED)
-		v.draw_texture_rect(SHUTTLE,shuttle_box(),false)
-		if by_key and stitches.size()<3:
-			v.draw_arc(node(CELLS[focus]),14,-2.8,2.45,26,Color("#fff0bd"),2,true)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,360,66),false)
-	v.label_text(Vector2(27,43),"南堤 · 晒网架",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#253d38ed"));v.center(EXIT.get_center()+Vector2(0,5),"起身  Esc",15,v.CREAM)
-	v.rect(0,431,960,109,Color("#233932"))
-	var line:=hint
-	if done:line="两指把网一撑，新补的一眼和旁边的一样宽。"
-	elif line=="":line=["两处断头起了毛。挑一头，把朱线系上。","邻眼有多宽，这一眼也该有多宽。兜过下面一个旧结。","把梭子穿回另一处断头。","拖着木梭收放余线，比着旧网眼的弧度，再收结。"][stitches.size()]
-	v.label_text(Vector2(30,469),line,19,v.CREAM)
-	if done:
-		v.label_text(Vector2(30,510),"朱线会留在这张网上。",15,v.DIM)
-	else:
-		v.label_text(Vector2(30,510),"点绳结穿线    ·    ← → 选位置，E 穿线" if stitches.size()<3 else "拖梭子左右收放    ·    ← → 微调，E 收结",15,v.DIM)
-		if not stitches.is_empty():
-			v.draw_rect(UNDO,Color("#364e43"));v.center(UNDO.get_center()+Vector2(0,5),"退一针  R",15,v.CREAM)
-	if done or stitches.size()==3:
-		v.draw_rect(TIE,Color("#dfbe8d"));v.center(TIE.get_center()+Vector2(0,5),"起身" if done else "收结",16,Color("#253931"))
+	Detail.draw(v,self,done)
