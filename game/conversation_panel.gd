@@ -51,6 +51,7 @@ const FOLDS := {
 	"ferry_guest_stub":["boatwoman","guest_ticket:match"],"piling_hemp":["boatwoman","piling_twist"],"piling_print":["boatwoman","read_piling"],
 	"heel_walk_west":["boatwoman","heel_witness"],"heel_quay":["boatwoman","heel_witness"],
 	"ticket_fibre":["boatwoman","ticket_stock"],"skipping_arch":["boatwoman","skip_echo"],
+	"skip_three":["boatwoman","skip_chimes"],
 	"tea_window_shaving":["teaman","teasight:report"],"tea_window_float":["teaman","teasight:report"],
 	"window_answer":["teaman","windowknock:report"],"gate_fish":["douzi","lattice:child"],
 	"kite_span":["mother","kite_window"],"shuttle_ring":["mother","shuttle:mother"],

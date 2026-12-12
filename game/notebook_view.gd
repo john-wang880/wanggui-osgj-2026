@@ -123,6 +123,12 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect(g.rice.TABLE,card,false);draw_texture_rect(g.rice.PACKET,Rect2(card.position+card.size*Vector2(.19,.26),card.size*Vector2(.62,.51)),false);return
 	if id=="kite_span":
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
+	if id=="skip_three":
+		draw_texture_rect(g.skipping.BANK,card,false)
+		for i in 3:
+			var point:Vector2=card.position+card.size*Vector2(.31+.19*i,.8-.13*i)
+			g.skipping.bells.draw_float(self,point,card.size.x*(.0031-.00044*i),true)
+		return
 	if id=="skipping_arch":
 		draw_texture_rect(g.skipping.BANK,card,false);g.skipping.stone(self,0,card.position+card.size*Vector2(.25,.92),card.size.x*.15);return
 	if id in ["fold_ferry_word","ferry_guest_stub","ferry_guest_pair","ferry_guest_names"]:

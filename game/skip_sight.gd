@@ -8,8 +8,11 @@ const MIST:=Color("#cbdfd3")
 
 static func bank(v,g,s)->void:
 	Ink.wash(v,Vector2(924,13),Vector2(153,74),.94)
-	Ink.action(v,s.BACK,"Esc","收船" if s.boat.active else "起身",false,CREAM)
+	Ink.action(v,s.BACK,"Esc","收船" if s.boat.active else ("收铃" if s.bells.active else "起身"),false,CREAM)
 	Ink.wash(v,Vector2(71,6),Vector2(261,108),.93)
+	if s.bells.active:
+		s.bells.field(v)
+		return
 	if s.boat.active:
 		Ink.drop(v,Vector2(28,33),GOLD,7.)
 		v.label_text(Vector2(45,41),"水漂送纸船",21,CREAM,true)
@@ -59,7 +62,7 @@ static func prompt(s)->String:
 
 static func ledge(v,g,s)->void:
 	Ink.wash(v,Vector2(468,576),Vector2(975,152),.98)
-	if not s.flying and not s.boat.active:s.boat.shelf(v)
+	if not s.flying and not s.boat.active and not s.bells.active:s.boat.shelf(v)
 	for i in 3:
 		var at:Vector2=s.SHELF[i]-Vector2(0,10)
 		var chosen:bool=s.selected==i
@@ -71,6 +74,12 @@ static func ledge(v,g,s)->void:
 	if s.boat.active:
 		s.boat.footer(v,g,s)
 		return
-	v.label_text(Vector2(382,493),prompt(s),18,GOLD if s.passed and not s.words.is_empty() else CREAM,true)
+	if s.bells.available(g,s):s.bells.button(v)
+	var text:String=s.bells.prompt(s) if s.bells.active else prompt(s)
+	var golden:bool=s.bells.cleared() if s.bells.active else s.passed and not s.words.is_empty()
+	v.label_text(Vector2(363,493),text,18,GOLD if golden else CREAM,true)
+	if s.bells.won() and not s.flying:
+		Ink.action(v,s.bells.PAGE,"Tab","翻到三只铃那一页",false,JADE)
+		return
 	var cue:="白圈是第一处落水点" if s.show_aim else "1  2  3  换石片"
-	v.label_text(Vector2(383,522),cue+"     ·     方向键瞄准    空格掷出",15,MIST,true)
+	v.label_text(Vector2(364,522),cue+"     ·     方向键瞄准    空格掷出",15,MIST,true)

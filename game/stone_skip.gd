@@ -19,6 +19,7 @@ const NAMES:=["薄青片","扁白片","圆黄石"]
 const WIDTH:=[87.,76.,53.]
 const BACK:=Rect2(846,15,96,33)
 var boat:=preload("res://skip_paper_run.gd").new()
+var bells:=preload("res://skip_chimes.gd").new()
 var selected:=0
 var aim:=Vector2(515,331)
 var grip:=false
@@ -38,7 +39,7 @@ var words:=""
 
 func open(g)->void:
 	g.scene_walk.stop();g.screen="stone_skip";g.moving=false
-	boat.active=false;selected=0;aim=Vector2(515,331);rest();paused=false
+	bells.active=false;boat.active=false;selected=0;aim=Vector2(515,331);rest();paused=false
 	flying=false;ripples.clear();words=""
 
 func rest()->void:
@@ -46,6 +47,7 @@ func rest()->void:
 
 func close(g)->void:
 	if boat.active:boat.leave(g,self);return
+	if bells.active:bells.sound.stop();open(g);return
 	if flying:record(g)
 	rest();flying=false;ripples.clear();g.screen="walk"
 
@@ -87,6 +89,8 @@ func release_rise(y:float)->float:return -.65+clampf((184-y)/72,0,1)*3.8
 
 func cast(g)->void:
 	if flying or (boat.active and boat.arrived):return
+	if bells.active:
+		bells.tried=true;bells.rung=0;bells.wave=0.
 	if boat.active:boat.cast(self)
 	rest();depth=0;height=LAUNCH_HEIGHT
 	speed=release_speed(aim.y)
@@ -102,7 +106,7 @@ func touch(g,sink:bool)->void:
 
 func finish(g)->void:
 	flying=false
-	if boat.active:return
+	if boat.active or bells.active:return
 	record(g)
 	if passed:words="越过桥影，石拱里又回了一声。"
 	elif skips>0:words="还差一点。往远处拖，让它多跳几下。"
@@ -128,6 +132,7 @@ func travel(g,dt:float)->void:
 	height=0
 	var sink:=sinks(-rise,speed)
 	touch(g,sink)
+	if bells.active:bells.strike(g,surface(depth))
 	if sink:finish(g);return
 	skips+=1;height=.004
 	rise=minf(-rise*.64+.65,2.9)*[1.,.88,.64][selected]
@@ -141,6 +146,7 @@ func tick(g,dt:float)->void:
 		var delta:=minf(left,1./120.)
 		for r in ripples:r.age+=delta
 		while not ripples.is_empty() and ripples[0].age>1.5:ripples.pop_front()
+		if bells.active:bells.wave=maxf(0.,bells.wave-delta)
 		if flying:travel(g,delta)
 		if boat.active:boat.advance(g,self,delta)
 		left-=delta
@@ -163,7 +169,11 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 		if e.pressed and boat.AGAIN.has_point(at):boat.launch(g,self,true)
 		return
 	if flying:return
-	if e.pressed and not boat.active and (boat.INVITE.has_point(at) or boat.SHELF_BOAT.has_point(at)):boat.launch(g,self);return
+	if e.pressed and bells.won() and bells.PAGE.has_point(at):bells.read(g,self);return
+	if e.pressed and bells.available(g,self) and bells.BUTTON.has_point(at):
+		bells.start(g,self);return
+	if bells.cleared():return
+	if e.pressed and not boat.active and not bells.active and (boat.INVITE.has_point(at) or boat.SHELF_BOAT.has_point(at)):boat.launch(g,self);return
 	if e.pressed:
 		for i in 3:
 			if Rect2(SHELF[i]-Vector2(45,35),Vector2(90,75)).has_point(at):
@@ -180,7 +190,11 @@ func key(g,k:Key,echo:bool)->void:
 		if k==KEY_R and not echo:boat.launch(g,self,true)
 		return
 	if flying:return
-	if k==KEY_G and not echo and not boat.active:boat.launch(g,self);return
+	if not echo and bells.won() and k==KEY_TAB:bells.read(g,self);return
+	if not echo and bells.available(g,self) and (k==KEY_B or (bells.cleared() and k in [KEY_E,KEY_ENTER,KEY_SPACE])):
+		bells.start(g,self);return
+	if bells.cleared():return
+	if k==KEY_G and not echo and not boat.active and not bells.active:boat.launch(g,self);return
 	var current:Vector2=boat.cursor if boat.active else aim
 	match k:
 		KEY_A,KEY_LEFT:aim_at(current+Vector2.LEFT*15)

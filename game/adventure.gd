@@ -260,7 +260,7 @@ func _ready()->void:
 	renderer.g=self;renderer.z_index=3;add_child(renderer)
 	renderer.add_child(dusk_lamp)
 	minimap.g=self;minimap.z_index=1;add_child(minimap);minimap.hide()
-	for n in [music,steps,sound,knocking,whistle]:add_child(n)
+	for n in [music,steps,sound,knocking,whistle,skipping.bells.sound]:add_child(n)
 	music.stream=preload("res://assets/water_night.ogg");music.stream.loop=true;music.volume_db=-18;music.play()
 	steps.volume_db=-14;sound.volume_db=-11
 	load_slot()
@@ -290,7 +290,7 @@ func play_foley(stream:AudioStream)->void:
 
 func hush()->void:
 	whistle.quiet()
-	for n in [music,steps,sound,knocking]:n.stop()
+	for n in [music,steps,sound,knocking,skipping.bells.sound]:n.stop()
 func shutdown()->void:
 	if closing:return
 	if screen=="shared_tea":shared_tea.rest(self)
@@ -987,6 +987,7 @@ func prepare_options(id:String)->void:
 		var question := ["问沈娘渡条里的鱼尾纹","ticket_stock"]
 		if ticket_light.pending and ticket_light.may_ask(self): options.push_front(question)
 		else: options.append(question)
+	if id=="boatwoman" and room=="street" and notes.has("skip_three"):options.append(["问沈娘水上三只铃的来历","skip_chimes"])
 	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
 	if id=="boatwoman" and room=="street" and (notes.has("heel_quay") or notes.has("heel_walk_west")):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
