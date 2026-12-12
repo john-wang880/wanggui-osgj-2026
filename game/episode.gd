@@ -72,6 +72,8 @@ const JOURNAL={
 	"balsam_by_home":"我在家门边铺石间的松土里留下一粒籽，用一片碎瓦做了记号。",
 	"balsam_by_tea":"我从家门一路带来一粒凤仙籽，把它种在茶铺门前有日光的石缝里。",
 	"balsam_eaves":"我把两截竹槽挪到一块儿，檐水穿过竹节，一滴滴落进门边凤仙的根土。",
+	"piling_hemp":"揭起拓片，宽印里粘着一小绺麻。我顺着纹路抽出来，麻股里还捻着一根细红丝。",
+	"piling_twist":"沈娘说，捻进红丝是爹认自家粗缆的记号。木桩上留下的麻，能认船，认不出离岸的时辰。",
 	"piling_print":"薄纸贴在空桩上。用炭从一边擦到另一边，上下留下两道白印。下面那道宽得多。",
 	"piling_reader":"沈娘说，她用细绳拴小划子，留下上头的窄印。爹的船使粗缆，常在下头那道宽印里系稳。",
 	"dry_tea_note":"檐水落在石板上，茶伯接过字条时，「桂花」两个字还清楚。",
@@ -224,6 +226,7 @@ static func entries(g,id:String)->Array:
 			if g.notes.has("piling_print"):a.push_front(["把桩上的缆痕拓片给沈娘看","read_piling"])
 			if g.notes.has("bare_piling") and not g.notes.has("mooring"):a.push_front(["问沈娘那根空桩系过谁的船","askfloat"])
 			if w.lamp:a.push_front(["把旧灯递给沈娘看","showlamp"])
+			if g.room == "street" and g.notes.has("piling_hemp"): a.push_front(["给沈娘看拓片里的红丝","piling_twist"])
 			return a
 		"mother":
 			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
@@ -359,6 +362,9 @@ static func run(g,a:String)->void:
 		"racklook":g.say("阿澄","长钩挂过的地方有一道干印。干布下面还压着一包火种。")
 		"read_piling":
 			g.fact("piling_reader");g.say("沈娘","上头浅浅一线，是我那条小划子的细绳磨的。","你爹使的是粗缆。看，贴着下头那道宽印系，船才不晃。")
+		"piling_twist":
+			g.fact("piling_twist")
+			g.say("沈娘","反着捻一根红丝……你爹的粗缆。夜里摸不清是哪家的绳，他就想了这个法子。","绳是他的。可这一绺麻，兴许上回泊船就留在那儿了。")
 		"askfloat":
 			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
 		"askhook":g.say("沈娘","用吧。钩柄搭在台上。有东西够不着的时候，下一级木阶，脚要踩实。")

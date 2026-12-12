@@ -136,6 +136,10 @@ func note_scene(id:String,card:Rect2)->void:
 		var height:=card.size.y*.81
 		g.garden.plant(self,Rect2(card.get_center().x-height*.37,card.end.y-height,height*.74,height),1)
 		return
+	if id in ["piling_hemp","piling_twist"]:
+		g.piling.impression(self,card,g.piling.masks(g))
+		g.piling.thread.strand(self,card.position+card.size*Vector2(.19,.72),card.position+card.size*Vector2(.81,.69),card.size.x/245.,true)
+		return
 	if id in ["piling_print","piling_reader"]:
 		g.piling.impression(self,card,g.piling.masks(g));return
 	if id=="tide_letter":

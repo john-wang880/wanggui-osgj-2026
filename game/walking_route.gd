@@ -197,6 +197,13 @@ func early_path(g, b: Dictionary) -> PackedVector2Array:
 		for foot: Vector2 in [side, b.p.move_toward(g.hero, 32)]:
 			if not can_use_here(g, foot, b.p, b.id) or not clear_line(g, foot, b.p.move_toward(foot, 23)): continue
 			if clear_line(g, g.hero, foot): return PackedVector2Array([g.hero, foot])
+	# A nearby prop often has a clear approach before the whole bank has
+	# been sampled. Check interaction priority as well as floor and people.
+	if not b.get("person",false) and g.hero.distance_squared_to(b.p) < 310*310:
+		for distance in [27., 12., 0.]:
+			var spot: Vector2 = b.p.move_toward(g.hero,distance)
+			if not can_use_here(g,spot,b.p,b.id) or not foot_ok(g,spot): continue
+			if clear_line(g,g.hero,spot): return PackedVector2Array([g.hero,spot])
 	if g.room in ["home", "tea"]:
 		var foot: Vector2 = b.p.move_toward(g.hero, 46)
 		if can_use_here(g, foot, b.p, b.id) and clear_line(g, g.hero, foot):

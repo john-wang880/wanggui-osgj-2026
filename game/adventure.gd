@@ -715,7 +715,7 @@ func _process(dt:float)->void:
 		garden.tick(self,dt)
 		if screen=="eaves_garden":renderer.queue_redraw()
 	if screen=="piling_lines":piling_lines.tick(self,dt)
-	if screen=="piling_rubbing" and piling.direction!=0:piling.tick(self,dt);renderer.queue_redraw()
+	if screen=="piling_rubbing" and (piling.direction!=0 or piling.thread.held):piling.tick(self,dt);renderer.queue_redraw()
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()

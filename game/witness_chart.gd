@@ -184,7 +184,10 @@ func travel(g,id:String)->void:
 	if not g.notes.has(id):return
 	g.guide_note=id;g.guide_target="west" if id=="witness_west" else "east"
 	g.show_minimap=true;g.screen="walk";g.lines.clear();g.after="";g.focus=0
-	g.alert("路签 · "+g.route_name(),2.2);g.persist()
+	g.alert("路签 · "+g.route_name(),2.2)
+	g.chosen_spot = ""
+	if g.scene_walk.can_follow(g): g.scene_walk.toggle_pin(g)
+	g.persist()
 
 func inspect_post(g)->void:
 	if g.active=="piling_lines" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"walk");return

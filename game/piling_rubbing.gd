@@ -12,6 +12,7 @@ const PIECES:=20
 const FULL:=(1<<PIECES)-1
 const DARK:=Color("#29473f")
 const LIGHT:=Color("#f4ead2")
+var thread := preload("res://piling_thread.gd").new()
 var return_to:="walk"
 var mounted:=false
 var lifted:=false
@@ -22,7 +23,7 @@ var pen:=Vector2.ZERO
 var direction:=0
 var message:=""
 
-func entry(g)->bool:return g.current_note() in ["piling_print","piling_reader"]
+func entry(g)->bool:return g.current_note() in ["piling_print","piling_reader","piling_hemp","piling_twist"]
 
 func groove(i:int,x:float)->float:
 	var t:=clampf((x-SHEET.position.x)/SHEET.size.x,0,1)
@@ -34,6 +35,7 @@ func ready(g)->bool:
 	return int(marks[0])==FULL and int(marks[1])==FULL
 
 func open(g,origin:="walk")->void:
+	thread.reset()
 	return_to=origin
 	lifted=origin=="journal"
 	mounted=bool(g.world.get("piling_paper",false))
@@ -65,7 +67,12 @@ func touch(g,at:Vector2)->void:
 	for index in range(lo,hi+1):marks[i]=int(marks[i])|(1<<index)
 	if before==marks[i]:return
 	g.world["piling_charcoal"]=marks;message=""
-	if ready(g):message="两道白印连上了。捏住纸边，就能揭下来。"
+	if ready(g):
+		message="捏住右边的纸角，往左揭过半张。"
+		g.play_foley(preload("res://assets/paper_rustle.wav"))
+	elif int(marks[i])==FULL:
+		message="这道印齐了。再拓一道。"
+		g.play_foley(preload("res://assets/hemp_rough.wav"))
 
 func stroke(g,at:Vector2)->void:
 	var start:=pen
@@ -75,6 +82,7 @@ func stroke(g,at:Vector2)->void:
 
 func rest(g)->void:
 	direction=0;rubbing=false;holding_paper=false
+	thread.reset()
 	g.persist()
 
 func leave(g)->void:
@@ -91,9 +99,23 @@ func lift(g)->void:
 
 func key(g,k:Key,down:bool)->void:
 	if not down:
+		if k in [KEY_D,KEY_RIGHT]:thread.held=false
 		if (direction<0 and k in [KEY_A,KEY_LEFT]) or (direction>0 and k in [KEY_D,KEY_RIGHT]):rest(g)
 		return
-	if k==KEY_Y and return_to=="walk" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"piling_rubbing");return
+	if thread.grip != "":
+		if k == KEY_ESCAPE: thread.reset()
+		return
+	if lifted and k == KEY_O:
+		thread.seek(g,self)
+		return
+	if lifted and not thread.found(g) and k in [KEY_RIGHT,KEY_D]:
+		thread.held = true
+		thread.tick(g,self,.09)
+		return
+	if k==KEY_Y and return_to=="walk" and g.world.get("piling_lines_lent",false):
+		rest(g)
+		g.piling_lines.open(g,"piling_rubbing")
+		return
 	if k==KEY_ESCAPE:leave(g);return
 	if k in [KEY_E,KEY_ENTER]:lift(g);return
 	if lifted or not mounted:return
@@ -110,9 +132,15 @@ func key_step(g,dist:float)->void:
 	stroke(g,Vector2(x,groove(row,x)))
 
 func tick(g,dt:float)->void:
+	thread.tick(g,self,dt)
 	if direction!=0:key_step(g,dt*250)
 
 func pointer(g,e:InputEvent,at:Vector2)->void:
+	if thread.grip != "":
+		if e is InputEventMouseMotion: thread.drag(g,self,at,false)
+		elif e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			thread.drag(g,self,at,true)
+		return
 	if e is InputEventMouseMotion:
 		if holding_paper:pen=at
 		elif rubbing:stroke(g,at)
@@ -124,9 +152,13 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 			else:holding_paper=false
 		if rubbing:stroke(g,at);rest(g)
 		return
-	if g.piling_lines.ENTRY.has_point(at) and return_to=="walk" and g.world.get("piling_lines_lent",false):g.piling_lines.open(g,"piling_rubbing");return
+	if g.piling_lines.ENTRY.has_point(at) and return_to=="walk" and g.world.get("piling_lines_lent",false):
+		rest(g)
+		g.piling_lines.open(g,"piling_rubbing")
+		return
 	if CLOSE.has_point(at):leave(g);return
 	if ACTION.has_point(at):lift(g);return
+	if thread.press(g,self,at):return
 	if lifted:return
 	if not mounted:
 		if FOLDED.has_point(at):holding_paper=true;pen=at
@@ -135,7 +167,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 				feel(g);g.persist()
 			else:message="指下只有顺着桩身长的木纹。"
 		return
-	if SHEET.has_point(at):direction=0;rubbing=true;pen=at;touch(g,at)
+	if SHEET.has_point(at) and not ready(g):direction=0;rubbing=true;pen=at;touch(g,at)
 
 func ink(v,rect:Rect2,region:Rect2,opacity:=1.0)->void:
 	var uv:=region.position/PRINT.get_size()
@@ -180,7 +212,8 @@ func draw(v,g)->void:
 	v.draw_texture_rect(WOOD,Rect2(0,0,960,540),false)
 	if lifted:
 		v.draw_rect(Rect2(0,0,960,540),Color("#182d28b8"))
-		impression(v,Rect2(188,113,583,310),masks(g))
+		impression(v,thread.PRINT,masks(g))
+		thread.exhibit(v,g)
 		v.center(Vector2(480,92),"西渡的缆痕拓片",28,LIGHT,true)
 		v.center(Vector2(480,451),"西渡木桩　　阿澄拓",16,LIGHT)
 	else:
@@ -188,20 +221,32 @@ func draw(v,g)->void:
 		v.label_text(Vector2(37,56),"西渡空桩",28,DARK,true)
 		v.label_text(Vector2(39,85),"石阶边 · 缆绳磨过的地方",15,DARK)
 		if mounted:
-			impression(v,SHEET,masks(g));paper_creases(v);charcoal(v,pen)
+			if ready(g):
+				thread.fold(v,self)
+			else:
+				impression(v,SHEET,masks(g));paper_creases(v);charcoal(v,pen)
 		else:
 			var rect:=FOLDED if not holding_paper else Rect2(pen-Vector2(68,28),Vector2(136,64))
 			v.draw_texture_rect(PAPER,rect,false)
 			v.draw_line(rect.position+Vector2(9,rect.size.y*.76),rect.position+rect.size*Vector2(.88,.21),Color("#b6a98c"),1.3,true)
 			if not holding_paper:v.center(rect.get_center()+Vector2(0,5),"薄纸",19,DARK,true)
-	v.draw_rect(Rect2(0,474,960,66),Color("#223e36ec"))
+	thread.Ink.mist(v,Rect2(0,449,960,38),Color(thread.SHADE,0),thread.SHADE)
+	v.draw_rect(Rect2(0,487,960,53),thread.SHADE)
 	var cmd:="E  收好拓片" if lifted else ("E  揭下拓片" if mounted else "E  把纸贴上木桩")
 	if lifted and return_to=="journal":cmd="E  合上拓片"
-	g.testimony.button(v,ACTION,cmd)
+	v.draw_texture_rect(PAPER,ACTION.grow(3),false,Color("#f6dca8"))
+	v.center(ACTION.get_center()+Vector2(0,6),cmd,16,DARK,true)
 	if return_to=="walk" and g.world.get("piling_lines_lent",false):g.testimony.button(v,g.piling_lines.ENTRY,"Y　拿绳样试槽")
 	g.testimony.button(v,CLOSE,"Esc  "+("合起" if lifted else "离开"))
-	var help:="可以带给沈娘，问问宽窄两道印怎么来的。" if lifted else message
-	if lifted and g.notes.has("piling_reader"):help="沈娘的小划子系细绳，爹的船系在下头的宽槽里。"
-	if help=="":
+	var help := message
+	if lifted:
+		if thread.may_ask(g):
+			g.testimony.button(v,thread.ASK,"O  拿给沈娘看")
+		if help == "":
+			if g.notes.has("piling_twist"): help = "反捻的红丝，原来是爹给自家粗缆留的记号。"
+			elif thread.found(g): help = "两股麻反着捻，缝里夹着一根细细的红丝。"
+			else: help = "捏住翘起的麻头往右抽，或按住 D。"
+	elif mounted and ready(g): help = "拖住右边的纸角往左揭，或按 E。"
+	elif help == "":
 		help="按住鼠标擦印　·　W / S 换缆槽，按住 A / D 横擦" if mounted else "摸摸旧缆槽，或把薄纸拖到桩上。"
-	v.label_text(Vector2(248,508),help,16,LIGHT)
+	v.label_text(Vector2(250,508),help,16,LIGHT)

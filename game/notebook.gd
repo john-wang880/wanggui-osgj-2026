@@ -64,6 +64,8 @@ const ENTRIES={
 	"balsam_by_home":["门前那粒凤仙籽","亲手种下","west","balsam_by_home","家门外的石缝"],
 	"balsam_by_tea":["隔着桥种下的凤仙","亲手种下","east","balsam_by_tea","茶铺前的石缝"],
 	"balsam_eaves":["檐水落进凤仙根边","亲手引水","west","eaves_flower","家门外的瓦盆"],
+	"piling_hemp":["拓片里的一绺麻","亲手抽出","west","boatwoman","西渡沈娘处"],
+	"piling_twist":["粗缆里的细红丝","听沈娘说","west","witness_post","西渡空桩"],
 	"piling_print":["宽窄两道缆痕","亲手拓下","west","witness_post","西渡空桩"],
 	"piling_reader":["沈娘认得桩上的宽印","当面听到","west","boatwoman","西渡岸边"],
 	"dry_tea_note":["檐下护住的字","亲手送到","tea","teaman","茶铺柜台"],
