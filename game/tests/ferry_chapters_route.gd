@@ -47,6 +47,10 @@ func run()->void:
 	pick("水街片段");pick("接一家人回西渡")
 	check(g.room=="street" and g.world.get("moored_family",false),"return story resumes its completed rescue")
 	back_to_title();check(FileAccess.get_file_as_bytes(chapter_file)==main,"main journey is byte-for-byte intact")
-	g.writer.poll(true);cleanup();await create_timer(.3).timeout
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.30).timeout
+	cleanup()
+	await create_timer(.30).timeout
 	print("FERRY_CHAPTERS ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

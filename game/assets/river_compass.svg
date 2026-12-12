@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="-24 -24 48 48">
+ <defs>
+  <linearGradient id="brass" x2=".3" y2="1">
+   <stop stop-color="#b47c3f"/><stop offset=".38" stop-color="#ffe5a1"/><stop offset=".68" stop-color="#daa85d"/><stop offset="1" stop-color="#815831"/>
+  </linearGradient>
+  <g id="wind">
+   <path d="M0-22L3-18L0-14L-3-18Z" fill="#edc67d" stroke="#392a21" stroke-width=".7"/>
+   <path d="M0-22L0-15L-2-18Z" fill="#fff5cf"/>
+   <path d="M5-16L4-13M11-12L8-9M14-8L12-7" fill="none" stroke="#ffdd9c" stroke-width=".93"/>
+  </g>
+ </defs>
+ <circle r="19.5" fill="#082524" stroke="#192a21" stroke-width="3"/>
+ <circle r="18.25" fill="#153d3b" stroke="url(#brass)" stroke-width="2.6"/>
+ <circle r="11.2" fill="#102524" stroke="#f0d298" stroke-width=".85"/>
+ <path d="M-15 5Q-10 10-4 8M15 5Q10 10 4 8" fill="none" stroke="#68a78e" stroke-width="1.4"/>
+ <use xlink:href="#wind"/><use xlink:href="#wind" transform="rotate(90)"/>
+ <use xlink:href="#wind" transform="rotate(180)"/><use xlink:href="#wind" transform="rotate(270)"/>
+</svg>

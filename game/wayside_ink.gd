@@ -45,8 +45,14 @@ static func card(v,g,s,comparing:bool) -> void:
 	else:
 		var id:int=s.current(g)
 		s.vignette(v,id,s.Match.PICTURE)
-		v.center(Vector2(823,293),s.HINTS[id],15,s.PEN,true)
-		if not comparing:
+		var door:String=s.doorway(g) if not comparing else ""
+		v.center(Vector2(823,293),s.clue(g,id),15,s.PEN,true)
+		if door!="":
+			var label:="去水街" if door=="exit" else "进茶铺"
+			if g.scene_walk.slip_door:label="停下"
+			v.draw_texture_rect(s.PAPER,s.THRESHOLD.grow(-3),false,DEEP)
+			Ink.action(v,s.THRESHOLD.grow(-4),"O",label,false,GOLD)
+		elif not comparing and g.room==s.ROOMS[id]:
 			v.draw_texture_rect(s.PAPER,Rect2(859,249,72,25),false,Color("#1a3b39f3"))
 			v.center(Vector2(895,266),"拖到景里",14,SILK)
 		var text := "E  认这一处" if comparing else "L  举笺对照"

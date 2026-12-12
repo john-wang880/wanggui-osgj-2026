@@ -29,10 +29,10 @@ static func rim(m, rect: Rect2, tint: Color) -> void:
 static func sheet(m) -> void:
 	var large: bool=m.cached_expanded
 	if m.first_fold:
-		Ink.wash(m,Vector2(103,14),Vector2(144,50),.84)
-		m.draw_arc(m.fold.COMPASS,10.,0.,TAU,28,BRASS,1.,true)
-		title(m,Vector2(45,23),m.Places.NAMES[m.room],15)
-		m.caption(Vector2(103,23),"M  地图",14,MINT)
+		Ink.wash(m,Vector2(102,10),Vector2(143,53),.92)
+		m.draw_texture_rect(preload("res://assets/river_compass.svg"),Rect2(m.fold.COMPASS-Vector2(24,24),Vector2(48,48)),false)
+		title(m,Vector2(52,24),m.Places.NAMES[m.room],15)
+		title(m,Vector2(120,23),"按住 M",13,MINT)
 		return
 	if not m.cached_open:
 		Ink.wash(m,Vector2(146,10),Vector2(85,44),.84)

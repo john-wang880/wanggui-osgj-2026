@@ -13,7 +13,7 @@ const GROUND:=[Vector2(317,427),Vector2(449,704),Vector2(515,754),Vector2(740,52
 const SIDE_NET := Rect2(24,309,163,122)
 const LOOK:=[Rect2(217,197,193,209),Rect2(268,595,166,175),Rect2(527,692,156,218),Rect2(544,459,418,109),preload("res://tea_front.gd").KETTLE,Rect2(586,253,104,109)]
 const NAMES:=["挂渔网的门","白花下的瓮","系在岸边的乌篷","四根石柱的桥","篷布边的黑壶","炉膛里的火"]
-const HINTS:=["先出门，回头看门楣。","贴着西岸，往白花下走。","再顺着岸边看船篷。","过柳树，看石桥的两头。","到了对岸，沿布篷找水壶。","跨进铺门，找生着火的小炉。"]
+const HINTS:=["回头看，哪扇门上挂着网？","贴着西岸，往白花下走。","再顺着岸边看船篷。","过柳树，看石桥的两头。","到了对岸，沿布篷找水壶。","炉火正旺，找一找那团火。"]
 const Ink := preload("res://wayside_ink.gd")
 const Match := preload("res://wayside_match.gd")
 const REACH := 108.
@@ -22,6 +22,7 @@ var moon := preload("res://tea_moon.gd").new()
 var matching := Match.new()
 const CARD:=Rect2(702,131,241,212)
 const TAB:=Rect2(837,145,105,28)
+const THRESHOLD:=Rect2(801,231,130,43)
 const COMPARE:=Rect2(715,305,113,35)
 const FOLD:=Rect2(838,305,94,35)
 var drawn_offset:=Vector2.ZERO
@@ -56,7 +57,7 @@ func take(g,name_:String)->void:
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist();g.renderer.queue_redraw()
 
 func fold(g)->void:
-	if g.scene_walk.slip_site>=0 or g.scene_walk.to_secret:g.scene_walk.stop()
+	if g.scene_walk.slip_site>=0 or g.scene_walk.to_secret or g.scene_walk.slip_door:g.scene_walk.stop()
 	var saved:=state(g).duplicate();saved["open"]=not opened(g);g.world["wayside_slips"]=saved
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist();g.renderer.queue_redraw()
 
@@ -108,6 +109,31 @@ func paper_offset(g)->Vector2:
 	if obscures:return Vector2(-684,98 if g.Sketch.pocket_kind(g)>=0 else 0)
 	return Vector2.ZERO
 
+func clue(g,id:int)->String:
+	if g.room==ROOMS[id]:return HINTS[id]
+	if g.room=="street":return "跨进茶铺，找生着火的小炉。"
+	if g.room=="home" and id==0:return "先出门，回头看门楣。"
+	return "先到水街，再找画里的景。"
+
+# The drawing can lead to the next room, never to the answer itself.
+func doorway(g)->String:
+	if not available(g) or not opened(g) or not g.guide_target.is_empty():return ""
+	var id:=current(g)
+	if id<0 or ROOMS[id]==g.room:return ""
+	if g.walking_with_father() or g.mother_walk.hand.joined(g) or g.chestnuts.carrying(g):return ""
+	if g.hold or g.handoff.dragging or g.umbrella.dragging or g.bowl_setting.drag_from_room:return ""
+	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":return ""
+	if g.room in ["home","tea"]:return "exit"
+	if g.room=="street" and ROOMS[id]=="tea":return "tea"
+	return ""
+
+func walk_door(g,id:String)->void:
+	if g.scene_walk.slip_door:
+		g.scene_walk.stop()
+		return
+	g.scene_walk.visit(g,id)
+	g.scene_walk.slip_door=g.scene_walk.spot_id==id
+
 func study(g)->void:
 	if current(g)<0:g.egret_run.open(g)
 	else:compare(g)
@@ -120,6 +146,11 @@ func input(g,e:InputEvent)->bool:
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var at:Vector2=g.renderer.make_input_local(e).position
 		var paper_at:=at-paper_offset(g)
+		if not comparing and THRESHOLD.has_point(paper_at):
+			var door:=doorway(g)
+			if door!="":
+				walk_door(g,door)
+				return true
 		if opened(g) and current(g)>=0 and Match.PICTURE.has_point(paper_at) and not comparing:
 			matching.begin(self,g,at)
 			return true
@@ -145,6 +176,11 @@ func input(g,e:InputEvent)->bool:
 				selected=choices[posmod(choices.find(selected)+offset,choices.size())]
 			elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:identify(g,selected)
 			return true
+		if k==KEY_O:
+			var door:=doorway(g)
+			if door!="":
+				walk_door(g,door)
+				return true
 		if k==KEY_P:fold(g);return true
 		if k==KEY_L and opened(g):study(g);return true
 	return comparing

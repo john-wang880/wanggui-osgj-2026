@@ -193,9 +193,10 @@ func sync(delta:=0.0)->void:
 	if room!=g.room:
 		aiming=false;pencil.visible=false;fold.dragging=false
 		picker.rejected=false;picker.feedback=""
-	# At the first meal, leave the invitation and the table unobstructed.
-	# Opening the map, setting a course or walking restores the full sheet.
-	var first:bool=g.show_first_steps and g.room=="home" and g.guide_target.is_empty()
+	# Leave space for the first meal and a drawing held up to the scene.
+	# Pinned routes and pencil marks always keep their real map coordinates.
+	var drawing:bool=g.room in ["home","street","tea"] and g.wayslip.available(g) and g.wayslip.opened(g)
+	var first:bool=((g.show_first_steps and g.room=="home") or drawing) and g.guide_target.is_empty() and g.map_mark.get("room","")!=g.room
 	var open:bool=(g.show_minimap and not first) or expanded or fold.on_trip(g)
 	var folded:bool=first and g.show_minimap and not open
 	if folded!=first_fold:
@@ -241,6 +242,11 @@ func sync(delta:=0.0)->void:
 	if pointer.visible:
 		pointer.position=fold.COMPASS if first_fold else map_point(g.drawn_hero)
 		pointer.rotation=[PI,-PI/2,PI/2,0.0][g.facing]
+		if first_fold and drawing:
+			var door:String=g.wayslip.doorway(g)
+			if door!="" and g.local_spots.has(door):
+				var gap:Vector2=g.local_spots[door].p-g.drawn_hero
+				if gap.length_squared()>1.:pointer.rotation=gap.angle()+PI*.5
 
 func caption(at:Vector2,s:String,size:int,color:Color)->void:
 	draw_string(FONT,at,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
