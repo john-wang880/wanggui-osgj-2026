@@ -1,4 +1,5 @@
 extends Node2D
+const Names:=preload("res://map_names.gd")
 const Ink := preload("res://local_map_ink.gd")
 var fold := preload("res://local_map_fold.gd").new()
 const Places=preload("res://places.gd")
@@ -9,9 +10,9 @@ const MAP_AREA=Rect2(9,28,150,60)
 const OPEN_SIZE=Vector2(504,300)
 const OPEN_AREA=Rect2(24,53,456,183)
 const HOLD_SECONDS:=0.30
-const INK=Color("#3c453a")
+const INK=Color("#122f2a85")
 const WATER=Color("#aab9a1b8")
-const PATH_COLOR=Color("#e9d8a6a3")
+const PATH_COLOR=Color("#f4d49a63")
 const GOLD=Color("#ad5438")
 const TEXT=Color("#393b30")
 const JADE := Color("#123333ef")
@@ -59,6 +60,7 @@ var first_fold:=false
 var map_key_down:=false
 var map_key_time:=0.0
 var room:=""
+var legends:Array[Dictionary]=[]
 var gate_open:=false
 var shortcut:=false
 var factor:=1.0
@@ -214,6 +216,9 @@ func sync(delta:=0.0)->void:
 		var extent:Rect2=BOUNDS[room]
 		factor=minf(area.size.x/extent.size.x,area.size.y/extent.size.y)
 		offset=area.get_center()-extent.get_center()*factor
+		# Keep names fixed as the player moves, even when a route is redrawn.
+		legends.clear()
+		if open:legends=Names.layout(self)
 		trail_revision=-1
 		queue_redraw()
 	var target:Dictionary=g.guided_spot() if open and g.guide_target!="" else {}
@@ -266,7 +271,7 @@ func draw_painted_map(paper:Rect2)->void:
 	if not extent.has_area():return
 	var source := Rect2(Vector2(MAP_CELLS[room])+extent.position*0.25,extent.size*0.25)
 	var target := Rect2(map_point(extent.position),extent.size*factor)
-	draw_texture_rect_region(MAP_PAINTINGS,target,source,Color("#e7d9baa9"),false,true)
+	draw_texture_rect_region(MAP_PAINTINGS,target,source,Color("#f4ebd8d4"),false,true)
 
 func _draw()->void:
 	if room=="":return
@@ -312,32 +317,4 @@ func _draw()->void:
 		if not g.world.get("cat_home",false):map_rect(Places.Wharf.SHELF,INK)
 		map_rect(Places.WEST_STEPS,PATH_COLOR)
 		if gate_open:map_rect(Places.GATE,PATH_COLOR)
-	var occupied:Array[Rect2]=[]
-	for b in g.hotspots:
-		var label:String=g.Mark.landmark_name(g,b.id,cached_expanded)
-		if label.is_empty():continue
-		var mark:Vector2=map_point(b.p)
-		var desc:Array=LEGENDS[room].get(b.id,[label,Vector2(6,-5)])
-		Ink.spot(self,mark)
-		var at:Vector2=mark+desc[1]
-		if not cached_expanded and room=="street" and b.id not in ["home","bridge","tea","lamp"]:continue
-		at=label_position(mark,at,label,occupied)
-		if at==Vector2.INF:continue
-		var font_size := 14 if cached_expanded else 12
-		draw_string_outline(FONT,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color("#122824ed"))
-		caption(at,label,font_size,Color("#fff5d8"))
-
-# Place each name once when the room or the map size changes.
-func label_position(mark:Vector2,preferred:Vector2,label:String,occupied:Array[Rect2])->Vector2:
-	var width:=ceilf(FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14 if cached_expanded else 12).x)
-	var area:=paper_rect().grow(-3)
-	var left:=mark.x-width-5
-	for at:Vector2 in [preferred,mark+Vector2(6,-4),mark+Vector2(6,15),Vector2(left,mark.y-4),Vector2(left,mark.y+15),mark+Vector2(-width*.5,-16),mark+Vector2(-width*.5,29)]:
-		at.x=clampf(at.x,area.position.x+2,area.end.x-width-2)
-		at.y=clampf(at.y,area.position.y+14,area.end.y-3)
-		var box:=Rect2(at-Vector2(2,14),Vector2(width+4,19))
-		if occupied.any(func(other:Rect2)->bool:return other.intersects(box)):continue
-		occupied.append(box)
-		return at
-	return Vector2.INF
-
+	Names.draw(self)

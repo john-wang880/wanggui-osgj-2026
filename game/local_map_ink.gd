@@ -42,7 +42,8 @@ static func sheet(m) -> void:
 	m.draw_texture_rect(m.PAPER,Rect2(Vector2(2,4),size),false,Color("#211b167b"))
 	m.draw_texture_rect(m.PAPER,Rect2(Vector2.ZERO,size),false,Color("#0b292bfb"))
 	var paper: Rect2=m.paper_rect()
-	m.draw_rect(paper,Color("#35605b"))
+	m.draw_rect(paper,Color("#183b3a"))
+	if large:m.Names.banks(m,paper)
 	m.draw_painted_map(paper)
 	rim(m,paper.grow(1),Color("#eecb88b3"))
 	var name: String=m.Places.NAMES[m.room]
