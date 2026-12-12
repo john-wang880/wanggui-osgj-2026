@@ -56,18 +56,55 @@ static func card(v,g,s,comparing:bool) -> void:
 			v.draw_texture_rect(s.PAPER,Rect2(859,249,72,25),false,Color("#1a3b39f3"))
 			v.center(Vector2(895,266),"拖到景里",14,SILK)
 		var text := "E  认这一处" if comparing else "L  举笺对照"
+		if comparing and s.selected>=0:
+			if g.hero.distance_to(s.GROUND[s.selected])>s.REACH:text="E  走近对照"
+			if s.nearby(g).size()>1:
+				for j in 2:
+					var at:Vector2=s.PAGE[j].get_center()
+					var dx:=4. if j==1 else -4.
+					v.draw_circle(at,12.,DEEP,true,-1,true)
+					v.draw_polyline(PackedVector2Array([at+Vector2(-dx,-6),at+Vector2(dx,0),at+Vector2(-dx,6)]),GOLD,1.8,true)
 		if g.scene_walk.slip_site>=0:text="走近看看…"
 		v.center(s.COMPARE.get_center()+Vector2(0,5),text,15,s.RUST,true)
 	v.draw_line(Vector2(721,303),Vector2(924,303),Color("#97735166"),1.)
 	v.center(s.FOLD.get_center()+Vector2(0,5),"Esc  放下" if comparing else "P  折起",15,s.PEN)
 	v.draw_set_transform(Vector2.ZERO)
 
+static var field:GradientTexture2D
+const SHADE:=Color("#062226a3")
+
+# Draw the scene once. A single cached soft aperture is shared by all
+# six subjects. Fill out to the edges with the same last gradient stop.
+static func aperture(v,box:Rect2)->void:
+	if not field:
+		var ramp:=Gradient.new()
+		ramp.offsets=PackedFloat32Array([0.,.44,.59,.82,1.])
+		ramp.colors=PackedColorArray([Color(SHADE,0.),Color(SHADE,0.),Color(SHADE,.075),Color(SHADE,.47),SHADE])
+		field=GradientTexture2D.new()
+		field.gradient=ramp
+		field.width=256
+		field.height=256
+		field.fill=GradientTexture2D.FILL_RADIAL
+		field.fill_from=Vector2(.5,.5)
+		field.fill_to=Vector2(1.,.5)
+	var span:Vector2=(box.size*.87+Vector2(100,94)).round()
+	var area:=Rect2(box.get_center().round()-span,span*2.)
+	var viewport:=Rect2(0,0,960,540)
+	for edge in [Rect2(0,0,960,area.position.y),Rect2(0,area.end.y,960,540-area.end.y),
+			Rect2(0,area.position.y,area.position.x,area.size.y),Rect2(area.end.x,area.position.y,960-area.end.x,area.size.y)]:
+		if edge.has_area() and viewport.intersects(edge):v.draw_rect(edge.intersection(viewport),SHADE)
+	v.draw_texture_rect(field,area,false)
+
 static func frame(v,g,s) -> void:
 	if s.selected<0:return
 	var site: Rect2=s.LOOK[s.selected]
 	if s.selected==0 and s.matching.dragging and s.SIDE_NET.has_point(g.cam+s.matching.finger/g.zoom_factor):
 		site=s.SIDE_NET
-	var box := Rect2((site.position-g.cam)*g.zoom_factor,site.size*g.zoom_factor)
+	var box:=Rect2((site.position-g.cam)*g.zoom_factor,site.size*g.zoom_factor)
+	if not s.matching.dragging:
+		box=s.view_box(g,s.selected)
+		if not box.has_area():return
+		aperture(v,box)
 	var tint:=GOLD if s.matching.dragging else SILK
 	for corner in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:
 		var delta:Vector2=corner.direction_to(box.get_center()).sign()
@@ -77,7 +114,6 @@ static func frame(v,g,s) -> void:
 		Ink.drop(v,corner+delta*5,tint,3.)
 
 static func compare(v,g,s) -> void:
-	frame(v,g,s)
 	var phrase:String=s.words
 	if s.matching.dragging:
 		var p:Vector2=s.matching.finger
@@ -92,7 +128,13 @@ static func compare(v,g,s) -> void:
 		phrase="把画里那一处，放回水街。"
 		if s.selected>=0: phrase="松手对照  ·  "+s.NAMES[s.selected]
 	elif phrase=="":
-		phrase="点眼前的景物，或用方向键挑一处、按 E 对照。" if s.selected>=0 else "还没看见画里的地方，放下路笺再走几步。"
-	var width:float=v.SERIF.get_string_size(phrase,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+84
-	v.draw_texture_rect(g.pocket.WASH,Rect2(480-width*.5,468,width,48),false)
-	v.center(Vector2(480,498),phrase,17,SILK,true)
+		phrase="还没看见画里的地方，放下路笺再走几步。"
+		if s.selected>=0:
+			var choices:Array=s.nearby(g)
+			if choices.size()<=1 or not choices.has(s.selected):return
+			phrase="←    换一处    →"
+	var width:float=v.SERIF.get_string_size(phrase,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	var mid:Vector2=s.switch_center(g)
+	Ink.wash(v,mid,Vector2(64+width*.68,36),.96)
+	v.center(mid+Vector2(0,6),phrase,17,SILK,true)
+	for side in [-1,1]:Ink.drop(v,mid+Vector2(side*(width*.5+17),0),GOLD,4.)

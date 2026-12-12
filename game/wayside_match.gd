@@ -54,6 +54,11 @@ func drop(s,g,id:int) -> void:
 	if id!=s.current(g):
 		g.alert("这是"+s.NAMES[id]+"，跟画里不一样。",2.)
 		return
+	approach(s,g,id)
+
+# All three inputs (drag, tap and key) must cover the same last stretch.
+func approach(s,g,id:int)->void:
+	g.screen="walk"
 	var foot:Vector2=s.GROUND[id]
 	if g.hero.distance_to(foot)<=s.REACH:
 		s.identify(g,id)

@@ -22,6 +22,7 @@ var moon := preload("res://tea_moon.gd").new()
 var matching := Match.new()
 const CARD:=Rect2(702,131,241,212)
 const TAB:=Rect2(837,145,105,28)
+const PAGE:=[Rect2(704,194,36,55),Rect2(905,194,36,55)]
 const THRESHOLD:=Rect2(801,231,130,43)
 const COMPARE:=Rect2(715,305,113,35)
 const FOLD:=Rect2(838,305,94,35)
@@ -61,17 +62,56 @@ func fold(g)->void:
 	var saved:=state(g).duplicate();saved["open"]=not opened(g);g.world["wayside_slips"]=saved
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist();g.renderer.queue_redraw()
 
+# Include details that can actually be seen across the water. A few
+# pixels at the screen edge are not enough to identify a drawing.
+func view_box(g,id:int)->Rect2:
+	var r:Rect2=LOOK[id]
+	return Rect2((r.position-g.cam)*g.zoom_factor,r.size*g.zoom_factor).intersection(Rect2(8,8,944,514))
+
 func nearby(g)->Array:
 	var options:=[]
 	for i in GROUND.size():
-		if g.room==ROOMS[i] and g.hero.distance_to(GROUND[i])<=205:options.append(i)
-	options.sort_custom(func(a,b):return g.hero.distance_squared_to(GROUND[a])<g.hero.distance_squared_to(GROUND[b]))
+		if g.room!=ROOMS[i]:continue
+		var box:=view_box(g,i)
+		if box.size.x>=32 and box.size.y>=28:options.append(i)
+	options.sort_custom(func(a,b):return LOOK[a].get_center().x<LOOK[b].get_center().x)
 	return options
+
+func choose_view(g,id:int)->void:
+	if id>=0 and id==current(g) and g.room==ROOMS[id] and g.hero.distance_to(GROUND[id])>REACH:
+		matching.approach(self,g,id)
+	else:identify(g,id)
+
+func switch_center(g)->Vector2:
+	if selected>=0 and view_box(g,selected).intersects(Rect2(288,452,384,88)):
+		return Vector2(480,47)
+	return Vector2(480,494)
+
+func switch_at(g,at:Vector2)->int:
+	if selected<0 or not words.is_empty():return 0
+	var delta:=at-switch_center(g)
+	if absf(delta.x)>75. or absf(delta.y)>19.:return 0
+	var choices:=nearby(g)
+	if choices.size()<=1 or not choices.has(selected):return 0
+	return 1 if delta.x>=0. else -1
+
+func cycle(g,step:int)->void:
+	var list:=nearby(g)
+	if list.is_empty():return
+	select_detail(g,list[posmod(list.find(selected)+step,list.size())])
+
+func select_detail(g,id:int)->void:
+	if selected==id:return
+	selected=id
+	words=""
+	g.renderer.queue_redraw()
 
 func compare(g)->void:
 	if not available(g) or not opened(g) or stage(g,route(g))>=3:return
 	g.scene_walk.stop();g.moving=false;words="";g.screen="wayside_look"
-	var list:=nearby(g);selected=-1 if list.is_empty() else int(list[0])
+	selected=-1
+	for i in nearby(g):
+		if selected<0 or g.hero.distance_squared_to(GROUND[i])<g.hero.distance_squared_to(GROUND[selected]):selected=i
 	g.renderer.queue_redraw()
 
 func identify(g,i:int)->void:
@@ -155,26 +195,29 @@ func input(g,e:InputEvent)->bool:
 			matching.begin(self,g,at)
 			return true
 		if comparing:
-			if FOLD.has_point(paper_at):g.screen="walk"
-			elif COMPARE.has_point(paper_at):identify(g,selected)
-			else:identify(g,hit(g,at))
+			var step:=switch_at(g,at)
+			if step!=0:cycle(g,step)
+			elif FOLD.has_point(paper_at):g.screen="walk"
+			elif COMPARE.has_point(paper_at):choose_view(g,selected)
+			elif PAGE[0].has_point(paper_at):cycle(g,-1)
+			elif PAGE[1].has_point(paper_at):cycle(g,1)
+			elif not CARD.has_point(paper_at):choose_view(g,hit(g,at))
 			return true
 		if opened(g) and COMPARE.has_point(paper_at):study(g);return true
 		if (opened(g) and FOLD.has_point(paper_at)) or (not opened(g) and TAB.has_point(paper_at)):fold(g);return true
 		return opened(g) and CARD.has_point(paper_at)
 	if comparing and e is InputEventMouseMotion:
-		var focus:=hit(g,g.renderer.make_input_local(e).position)
-		if focus!=selected:selected=focus;g.renderer.queue_redraw()
+		var at:Vector2=g.renderer.make_input_local(e).position
+		if switch_at(g,at)==0 and not CARD.has_point(at-paper_offset(g)):
+			var focus:=hit(g,at)
+			if focus>=0:select_detail(g,focus)
 		return true
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if comparing:
-			var choices:=nearby(g)
 			if k in [KEY_ESCAPE,KEY_L,KEY_P]:g.screen="walk"
-			elif k in [KEY_LEFT,KEY_RIGHT,KEY_TAB] and not choices.is_empty():
-				var offset:=-1 if k==KEY_LEFT else 1
-				selected=choices[posmod(choices.find(selected)+offset,choices.size())]
-			elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:identify(g,selected)
+			elif k in [KEY_LEFT,KEY_RIGHT,KEY_TAB]:cycle(g,-1 if k==KEY_LEFT else 1)
+			elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:choose_view(g,selected)
 			return true
 		if k==KEY_O:
 			var door:=doorway(g)
@@ -191,6 +234,7 @@ func vignette(v,id:int,box:Rect2)->void:
 func draw(v,g)->void:
 	var comparing:bool=g.screen=="wayside_look"
 	if not comparing and not available(g):return
+	if comparing:Ink.frame(v,g,self)
 	if not matching.dragging:
 		drawn_offset=paper_offset(g)
 		Ink.card(v,g,self,comparing)
