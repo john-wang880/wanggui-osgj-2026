@@ -18,6 +18,7 @@ const WAVE_SPEED:=160.0
 const REACH:=119.0
 enum Phase { IN_HAND, AFLOAT, CAUGHT }
 
+var petals := preload("res://petal_run.gd").new()
 var phase:=Phase.IN_HAND
 var boat:=START
 var speed:=Vector2.ZERO
@@ -59,6 +60,7 @@ func stroke()->Vector2:
 
 func reset()->void:
 	cancel()
+	petals.reset()
 	phase=Phase.IN_HAND;putting_down=0;lift_time=0;empty_time=0;resting=false;boat=STEP;speed=Vector2.ZERO;heading=0
 	ripples.clear();finger=Vector2(-40,0);cooldown=0;save_time=0;key_aim=false
 
@@ -68,17 +70,27 @@ func open(g)->void:
 	var saved:Variant=g.world.get("paper_current_"+g.room)
 	if saved is Vector2 and saved.is_finite() and WATER.has_point(saved):
 		boat=saved;phase=Phase.AFLOAT;words="豆子还守着那只竹筛，纸船又顺水往下走了。"
+		if g.notes.has("caught_paper"):
+			petals.resume(g.world,g.room)
+			if petals.active:words=petals.hint()
 	g.screen="paper_current";g.scene_walk.stop();g.moving=false
 
 func keep(g)->void:
 	var id:String="paper_current_"+g.room
 	if phase==Phase.AFLOAT:g.world[id]=boat
 	else:g.world.erase(id)
+	petals.save_at(g.world,g.room,phase==Phase.AFLOAT)
 	g.persist()
 
-func release(g)->void:
+func offers_petals(g)->bool:
+	return phase!=Phase.AFLOAT and g.notes.has("caught_paper")
+
+func release(g,with_petals:=false)->void:
 	reset();phase=Phase.AFLOAT;boat=START;putting_down=1
 	words="从船身朝竹筛划一下，松手。水纹会从船后推过来。"
+	if with_petals:
+		petals.reset(true)
+		words=petals.hint()
 	g.play_foley(DIP);keep(g)
 
 func rest(g)->void:
@@ -102,7 +114,17 @@ func lift(g)->void:
 	phase=Phase.CAUGHT;empty_time=0;lift_time=0;speed=Vector2.ZERO;ripples.clear()
 	if not g.notes.has("caught_paper"):g.world["paper_sieve_bank"]=g.room;g.fact("caught_paper")
 	words="豆子托起竹筛。船舷上的小鱼也跟着出了水。" if g.world.get("paper_boat_face","")=="outside" else "豆子托起竹筛，弯腰往船肚里看：「鱼还睡在这儿！」"
+	if petals.active:words=petals.land(g)
 	g.play_foley(preload("res://assets/paper_rustle.wav"));keep(g)
+
+func has_page(g)->bool:
+	return phase==Phase.CAUGHT and petals.active and petals.mask==petals.FULL and g.notes.has("petal_boat")
+
+func page(g)->void:
+	close(g)
+	g.open_book()
+	g.note_scroll=g.notes.size()-1-g.notes.find("petal_boat")
+	g.play_foley(preload("res://assets/paper_rustle.wav"))
 
 func splash(g,at:Vector2)->void:
 	if not WATER.has_point(at) or cooldown>0:return
@@ -121,7 +143,9 @@ func key(g,k:Key)->void:
 		return
 	if k==KEY_ESCAPE:close(g);return
 	if resting:resting=false;return
-	if k==KEY_R:release(g);return
+	if k==KEY_TAB and has_page(g):page(g);return
+	if k==KEY_F and offers_petals(g):release(g,true);return
+	if k==KEY_R:release(g,phase==Phase.AFLOAT and petals.active);return
 	if k==KEY_SPACE:
 		if phase==Phase.AFLOAT:lift(g)
 		else:release(g)
@@ -154,9 +178,11 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if BACK.has_point(at):close(g);return
 	if resting:resting=false;return
 	if phase!=Phase.AFLOAT:
-		if HAND.has_point(at) or at.distance_to(boat)<54:release(g)
+		if has_page(g) and Art.PAGE.has_point(at):page(g)
+		elif offers_petals(g) and Art.PETALS.has_point(at):release(g,true)
+		elif HAND.has_point(at) or at.distance_to(boat)<54:release(g)
 		return
-	if Art.REPEAT.has_point(at):release(g);return
+	if Art.REPEAT.has_point(at):release(g,petals.active);return
 	if HAND.has_point(at) or at.distance_to(BASKET)<(68 if inside_sieve() else 53):lift(g);return
 	if at.distance_to(boat)<28.:
 		down=at;drag=Vector2.ZERO
@@ -192,10 +218,17 @@ func tick(g,dt:float)->void:
 		# time to lift the boat, without snapping it into the basket.
 		var over:=inside_sieve()
 		var drift:=(speed+flow)*(.47 if over else 1.)
+		# Petals gather in small eddies. Let the bow settle as each one
+		# lands so the next stroke can turn it against the last wave.
+		if petals.touch_time>0.:drift*=lerpf(1.,.23,smoothstep(0.,.55,petals.touch_time))
 		boat+=drift*step;boat.y=clampf(boat.y,WATER.position.y+17,WATER.end.y-17)
 		boat.x=maxf(40,boat.x)
 		speed*=exp((-10.0 if over else -1.62)*step)
 		heading=lerp_angle(heading,drift.angle(),1-exp(-step*2.8))
+		if petals.active and petals.skim(boat,step):
+			speed*=.28
+			words=petals.hint()
+			g.play_foley(preload("res://assets/little_bell.wav"))
 		if boat.x>WATER.end.x-13:
 			reset();words="纸船擦过筛边。豆子沿着石阶追了两步，又把船递回来。";keep(g);return
 	save_time+=dt
@@ -234,6 +267,7 @@ func paper(v,g)->void:
 	v.draw_set_transform(at+(Vector2(11,5) if g.world.get("paper_boat_face","")=="outside" else Vector2(-11,-4)).rotated(lean),lean,Vector2(.13,.085))
 	v.fish_watermark(Color("#736947"))
 	v.draw_set_transform(Vector2.ZERO)
+	if petals.active:petals.cargo(v,at,lean)
 
 static func paper_face(v,shape:PackedVector2Array,tint:Color)->void:
 	var uv:=PackedVector2Array()
@@ -262,5 +296,6 @@ func draw(v,g)->void:
 	if key_aim and phase==Phase.AFLOAT:
 		v.draw_arc(finger_at(),7,0,TAU,24,Color("#ffedbb"),1.5,true)
 	sieve(v)
+	if petals.active:petals.water(v)
 	paper(v,g)
 	Art.draw(v,g,self)

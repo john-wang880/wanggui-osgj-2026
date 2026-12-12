@@ -196,6 +196,7 @@ const ENTRIES={
 	"egret":["等到白鹭落下","亲眼所见","hide","blind","芦湾听鸟棚"],
 	"watermark":["纸里的一尾鱼","迎光所见","mill","sheet","纸坊抄纸槽"],
 	"ferry_clothes":["一包干衣裳","亲手试过","mill","prow","纸坊渡台"],
+	"petal_boat":["给小鱼的一瓣花","亲手试过","mill","prow","纸坊下游石阶"],
 	"caught_paper":["用竹筛接纸船","亲手试过","mill","prow","纸坊下游石阶"],
 	"paper_boat":["豆子的纸船","亲眼所见","mill","sheet","纸坊抄纸槽"],
 	"mill_meet":["爹脚上的伤","亲眼所见","mill","frame","旧纸坊干阶"],
@@ -243,6 +244,8 @@ const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west",
 static func entry(g,id:String)->Array:
 	if id=="bundle_gift" and g.world.get("bundle_gift_home",false):return [ENTRIES[id][0],ENTRIES[id][1],"home","father","家中的爹"]
 	if id=="cat_hand" and g.world.get("cat_hand_room","street")=="market":return [ENTRIES[id][0],ENTRIES[id][1],"market","dyer","南市染坊"]
+	if id=="petal_boat" and g.world.get("petal_bank","")=="street":
+		return [ENTRIES[id][0],ENTRIES[id][1],"west","boatwoman","西渡下游石阶"]
 	if id=="caught_paper" and g.world.get("paper_sieve_bank","")=="street":
 		return [ENTRIES[id][0],ENTRIES[id][1],"west","boatwoman","西渡下游石阶"]
 	if id in ["sill_signal","sill_net_catch"] and g.world.lamp:return [ENTRIES[id][0],ENTRIES[id][1],"west","lamp","西渡低阶"]
