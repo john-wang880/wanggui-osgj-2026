@@ -144,7 +144,9 @@ func nearby_caption(b:Dictionary)->String:
 		"net_pass","dye_pass":
 			if g.world.get("cat_home",false):action="走网棚小路"
 		"frame":action="看看让开的石阶" if g.world.get("frame_dry",false) else "挪一挪空纸框"
-		"rack":action="看看台上的干布和火种" if g.world.hook else "看看借用台"
+		"rack":
+			action="看看台上的干布和火种" if g.world.hook else "看看借用台"
+			if g.ring_fit.available(g) and not g.notes.has("hook_join"):action="拿钩尖比一比铁环"
 		"lamp":action="翻看旧灯" if g.world.lamp else ("伸出长钩" if g.active=="hook" else "探看桩边的木托")
 		"gate":action="推门进后巷" if g.world.gate_open else ("用长钩挑闩" if g.active=="hook" else "查看格门")
 		"gateback":action="回东岸水街" if g.world.gate_open else "从里面抬闩"

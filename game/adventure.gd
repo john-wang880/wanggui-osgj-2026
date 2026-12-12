@@ -1587,6 +1587,7 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_fiber":
+		if e is InputEventMouseMotion and (lamp_fiber.held.is_empty() or lamp_fiber.keyboard):return
 		if e is InputEventMouse:lamp_fiber.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:lamp_fiber.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
