@@ -7,6 +7,9 @@ var part: Part
 
 func _draw() -> void:
 	if g == null or g.room != "street": return
+	if g.egret_run.active():
+		if part==Part.BANK:preload("res://egret_flags.gd").dress(self)
+		if part not in [Part.NET,Part.GATE,Part.BOAT]:return
 	var w: Dictionary = g.world
 	match part:
 		Part.BANK:

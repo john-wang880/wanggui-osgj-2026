@@ -228,7 +228,7 @@ func sync_room() -> void:
 		state|=int(g.world.get("rescued",false))<<8
 	if scene_room=="market":state+=int(g.Dye.veil(g)=="side")<<8 | int(g.Dye.veil(g)=="table")<<9
 	if scene_room=="street":
-		state+=int(g.screen=="arriving")<<13
+		state+=int(g.screen=="arriving")<<13 | int(g.egret_run.active())<<14
 		state+=int(g.world.get("basket_aside",false))<<8 | int(g.world.get("stool_at","")=="marks")<<9 | int(g.world.get("stool_at","")=="far")<<10 | int(g.world.get("cat_home",false))<<11 | int(g.world.get("bell",false))<<12
 	if scene_room=="mill":
 		room_light.set_landing(g.world.get("lamp_seat","bag") if g.world.lit else "bag")

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="300" viewBox="0 0 200 100">
+  <defs>
+    <linearGradient id="reed">
+      <stop stop-color="#64432b"/><stop offset=".46" stop-color="#f7ca76"/>
+      <stop offset=".78" stop-color="#d79c46"/><stop offset="1" stop-color="#694526"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2=".93" y2=".05">
+      <stop stop-color="#260f0b" stop-opacity=".7"/><stop offset=".25" stop-color="#fee49c" stop-opacity=".16"/>
+      <stop offset=".65" stop-color="#1c190e" stop-opacity=".26"/><stop offset="1" stop-color="#ffd274" stop-opacity=".4"/>
+    </linearGradient>
+    <path id="tail" d="M15 10Q29 5 47 12.5T78 15L63 25L74 37Q64 41 43 36Q28 31 15 36Z"/>
+    <g id="staff">
+      <path d="M8 84Q12 82 18 83L53 95L40 94Z" fill="#112b2b" opacity=".53"/>
+      <path d="M6 83L8 76L17 75L21 82L17 85L7 85Z" fill="#5a4330" stroke="#372f27"/>
+      <path d="M7 80L8 76L17 75L19 80L15 82L9 82Z" fill="#a49875"/>
+      <path d="M8 77L14 78L18 76" stroke="#e5ca8a" fill="none"/>
+      <rect x="10.8" y="5" width="4.6" height="73" rx="1.4" fill="url(#reed)" stroke="#453426"/>
+      <path d="M10 13H16M10 32H16M10 51H16M10 72H16" stroke="#67452f" stroke-width="3"/>
+      <path d="M10 12H16M10 31H16M10 50H16M10 71H16" stroke="#ffdb91" stroke-width="1"/>
+      <circle cx="13" cy="5" r="4.2" fill="#c57f36" stroke="#492c20" stroke-width="1.3"/>
+      <circle cx="12" cy="4" r="2.6" fill="#ffde88"/>
+    </g>
+    <g id="hem">
+      <use xlink:href="#tail" fill="url(#fold)" stroke="#422e22" stroke-width="1.6"/>
+      <path d="M17 12Q29 8 47 15T68 18M17 33Q28 28 44 33Q59 37 69 35" fill="none" stroke="#f6c675" stroke-width="1.4"/>
+      <path d="M19 11L19 33M58 19L55 33" stroke="#fce2a0" stroke-width=".85" stroke-dasharray="1 2" opacity=".79"/>
+      <path d="M20 23L27 21L31 22Q36 26 39 21L48 17L45 21L52 20L48 24L55 28Q44 27 38 26Q33 28 31 25L28 23Z" fill="#fff4ce"/>
+      <path d="M34 24Q39 17 44 16L41 22Z" fill="#fff3ce"/>
+      <circle cx="28.5" cy="22" r="2" fill="#fff4ce"/>
+      <circle cx="28" cy="21.5" r=".8" fill="#452419"/>
+      <path d="M16 33Q20 35 19 41T25 52Q20 52 17 46L15 38L11 45Z" fill="#d69949" stroke="#77462c" stroke-width=".65"/>
+    </g>
+  </defs>
+  <use xlink:href="#staff"/>
+  <use xlink:href="#tail" fill="#b6402b"/>
+  <use xlink:href="#hem"/>
+  <g transform="translate(100 0)">
+    <use xlink:href="#staff"/>
+    <use xlink:href="#tail" fill="#157171"/>
+    <use xlink:href="#hem"/>
+  </g>
+</svg>

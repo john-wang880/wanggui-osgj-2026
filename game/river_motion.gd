@@ -10,6 +10,10 @@ func _draw()->void:
 	if g.room=="street":
 		# One shared effects canvas spans the whole river. Cull only bounded
 		# props, with space for the overhang of the brush and the easing camera.
+		if g.egret_run.active():
+			g.umbrella.drops(self,g)
+			g.mother_walk.draw_boat(self)
+			return
 		var view:=street_bounds()
 		street_motion(view)
 		g.umbrella.drops(self,g)

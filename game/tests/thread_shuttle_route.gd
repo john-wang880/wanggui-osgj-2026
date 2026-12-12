@@ -64,6 +64,9 @@ func run() -> void:
 	tap(KEY_ESCAPE)
 	g.hush()
 	g.writer.poll(true)
+	# Match the full rack route: let the audio server consume the stop
+	# before removing its players, even when inputs ran in a single frame.
+	await create_timer(.3).timeout
 	cleanup()
 	await create_timer(.3).timeout
 	print("THREAD_SHUTTLE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
