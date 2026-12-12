@@ -166,7 +166,7 @@ func covered() -> bool:
 			return true
 		"shuttlecock", "west_catch", "bridge_trial", "lattice_gate", "piling_lines", "duck_duet", "fog_ferry":
 			return true
-		"window_knock", "tea_counter", "shared_tea", "table_echo", "tofu_scale", "tofu_fry", "rice_wrap", "rice_parcel":
+		"window_knock", "sill_net", "tea_counter", "shared_tea", "table_echo", "tofu_scale", "tofu_fry", "rice_wrap", "rice_parcel":
 			return true
 		"family_map", "travel_bundle", "door_wedge", "mill_rope_match", "paper_vat":
 			return true

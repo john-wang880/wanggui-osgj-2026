@@ -114,6 +114,13 @@ func run() -> void:
 	g.table_echo.open(g)
 	await sample("table_echo")
 	g.table_echo.leave(g)
+	g.home_window.open(g)
+	g.world["landing_partner"]=true
+	g.sill_net.open(g)
+	await sample("sill_net")
+	g.sill_net.close(g)
+	g.world.erase("landing_partner")
+	g.screen="walk"
 	g.rice.open(g)
 	await sample("rice_wrap")
 	g.rice.finish(g)

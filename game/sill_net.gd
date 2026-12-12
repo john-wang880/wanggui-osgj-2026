@@ -2,6 +2,8 @@ extends RefCounted
 
 static var WATER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/sill_net_water.webp")
+const Ink:=preload("res://sill_net_ink.gd")
+const DOCK:=Rect2(701,473,235,52)
 const TRAY:=preload("res://assets/lamp_float.png")
 const CLOTH:=preload("res://assets/window_wave.webp")
 const FIELD:=Rect2(75,134,809,266)
@@ -13,6 +15,7 @@ var net:=HOME
 var aim:=HOME
 var age:=0.
 var held:=false
+var hover:=Vector2(-1,-1)
 var key_grip:=false
 var paused:=false
 var splash:=0.
@@ -25,6 +28,7 @@ func open(g)->void:
 	if g.screen!="home_window" or not available(g):return
 	var record:Dictionary=g.world.get("window_net_pose",{})
 	age=float(record.get("t",0.));net=record.get("net",HOME);aim=net
+	hover=Vector2(-1,-1)
 	held=false;key_grip=false;paused=false;splash=0.;words=""
 	g.home_window.grip=false;g.screen="sill_net"
 
@@ -55,19 +59,33 @@ func dip(g)->void:
 	if g.world.get("landing_in_net",false) or paused:return
 	held=true;words=""
 
+# The turn of the hoop and the actual catch use the same projection.
+func aligned(g)->bool:
+	if g.world.get("landing_in_net",false):return false
+	if not g.world.get("landing_branch_free",false):
+		return ((net-FORK)/Vector2(39,22)).length_squared()<=1.
+	return ((net-tray(g))/Vector2(39,21)).length_squared()<=1.
+
+func to_bank(g)->void:
+	if paused or not g.world.get("landing_in_net",false) or not g.notes.has("sill_net_catch"):return
+	close(g)
+	g.chosen_spot=""
+	g.guide_from_note("sill_net_catch","去接缆")
+	if g.scene_walk.can_follow(g):g.scene_walk.toggle_pin(g)
+
 func raise_net(g)->void:
 	if not held:return
 	cancel();splash=1.;splash_at=net
 	g.play_foley(g.landing.SPLASH)
 	if not g.world.get("landing_branch_free",false):
-		if ((net-FORK)/Vector2(39,22)).length()<=1.:
+		if aligned(g):
 			age=asin(clampf((FORK.x+49.-575.)/153.,-1.,1.))/.68+TAU/.68
 			record(g);g.landing.free_twig(g)
 			words="她把横枝挑到石脚边。木托顺着洄水走了！"
 		else:
 			words="网碰着木托，枝叉还压在板边。" if net.distance_to(tray(g))<58 else "水从网眼里漏了。那根横枝的叉口露在水面上。"
 		return
-	if ((net-tray(g))/Vector2(39,21)).length()>1.:
+	if not aligned(g):
 		words="只兜了一网水。木托还在走，把竹圈沉在它前面等。";return
 	g.world["landing_in_net"]=true
 	g.fact("sill_net_catch");record(g);g.persist()
@@ -81,12 +99,14 @@ func key(g,k:Key,down:bool)->void:
 		return
 	if not down:return
 	if k in [KEY_ESCAPE,KEY_Q]:close(g);return
+	if k==KEY_O:to_bank(g);return
 	if g.world.get("landing_in_net",false):return
 	var d:Vector2={KEY_LEFT:Vector2.LEFT,KEY_A:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_D:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_W:Vector2.UP,KEY_DOWN:Vector2.DOWN,KEY_S:Vector2.DOWN}.get(k,Vector2.ZERO)
 	if d!=Vector2.ZERO:target(aim+d*20)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseMotion:
+		hover=p
 		if held and not key_grip:target(p)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
@@ -94,6 +114,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if held and not key_grip:raise_net(g)
 		return
 	if BACK.has_point(p):close(g);return
+	if DOCK.has_point(p):to_bank(g);return
 	if FIELD.has_point(p) and not held and not g.world.get("landing_in_net",false):
 		target(p);dip(g)
 
@@ -111,7 +132,7 @@ func branch(v,at:Vector2)->void:
 
 func draw(v,g)->void:
 	var caught:bool=g.world.get("landing_in_net",false)
-	var free:bool=g.world.get("landing_branch_free",false)
+	var lifting:bool=held and aligned(g)
 	v.draw_texture_rect(WATER,Rect2(0,0,960,442),false)
 	var foot:=BANK+Vector2(clampf((net.x-365.)*.18,-20,70),0)
 	var step:=floori(age*5.)%4 if held and net.distance_to(aim)>8. else 0
@@ -128,6 +149,7 @@ func draw(v,g)->void:
 		var knot:=from.lerp(rim,j/6.)
 		v.draw_line(knot-joint*1.8,knot+joint*1.8,Color("#695738"),1.6,true)
 	var level:=net+Vector2(0,4 if held else -2)
+	Ink.wake(v,self,level,lifting)
 	var tint:=Color("#9eaa823d") if held else Color("#c1af82a0")
 	# Intersect diagonal twine with the projected oval of the dipped basket.
 	for side in [-1.,1.]:
@@ -142,26 +164,14 @@ func draw(v,g)->void:
 	curve(v,level,Vector2(46,18),PI,TAU,Color("#ba9c65"),3.)
 	var obj:=tray(g)
 	curve(v,obj+Vector2(2,4),Vector2(48+sin(age*2)*3,7),.16,PI-.16,Color("#c1d8c480"),1.3)
+	Ink.reflection(v,self,obj)
 	v.draw_texture_rect(TRAY,Rect2(obj-Vector2(46,38),Vector2(96,46)),false)
-	curve(v,level,Vector2(46,18),0,PI,Color("#dcc58c" if not held else "#a8ad87"),3.)
-	branch(v,Vector2(168,89) if free else FORK)
+	curve(v,level,Vector2(46,18),0,PI,Ink.GOLD if lifting else Color("#dcc58c" if not held else "#a8ad87"),3.)
+	branch(v,Vector2(168,89) if g.world.get("landing_branch_free",false) else FORK)
 	if splash>0.:
 		curve(v,splash_at,Vector2(48,20)*(1.+(1.-splash)*.7),.2,PI*1.8,Color(1,.93,.74,splash*.63),1.4)
 	if not caught:
 		if held or key_grip or aim.distance_to(net)>2:
 			curve(v,aim,Vector2(13,5),.2,TAU-.2,Color("#f0dba7ac"),1.4)
-		var grip:=Vector2(99,450)
-		if held:grip+=Vector2((aim.x-450.)*.14,-20-(390.-aim.y)*.18)
-		v.draw_set_transform(grip,clampf((aim.x-430.)*.0004,-.18,.18) if held else -.25)
-		v.draw_texture_rect(CLOTH,Rect2(-77,-141,156,157),false)
-		v.draw_set_transform(Vector2.ZERO)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,292,66),false);v.label_text(Vector2(25,42),"临河后窗 · 引网",23,v.CREAM,true)
-	v.draw_rect(BACK,Color("#294038ed"));v.center(BACK.get_center()+Vector2(0,5),"Esc　回窗边",15,v.CREAM)
-	v.rect(0,436,960,104,Color("#263c34"))
-	var line_text:=words
-	if line_text=="":
-		if caught:line_text="旧灯在网里，沈娘还守着提缆。"
-		elif free:line_text="木托在洄水里打转。提前告诉沈娘，网要沉在哪儿。"
-		else:line_text="枝叉压着灯托。把帕子指向叉口，让沈娘从底下挑开。"
-	v.label_text(Vector2(28,476),line_text,19,v.CREAM,true)
-	v.label_text(Vector2(28,516),"去西渡低阶，接住提缆" if caught else "按住水面指路　·　松手提网　　　方向键指路　·　按住空格沉网",16,v.MINT)
+		Ink.scarf(v,self)
+	Ink.draw(v,g,self,caught,lifting)
