@@ -11,7 +11,7 @@ static func offered(g) -> bool:
 
 static func tag(g) -> Rect2:
 	var point:Vector2=(g.bowl_setting.BENCH_FACE.get_center()-g.cam)*g.zoom_factor
-	return Rect2(point+Vector2(35,-38),Vector2(132,38))
+	return Rect2(point+Vector2(35,-31),Vector2(152,42))
 
 static func at_tag(g,p:Vector2) -> bool:
 	return offered(g) and tag(g).has_point(p)
@@ -37,6 +37,30 @@ static func thread(v,start:Vector2,seat:Vector2) -> void:
 		v.draw_circle(p,2.2,Color("#5135209b"),true,-1,true)
 		v.draw_circle(p,1.4,Thin,true,-1,true)
 
+# The shortcut travels with the bowl. The entire inscription, including
+# the keycap, can be picked up and dragged to the empty place at the table.
+static func inscription(v,box:Rect2,start:Vector2,hot:bool) -> void:
+	var at:=box.get_center()
+	var tint:=Color("#ffdfa3") if hot else WARM
+	Ink.wash(v,at+Vector2(-2,1),Vector2(109,36),.97)
+	var pin:=start+Vector2(10,-8)
+	var tip:=box.position+Vector2(5,21)
+	var angle:=(tip-pin).angle()
+	Ink.Light.wash(v,pin,Vector2(21,12),angle,Color("#ffcc666b") if hot else Color("#ffd77740"))
+	v.draw_line(pin,tip,Color("#313027ab"),2.6,true)
+	v.draw_line(pin,tip,Hint,1.1,true)
+	Ink.drop(v,pin,Color("#fffbd8"),5. if hot else 3.5)
+	var key:=box.position+Vector2(31,21)
+	var shell:=PackedVector2Array()
+	for offset in [Vector2(-22,-7),Vector2(-17,-12),Vector2(17,-12),Vector2(22,-7),Vector2(22,7),Vector2(17,12),Vector2(-17,12),Vector2(-22,7)]:
+		shell.append(key+offset)
+	if hot:v.draw_colored_polygon(shell,Hint)
+	shell.append(shell[0])
+	v.draw_polyline(shell,Hint,1.15,true)
+	v.center(key+Vector2(0,5),"点按" if hot else "空格",14,Color("#153636") if hot else Hint,true)
+	v.center(at+Vector2(27,6),"或拖到筷旁" if hot else "给爹留饭",17,tint,true)
+	Ink.drop(v,at+Vector2(80,0),Hint,3.5)
+
 static func paint(v,g,b) -> void:
 	var seat:Vector2=(b.PLACE_FACE.get_center()-g.cam)*g.zoom_factor
 	var start:Vector2=(b.BENCH_FACE.get_center()-g.cam)*g.zoom_factor
@@ -47,11 +71,7 @@ static func paint(v,g,b) -> void:
 		if hot:
 			thread(v,start,seat)
 			seat_glow(v,seat,false)
-		var point:=box.position+Vector2(1,19)
-		v.draw_line(start+Vector2(19,-2),point,Hint,1.4,true)
-		v.Hud.tag(v,box,hot)
-		v.wick_cursor(point+Vector2(17,1))
-		v.label_text(box.position+Vector2(34,25),"拖到筷子旁" if hot else "端起青碗",16,Hint if hot else WARM,true)
+		inscription(v,box,start,hot)
 		return
 	var ready:bool=b.PLACE_DROP.has_point(g.cam+b.room_finger/g.zoom_factor)
 	var at:Vector2=seat if ready else b.room_finger

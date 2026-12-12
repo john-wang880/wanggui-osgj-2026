@@ -177,8 +177,15 @@ static func paint(v, g, card: Rect2) -> void:
 		v.center(badge.get_center() + Vector2(0, 6), "B  摊开见闻图", 15, v.MINT)
 
 # Ambient calls stay small enough to walk past, and follow the speaker.
-static func callout(v, g, r: Rect2, who_x: float) -> void:
-	var tip := Vector2(clampf(who_x, r.position.x + 14, r.end.x - 14), r.end.y)
-	v.draw_texture_rect(g.piling.PAPER, r.grow(3), false, Color("#122f34fa"))
-	v.draw_colored_polygon(PackedVector2Array([tip - Vector2(7, 0), tip + Vector2(7, 0), tip + Vector2(0, 6)]), v.GOLD)
-	v.draw_circle(tip + Vector2(0, 10), 1.4, v.GOLD, true, -1, true)
+# A voice in the room has no card edge. Let the room show through at
+# either end and leave the speaker's eyes below the tip of the line.
+static func callout(v, _g, r: Rect2, who_x: float) -> void:
+	var tip := Vector2(clampf(who_x,r.position.x+16,r.end.x-16),r.end.y-2)
+	var middle := r.get_center()
+	v.Hud.Ink.wash(v,middle,Vector2(r.size.x*.73+15, r.size.y*.98),.98)
+	var ink := Color("#efcf939e")
+	for side in [-1.,1.]:
+		var x := minf(tip.x-r.position.x if side<0. else r.end.x-tip.x,72.)
+		var root := tip+Vector2(side*7.,0)
+		v.draw_colored_polygon(PackedVector2Array([root-Vector2(0,.7),root+Vector2(0,.7),tip+Vector2(side*x,-2)]),ink)
+	v.Hud.Ink.drop(v,tip,Color("#ffdb91"),4.2)

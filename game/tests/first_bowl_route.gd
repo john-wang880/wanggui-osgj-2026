@@ -47,7 +47,8 @@ func run() -> void:
 		await capture("table")
 		g.hush()
 		g.writer.poll(true)
-		await create_timer(.15).timeout
+		await create_timer(.25).timeout
 		cleanup()
+		await create_timer(.3).timeout
 	print("FIRST_BOWL ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

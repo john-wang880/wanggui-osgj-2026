@@ -33,7 +33,7 @@ func choice(v, name: String, words: String, x: float, y: float, small := false) 
 func layout(v,g,b: Dictionary) -> Array:
 	var rows := []
 	if b.is_empty():
-		if g.bowl_setting.first_offer(g):
+		if not g.guide_target.is_empty() and g.bowl_setting.first_offer(g):
 			rows.append(choice(v,"空格","给爹留饭",145,488))
 		return rows
 	var alt: Dictionary = {} if g.hold else g.next_spot(b)
