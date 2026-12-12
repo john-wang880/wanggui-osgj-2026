@@ -1,6 +1,7 @@
 extends RefCounted
 
-const COVE := preload("res://assets/duck_run_cove.webp")
+static var COVE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/duck_run_cove.webp")
 const DUCK := preload("res://assets/wooden_duck.webp")
 const POLE := preload("res://assets/roll_hook.webp")
 const PLOP := preload("res://assets/skip_plip.wav")

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const PLATE:=preload("res://assets/paper_reach.webp")
+static var PLATE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/paper_reach.webp")
 const FORK_GATE:=Vector2(648,99)
 const MILL_GATE:=Vector2(85,391)
 const LADDER:=Vector2(567,185)

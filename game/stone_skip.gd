@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/skip_bridge.webp")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/skip_bridge.webp")
 const STONES:=[preload("res://assets/skip_stone_0.webp"),preload("res://assets/skip_stone_1.webp"),preload("res://assets/skip_stone_2.webp")]
 const PLIP:=preload("res://assets/skip_plip.wav")
 const ECHO:=preload("res://assets/skip_echo.wav")

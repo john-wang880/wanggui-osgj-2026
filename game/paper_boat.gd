@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BOARD:=preload("res://assets/folding_board.webp")
+static var BOARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/folding_board.webp")
 const RUSTLE:=preload("res://assets/paper_rustle.wav")
 const EXIT:=Rect2(820,18,116,37)
 const REVERSE:=Rect2(31,486,168,39)

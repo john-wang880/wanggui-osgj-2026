@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BOARD := preload("res://assets/tofu_cutting_board.webp")
+static var BOARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tofu_cutting_board.webp")
 const TOFU := preload("res://assets/fresh_tofu_slab.webp")
 const PAN := preload("res://assets/steelyard_pan.webp")
 const WEIGHT := preload("res://assets/steelyard_weight.webp")

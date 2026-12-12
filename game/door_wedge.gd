@@ -1,7 +1,8 @@
 extends RefCounted
 
 const WEDGE := preload("res://assets/family_door_wedge.webp")
-const FLOOR := preload("res://assets/home_threshold.webp")
+static var FLOOR: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/home_threshold.webp")
 const LEAF := preload("res://assets/home_door_leaf.webp")
 const WOOD := preload("res://assets/wood_slide.wav")
 const TAP := preload("res://assets/tea_wood_tap.wav")

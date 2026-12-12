@@ -1,6 +1,7 @@
 extends RefCounted
 
-const TABLE := preload("res://assets/first_supper_place.webp")
+static var TABLE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/first_supper_place.webp")
 const BOWL := preload("res://assets/mended_rice_bowl.webp")
 const BENCH_FACE := Rect2(278,659,50,36)
 const PLACE_FACE := Rect2(557,420,49,29)

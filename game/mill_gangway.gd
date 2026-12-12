@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/mill_gangway.webp")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_gangway.webp")
 const PLANK:=preload("res://assets/boarding_plank.webp")
 const BOAT:=preload("res://assets/newboat.png")
 const OLD_HAND:=preload("res://assets/father_gangway.webp")

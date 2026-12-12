@@ -1,7 +1,8 @@
 extends RefCounted
 
 const BODY:=preload("res://assets/lamp_body.tres")
-const BACK:=preload("res://assets/lamp_underneath.webp")
+static var BACK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_underneath.webp")
 const BACK_CROP:=Rect2(84,95,1504,846)
 const BODY_BOX:=Rect2(375,38,210,345)
 const CLOSE:=Rect2(822,19,116,36)

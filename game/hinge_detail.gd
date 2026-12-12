@@ -1,6 +1,7 @@
 extends "res://lamp_art.gd"
 
-const LOCK_BACK=preload("res://assets/hinge_lock.webp")
+static var LOCK_BACK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/hinge_lock.webp")
 
 func pin_ellipse(at:Vector2,radii:Vector2,col:Color)->void:
 	var pts:=PackedVector2Array()

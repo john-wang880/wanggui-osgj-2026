@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Reach:=preload("res://paper_reach.gd")
-const BASIN:=preload("res://assets/paper_lock_basin.webp")
+static var BASIN: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/paper_lock_basin.webp")
 const VALVE:=preload("res://assets/paper_lock_screw.webp")
 const DOOR:=preload("res://assets/paper_lock_door.webp")
 const FRAME:=preload("res://assets/paper_lock_frame.webp")

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const WATER:=preload("res://assets/sill_net_water.webp")
+static var WATER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/sill_net_water.webp")
 const TRAY:=preload("res://assets/lamp_float.png")
 const CLOTH:=preload("res://assets/window_wave.webp")
 const FIELD:=Rect2(75,134,809,266)

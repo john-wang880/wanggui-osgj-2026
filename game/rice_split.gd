@@ -1,6 +1,7 @@
 extends RefCounted
 
-const MAT := preload("res://assets/rice_share_mat.webp")
+static var MAT: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/rice_share_mat.webp")
 const ROLL := preload("res://assets/unwrapped_rice.webp")
 const RUSTLE := preload("res://assets/paper_rustle.wav")
 const BED := Rect2(126,226,527,126)

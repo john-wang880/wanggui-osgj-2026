@@ -1,6 +1,7 @@
 extends RefCounted
 
-const WINDOW:=preload("res://assets/ferry_light_window.webp")
+static var WINDOW: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/ferry_light_window.webp")
 const LANTERN:=preload("res://assets/lamp_body.webp")
 const ENTRY:=Rect2(621,16,179,35)
 const LEAVE:=Rect2(813,16,121,35)

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const DESK:=preload("res://assets/ferry_tickets_desk.webp")
+static var DESK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/ferry_tickets_desk.webp")
 const HOME:=preload("res://assets/ferry_ticket_home.webp")
 const OTHERS:=[preload("res://assets/ferry_ticket_0.webp"),preload("res://assets/ferry_ticket_1.webp"),preload("res://assets/ferry_ticket_2.webp")]
 const ID:="ferry_ticket"

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const POOL:=preload("res://assets/sieve_pool.webp")
+static var POOL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/sieve_pool.webp")
 const DRY_SIEVE:=preload("res://assets/sieve_lift.webp")
 const UNDER_SIEVE:=preload("res://assets/sieve_water.webp")
 const SIEVE_PATCH:=Rect2(712,215,240,180)

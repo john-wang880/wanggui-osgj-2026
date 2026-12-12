@@ -2,7 +2,8 @@ extends RefCounted
 
 const SOLE := preload("res://assets/sandal_sole.webp")
 const INSIDE := preload("res://assets/sandal_inner.webp")
-const BENCH := preload("res://assets/sandal_benches.webp")
+static var BENCH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/sandal_benches.webp")
 const SHOE := Rect2(401,21,171,415)
 # Four old needle holes, numbered clockwise from the first knotted end.
 const HOLES := [Vector2(.28,.82),Vector2(.73,.82),Vector2(.76,.68),Vector2(.23,.68)]

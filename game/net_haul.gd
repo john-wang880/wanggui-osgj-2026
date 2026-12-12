@@ -1,6 +1,7 @@
 extends RefCounted
 
-const QUAY:=preload("res://assets/net_haul_quay.webp")
+static var QUAY: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/net_haul_quay.webp")
 const FERRY_HAND:=preload("res://assets/ferrier_grip.webp")
 const NEAR_HAND:=preload("res://assets/acheng_grip.webp")
 const TRAY:=preload("res://assets/netted_lamp.webp")

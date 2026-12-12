@@ -1,6 +1,7 @@
 extends RefCounted
 
-const TABLE:=preload("res://assets/rice_wrap_table.webp")
+static var TABLE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/rice_wrap_table.webp")
 const LEAF:=preload("res://assets/rice_wrap_leaf.webp")
 const BITS:=[preload("res://assets/rice_wrap_rice.webp"),preload("res://assets/rice_wrap_pickle.webp"),preload("res://assets/rice_wrap_sesame.webp")]
 const PACKET:=preload("res://assets/rice_roll_packet.webp")

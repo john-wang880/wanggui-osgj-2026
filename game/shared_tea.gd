@@ -1,6 +1,7 @@
 extends RefCounted
 
-const WINDOW:=preload("res://assets/tea_with_mother.webp")
+static var WINDOW: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tea_with_mother.webp")
 const POTS:=[Vector2(480,401),Vector2(273,436),Vector2(670,355)]
 const SIZES:=[Vector2(148,91),Vector2(98,61),Vector2(86,53)]
 const HAND:=Rect2(693,272,141,65)

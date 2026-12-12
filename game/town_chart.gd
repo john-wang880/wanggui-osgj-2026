@@ -1,6 +1,7 @@
 extends RefCounted
 
-const IMAGE = preload("res://assets/town_chart.webp")
+static var IMAGE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/town_chart.webp")
 # Each view frames the landmark itself. A personal mark instead shows the recorded foot.
 const VIEWS = {"west":Vector2(530,692),"home":Vector2(317,244),"bridge":Vector2(758,498),"east":Vector2(1250,263),
 	"tea":Vector2(1156,221),"market":Vector2(255,304),"gauge":Vector2(1113,640),"alley":Vector2(850,486),

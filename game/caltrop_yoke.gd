@@ -2,7 +2,8 @@ extends RefCounted
 
 const PAN:=preload("res://assets/caltrop_pan.webp")
 const FRUIT:=preload("res://assets/water_caltrop.webp")
-const BENCH:=preload("res://assets/yoke_workbench.webp")
+static var BENCH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/yoke_workbench.webp")
 const SHADOW:=preload("res://assets/foot_shadow.tres")
 const START:=Vector2(210,597)
 const RACK:=Vector2(462,641)

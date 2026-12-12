@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/west_willow.webp")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/west_willow.webp")
 const SHAVING:=preload("res://assets/river_splinter.webp")
 const WORLD_BRANCH:=Rect2(526,658,49,29)
 const CORK:=Vector2(485,155)

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BEND:=preload("res://assets/ferry_home_bend.webp")
+static var BEND: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/ferry_home_bend.webp")
 const FAMILY:=preload("res://assets/homebound_family.webp")
 const CANOPY:=preload("res://assets/homebound_canopy.webp")
 const DIP:=preload("res://assets/water_dip.wav")

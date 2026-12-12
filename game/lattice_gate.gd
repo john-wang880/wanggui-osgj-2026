@@ -1,6 +1,7 @@
 extends RefCounted
 
-const YARD:=preload("res://assets/alley_gate_lattice.webp")
+static var YARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/alley_gate_lattice.webp")
 const LAMP:=preload("res://assets/lamp_body.tres")
 const LIGHT:=preload("res://room_light.gd")
 const KNOCK:=preload("res://assets/knock.wav")

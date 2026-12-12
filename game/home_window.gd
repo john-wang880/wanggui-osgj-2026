@@ -1,6 +1,7 @@
 extends RefCounted
 
-const VIEW:=preload("res://assets/home_ferry_view.webp")
+static var VIEW: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/home_ferry_view.webp")
 const LAMP:=preload("res://assets/lamp_float.png")
 const KERCHIEF:=preload("res://assets/window_wave.webp")
 const WAVE:=Rect2(613,479,151,39)

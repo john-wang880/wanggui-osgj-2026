@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SHORE:=preload("res://assets/reed_hide.webp")
+static var SHORE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/reed_hide.webp")
 const LOW:=preload("res://assets/egret_feeding.webp")
 const WING:=preload("res://assets/egret_flying.webp")
 const TALL:=preload("res://assets/egret_standing.webp")

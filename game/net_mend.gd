@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BOARD:=preload("res://assets/mending_board.webp")
+static var BOARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mending_board.webp")
 const SHUTTLE:=preload("res://assets/netting_needle.webp")
 const HEMP:=Color("#bfa071")
 const RED:=Color("#b94e37")

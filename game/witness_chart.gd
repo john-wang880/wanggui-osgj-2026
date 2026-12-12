@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SHEET:=preload("res://assets/witness_street.webp")
+static var SHEET: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/witness_street.webp")
 const POST:=preload("res://assets/witness_post.webp")
 const PORTRAITS:=preload("res://speaker_portraits.gd")
 const IDS:=["departure","mooring","tea"]

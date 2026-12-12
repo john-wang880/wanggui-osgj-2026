@@ -1,6 +1,7 @@
 extends RefCounted
 
-const IRON := preload("res://assets/mill_iron_groove.webp")
+static var IRON: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_iron_groove.webp")
 const GROOVE := Vector2(621,246)
 const SLOPE := -PI/6.
 const WIDTH := 345.

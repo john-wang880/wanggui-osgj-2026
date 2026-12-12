@@ -1,6 +1,7 @@
 extends RefCounted
 
-const CLOTH:=preload("res://assets/travelling_roll.webp")
+static var CLOTH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/travelling_roll.webp")
 const PROPS:={
 	"窗前的双面画笺":preload("res://assets/route_paper.webp"),
 	"荷叶包的八两豆腐":preload("res://assets/tofu_leaf_parcel.webp"),

@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Reach:=preload("res://paper_reach.gd")
-const FORK:=preload("res://assets/river_fork.webp")
+static var FORK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/river_fork.webp")
 const CREW:=preload("res://assets/river_skiff.webp")
 const EMPTY:=preload("res://assets/river_skiff_empty.webp")
 const FATHER:=preload("res://assets/skiff_passenger.webp")

@@ -3,7 +3,8 @@ extends RefCounted
 const LOW := preload("res://assets/cat_pounce_low.webp")
 const AIR := preload("res://assets/cat_pounce_air.webp")
 const HOPPER := preload("res://assets/reed_hopper.webp")
-const MAT := preload("res://assets/cat_reed_mat.webp")
+static var MAT: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_reed_mat.webp")
 const SHADE := preload("res://assets/foot_shadow.tres")
 const REED := preload("res://assets/paper_rustle.wav")
 const BUTTON := Rect2(602,17,168,34)

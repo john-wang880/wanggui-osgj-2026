@@ -10,7 +10,8 @@ const FIT_FLOAT:=preload("res://assets/lamp_float.png")
 const FLOAT_SIZE:=Vector2(242,116)
 const IRON_DARK:=Color("#302f29")
 const IRON_EDGE:=Color("#a99981")
-const FIT_BACK:=preload("res://assets/mill_fit.webp")
+static var FIT_BACK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_fit.webp")
 static var fit_light:=make_fit_light()
 
 static func make_fit_light()->GradientTexture2D:

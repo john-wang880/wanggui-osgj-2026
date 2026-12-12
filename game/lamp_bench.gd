@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BOARD:=preload("res://assets/lamp_bench.webp")
+static var BOARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_bench.webp")
 const FABRIC:=preload("res://assets/swallow_cloth.png")
 const Light:=preload("res://room_light.gd")
 const CLOSE:=Rect2(822,18,115,35)

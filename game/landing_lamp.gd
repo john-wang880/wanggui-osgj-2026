@@ -7,7 +7,8 @@ static func float_box(g)->Rect2:
 	var center:=HOOP+Vector2.DOWN if g.world.get("landing_in_net",false) else Vector2(565,709)+Vector2(2*sin(g.age),2*cos(g.age*1.2))
 	return Rect2(center-Vector2(23,19),Vector2(46,22))
 
-const WATER=preload("res://assets/lamp_eddy.png")
+static var WATER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_eddy.png")
 const FLOAT=preload("res://assets/lamp_float.png")
 const SPLASH=preload("res://assets/water_dip.wav")
 const GLASS=preload("res://assets/lamp_glass.wav")

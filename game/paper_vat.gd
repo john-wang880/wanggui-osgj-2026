@@ -1,6 +1,7 @@
 extends RefCounted
 
-const TABLE:=preload("res://assets/mill_vat_table.webp")
+static var TABLE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_vat_table.webp")
 const SCREEN:=preload("res://assets/mill_vat_screen.webp")
 const PAPER:=preload("res://assets/piling_paper.webp")
 const ID:="vat_work"

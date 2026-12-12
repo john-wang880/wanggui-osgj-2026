@@ -1,6 +1,7 @@
 extends RefCounted
 
-const DRAWER:=preload("res://assets/repair_drawer.webp")
+static var DRAWER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/repair_drawer.webp")
 const TOOLS:=[preload("res://assets/bundle_linen.webp"),preload("res://assets/repair_shears.webp")]
 const PAPER:=preload("res://assets/piling_paper.webp")
 const RUSTLE:=preload("res://assets/paper_rustle.wav")

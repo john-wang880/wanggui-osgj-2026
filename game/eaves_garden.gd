@@ -1,6 +1,7 @@
 extends RefCounted
 
-const WALL:=preload("res://assets/eaves_wall.webp")
+static var WALL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/eaves_wall.webp")
 const BAMBOO:=preload("res://assets/eaves_bamboo.webp")
 const FLOWER:=preload("res://assets/eaves_balsam.webp")
 const DROP:=preload("res://assets/water_dip.wav")

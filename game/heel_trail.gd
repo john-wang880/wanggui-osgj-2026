@@ -1,6 +1,7 @@
 extends RefCounted
 
-const PLATE:=preload("res://assets/heel_ground.webp")
+static var PLATE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/heel_ground.webp")
 const MENDED:=preload("res://assets/heel_binding.webp")
 const PLAIN:=preload("res://assets/heel_reed.webp")
 const RUSTLE:=preload("res://assets/paper_rustle.wav")

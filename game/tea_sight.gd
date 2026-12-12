@@ -1,7 +1,9 @@
 extends RefCounted
 
-const RIVER := preload("res://assets/tea_sight_bridge.webp")
-const SASH := preload("res://assets/tea_sight_sash.webp")
+static var RIVER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tea_sight_bridge.webp")
+static var SASH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tea_sight_sash.webp")
 const CHIP := preload("res://assets/channel_wood.png")
 const SLIDE := preload("res://assets/wood_slide.wav")
 const EXIT := Rect2(821, 16, 119, 36)

@@ -2,7 +2,8 @@ extends RefCounted
 
 const SPOON := preload("res://assets/lost_tea_scoop.webp")
 const BOARD := preload("res://assets/bridge_notice_board.webp")
-const STONE := preload("res://assets/bridge_stone_seam.webp")
+static var STONE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/bridge_stone_seam.webp")
 const PAPER := preload("res://assets/route_paper.webp")
 const CHIP := preload("res://assets/river_splinter.webp")
 const ITEM := "缠蓝线的竹茶则"

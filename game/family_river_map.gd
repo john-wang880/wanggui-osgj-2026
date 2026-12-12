@@ -1,6 +1,7 @@
 extends RefCounted
 
-const MAP:=preload("res://assets/family_rivermap.webp")
+static var MAP: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/family_rivermap.webp")
 const TOKENS:=[preload("res://assets/river_token_knot.webp"),preload("res://assets/river_splinter.webp"),preload("res://assets/river_token_cup.webp"),preload("res://assets/lamp_body.webp"),preload("res://assets/river_token_clamp.webp")]
 const KEYS:=["knot","wood","cup","lamp","clamp"]
 const NAMES:=["娘的红帕结","一片薄木","茶伯的盏","旧灯小像","木螺夹"]

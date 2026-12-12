@@ -1,7 +1,9 @@
 extends RefCounted
 
-const RIVER := preload("res://assets/mist_ferry_rail.webp")
-const VENDOR := preload("res://assets/tofu_vendor.webp")
+static var RIVER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mist_ferry_rail.webp")
+static var VENDOR: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tofu_vendor.webp")
 const WORDS := Rect2(482,308,448,201)
 const SKIFF := preload("res://assets/tofu_ferry_skiff.webp")
 const SHOAL := preload("res://assets/mist_shoal.webp")

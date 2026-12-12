@@ -1,6 +1,7 @@
 extends RefCounted
 
-const STOVE := preload("res://assets/family_iron_wok.webp")
+static var STOVE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/family_iron_wok.webp")
 const WOK := preload("res://assets/iron_wok_prop.webp")
 const RAW := preload("res://assets/fresh_tofu_slab.webp")
 const GOLD := preload("res://assets/tofu_golden_face.webp")

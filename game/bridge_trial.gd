@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/bridge_piling.webp")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/bridge_piling.webp")
 const WOOD:=preload("res://assets/river_splinter.webp")
 const KNOCK:=preload("res://assets/knock.wav")
 const RING:=Vector2(201,282)

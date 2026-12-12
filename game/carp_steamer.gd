@@ -1,6 +1,7 @@
 extends RefCounted
 
-const KITCHEN:=preload("res://assets/carp_kitchen.webp")
+static var KITCHEN: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/carp_kitchen.webp")
 const COVER:=preload("res://assets/bamboo_steamer_lid.webp")
 const RATTLE:=preload("res://assets/bamboo_lid.wav")
 const SLIDE:=preload("res://assets/wood_slide.wav")

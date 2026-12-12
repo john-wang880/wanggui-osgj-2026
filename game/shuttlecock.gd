@@ -1,6 +1,7 @@
 extends RefCounted
 
-const YARD:=preload("res://assets/shuttle_yard.webp")
+static var YARD: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/shuttle_yard.webp")
 const READY:=preload("res://assets/shuttle_ready.webp")
 const KICK:=preload("res://assets/shuttle_kick.webp")
 const ID:="doorstep_jianzi"

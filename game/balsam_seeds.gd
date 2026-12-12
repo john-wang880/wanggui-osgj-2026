@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BRANCH:=preload("res://assets/balsam_branch.webp")
+static var BRANCH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/balsam_branch.webp")
 const POD:=preload("res://assets/balsam_pod.webp")
 const SPLIT:=preload("res://assets/balsam_split.webp")
 const CLOTH:=preload("res://assets/balsam_cloth.webp")

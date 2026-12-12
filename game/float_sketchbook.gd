@@ -1,6 +1,7 @@
 extends RefCounted
 
-const PANELS:=preload("res://assets/water_journey_panels.webp")
+static var PANELS: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/water_journey_panels.webp")
 const PAPER:=preload("res://assets/piling_paper.webp")
 const DESK:=preload("res://assets/letter_desk.webp")
 const NAMES:=["北渠木沿","墙根石嘴","柳桥竹筛","西渡拦枝"]

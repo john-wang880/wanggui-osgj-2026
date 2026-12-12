@@ -1,6 +1,7 @@
 extends RefCounted
 
-const CANAL := preload("res://assets/bamboo_inlet.webp")
+static var CANAL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/bamboo_inlet.webp")
 const POLES := preload("res://assets/towed_bamboo.webp")
 const HULL := preload("res://assets/market_bamboo_boat.webp")
 const CHILD := preload("res://assets/acheng_pole.webp")

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const DESK:=preload("res://assets/tea_knock_window.webp")
+static var DESK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/tea_knock_window.webp")
 const TAP:=preload("res://assets/tea_wood_tap.wav")
 const LID:=preload("res://assets/tea_lid_answer.wav")
 const PHRASE:="我听见两下响"

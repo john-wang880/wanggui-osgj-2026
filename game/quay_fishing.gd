@@ -1,6 +1,7 @@
 extends RefCounted
 
-const PLATE:=preload("res://assets/quay_fishing.webp")
+static var PLATE: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_fishing.webp")
 const CARP:=preload("res://assets/quay_carp.webp")
 const SPLASH:=preload("res://assets/water_dip.wav")
 const FOOT:=Vector2(508,761)

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const WATER := preload("res://assets/live_fish_pen.webp")
+static var WATER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/live_fish_pen.webp")
 const FISH := preload("res://assets/carp_overhead.webp")
 const CREEL := preload("res://assets/quay_fish_creel.webp")
 const SPLASH := preload("res://assets/water_dip.wav")

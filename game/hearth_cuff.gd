@@ -1,7 +1,9 @@
 extends RefCounted
 
-const HEARTH := preload("res://assets/mothers_brazier.webp")
-const HANDS := preload("res://assets/warm_palms.webp")
+static var HEARTH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mothers_brazier.webp")
+static var HANDS: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/warm_palms.webp")
 const OUTSIDE := preload("res://assets/hearth_back.webp")
 const INSIDE := preload("res://assets/hearth_palm.webp")
 const REST := Vector2(280,348)

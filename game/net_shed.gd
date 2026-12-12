@@ -13,7 +13,8 @@ const FLOOR=[
 static var spread:=PackedVector2Array([Vector2(695,626),Vector2(729,626),Vector2(834,766),Vector2(800,766)])
 static var gathered:=PackedVector2Array([Vector2(694,626),Vector2(733,626),Vector2(741,650),Vector2(701,650)])
 const JOINTS=[Vector2(228,495),Vector2(768,486),Vector2(1301,486)]
-const KNOTS=preload("res://assets/net_knots.png")
+static var KNOTS: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/net_knots.png")
 const FLOOR_ART=preload("res://assets/net_shed.png")
 
 static func obstruction(world:Dictionary)->PackedVector2Array:

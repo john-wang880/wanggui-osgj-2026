@@ -1,6 +1,7 @@
 extends RefCounted
 
-const DESK:=preload("res://assets/skiff_page.webp")
+static var DESK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/skiff_page.webp")
 const DRAWINGS:=[preload("res://assets/egret_pencil_stand.webp"),preload("res://assets/egret_pencil_feed.webp"),preload("res://assets/egret_pencil_fly.webp")]
 const NAMES:=["立在水边","俯身衔鱼","展开双翅"]
 const KIND:=["stand","feed","fly"]
