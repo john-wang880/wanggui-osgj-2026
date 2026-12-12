@@ -230,6 +230,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	return spot.p - Vector2(0,9.0/g.zoom_factor)
 
 func secondary_action(b: Dictionary) -> Array:
+	if g.table_echo.beside(g,b.id):return ["L","敲给娘听"]
 	if g.testimony.Walk.ready(g,b.id):return ["空格","再看原话"]
 	match b.id:
 		"rack":

@@ -37,7 +37,7 @@ func choose(g, world_point: Vector2, name_id := "") -> void:
 		if path.is_empty() and g.can_stand(world_point):
 			path=nav.links.short_path(g,g.hero,world_point,nav.people)
 	if not path.is_empty():
-		g.Mark.pin_point(g, path[-1])
+		g.Mark.pin_point(g, path[-1], landmark)
 		nav.use_mark_path(g.Mark.ID,path,true)
 		finish(g, "已记下落脚处。")
 	elif nav.built:
@@ -75,7 +75,7 @@ func confirm(g, nav) -> void:
 	if path.is_empty():
 		finish(g, "从这边走不到那里。",true)
 		return
-	g.Mark.pin_point(g, pending_point)
+	g.Mark.pin_point(g, pending_point, landmark)
 	nav.use_mark_path(g.Mark.ID,path,false)
 	finish(g, "已记下落脚处。")
 

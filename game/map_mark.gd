@@ -10,7 +10,11 @@ static func restore(g,saved:Variant)->Dictionary:
 	if not room is String or not g.Map.SIZE.has(room) or not foot is Vector2:return {}
 	if not foot.is_finite() or not Rect2(Vector2.ZERO,g.Map.SIZE[room]).has_point(foot):return {}
 	var mark:={"room":room,"p":foot,"near":str(saved.get("near","")).left(20)}
-	if saved.get("from_map",false)==true:mark["from_map"]=true
+	if saved.get("from_map",false)==true:
+		mark["from_map"]=true
+		var id=saved.get("landmark")
+		if id is String and (g.minimap.LOCAL_NAMES[room].has(id) or g.minimap.LEGENDS[room].has(id)):
+			mark["landmark"]=id
 	return mark
 
 static func landmark_name(g,id:String,expanded:bool=true)->String:
@@ -42,9 +46,21 @@ static func at_point(g,foot:Vector2,chart_names:bool=false)->Dictionary:
 		if not label.is_empty():best=distance;near=label
 	return {"room":g.room,"p":foot,"near":near}
 
-static func pin_point(g,foot:Vector2)->void:
+# Two actions can share a doorstep. Only a named pin carries intent.
+static func focus_on_arrival(g)->void:
+	var id:String=g.map_mark.get("landmark","")
+	if id.is_empty() or g.map_mark.room!=g.room or not g.local_spots.has(id):return
+	if g.hero.distance_squared_to(g.local_spots[id].p)<g.REACH_SQUARED and not landmark_name(g,id).is_empty():
+		g.chosen_spot=id
+
+static func pin_point(g,foot:Vector2,landmark:="")->void:
 	g.map_mark=at_point(g,foot,true)
 	g.map_mark["from_map"]=true
+	if g.local_spots.has(landmark):
+		var place:=landmark_name(g,landmark)
+		if not place.is_empty():
+			g.map_mark["landmark"]=landmark
+			g.map_mark["near"]=place
 	g.guide_target=ID;g.guide_note=""
 	g.chart_index=g.Guide.choices(g).find(ID)
 	g.persist()

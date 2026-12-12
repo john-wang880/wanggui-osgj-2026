@@ -101,6 +101,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if mouse_hold:release();g.persist()
 		return
 	if song.PLAY.has_point(p):song.play(g,self);return
+	if g.table_echo.HOME.has_point(p):g.table_echo.head_home(g);return
 	if BACK.has_point(p):leave(g);return
 	if g.rail_sieve.INVITE.has_point(p):g.rail_sieve.open(g);return
 	if song.index<0 and g.notes.has("rail_pair") and FOLLOW.has_point(p):follow(g);return
@@ -112,6 +113,7 @@ func key(g,k:Key,down:bool)->void:
 	if down and k==KEY_ESCAPE and song.index>=0:song.stop(g,self);return
 	if down and k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
+	if down and k==KEY_O:g.table_echo.head_home(g);return
 	if down and k==KEY_R:song.play(g,self);return
 	if down and k==KEY_N:g.rail_sieve.open(g);return
 	if song.index>=0:

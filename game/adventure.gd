@@ -865,6 +865,7 @@ func _process(dt:float)->void:
 				refresh_open_hint()
 				persist()
 			elif not point.is_empty() and (guide_target != Mark.ID or point.id == Mark.ID) and scene_walk.at_pin(self, point.id):
+				if guide_target==Mark.ID:Mark.focus_on_arrival(self)
 				if guest >= 0 and point.id == testimony.PEOPLE[guest]:
 					testimony.pending = guest
 					testimony.ask.hover=false
@@ -1122,7 +1123,10 @@ func walk_action(k: Key) -> void:
 		KEY_N:
 			if bank_hook.available(self): bank_hook.enter(self)
 		KEY_L:
-			if bridge_listen.available(self): bridge_listen.open(self)
+			if table_echo.beside(self,closest().get("id","")):
+				source="mother"
+				Story.run(self,"table_echo")
+			elif bridge_listen.available(self): bridge_listen.open(self)
 		KEY_R:
 			var b:=closest()
 			if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):

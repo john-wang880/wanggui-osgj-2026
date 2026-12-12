@@ -4,6 +4,7 @@ extends RefCounted
 # different physical counterpart on the table.
 const Art := preload("res://table_echo_ink.gd")
 const Echo := preload("res://rail_song.gd")
+const HOME := Rect2(489,482,218,42)
 const CLOSE := Rect2(816,10,132,45)
 const FINISH := Rect2(362,476,236,61)
 const PLAY := Rect2(20,95,173,44)
@@ -34,6 +35,29 @@ var motion := -1
 var phase := 0.
 var finished := false
 
+func pending(g) -> bool:
+	return g.notes.has("rail_song") and not g.notes.has("table_echo")
+
+func offer(g) -> bool:
+	if not pending(g) or g.screen!="bridge_listen" or g.bridge_listen.song.index>=0:return false
+	# An outing can leave Ma waiting at the wharf or behind the tea shop.
+	# The home route is offered only while she is at the table.
+	return g.local_spots.has("home") and g.mother_walk.location=="" and g.world.get("mother_walk",{}).is_empty()
+
+func head_home(g) -> void:
+	if not offer(g):return
+	g.bridge_listen.leave(g)
+	g.guide_target="home"
+	g.guide_note=""
+	g.chosen_spot=""
+	g.show_minimap=true
+	g.alert("回家，敲给娘听。",2.)
+	if g.scene_walk.can_follow(g):g.scene_walk.toggle_pin(g)
+	g.persist()
+
+func beside(g,id:String) -> bool:
+	return id=="mother" and g.room=="home" and g.screen=="walk" and pending(g)
+
 func open(g) -> void:
 	song.enter(g)
 	if song.order.size()!=3:
@@ -46,6 +70,7 @@ func open(g) -> void:
 	hover=-1
 	hint="哪一声是你最先听见的？" if step==0 else "接着来。后来又听见什么了？"
 	rest(g)
+	g.greeting.clear()
 	g.screen="table_echo"
 	g.scene_walk.stop()
 	g.moving=false

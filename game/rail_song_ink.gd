@@ -67,6 +67,7 @@ static func thought(g,r,s) -> String:
 	if s.glow>0. and s.order.size()==3:return "闭上眼睛，我也能从桥这头走到那头了。"
 	if r.words!="":return r.words
 	if not r.held:
+		if g.table_echo.offer(g):return "娘听得出，哪一声是柳桥吗？"
 		if g.notes.has("rail_pair"):return "趁木片还靠在东头那根桩上，过去试试。"
 		return "贴着石栏听一会儿。能听出几种声音？"
 	if absf(r.ear-r.POST.x)<97.:
@@ -86,6 +87,11 @@ static func draw(v,g,r,s) -> void:
 	v.label_text(Vector2(27,498),thought(g,r,s),19,PALE,true)
 	var control:="按住石栏左右拖动　·　方向键移动，按住空格听" if s.index<0 else "按 R 停下　·　按住石栏接着听"
 	v.label_text(Vector2(28,526),control,15,v.MINT)
+	if g.table_echo.offer(g):
+		var at:Vector2=g.table_echo.HOME.get_center()
+		v.draw_arc(at-Vector2(74,0),13,0,TAU,36,HONEY,1.3,true)
+		v.center(at-Vector2(74,-5),"O",16,HONEY,true)
+		v.center(at+Vector2(13,6),"回家敲给娘听",17,PALE,true)
 	if g.notes.has("rail_pair") and s.index<0:
 		v.wick_cursor(r.FOLLOW.position+Vector2(40,29))
-		v.center(r.FOLLOW.get_center()+Vector2(14,6),"E　走到桩边验证",17,HONEY,true)
+		v.center(r.FOLLOW.get_center()+Vector2(14,6),"E　去桩边看看",17,HONEY,true)
