@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Portrait := preload("res://lamp_turn.gd")
 const BODY:=preload("res://assets/lamp_body.tres")
 static var BACK: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_underneath.webp")
@@ -89,6 +90,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 	if event.pressed:
 		if turned and g.world.get("lamp_pattern",false) and MATCH_PAPER.has_point(at):g.repair_drawer.compare(g,"lamp_marks")
 		elif CLOSE.has_point(at):close(g)
+		elif turned and Portrait.FLIP.has_point(at):key(g,KEY_E)
 		elif turned:
 			var i:=spot_at(at)
 			if crescent.COPPER.has_point(at):
@@ -96,7 +98,8 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 				return true
 			if i<0:return false
 			examine(g,i)
-		elif BODY_BOX.grow(8).has_point(at):
+		elif Portrait.FLIP.has_point(at) or Portrait.DOWN.has_point(at):flip(g,true)
+		elif BODY_BOX.grow(10).has_point(at):
 			start_y=at.y
 			dragging=true
 			feedback=""
@@ -133,40 +136,4 @@ func key(g,k:Key)->void:
 			else:focus=0
 
 func draw(view,g)->void:
-	var page:=Rect2(0,0,960,540)
-	if turned:
-		view.draw_texture_rect_region(BACK,page,BACK_CROP)
-	else:
-		view.draw_texture_rect(g.landing.WATER,page,false)
-		view.draw_rect(page,Color("#172722ad"))
-		var body:=BODY_BOX
-		body.position.y+=tilt*117
-		body.size.y*=1.0-.55*tilt
-		body=body.grow_individual(tilt*39,0,tilt*39,0)
-		view.draw_texture_rect(BODY,body,false)
-		if g.world.get("lit",false):view.draw_circle(body.position+body.size*Vector2(.552,.657),3,Color("#edaf61"),true,-1,true)
-		if tilt>.45:view.draw_texture_rect_region(BACK,page,BACK_CROP,Color(1,1,1,smoothstep(.45,1,tilt)))
-	view.Hud.Ink.wash(view,Vector2(79,15),Vector2(232,78),.92)
-	view.label_text(Vector2(30,48),"灯底的印子",27,view.CREAM,true)
-	view.Hud.tag(view,CLOSE)
-	view.center(CLOSE.get_center()+Vector2(0,6),"收起　Esc",15,view.CREAM)
-	if turned and g.world.get("lamp_pattern",false):g.testimony.button(view,MATCH_PAPER,"R　拿纸样比对")
-	if turned and focus==1: crescent.draw(view)
-	if turned and focus>=0 and not crescent.active():
-		var at:Vector2=SPOTS[focus]
-		var radius:float=RADII[focus]
-		for angle:float in [-2.7,.44]:
-			view.draw_arc(at,radius,angle,angle+.74,12,Color("#26322be6"),4,true)
-			view.draw_arc(at,radius,angle,angle+.74,12,Color("#f1d29c"),1.6,true)
-		var pos:=at+Vector2(radius+8,-24)
-		var width:float=view.SANS.get_string_size(MARKS[focus],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+20
-		view.Hud.tag(view,Rect2(pos,Vector2(width,28)),true)
-		view.label_text(pos+Vector2(10,19),MARKS[focus],16,view.CREAM)
-	view.Hud.Ink.wash(view,Vector2(348,535),Vector2(805,135),.98)
-	var words:=feedback
-	if crescent.active(): words="沿着铜片上的月牙，从一头摸到另一头。"
-	elif words=="":words="那一锤滑了，打出弯弯的一道。我还记得。" if turned else "我替爹补过一盏这样的灯。翻过来看看。"
-	view.label_text(Vector2(34,470),words,23,view.CREAM,true)
-	view.Hud.underline(view,Vector2(41,485),226)
-	var help:="沿着凹痕拖动，或按住 Z 描下　　·　　← → 换一处　 E 细看" if turned else "按住灯身往下翻　　·　　E 翻面"
-	view.label_text(Vector2(35,513),help,16,view.MINT)
+	Portrait.draw(view,g,self)
