@@ -6,8 +6,9 @@ const STONES:=[preload("res://assets/skip_stone_0.webp"),preload("res://assets/s
 const PLIP:=preload("res://assets/skip_plip.wav")
 const ECHO:=preload("res://assets/skip_echo.wav")
 const ID:="skipping_bank"
-const FOOT:=Vector2(482,448)
-const PROP:=Rect2(503,428,38,17)
+# Keep the stones on the paving clear of both the notice and the raised paddle.
+const FOOT:=Vector2(428,462)
+const PROP:=Rect2(407,447,38,17)
 const HAND:=Vector2(265,449)
 const BRIDGE:=18.0
 const SHELF:=[Vector2(75,493),Vector2(179,494),Vector2(273,491)]

@@ -857,12 +857,14 @@ func refresh_open_hint()->void:
 func fact(id:String)->void:
 	if not notes.has(id):notes.append(id)
 func say(who:String,first:String,second:="",next:="")->void:
+	landing.trip = ""
 	speaker=who;lines=[first];after=next
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
 func dialogue_key(k: Key) -> void:
 	if k==KEY_T and fry.invited(self):fry.open(self);return
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
+	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 	if k==KEY_F and not stub.phrase(self).is_empty():stub.ask(self);return
 	if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
@@ -1806,6 +1808,7 @@ func _input(e:InputEvent)->void:
 		if not e.echo:minimap.map_key(e.pressed)
 		return
 	if not e.pressed:
+		if k==KEY_SPACE and screen=="landing_lamp" and landing.wave.keyboard:landing.wave.cast(self)
 		if k==KEY_E:release_plank()
 		return
 	if screen=="cat_stool":

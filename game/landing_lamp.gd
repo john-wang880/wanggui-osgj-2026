@@ -14,6 +14,16 @@ const SPLASH=preload("res://assets/water_dip.wav")
 const GLASS=preload("res://assets/lamp_glass.wav")
 const WOOD=preload("res://assets/wood_slide.wav")
 const METAL=preload("res://assets/iron_clasp.wav")
+const Controls := preload("res://eddy_controls.gd")
+const TRIPS := {
+	"rack": ["钩柄搭在台上", "去借长钩"],
+	"lamp": ["低木阶", "下到水边"],
+	"scoop_post": ["兜网的竹圈", "去兜网"],
+	"look": ["横枝", "细看木托"]
+}
+var trip := ""
+var wave := preload("res://eddy_wave.gd").new()
+var hover := Vector2.INF
 var method:="look"
 var pick:=0
 var hint:=0
@@ -27,17 +37,35 @@ var pull_span:=Vector2.ZERO
 var pull_amount:=0.0
 
 func release_pull() -> void:
+	if wave.aiming:
+		wave.reset()
+		words = ""
 	if pulling and pull_amount>0:
 		movement="return_branch" if pick==0 else "return_tray"
 		progress=0
 	pulling=false
 
 func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
+	hover = at
 	if event is InputEventMouseMotion:
-		if not pulling:return false
+		if wave.aiming and not wave.keyboard:
+			wave.aim(at)
+			return true
+		if not pulling: return false
 		update_pull(at)
 		return true
 	if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT:return false
+	if event.pressed:
+		var command := Controls.key_at(self,at)
+		if command != KEY_NONE:
+			on_key(g,command)
+			return true
+	if wave.aiming:
+		if not wave.keyboard and not event.pressed:
+			wave.aim(at)
+			wave.cast(g)
+		return true
+	if wave.flight < 1: return true
 	if not event.pressed:
 		if not pulling:return false
 		update_pull(at)
@@ -50,13 +78,16 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 			words="一松手，枝梢又抵回来了。" if pick==0 else "水把木托带开了。再挂住侧环，沿着木阶往回拖。"
 		return true
 	if not movement.is_empty() or pulling:return false
+	if wave.available(g) and at.distance_to(wave.STEP) < 46:
+		wave.begin(g,false)
+		return true
 	var free:=float(bool(g.world.get("landing_branch_free",false)))
 	var in_net:bool=g.world.get("landing_in_net",false)
 	var base:Vector2=g.renderer.NET_MOUTH if in_net else g.renderer.EDDY_FLOAT
 	var selected:=-1
 	var nearest:=INF
 	for i in 3:
-		var target:Vector2=g.renderer.lamp_part(i,free,base)
+		var target:Vector2=wave.FORK if i == 0 and wave.available(g) else g.renderer.lamp_part(i,free,base)
 		if method=="scoop" and in_net:target=g.renderer.hoop_at(PI,base)
 		var distance:=at.distance_to(target)
 		var radius:float=[46,45,32][i]
@@ -81,6 +112,8 @@ func update_pull(at:Vector2) -> void:
 
 
 func open(g,how:String)->void:
+	wave.reset()
+	hover = Vector2.INF
 	pulling=false;pull_amount=0
 	method=how;hint=0;movement="";progress=1.0;from_net=false;words=""
 	pick=2 if g.world.get("landing_branch_free",false) else 0
@@ -92,11 +125,27 @@ func open(g,how:String)->void:
 func unfold(g)->void:
 	if g.world.lamp:return
 	g.world["landing_partner"]=true;g.persist()
-	g.say("沈娘","我把网缆绷在这根桩上。你从低木阶向南走几步，兜网的竹圈就在水边。")
+	invite(g,"沈娘","我把网缆绷在这根桩上。你从低木阶向南走几步，兜网的竹圈就在水边。","scoop_post")
+
+func invite(g, speaker: String, line: String, id: String) -> void:
+	g.say(speaker,line)
+	if g.room == "street" and not g.world.lamp and (id != "rack" or not g.world.hook):
+		trip = id
+
+func phrase(g) -> String:
+	if g.screen != "talk" or trip.is_empty() or g.lines.is_empty(): return ""
+	return TRIPS[trip][0] if g.lines[0].contains(TRIPS[trip][0]) else ""
+
+func follow(g) -> void:
+	if trip == "look":
+		g.lines.clear()
+		g.after = ""
+		open(g,"look")
+	else: walk_to(g,trip)
 
 func caption(g)->String:
 	if method=="scoop" and g.world.get("landing_in_net",false):return "兜网的提缆"
-	return ["横在托边的浮枝","旧灯的玻璃罩","木托的侧环" if method!="scoop" else "木托右侧的板边"][pick]
+	return ["岸桩旁的浮枝" if g.world.get("landing_branch_free",false) else "横在托边的浮枝","旧灯的玻璃罩","木托的侧环" if method!="scoop" else "木托右侧的板边"][pick]
 
 func clue(g)->String:
 	if method=="scoop" and g.world.get("landing_in_net",false):
@@ -108,7 +157,7 @@ func clue(g)->String:
 		return "借用台上有长钩，南边木阶上的竹圈也够得着水面。"
 	if hint==1:return "灯一直是正的。水在走，木托怎么停在这里？"
 	if hint==2:return "顺着板边看。浮枝压在它前面，侧面的铁环和玻璃罩分得开。"
-	if method=="look":return "低阶旁的借用台有长钩。再往南几步，有沈娘能把住的兜网。"
+	if method=="look":return "按住空格，对准左边枝叉时松开。也可以直接去借钩，或找沈娘兜网。"
 	if method=="hook":return "A / D 移到浮枝，E 拨开。再移到木托侧环，按 E 拖回。"
 	return "先移到浮枝按 E 拨开，再用竹竿顶木托的板边，把它送进兜网。"
 
@@ -157,21 +206,48 @@ func land(g)->void:
 	g.refresh_sketch_spots();g.persist()
 
 func advance(g,dt:float)->void:
+	if wave.aiming or wave.flight < 1:
+		wave.tick(g,dt)
+		return
 	if movement.is_empty():return
 	progress=minf(1,progress+dt/(1.05 if movement=="shore" else .65))
 	if progress<1:return
 	var finished:=movement;movement=""
 	if finished=="shore":g.choices("lamp_detail")
 
+func walk_to(g, id: String) -> void:
+	if g.world.lamp or not g.local_spots.has(id): return
+	g.lines.clear()
+	g.after = ""
+	g.screen = "walk"
+	g.greeting.clear()
+	g.scene_walk.stop()
+	g.scene_walk.spot_id = id
+	g.scene_walk.route_to(g, g.local_spots[id].p)
+
 func on_key(g,k:Key)->void:
-	if pulling and k not in [KEY_ESCAPE,KEY_Q]:return
+	if (pulling or wave.aiming or wave.flight < 1) and k not in [KEY_ESCAPE,KEY_Q]:return
 	if k in [KEY_ESCAPE,KEY_Q]:
 		pulling=false
+		wave.reset()
 		movement="";g.screen="walk";return
 	if movement=="shore":
 		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance(g,2.0)
 		return
 	if not movement.is_empty():advance(g,2.0)
+	if method == "look":
+		if k == KEY_SPACE and wave.available(g):
+			wave.begin(g,true)
+			return
+		if k == KEY_F:
+			if g.world.hook:
+				g.active = "hook"
+				open(g,"hook")
+			else: walk_to(g,"rack")
+			return
+		if k == KEY_O:
+			walk_to(g,"scoop_post")
+			return
 	if k==KEY_H:hint=mini(3,hint+1);return
 	hint=0
 	if method!="scoop" or not g.world.get("landing_in_net",false):

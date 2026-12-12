@@ -345,7 +345,7 @@ static func run(g,a:String)->void:
 		g.screen="walk";Excursion.act(g,a);return
 	match a:
 		"borrow":
-			take_hook(g);g.say("阿澄","钩柄被人握得发亮。我把它搭在臂弯里。","再往下有三级木阶。靠水那一级旁边，木托正绕着桩打转。")
+			take_hook(g);g.landing.invite(g,"阿澄","钩柄都叫人握亮了。下到低木阶，正好能探到那只木托。","lamp")
 		"dent":g.lamp_marks.open(g)
 		"fiber":g.lamp_fiber.open(g)
 		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
@@ -357,8 +357,8 @@ static func run(g,a:String)->void:
 			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
 		"light":g.lamp_bench.open(g)
 		"mounted":g.say("阿澄","旧灯还挂在纸坊的灯座上。要拿回来，得回那里。")
-		"reach":g.say("阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。")
-		"high":g.say("阿澄","钩尖只能扫到水。从这级高岸探过去，够不着。")
+		"reach":g.landing.invite(g,"阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。","look")
+		"high":g.landing.invite(g,"阿澄","这儿太高，钩尖只能扫到水。得下到低木阶去。","lamp")
 		"racklook":g.say("阿澄","长钩挂过的地方有一道干印。干布下面还压着一包火种。")
 		"read_piling":
 			g.fact("piling_reader");g.say("沈娘","上头浅浅一线，是我那条小划子的细绳磨的。","你爹使的是粗缆。看，贴着下头那道宽印系，船才不晃。")
@@ -367,7 +367,7 @@ static func run(g,a:String)->void:
 			g.say("沈娘","反着捻一根红丝……你爹的粗缆。夜里摸不清是哪家的绳，他就想了这个法子。","绳是他的。可这一绺麻，兴许上回泊船就留在那儿了。")
 		"askfloat":
 			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
-		"askhook":g.say("沈娘","用吧。钩柄搭在台上。有东西够不着的时候，下一级木阶，脚要踩实。")
+		"askhook":g.landing.invite(g,"沈娘","用吧。钩柄搭在台上。下木阶的时候，脚要踩实。","rack")
 		"askbalsam":g.say("阿芸","你爹从西渡石缝里移回来的。盆太沉，便削了竹槽接檐水。","方才听水滴在石板上，这会儿可听不到了。")
 		"asktime":
 			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。","门别掩紧。我在屋里也能听见他回来。")

@@ -17,7 +17,17 @@ func row(caption:String)->void:
 func dismiss()->void:
 	for i in 5:
 		if g.screen!="talk":return
-		click_book(Vector2(510,437))
+		var card: Rect2 = g.renderer.speech_rect()
+		if not card.has_area():
+			click_book(g.renderer.dialog_hit_box().get_center())
+			continue
+		var found := false
+		for button in g.renderer.Voice.buttons(g.renderer, g, card):
+			if button.code == KEY_E:
+				click_book(button.box.get_center())
+				found = true
+				break
+		check(found, "the floating portrait has a visible continue action")
 	check(g.screen!="talk","the object narration can be read by clicking it")
 
 func mouse(at:Vector2,down:bool)->void:

@@ -95,26 +95,7 @@ func lamp_page()->void:
 		elif action.movement=="drift":tip=at+Vector2(110,-16)
 		elif action.movement=="shore":tip=at+Vector2(131,-39) if action.method=="hook" else hoop_at(PI,hoop)
 		if not (action.method=="scoop" and (in_net or action.movement=="shore")):tool_tip(tip,action.method=="hook")
-	if action.movement.is_empty() and not action.pulling:
-		draw_arc(target,12,-1.3,-.25,15,GOLD,2,true);draw_arc(target,12,.8,2.0,15,GOLD,2,true)
-		var tag:String=action.caption(g)
-		var width:=SANS.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+20
-		var origin:=target+Vector2(-width*.5,-40)
-		draw_rect(Rect2(origin,Vector2(width,24)),Color("#1a302edf"))
-		label_text(origin+Vector2(10,17),tag,15,CREAM)
-	rect(0,404,960,136,Color("#182f2ff8"))
-	label_text(Vector2(34,437),"西渡 · "+("桩上的兜网" if action.method=="scoop" else "低木阶"),18,GOLD,true)
-	var words:String=action.words
-	if action.hint>0:words=action.clue(g)
-	if words.is_empty():words="水涌一下，灯跟着起一下。横在前面的东西还贴着木板。" if free_amount==0 else "枝梢贴着岸桩。木托随着水打转，没再磕着东西。"
-	label_text(Vector2(34,473),words,19,CREAM)
-	var controls:="A / D　换一处　　R　细看　　E　动手" if action.method!="look" else "A / D　换一处　　R　细看"
-	if action.method=="hook":controls="按住枝叉或侧环向岸边拖　　/　　A、D 选位置，E 动手"
-	if action.pulling:controls="拖到岸边松手"
-	if in_net and action.method=="scoop":controls="E　一起收缆"
-	if action.movement=="shore":controls="E　看上岸的灯"
-	label_text(Vector2(35,515),controls,15,MINT)
-	label_text(Vector2(715,515),"H　想一想　　 Esc　起身",14,MINT)
+	preload("res://eddy_controls.gd").draw(self,g,action,free_amount,at,hoop)
 
 func note_scene(id:String,card:Rect2)->void:
 	if id not in ["dock_hook","dock_scoop"]:

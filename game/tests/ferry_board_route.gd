@@ -22,7 +22,8 @@ func run()->void:
 	DirAccess.make_dir_recursive_absolute(dest)
 	chapter_file=dest.path_join("ferry-%d.cfg"%Time.get_ticks_usec())
 	spawn();tap(KEY_ENTER);use("exit");save_sample("出门望西渡")
-	walk(Vector2(504,467))
+	# The flat skipping stones are now closer to the old approach point.
+	approach("ferry_board")
 	check(g.closest().get("id","")=="ferry_board","the sign is reachable from the street door")
 	tap(KEY_R)
 	check(g.screen=="talk" and g.lines[0].contains("南阶"),"read the landing direction on the sign")
@@ -36,7 +37,7 @@ func run()->void:
 	walk(Vector2(497,557))
 	g._process(.2)
 	check(not g.told.has("ferry_answer"),"an ordinary visit does not claim a response to the paddle")
-	walk(Vector2(510,467));tap(KEY_E)
+	approach("ferry_board");tap(KEY_E)
 	walk(Vector2(747,516))
 	for frame in 23:g._process(.2)
 	check(not g.told.has("ferry_answer") and not g.world.lamp,"crossing instead leaves the signal unanswered")

@@ -41,6 +41,7 @@ static func spoken_rows(v, line: String, phrase: String, width := MAX_WIDTH, siz
 	return rows
 
 static func clue(g) -> String:
+	if not g.landing.phrase(g).is_empty(): return g.landing.phrase(g)
 	if g.window_knock.original(g): return g.window_knock.PHRASE
 	return g.stub.phrase(g)
 
@@ -84,7 +85,8 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	var offer: String = g.present_label(g.source)
 	if phrase != "":
 		var words := "追问西渡"
-		if phrase == g.stub.CORNER: words = "去桌角看看"
+		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
+		elif phrase == g.stub.CORNER: words = "去桌角看看"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
 	elif not offer.is_empty():
@@ -97,6 +99,8 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 
 static func box(v, g) -> Rect2:
 	var who: Dictionary = g.Conversation.partner(g)
+	if who.is_empty() and g.speaker == "阿澄" and not g.landing.phrase(g).is_empty():
+		who = {"p":g.hero}
 	if who.is_empty() or g.lines.is_empty() or face_id(g, who).is_empty(): return Rect2()
 	var at := anchor(g, who)
 	var line: String = g.lines[0]
