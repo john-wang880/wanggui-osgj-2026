@@ -1,13 +1,19 @@
 extends RefCounted
 
-const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","一梭穿网","解网里的小鱼","竹筛抱月","与鹭同归","回到标题"]
-const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites","red_thread","carp_knot","tea_moon","egret_race"]
+const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","一梭穿网","解网里的小鱼","竹筛抱月","与鹭同归","门前踢花毽","和娘对踢","桥下打水漂","放飞纸燕","滚铁环过桥","引雨浇凤仙","回到标题"]
+const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites","red_thread","carp_knot","tea_moon","egret_race","yard_feather","yard_duet","water_stones","swallow_tail","hoop_run","eaves_rain"]
 const SKIFF:="res://assets/skiff_stories.webp"
 const PLATES:="res://assets/street_stories.webp"
 const RIVER:="res://assets/river_stories.webp"
 const FERRY:="res://assets/ferry_stories.webp"
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	"yard_feather":["西岸 · 门前石板","左边一个圈，右边一个圈。红羽毛从脚尖飞出去，能落进对面的圈里吗？","res://assets/shuttle_yard.webp",-1,"solo"],
+	"yard_duet":["西岸 · 门前石板","娘卷起袖口，往后退了两步。这回朝她踢，等她把毽子送回来。","res://assets/shuttle_yard.webp",-1,"duet"],
+	"water_stones":["柳桥 · 桥下","青的、白的、黄的，三块石头掂在手里。挑一块，让它贴着水面跳过桥洞。","res://assets/skip_bridge.webp",-1,"stones"],
+	"swallow_tail":["柳桥 · 桥栏","朝桥东跑，等纸燕抬起头，按住空格放线。尾巴要沾水了，就按 Z 收一收。","res://assets/tea_sight_bridge.webp",-1,"kite"],
+	"hoop_run":["柳桥 · 西桥头","盯着铁环上的红绳。按 K 推一把，跟紧了，别让它倒在第二道白线前。","res://assets/tea_sight_bridge.webp",-1,"hoop"],
+	"eaves_rain":["西岸 · 檐下","瓦缝里有雨，盆里的土却干了。挪挪竹槽，把檐上的水接给凤仙。","res://assets/eaves_wall.webp",-1,"flower"],
 	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
 	"carp_knot":["西岸 · 晾网处","娘说家门口有条鱼，掉进网里却不怕晒。捏住它，绕着红绳解开结。","res://assets/cat_shed_eye.webp",-1,"carp"],
 	"tea_moon":["桥东 · 茶铺","炉边挂着的竹筛里，藏着一粒小月亮。转转筛子，让它从三道竹圈里滚出来。","res://assets/tea_knock_window.webp",-1,"moon"],
@@ -114,6 +120,8 @@ static func open(g,index:int,replay:=false)->void:
 	# An unfinished close-up can be resumed here. If the player has
 	# walked away, respect the place they chose to save instead.
 	match SEEDS[index]:
+		"yard_feather","yard_duet","water_stones","swallow_tail","hoop_run","eaves_rain":
+			open_street_game(g,SEEDS[index],existing)
 		"red_thread":
 			if g.room=="marsh" and g.hero.distance_to(Vector2(336,744))<15 and not g.notes.has("mended_net"):
 				g.net_mend.open(g)
@@ -123,6 +131,20 @@ static func open(g,index:int,replay:=false)->void:
 			var start:Vector2=g.egret_run.STONES["乌篷"]
 			if g.hero.distance_to(start)<22 and g.wayslip.route(g)=="west" and not g.wayslip.carp.back(g):
 				g.egret_run.open(g)
+
+static func open_street_game(g,key:String,existing:bool)->void:
+	if g.room!="street":return
+	match key:
+		"yard_feather","yard_duet":
+			if g.hero.distance_to(g.jianzi.FOOT)<18:g.jianzi.open(g)
+		"water_stones":
+			if g.hero.distance_to(g.skipping.FOOT)<18:g.skipping.open(g)
+		"eaves_rain":
+			if g.hero.distance_to(g.garden.FOOT)<18:g.garden.open(g)
+		"swallow_tail":
+			if not existing:g.kite.borrow(g)
+		"hoop_run":
+			if not existing:g.hoop.action(g)
 
 static func page_at(focus:int)->int:
 	return floori(float(mini(focus,SEEDS.size()-1))/PAGE_SIZE)
