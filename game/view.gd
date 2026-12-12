@@ -277,7 +277,7 @@ func keyboard_page()->void:
 	var box:=Rect2(197,65,566,410)
 	draw_rect(box,Color("#eee6d1"))
 	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X（撑伞、持哨用 I）","环顾四周，方向键选景，E 走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["Y","接附近刚才的话，按 1、2 回答"],["F","切换身边的人或物"],["G","选择要去的地方"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
+	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X（撑伞、持哨用 I）","环顾四周，方向键选景，E 走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["Y","接附近刚才的话，按 1、2 回答"],["F","切换身边的人或物"],["G / O","设路签 / 跟着脚印走一段"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
 	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
 	var pitch:=mini(27,floori(251./maxi(1,keys.size()-1)))
 	for i in keys.size():
@@ -303,8 +303,9 @@ func hud()->void:
 		direction = g.greeting.DOORSTEP_WORDS
 	if g.greeting.reply.opened and g.guide_target.is_empty():
 		direction = ""
-	var place_x := 119 if can_glance else 26
-	var heading_width := 97.0 if can_glance else 0.0
+	var show_steps: bool = can_glance and g.scene_walk.can_follow(g)
+	var place_x := 222 if show_steps else (119 if can_glance else 26)
+	var heading_width := float(place_x - 18) if can_glance else 0.0
 	if needs_title:
 		heading_width = place_x + SERIF.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	var caption_width := SANS.get_string_size(direction, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -313,6 +314,13 @@ func hud()->void:
 		var has_heading := heading_width > 0
 		draw_texture_rect(TITLE_SHADE, Rect2(0, 12, width + 88, 64 if has_heading and caption_width > 0 else 36), false)
 		if can_glance: g.glance.button(self, g)
+		if show_steps:
+			var following: bool = not g.scene_walk.pin_id.is_empty()
+			var action := "停步" if following else "跟路签"
+			if following and g.scene_walk.points.is_empty(): action = "寻路中"
+			var base: Vector2 = g.scene_walk.FOLLOW.position
+			draw_line(base + Vector2(0, 9), base + Vector2(0, 24), Color("#f9dda572"), 1)
+			label_text(base + Vector2(13, 22), "O  " + action, 16, MINT if following else Color("#ffe4a5"), true)
 		if needs_title: label_text(Vector2(place_x, 36), place, 18, CREAM, true)
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)

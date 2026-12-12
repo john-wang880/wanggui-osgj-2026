@@ -145,7 +145,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 
 func room_hint(v,g)->void:
 	if not dragging_bowl():
-		if first_offer(g) and g.scene_walk.hover_id == "":
+		if first_offer(g) and g.scene_walk.hover_id == "" and g.guide_target.is_empty():
 			var at: Vector2 = (BENCH_FACE.get_center() - g.cam) * g.zoom_factor
 			var label_at := at + Vector2(42, -20)
 			v.draw_line(at + Vector2(19, 0), label_at, Color("#f0d29b"), 1.3, true)

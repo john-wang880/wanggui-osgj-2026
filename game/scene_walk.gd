@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FOLLOW := Rect2(115, 14, 102, 32)
+var pin_id := ""
 var destination:=Vector2.INF
 var spot_id:=""
 var reply_action:=""
@@ -18,12 +20,65 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	pin_id = ""
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
 	by_sieve=false;by_red_strip=false;by_duck=false;by_wedge=false
 	points.clear()
 	next=0
+
+func at_pin(g, id: String) -> bool:
+	if id == g.Mark.ID:
+		return g.map_mark.get("room", "") == g.room and g.hero.distance_to(g.map_mark.p) < g.Mark.ARRIVAL and g.can_stand(g.map_mark.p)
+	return g.local_spots.has(id) and g.hero.distance_squared_to(g.local_spots[id].p) < 72*72 and g.nearest_spot().get("id", "") == id
+
+func can_follow(g) -> bool:
+	if not pin_id.is_empty(): return true
+	if g.guide_target.is_empty() or not g.show_minimap or not g.glance.available(g): return false
+	var target: Dictionary = g.guided_spot()
+	return not target.is_empty() and not at_pin(g, target.id)
+
+func toggle_pin(g) -> void:
+	var cancelling := not pin_id.is_empty()
+	stop()
+	hover_id = ""
+	if cancelling: return
+	var target: Dictionary = g.guided_spot()
+	g.chosen_spot = ""
+	pin_id = target.id
+	destination = target.p
+
+# The map computes the route in slices. Wait for that same route, then
+# follow its corners without ever requesting the usual click interaction.
+func follow_step(g, nav) -> bool:
+	if g.guide_target.is_empty() or not g.show_minimap or at_pin(g, pin_id):
+		stop()
+		g.renderer.queue_redraw()
+		return false
+	var target: Dictionary = g.guided_spot()
+	if target.get("id", "") != pin_id or target.p != destination:
+		stop()
+		return false
+	if nav.area != g.room or nav.target != pin_id or nav.target_point != destination:
+		points.clear()
+		return false
+	if not points.is_empty() and not nav.points.is_empty(): return true
+	if nav.last_start == Vector2.INF:
+		points.clear()
+		return false
+	points = nav.points.duplicate()
+	if points.size() >= 2:
+		points[0] = g.hero
+		if not nav.clear_line(g, g.hero, points[1]):
+			points = nav.find_path(g, target)
+	if points.size() < 2:
+		stop()
+		g.alert("这里走不通，看看附近还有没有别的路。", 2.2)
+		return false
+	next = 1
+	g.renderer.queue_redraw()
+	return true
 
 func person_at(g,place:Vector2)->String:
 	var found:=""
@@ -103,7 +158,7 @@ func target_at(g,place:Vector2)->String:
 func hover(g,at:Vector2)->void:
 	var id:=""
 	var over_map:bool=g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at)
-	if not over_map and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
+	if not over_map and not (FOLLOW.has_point(at) and can_follow(g)) and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
 	var over_duck:bool=id=="rack" and g.duck_course.at_duck(g,g.cam+at/g.zoom_factor)
@@ -119,6 +174,9 @@ func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
 	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
 	if g.punt.aboard(g):g.punt.click(g,at);return
+	if FOLLOW.has_point(at) and can_follow(g):
+		toggle_pin(g)
+		return
 	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
 	if g.pocket.HELP.has_point(at):
@@ -239,6 +297,7 @@ func step(g,travel:float)->Vector2:
 		if destination.distance_to(g.local_spots[spot_id].p)>20:route_to(g,g.local_spots[spot_id].p)
 	if not destination.is_finite() or act_if_close(g):return Vector2.ZERO
 	var nav=g.minimap.walking_route
+	if not pin_id.is_empty() and not follow_step(g, nav): return Vector2.ZERO
 	if points.is_empty():
 		nav.configure(g)
 		if not nav.built:
@@ -282,7 +341,7 @@ func draw(view,g)->void:
 		view.draw_rect(Rect2(pos,Vector2(width,27)),Color("#25372fea"))
 		view.draw_line(pos+Vector2(0,4),pos+Vector2(0,23),Color("#d9ae71"),2)
 		view.label_text(pos+Vector2(10,19),words,15,Color("#faefd9"))
-	if not destination.is_finite():return
+	if not destination.is_finite() or not pin_id.is_empty():return
 	var place:Vector2=(destination-g.cam)*g.zoom_factor
 	var ink:=Color("#433f35")
 	var cream:=Color("#f9d697")

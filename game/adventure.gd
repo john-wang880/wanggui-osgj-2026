@@ -682,6 +682,8 @@ func _physics_process(dt:float)->void:
 	if moving:
 		Wharf.step_away(self)
 		follow_step()
+		# A guided walk ends at a threshold. Only direct movement may cross it.
+		if not scene_walk.pin_id.is_empty(): return
 		var exit_id:=Excursion.crossed(room,hero,v)
 		if exit_id!="":travel(exit_id);return
 	if room=="street":
@@ -789,11 +791,7 @@ func _process(dt:float)->void:
 				bird_just_landed=true
 		if screen=="walk" and not punt.aboard(self) and guide_target!="" and Guide.room_for(self,guide_target)==room:
 			var point:Dictionary=guided_spot()
-			var arrived:bool=false
-			if guide_target==Mark.ID:
-				arrived=hero.distance_squared_to(map_mark.p)<Mark.ARRIVAL*Mark.ARRIVAL and can_stand(map_mark.p)
-			elif not point.is_empty():arrived=hero.distance_squared_to(point.p)<72*72 and nearest_spot().get("id","")==point.id
-			if arrived:
+			if not point.is_empty() and (guide_target != Mark.ID or point.id == Mark.ID) and scene_walk.at_pin(self, point.id):
 				alert("已到 · "+route_name(),3);guide_target="";guide_note="";refresh_open_hint();persist()
 		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
@@ -811,6 +809,7 @@ func _process(dt:float)->void:
 	scene_view.sync()
 	var old_route:int=minimap.walking_route.revision
 	minimap.sync(dt)
+	scene_view.pin_steps.sync(self)
 	if old_route!=minimap.walking_route.revision:renderer.queue_redraw()
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
 	var redraw:=change_screen
@@ -1859,6 +1858,9 @@ func _input(e:InputEvent)->void:
 		if punt.aboard(self) and k not in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_G,KEY_Q]:
 			if k in [KEY_E,KEY_SPACE,KEY_ENTER]:punt.action(self)
 			elif k==KEY_R:punt.brake()
+			return
+		if k == KEY_O and scene_walk.can_follow(self):
+			scene_walk.toggle_pin(self)
 			return
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()

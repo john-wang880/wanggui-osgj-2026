@@ -189,6 +189,12 @@ static func pin_step(g)->String:
 		if path.area==g.room and path.target==next.id and path.built and path.last_start!=Vector2.INF and path.points.is_empty():return "中间的路断开了。先看看踏板和门，记号还在原处。"
 	if g.guide_target==g.Mark.ID and g.Mark.other_bank_exit(g)!="":
 		return "落脚处在对面。先走「"+str(next.label)+"」，从另一头绕过去。"
+	if g.scene_walk.at_pin(g, next.id):
+		return name_ + " · E  " + str(next.label)
+	if g.room == "street" and next.id in ["tea", "home"]:
+		var bank: String = g.Mark.chart_node(g.room, g.hero)
+		if bank == "west" and next.id == "tea": return name_ + " · 过柳桥，到东岸"
+		if bank == "east" and next.id == "home": return name_ + " · 过柳桥，到西岸"
 	var leg:=first_leg(g,next)
 	if leg!="":return "%s · 先往%s走" % [name_,leg]
 	if g.room==g.Guide.room_for(g,g.guide_target):

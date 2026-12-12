@@ -8,6 +8,7 @@ var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
 var rain_pools := preload("res://rain_pools.gd").new()
 var lamp_pool := RoomLight.new()
+var pin_steps := preload("res://pin_steps.gd").new()
 var destination:=preload("res://map_destination.gd").new()
 var crowd:=Node2D.new()
 var shed_net:=preload("res://hanging_net.gd").new()
@@ -50,6 +51,8 @@ func _ready()->void:
 	add_child(room_light)
 	destination.visible=false
 	add_child(destination)
+	pin_steps.visible = false
+	add_child(pin_steps)
 	lamp_pool.hand_pool = true
 	lamp_pool.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lamp_pool.show_behind_parent = true

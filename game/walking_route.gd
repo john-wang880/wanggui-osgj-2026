@@ -186,6 +186,22 @@ func use_mark_path(id:String,path:PackedVector2Array,is_short:bool)->void:
 	target=id;target_point=points[-1];last_start=points[0]
 	direct=is_short and points.size()==2;short_route=is_short;revision+=1
 
+# The two front doors share a straight lane across Willow Bridge. Try
+# actual foot-level links while the more expensive grid is still filling.
+func early_path(g, b: Dictionary) -> PackedVector2Array:
+	if g.room in ["home", "tea"]:
+		var foot: Vector2 = b.p.move_toward(g.hero, 46)
+		if can_use_here(g, foot, b.p, b.id) and clear_line(g, g.hero, foot):
+			return PackedVector2Array([g.hero, foot])
+	if g.room == "street" and b.id in ["tea", "home"]:
+		var foot: Vector2 = b.p + Vector2(0, 48)
+		var bridge: Vector2 = g.local_spots.bridge.p
+		if not can_use_here(g, foot, b.p, b.id): return PackedVector2Array()
+		if clear_line(g, g.hero, foot): return PackedVector2Array([g.hero, foot])
+		var lane := PackedVector2Array([g.hero, Vector2(g.hero.x, bridge.y), Vector2(foot.x, bridge.y), foot])
+		if valid_path(g, lane): return lane
+	return PackedVector2Array()
+
 func update(g,b:Dictionary)->void:
 	if b.is_empty():
 		if target!="":clear_route()
@@ -212,7 +228,12 @@ func update(g,b:Dictionary)->void:
 			return
 		if short_route:
 			short_route=false;direct=false;points.clear();revision+=1;last_start=Vector2.INF
-	if not built:return
+	if changed and not built and id != g.Mark.ID:
+		points = early_path(g, b)
+		if not points.is_empty():
+			last_start = g.hero
+			revision += 1
+	if not built and points.is_empty(): return
 	if last_start==Vector2.INF:
 		solve(g,b);return
 	if g.hero.distance_squared_to(last_start)<20*20:return
@@ -225,4 +246,8 @@ func update(g,b:Dictionary)->void:
 		points.remove_at(0)
 	if Geometry2D.get_closest_point_to_segment(g.hero,points[0],points[1]).distance_squared_to(g.hero)<24*24 and clear_line(g,g.hero,points[1]):
 		points[0]=g.hero;last_start=g.hero;revision+=1
-	else:solve(g,b)
+	elif built: solve(g,b)
+	else:
+		points.clear()
+		last_start = Vector2.INF
+		revision += 1
