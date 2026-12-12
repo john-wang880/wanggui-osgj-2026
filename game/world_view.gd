@@ -158,6 +158,16 @@ func covered() -> bool:
 			return true
 		"bank_hook", "landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench":
 			return true
+		"rail_sieve", "scoop_seam", "float_sketchbook", "live_fish_pen", "eaves_garden", "balsam_pod", "eaves_note":
+			return true
+		"shuttlecock", "west_catch", "bridge_trial", "lattice_gate", "piling_lines", "duck_duet", "fog_ferry":
+			return true
+		"window_knock", "tea_counter", "shared_tea", "tofu_scale", "tofu_fry", "rice_wrap", "rice_parcel":
+			return true
+		"family_map", "travel_bundle", "door_wedge", "mill_rope_match", "paper_vat":
+			return true
+		"net_mend", "reed_hide", "paper_boat", "paper_current":
+			return true
 		"journal": return true
 		"interact": return g.renderer.inspecting_hand_lamp()
 	return false
