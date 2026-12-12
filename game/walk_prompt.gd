@@ -93,15 +93,17 @@ func paint_choice(v, item: Dictionary) -> void:
 	var gold := AMBER if not small else JADE
 	var point := Vector2(box.position.x+6+icon*.5,box.get_center().y)
 	if hot:
-		v.draw_texture_rect(v.g.piling.PAPER,box,false,Color("#38605de3"))
+		v.Hud.underline(v,Vector2(box.position.x+icon+20,point.y+13),box.size.x-icon-15)
 		text = AMBER
 	if item.name.length() == 1:
 		v.draw_circle(point,icon*.5, gold if hot else INK,true,-1,true)
 		v.draw_arc(point,icon*.5,0,TAU,36,gold,1.4,true)
 		v.center(point+Vector2(0,5),item.name,14 if small else 15,INK if hot else gold,true)
 	else:
-		v.draw_texture_rect(v.g.piling.PAPER,Rect2(point-Vector2(icon*.5,14),Vector2(icon,28)),false,Color("#efd7a9"))
-		v.center(point+Vector2(0,5),item.name,14,INK)
+		var key := Rect2(point-Vector2(icon*.5,13),Vector2(icon,26))
+		v.draw_rect(key,AMBER if hot else Color("#0b2427c4"))
+		v.draw_rect(key,gold,false,1.1,true)
+		v.center(point+Vector2(0,5),item.name,14,INK if hot else gold,true)
 	v.label_text(Vector2(box.position.x+icon+16,point.y+6),item.words,15 if small else 17,text)
 
 func paint(v,g) -> void:
@@ -116,8 +118,6 @@ func paint(v,g) -> void:
 			pin.y -= 80 if b.id=="douzi" else 111
 			if g.greeting.speaker != "" or g.scene_walk.hover_id==b.id: pin.y = -100
 		if Rect2(13,65,934,390).has_point(pin) and (g.notice_time <= 0 or pin.y < 409):
-			v.draw_circle(pin,11,Color("#102d28c6"),true,-1,true)
-			v.draw_arc(pin,11,0,TAU,32,AMBER,1.3,true)
 			v.prompt_icon(pin,b.get("person",false))
 	var first: bool = not g.minimap.expanded and g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened
 	if b.is_empty() and not first: return
@@ -127,8 +127,12 @@ func paint(v,g) -> void:
 	for item in choices:
 		right = maxf(right,item.box.end.x)
 		y = minf(y,item.box.position.y)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,y-6,right+114,539-y),false)
+	v.Hud.actions(v,right,y<488)
 	if first:
 		v.label_text(Vector2(24,513),"WASD",16,AMBER,true)
 		v.label_text(Vector2(90,513),"走动",17,RICE)
 	for item in choices: paint_choice(v,item)
+	if not b.is_empty() and b.id == g.scene_walk.hover_id and not choices.is_empty() and hover == KEY_NONE:
+		var primary: Dictionary = choices[0]
+		var box: Rect2 = primary.box
+		v.Hud.underline(v,Vector2(box.position.x+primary.icon+20,box.get_center().y+13),box.size.x-primary.icon-15)

@@ -261,7 +261,7 @@ func control(g,e:InputEvent)->bool:
 	return false
 
 func button(v,g)->void:
-	v.wick_cursor(BUTTON.position + Vector2(17, 17))
+	v.Hud.lamp(v,BUTTON.position + Vector2(15, 16))
 	var prefix := "I  " if glance_key(g) == KEY_I else "X  "
 	v.label_text(BUTTON.position + Vector2(33, 22), prefix + ("举画" if not g.float_sketchbook.carried(g).is_empty() else "环顾"), 16, v.CREAM, true)
 

@@ -7,7 +7,7 @@ const SHADOW := Color("#081d21ed")
 const Dialogue := preload("res://river_dialogue.gd")
 static var shade: GradientTexture2D
 
-static func wash(v, at: Vector2, span: Vector2) -> void:
+static func wash(v, at: Vector2, span: Vector2, opacity := 1.0) -> void:
 	if not shade:
 		shade = GradientTexture2D.new()
 		var ramp := Gradient.new()
@@ -19,7 +19,7 @@ static func wash(v, at: Vector2, span: Vector2) -> void:
 		shade.fill = GradientTexture2D.FILL_RADIAL
 		shade.fill_from = Vector2(.5,.5)
 		shade.fill_to = Vector2(1.,.5)
-	v.draw_texture_rect(shade, Rect2(at-span,span*2.), false)
+	v.draw_texture_rect(shade, Rect2(at-span,span*2.), false,Color(1,1,1,opacity))
 
 static func drop(v, at: Vector2, tint: Color, size: float) -> void:
 	var tip := Vector2(0,size)

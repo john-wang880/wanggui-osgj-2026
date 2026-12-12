@@ -1,4 +1,5 @@
 extends "res://mill_fit_art.gd"
+const Hud := preload("res://hud_ink.gd")
 const INK=Color("#213932")
 const Portraits=preload("res://speaker_portraits.gd")
 const DIM=Color("#c2d0bb")
@@ -185,14 +186,13 @@ func passing_words()->void:
 	Voice.callout(self, g, Rect2(x, y, w, height), speak_at.x)
 	label_text(Vector2(x+12,y+22),words,16,CREAM)
 
-func prompt_icon(pos:Vector2,person:bool)->void:
-	if person:
-		draw_rect(Rect2(pos-Vector2(6,5),Vector2(12,9)),GOLD,false,1.5,true)
-		draw_polyline(PackedVector2Array([pos+Vector2(-3,4),pos+Vector2(-3,7),pos+Vector2(1,4)]),GOLD,1.5,true)
-		for x in [-3,0,3]:draw_circle(pos+Vector2(x,-.5),.8,GOLD)
-	else:
-		draw_arc(pos-Vector2(1.5,1.5),4.5,0,TAU,16,GOLD,1.6,true)
-		draw_line(pos+Vector2(2,2),pos+Vector2(7,7),GOLD,1.8,true)
+func prompt_icon(pos: Vector2, person: bool) -> void:
+	if not person:
+		Hud.focus(self,pos)
+		return
+	draw_circle(pos,11,Color("#102d28df"),true,-1,true)
+	draw_arc(pos,11,0,TAU,32,Hud.GOLD,1.3,true)
+	for x in [-4,0,4]: draw_circle(pos+Vector2(x,0),1.15,Hud.RICE,true,-1,true)
 
 func draw_key(at:Vector2,key:String,width:float)->void:
 	draw_rect(Rect2(at,Vector2(width,21)),Color("#eadfc5"))
@@ -200,11 +200,27 @@ func draw_key(at:Vector2,key:String,width:float)->void:
 	center(at+Vector2(width*.5,15),key,13,INK)
 
 func focus_point(spot:Dictionary)->Vector2:
-	if spot.id=="family_whistle":return g.whistle.BED.get_center()
+	# Aim at the painted detail, not the nearest walkable place to stand.
+	if g.room=="home":
+		if spot.id==g.rice.ID:return g.rice.PROP.get_center()
+		if spot.id==g.stub.ID:return g.stub.PROP.get_center()
+		if spot.id==g.repair_drawer.ID:return g.repair_drawer.FACE.get_center()
+		match spot.id:
+			"chair":return g.bowl_setting.PLACE_FACE.get_center()+Vector2(9,0)
+			"rice_bench":return g.bowl_setting.BENCH_FACE.get_center()
+			"home_window":return g.home_window.CORD.get_center()
+			"family_whistle":return g.whistle.BED.get_center()
+	if g.room=="mill" and spot.id==g.vat.ID:return g.vat.PROP.get_center()
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
+		if spot.id==g.skipping.ID:return g.skipping.PROP.get_center()
+		if spot.id==g.jianzi.ID:return g.jianzi.PROP.get_center()
+		if spot.id==g.kite.ID:return g.kite.PROP.get_center()
+		if spot.id==g.fish_pen.ID:return g.fish_pen.PROP.get_center()
 		match spot.id:
+			"eaves_flower":return g.garden.PROP.get_center()
+			"fishing_rod":return g.fishing.PROP.get_center()
 			# The low coping is painted at y=474..486. Feet stay on the deck.
 			"bridge":return Vector2(spot.p.x,480)
 			"plank":return g.knocking.POST + Vector2(-15,-9)
@@ -270,7 +286,7 @@ func hud()->void:
 	if heading_width > 0 or caption_width > 0:
 		var width := maxf(heading_width, caption_width + 26)
 		var has_heading := heading_width > 0
-		draw_texture_rect(TITLE_SHADE, Rect2(0, 12, width + 88, 64 if has_heading and caption_width > 0 else 36), false)
+		Hud.heading(self,width,has_heading and caption_width>0)
 		if can_glance: g.glance.button(self, g)
 		if show_steps:
 			var following: bool = not g.scene_walk.pin_id.is_empty()
@@ -279,7 +295,9 @@ func hud()->void:
 			var base: Vector2 = g.scene_walk.FOLLOW.position
 			draw_line(base + Vector2(0, 9), base + Vector2(0, 24), Color("#f9dda572"), 1)
 			label_text(base + Vector2(13, 22), "O  " + action, 16, MINT if following else Color("#ffe4a5"), true)
-		if needs_title: label_text(Vector2(place_x, 36), place, 18, CREAM, true)
+		if needs_title:
+			label_text(Vector2(place_x, 36), place, 18, Hud.RICE, true)
+			Hud.underline(self,Vector2(place_x+5,44),heading_width-place_x)
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
 	if g.notice_time>0 and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):

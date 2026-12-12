@@ -210,12 +210,10 @@ func hud(v,g)->void:
 		if not readable(saved[i], items).is_empty():
 			start = int(quick_rect(i).position.x)
 			break
-	v.draw_texture_rect(WASH, Rect2(start - 59, 488, 1061 - start, 38), false)
+	v.Hud.bag(v,start)
 	var bag := BAG_BUTTON.get_center()
-	v.center(bag+Vector2(-4,5),"Q  行囊",15,v.CREAM)
-	var y := 3 if edge.opened() else -3
-	v.draw_polyline(PackedVector2Array([bag+Vector2(24,-y*.5),bag+Vector2(28,y),bag+Vector2(32,-y*.5)]),v.GOLD,1.3,true)
-	v.draw_line(Vector2(901,498), Vector2(901,517), Color("#ffdf9f88"), 1)
+	if edge.opened(): v.Hud.underline(v,bag+Vector2(-3,13),32)
+	v.Hud.Ink.drop(v,Vector2(904,507),v.GOLD,3)
 	v.center(HELP.get_center()+Vector2(0,5),"F1",14,v.MINT)
 	for i in 2:
 		var item:=readable(saved[i],items)

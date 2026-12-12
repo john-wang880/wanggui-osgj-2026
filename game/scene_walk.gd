@@ -369,8 +369,6 @@ func draw(view,g)->void:
 			anchor = (Waypost.face(g.room,hover_id).get_center()-g.cam)*g.zoom_factor - Vector2(0,19)
 		if b.person:anchor.y-=88
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
-		if hover_id=="rice_bench":anchor.y-=25
-		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
 		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":
 			words = "端碗　·　可拖到筷子旁"
@@ -387,9 +385,8 @@ func draw(view,g)->void:
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
 		if Waypost.visible(g,hover_id) and anchor.y < 62: pos.y = anchor.y + 49
-		view.draw_rect(Rect2(pos,Vector2(width,27)),Color("#25372fea"))
-		view.draw_line(pos+Vector2(0,4),pos+Vector2(0,23),Color("#d9ae71"),2)
-		view.label_text(pos+Vector2(10,19),words,15,Color("#faefd9"))
+		view.Hud.tag(view,Rect2(pos,Vector2(width,30)),true)
+		view.label_text(pos+Vector2(12,20),words,15,view.Hud.RICE,true)
 	if not destination.is_finite() or not pin_id.is_empty():return
 	if Waypost.visible(g,spot_id):
 		Waypost.gleam(view,g,spot_id,true)

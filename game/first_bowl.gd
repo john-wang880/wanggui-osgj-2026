@@ -47,10 +47,10 @@ static func paint(v,g,b) -> void:
 		if hot:
 			thread(v,start,seat)
 			seat_glow(v,seat,false)
-		var point:=box.position+Vector2(9,19)
+		var point:=box.position+Vector2(1,19)
 		v.draw_line(start+Vector2(19,-2),point,Hint,1.4,true)
-		v.draw_texture_rect(g.pocket.WASH,box.grow(3),false)
-		v.wick_cursor(point+Vector2(8,1))
+		v.Hud.tag(v,box,hot)
+		v.wick_cursor(point+Vector2(17,1))
 		v.label_text(box.position+Vector2(34,25),"拖到筷子旁" if hot else "端起青碗",16,Hint if hot else WARM,true)
 		return
 	var ready:bool=b.PLACE_DROP.has_point(g.cam+b.room_finger/g.zoom_factor)
@@ -65,5 +65,5 @@ static func paint(v,g,b) -> void:
 		glaze.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	v.draw_texture_rect(glaze,Rect2(at-Vector2(23,16),Vector2(46,31)),false)
 	var label:=Vector2(clampf(seat.x,90,870),seat.y-56 if seat.y>82 else seat.y+56)
-	v.draw_texture_rect(g.pocket.WASH,Rect2(label-Vector2(88,21),Vector2(176,42)),false)
+	v.Hud.tag(v,Rect2(label-Vector2(74,19),Vector2(148,38)),ready)
 	v.center(label+Vector2(0,6),"松手，端到桌前" if ready else "放到筷子旁",17,Hint,true)
