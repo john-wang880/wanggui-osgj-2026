@@ -7,7 +7,23 @@ const REACH := 225.0
 var revision := -1
 var trail := PackedVector2Array()
 
+# Reuse the path the walker actually chose, including corners around
+# people and objects. A click must not replace a pinned destination.
+func show_crossing(g) -> bool:
+	var walk = g.scene_walk
+	if not walk.Waypost.visible(g,walk.spot_id) or not g.glance.available(g): return false
+	visible = walk.next < walk.points.size()
+	if not visible: return true
+	var to_go: PackedVector2Array = walk.points.slice(walk.next)
+	to_go.insert(0,g.hero)
+	if revision != -1 or trail != to_go:
+		revision = -1
+		trail = to_go
+		queue_redraw()
+	return true
+
 func sync(g) -> void:
+	if show_crossing(g): return
 	var nav = g.minimap.walking_route
 	visible = not g.guide_target.is_empty() and (g.show_minimap or g.minimap.fold.on_trip(g)) and g.glance.available(g) \
 			and nav.area == g.room and nav.points.size() > 1 and not g.scene_walk.at_pin(g, nav.target)

@@ -39,7 +39,7 @@ func board_face()->void:
 	draw_polyline(rope,Color("#675739"),2.8,true);draw_polyline(rope,Color("#c3ac76"),1,true)
 
 func hinge_field()->void:
-	signpost(Vector2(58,547),"茶铺后廊");signpost(Vector2(1471,545),"染坊外院")
+	Waypost.draw(self,"hinge_west");Waypost.draw(self,"hinge_east")
 	draw_rect(Rect2(877,488,13,47),Color("#5c5e50"))
 	for row in [489,529]:hinge_metal(Vector2(875,row),Vector2(895,row-1),3)
 	var peg:=Vector2(496+sin(g.board.rattling*46)*g.board.rattling*6,292)

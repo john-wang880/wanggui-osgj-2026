@@ -62,7 +62,13 @@ func run()->void:
 	check(g.hero.x>g.board.EAST and not g.board.down(g.world),"dye side available before the puzzle")
 	use("board_socket");check(not g.world.get("board_line",false) and not g.notes.has("hinge_cross"),"view across the water grants no passage")
 	use("hinge_east");use("north_w");use("to_quay");use("quay_board");use("board_rope")
-	check(g.room=="hinge" and g.world.board_line,"ordinary streets loop round a raised bridge");cleanup()
+	check(g.room=="hinge" and g.world.board_line,"ordinary streets loop round a raised bridge")
+	# Let the mixer release the last footsteps and music after several
+	# consecutive scene reloads, even when no companion fixture follows.
+	g.hush()
+	await process_frame
+	await create_timer(.25).timeout
+	cleanup()
 	if args.size()>2 and args[2]!="graphics":
 		chapter_file=dest.path_join("father-crossing.cfg");check(DirAccess.copy_absolute(args[2],chapter_file)==OK,"older genuine travelling companion save")
 		spawn();tap(KEY_ENTER);use("to_quay");use("quay_board");use("board_rope");use("board_ring");g._process(1.1);push_pin(false)

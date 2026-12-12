@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
 var pin_id := ""
 var slip_site := -1
@@ -105,6 +106,8 @@ func person_at(g,place:Vector2)->String:
 func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
+	var board := Waypost.hit(g,place)
+	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
 	if g.room=="mill" and g.vat.PROP.has_point(place):return g.vat.ID
@@ -361,6 +364,9 @@ func draw(view,g)->void:
 	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
 		var b:Dictionary=g.local_spots[hover_id]
 		var anchor:Vector2=(view.focus_point(b)-g.cam)*g.zoom_factor
+		if Waypost.visible(g,hover_id):
+			Waypost.gleam(view,g,hover_id,true)
+			anchor = (Waypost.face(g.room,hover_id).get_center()-g.cam)*g.zoom_factor - Vector2(0,19)
 		if b.person:anchor.y-=88
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		if hover_id=="rice_bench":anchor.y-=25
@@ -380,10 +386,14 @@ func draw(view,g)->void:
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
+		if Waypost.visible(g,hover_id) and anchor.y < 62: pos.y = anchor.y + 49
 		view.draw_rect(Rect2(pos,Vector2(width,27)),Color("#25372fea"))
 		view.draw_line(pos+Vector2(0,4),pos+Vector2(0,23),Color("#d9ae71"),2)
 		view.label_text(pos+Vector2(10,19),words,15,Color("#faefd9"))
 	if not destination.is_finite() or not pin_id.is_empty():return
+	if Waypost.visible(g,spot_id):
+		Waypost.gleam(view,g,spot_id,true)
+		return
 	var place:Vector2=(destination-g.cam)*g.zoom_factor
 	var ink:=Color("#433f35")
 	var cream:=Color("#f9d697")

@@ -2,6 +2,7 @@ extends RefCounted
 
 # One source of rectangles for drawing and pointer input. Classify the
 # secondary action at the same place as the primary one, before layout.
+const Waypost := preload("res://waypost.gd")
 const ZONE := Rect2(0,451,389,89)
 const RICE := Color("#fff2d8")
 const AMBER := Color("#ffdb91")
@@ -51,6 +52,7 @@ func layout(v,g,b: Dictionary) -> Array:
 	return rows
 
 func hit(v,g,at: Vector2) -> Key:
+	if Waypost.visible(g,g.scene_walk.spot_id): return KEY_NONE
 	if not ZONE.has_point(at) or g.screen != "walk" or g.minimap.expanded or g.punt.aboard(g) or g.handoff.slot >= 0 or g.bowl_setting.drag_from_room: return KEY_NONE
 	for item in layout(v,g,active_spot(g)):
 		if item.box.has_point(at): return item.code
@@ -104,7 +106,11 @@ func paint_choice(v, item: Dictionary) -> void:
 
 func paint(v,g) -> void:
 	var b := active_spot(g)
-	if not b.is_empty():
+	if Waypost.visible(g,g.scene_walk.spot_id): return
+	if not b.is_empty() and Waypost.visible(g,b.id):
+		if b.id != g.scene_walk.hover_id and b.id != g.scene_walk.spot_id:
+			Waypost.gleam(v,g,b.id,false)
+	elif not b.is_empty() and not Waypost.visible(g,g.scene_walk.hover_id):
 		var pin: Vector2 = (v.focus_point(b)-g.cam)*g.zoom_factor
 		if b.get("person",false):
 			pin.y -= 80 if b.id=="douzi" else 111

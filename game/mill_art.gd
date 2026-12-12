@@ -32,7 +32,7 @@ func mill_field()->void:
 	var height:=56.0 if w.get("frame_dry",false) else 23.0
 	for i in 8:draw_line(frame+Vector2(-31,i*height/8),frame+Vector2(31,i*height/8),Color("#baa784"),2)
 	draw_rect(Rect2(frame.x-32,frame.y,65,height),WOOD,false,5)
-	signpost(Vector2(82,560),"后巷")
+	Waypost.draw(self,"mill_exit")
 	mill_gate_sill()
 	draw_texture_rect_region(MILL,Rect2(1082,662,279,30),Rect2(1033,824,279,30))
 	draw_texture_rect_region(MILL,Rect2(1207,694,150,56),Rect2(1103,548,150,56))

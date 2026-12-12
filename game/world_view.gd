@@ -339,28 +339,28 @@ func _draw()->void:
 			for nest:Vector2 in g.Map.Court.NESTS:
 				yard_baskets.draw_base(self,nest)
 		"hinge":hinge_field()
-		"quay":quay_field();signpost(Vector2(1484,382),"后渠北廊")
+		"quay":quay_field();Waypost.draw(self,"quay_board")
 		"shed":
-			signpost(Vector2(52,590),"西渡");signpost(Vector2(1485,711),"南市")
+			Waypost.draw(self,"shed_west");Waypost.draw(self,"shed_east")
 			if g.world.get("rescued",false):
 				var cloth:=PackedVector2Array([Vector2(993,510),Vector2(1015,503),Vector2(1030,528),Vector2(1008,536)])
 				draw_colored_polygon(cloth,Color("#dcd0a7"));draw_line(cloth[2]-Vector2(3,6),cloth[3]-Vector2(3,6),Color("#7b9090"),2,true)
 		"mill":
 			mill_field()
-		"loft":loft_field();signpost(Vector2(1417,390),"晒廊")
+		"loft":loft_field();Waypost.draw(self,"loft_court")
 		"market":
-			market_field();signpost(Vector2(232,566),"晒廊");signpost(Vector2(382,201),"后渠");signpost(Vector2(65,800),"棚屋后埠")
-			if g.world.get("cat_home",false):signpost(Vector2(166,452),"西岸网棚")
+			market_field();Waypost.draw(self,"market_court");Waypost.draw(self,"market_board");Waypost.draw(self,"into_shed_back")
+			Waypost.draw(self,"dye_pass")
 		"marsh":marsh_field()
 		"alley":
 			g.Map.Stair.draw(self)
-			signpost(Vector2(1440,672),"北堤小门");quay_grate(Vector2(668,608),g.world.get("quay_unlatched",false))
+			Waypost.draw(self,"reedgate");quay_grate(Vector2(668,608),g.world.get("quay_unlatched",false))
 			var a:=Vector2(546,524)
 			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)
 			draw_line(a,a+(Vector2(0,15) if g.world.shortcut else Vector2(-10,3)),Color("#b9aa84"),3,true)
 	if scene_room!="street": g.skiff.shore(self,g)
 	if scene_room=="tea":
-		signpost(Vector2(678,844),"内埠侧门")
+		Waypost.draw(self,"tea_quay")
 		var slip:Dictionary=g.rubbing.saved(g.world,"tide_shop_print")
 		if not slip.is_empty():
 			g.rubbing.Art.impression(self,Rect2(300,325,54,21),slip.slot,slip.mask)
