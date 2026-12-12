@@ -1,0 +1,102 @@
+extends "res://tests/shuttle_partner_route.gd"
+
+func pose(name_:String)->void:
+	if not graphics or not failures.is_empty():return
+	g.renderer.queue_redraw()
+	await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(dest.path_join(name_+".png"))==OK,"photo "+name_)
+
+func wait_ring(j,w:Dictionary,fps:int)->void:
+	for i in 5*fps:
+		if w.phase!="air":break
+		if j.step.holding() and j.step.receiving(j,w) and j.step.ready(j,w,j.step.side) and w.h<=83.:break
+		g._process(1./fps)
+	check(w.phase=="air" and j.step.holding() and j.step.ready(j,w,j.step.side),"can see a return window at "+str(fps))
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0]
+	graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("feather-%d.cfg"%Time.get_ticks_usec())
+	spawn()
+	tap(KEY_ENTER)
+	use("exit")
+	g._process(.4)
+	point_world(g.jianzi.PROP.get_center())
+	g.set_process(false)
+	var j=g.jianzi
+	var w:Dictionary=j.work(g)
+	var rim:Dictionary=w.duplicate()
+	rim.merge({"phase":"air","count":1,"h":9.,"x":748.,"vx":147.,"vh":-400.},true)
+	check(j.on_target(rim),"falling just inside the far rim")
+	rim.x+=1.
+	check(not j.on_target(rim),"outside the far rim")
+	await pose("start")
+	key(KEY_L,true)
+	wait_ring(j,w,60)
+	await pose("release")
+	key(KEY_L,false)
+	check(w.count==1 and w.vx==108. and j.step.button==0,"one kick from the first release")
+	mouse(j.RIGHT.get_center(),true)
+	flow(.56)
+	await pose("chase")
+	wait_ring(j,w,10)
+	await pose("near")
+	mouse(Vector2(433,66),false)
+	check(w.count==2 and w.vx==147. and j.step.button==0,"a chase gives a running kick even if the pointer slips away")
+	check(j.on_target(w),"the far chalk ring lights up before contact")
+	flow(.78)
+	await pose("aimed")
+	flow(1.52)
+	check(g.notes.has("shuttle_ring") and w.phase=="ground","the long kick reaches the far ring at "+str(w.x))
+	await pose("ring")
+	tap(KEY_E)
+	flow(2.)
+	check(w.phase=="hand" and absf(w.player-w.x)<=25,"pick up a distant feather from the keyboard")
+	mouse(Vector2(w.x,j.GROUND-w.h),true)
+	flow(.25)
+	check(j.step.holding() and j.step.side==-1,"the next direct touch points back across the yard")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var high:float=w.h
+	mouse(Vector2.ZERO,false)
+	flow(1.)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(j.step.button==0 and w.h==high and w.count==0,"losing focus cancels the gesture without kicking")
+	key(KEY_J,true)
+	wait_ring(j,w,20)
+	key(KEY_J,false)
+	check(w.count==1 and w.vx<0,"left kick after resuming")
+	key(KEY_J,true)
+	flow(.3)
+	tap(KEY_ESCAPE)
+	key(KEY_J,false)
+	check(g.screen=="walk" and not j.step.holding(),"leaving clears a held foot")
+	use("home")
+	choose_at("mother",j.partner.HOME)
+	walk_time(.4)
+	use("exit")
+	walk_time(.4)
+	walk_to_feathers()
+	w=j.work(g)
+	check(j.duet and w.phase=="hand","mother has her own game")
+	if not j.duet:quit(1);return
+	key(KEY_L,true)
+	wait_ring(j,w,30)
+	key(KEY_L,false)
+	key(KEY_L,true)
+	wait_ring(j,w,30)
+	await pose("mother")
+	key(KEY_L,false)
+	check(w.met==1 and w.passes==1 and g.notes.has("shuttle_duet"),"hold through a real exchange with Ma")
+	key(KEY_L,true)
+	flow(6.)
+	key(KEY_L,false)
+	check(w.phase=="ground" and w.passes==1,"a hold with no release never scores")
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.3).timeout
+	cleanup()
+	await create_timer(.3).timeout
+	print("SHUTTLE_STEP ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
