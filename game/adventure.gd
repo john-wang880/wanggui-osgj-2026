@@ -20,6 +20,7 @@ var steamer:=preload("res://carp_steamer.gd").new()
 var jianzi:=preload("res://shuttlecock.gd").new()
 var vat:=preload("res://paper_vat.gd").new()
 var ticket_light:=preload("res://ticket_light.gd").new()
+var voice_focus:=preload("res://voice_focus.gd").new()
 var glance:=preload("res://scene_glance.gd").new()
 var rice_split:=preload("res://rice_split.gd").new()
 var rice:=preload("res://rice_wrap.gd").new()
@@ -395,6 +396,7 @@ func _notification(what:int)->void:
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
 		if screen=="bank_hook":bank_hook.loosen(self)
 		if scene_walk.lamp_trip.origin.is_finite(): scene_walk.lamp_trip.reset()
+		voice_focus.clear()
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
@@ -914,12 +916,14 @@ func refresh_open_hint()->void:
 func fact(id:String)->void:
 	if not notes.has(id):notes.append(id)
 func say(who:String,first:String,second:="",next:="")->void:
+	voice_focus.clear()
 	landing.trip = ""
 	again.person=""
 	speaker=who;lines=[first];after=next
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
 func dialogue_key(k: Key) -> void:
+	voice_focus.clear()
 	if k==KEY_TAB and again.available(self):again.more(self);return
 	if k==KEY_P and wayslip.Match.invitation(self):
 		lines.clear();after=""
@@ -1444,6 +1448,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="talk" and voice_focus.control(self,e):
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="interact" and talk_scroll.control(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -1955,7 +1962,7 @@ func _input(e:InputEvent)->void:
 				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
 				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
 				_:return
-		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):dialogue_key(KEY_B)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and fry.invited(self) and fry.INVITE.has_point(at):fry.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and tofu.at_vendor(self) and tofu.OFFER.has_point(at):tofu.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT:

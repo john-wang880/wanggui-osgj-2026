@@ -119,13 +119,14 @@ static func box(v, g) -> Rect2:
 	var y := clampf(head - h if head - h >= 13 else maxf(here.y, other.y) + 18, 13, 526 - h)
 	return Rect2(roundf(clampf(at.x - w * .55, 16, 944 - w)), roundf(y), w, h)
 
-static func key_at(v, g, card: Rect2, at: Vector2) -> Key:
+static func key_at(v, g, card: Rect2, at: Vector2, fallback: Key = KEY_E) -> Key:
+	if g.testimony.speech(g) and g.testimony.badge(card).has_point(at): return KEY_B
 	if g.again.available(g) and g.again.area(card).has_point(at):return KEY_TAB
 	for r in phrase_boxes(v, card, g.lines[0], clue(g)):
 		if r.has_point(at): return KEY_F
 	for action in buttons(v, g, card):
 		if action.box.has_point(at): return action.code
-	return KEY_E
+	return fallback
 
 static func portrait(v, id: String, pos: Vector2) -> void:
 	var frame := Rect2(pos - Vector2(39,39), Vector2(78,78))
@@ -136,29 +137,74 @@ static func portrait(v, id: String, pos: Vector2) -> void:
 	for end in [-1, 1]:
 		v.draw_circle(pos + Vector2(44 * end, 0), 1.8, v.GOLD, true, -1, true)
 
+# The same pool of ink is stretched behind one or several lines. The
+# broken reflection points at the speaker on either side of the card.
+static var pool:GradientTexture2D
+
+static func water(v,card:Rect2,at:Vector2)->void:
+	if not pool:
+		var ramp:=Gradient.new()
+		ramp.offsets=PackedFloat32Array([0.,.47,.71,.79,.91,1.])
+		ramp.colors=PackedColorArray([Color("#122f32ff"),Color("#0e292cff"),Color("#092123fc"),Color("#081f23ee"),Color("#07191c72"),Color("#07191c00")])
+		pool=GradientTexture2D.new()
+		pool.gradient=ramp
+		pool.width=384
+		pool.height=192
+		pool.fill=GradientTexture2D.FILL_SQUARE
+		pool.fill_from=Vector2(.5,.5)
+		pool.fill_to=Vector2(1.,.5)
+	var span:=Vector2(card.size.x*.5+78.,card.size.y*.5+29.)
+	v.draw_texture_rect(pool,Rect2(card.get_center()-span,span*2.),false)
+	var above:=card.end.y<at.y
+	var tip:=Vector2(clampf(at.x,card.position.x+24,card.end.x-24),card.end.y if above else card.position.y)
+	var sign_:=1. if above else -1.
+	v.Hud.Ink.Light.wash(v,tip,Vector2(42,16),0,Color("#ffc56946"))
+	for side in [-1,1]:
+		var extent:=minf(110.,card.end.x-tip.x if side==1 else tip.x-card.position.x)
+		var root:=tip+Vector2(11.*side,0)
+		v.draw_colored_polygon(PackedVector2Array([root-Vector2(0,.85),root+Vector2(0,.85),tip+Vector2(extent*side,0)]),FINE_LINE)
+		v.draw_line(tip+Vector2(8*side,0),tip+Vector2(0,4*sign_),v.GOLD,1.55,true)
+	v.Hud.Ink.drop(v,tip+Vector2(0,10*sign_),v.GOLD,3.8)
+	v.Hud.Ink.drop(v,tip-Vector2(0,2*sign_),Color("#fff4cb"),4.)
+
+static func choice(v,g,action:Dictionary)->void:
+	var row:Rect2=action.box
+	var code:Key=action.code
+	var hot:bool=g.voice_focus.hot(code)
+	var color:Color=CINNABAR if code==KEY_F else (v.MINT if code==KEY_ESCAPE else v.GOLD)
+	if hot:
+		v.Hud.Ink.Light.wash(v,row.get_center(),Vector2(row.size.x*.76,24),0,Color(color,.22))
+	var pos:=row.position+Vector2(14,17)
+	if code==KEY_ESCAPE:
+		v.label_text(row.position+Vector2(5,22),"Esc",15,color,true)
+	else:
+		v.draw_circle(pos,10.3,color if hot else Color("#102626"),true,-1,true)
+		v.draw_arc(pos,10.3,.08,TAU-.08,30,color,1.3,true)
+		v.center(pos+Vector2(0,5),action.key,14,Color("#0e2224") if hot else color,true)
+	var left:=38 if code==KEY_ESCAPE else 31
+	var size:=16
+	while size>12 and v.SERIF.get_string_size(action.label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>row.size.x-left:size-=1
+	v.label_text(row.position+Vector2(left,23),action.label,size,Color("#fff8dd") if hot else color,true)
+	if hot:v.Hud.underline(v,row.position+Vector2(7,30),row.size.x-14)
+
 static func paint(v, g, card: Rect2) -> void:
 	var who: Dictionary = g.Conversation.partner(g)
 	var at := anchor(g, who)
 	var margin := inset(v, g)
 	var line: String = g.lines[0]
 	var phrase := clue(g)
-	var sheet: Texture2D = g.piling.PAPER
-	v.draw_texture_rect(sheet, card.grow(5), false, Color("#07191680"))
-	v.draw_texture_rect(sheet, card.grow(2), false, Color("#132f32fa"))
-	var edge := card.end.y if card.end.y < at.y else card.position.y
-	var tip := Vector2(clampf(at.x, card.position.x + 18, card.end.x - 18), edge)
-	var arrow := Vector2(0, 9 if edge == card.end.y else -9)
-	v.draw_colored_polygon(PackedVector2Array([tip - Vector2(9,0), tip + Vector2(9,0), tip + arrow]), v.GOLD)
-	v.draw_circle(tip + arrow * 1.43, 1.5, v.GOLD, true, -1, true)
+	water(v,card,at)
 	if margin > 0:
+		if g.voice_focus.hot(KEY_TAB):
+			v.Hud.Ink.Light.wash(v,g.again.area(card).get_center(),Vector2(73,71),0.,Color("#f7ca6144"))
 		if g.again.available(g):g.again.draw(v,face_id(g,who),card)
 		else:portrait(v, face_id(g, who), card.position + Vector2(57, card.size.y * .5))
 	var name_at := card.position + Vector2(INSET + margin, 27)
 	v.label_text(name_at, g.speaker, 19, v.GOLD, true)
 	var rule := name_at + Vector2(v.SERIF.get_string_size(g.speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 15, -6)
 	var end := card.end.x - (157 if g.testimony.speech(g) else 24)
-	v.draw_circle(rule, 2, v.GOLD, true, -1, true)
-	v.draw_line(rule + Vector2(6, 0), Vector2(end, rule.y), FINE_LINE, 1)
+	v.Hud.Ink.drop(v,rule,v.GOLD,4.)
+	if end>rule.x+9:v.Hud.underline(v,rule+Vector2(7,0),end-rule.x-7.)
 	var base := card.position + Vector2(INSET + margin, BASELINE)
 	for row in spoken_rows(v, line, phrase):
 		v.label_text(base, row, TEXT_SIZE, Color("#fff4de"))
@@ -166,14 +212,10 @@ static func paint(v, g, card: Rect2) -> void:
 	for r in phrase_boxes(v, card, line, phrase):
 		v.draw_line(Vector2(r.position.x, r.end.y - 2), r.end - Vector2(1, 3), CINNABAR, 1.8, true)
 		v.draw_circle(r.end - Vector2(1,3), 2.2, CINNABAR, true, -1, true)
-	for action in buttons(v, g, card):
-		var row: Rect2 = action.box
-		var pos := row.position + Vector2(5,22)
-		var color: Color = CINNABAR if action.code == KEY_F else (v.MINT if action.code == KEY_ESCAPE else v.GOLD)
-		v.label_text(pos, action.key, 15, color, true)
-		v.label_text(pos + Vector2(33 if action.code == KEY_ESCAPE else 19, 0), action.label, 15, color)
+	for action in buttons(v,g,card):choice(v,g,action)
 	if g.testimony.speech(g):
 		var badge: Rect2 = g.testimony.badge(card)
+		if g.voice_focus.hot(KEY_B):v.Hud.underline(v,badge.position+Vector2(17,25),101)
 		v.center(badge.get_center() + Vector2(0, 6), "B  摊开见闻图", 15, v.MINT)
 
 # Ambient calls stay small enough to walk past, and follow the speaker.
