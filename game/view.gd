@@ -600,6 +600,7 @@ func overlay()->void:
 		"paper_current":g.paper_current.draw(self,g)
 		"west_catch":g.west_catch.draw(self,g)
 		"bridge_trial":g.bridge_trial.draw(self,g)
+		"ring_fit":g.ring_fit.draw(self,g)
 		"lamp_bench":g.lamp_bench.draw(self,g)
 		"lamp_marks":g.lamp_marks.draw(self,g)
 		"river_skiff","skiff_pause":

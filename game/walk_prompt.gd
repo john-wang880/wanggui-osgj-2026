@@ -17,6 +17,7 @@ func reset() -> void:
 	holding = false
 
 func active_spot(g) -> Dictionary:
+	if not g.scene_walk.pin_id.is_empty():return {}
 	if g.screen != "walk" or g.punt.aboard(g) or g.minimap.expanded or g.handoff.dragging or g.bowl_setting.dragging_bowl(): return {}
 	var b: Dictionary = g.closest()
 	if b.is_empty() or g.greeting.reply.opened or (b.id == g.hoop.ID and g.hoop.upright): return {}
@@ -31,6 +32,7 @@ func choice(v, name: String, words: String, x: float, y: float, small := false) 
 		"box":Rect2(x,y,width,34 if small else 38)}
 
 func layout(v,g,b: Dictionary) -> Array:
+	if not g.scene_walk.pin_id.is_empty():return []
 	var rows := []
 	if b.is_empty():
 		if not g.guide_target.is_empty() and g.bowl_setting.first_offer(g):

@@ -32,6 +32,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var tea_sight:=preload("res://tea_sight.gd").new()
 var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
+var ring_fit := preload("res://ring_fit.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var repair_drawer:=preload("res://repair_drawer.gd").new()
 var tray_trace := preload("res://tray_trace.gd").new()
@@ -468,6 +469,7 @@ func _notification(what:int)->void:
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
+		if screen=="ring_fit":ring_fit.release();renderer.queue_redraw()
 		if screen=="lamp_bench":
 			lamp_bench.cancel()
 			renderer.queue_redraw()
@@ -972,6 +974,7 @@ func advance()->void:
 	var follow:=after;after="";screen="walk"
 	if follow=="hearth_cuff":hearth_cuff.open(self);return
 	if follow!="":choices(follow)
+	if follow=="lamp_detail" and last_action=="ring:ask" and renderer.inspecting_hand_lamp():focus=1
 func prepare_options(id:String)->void:
 	tray_trace.reset()
 	# A direct item handoff also rebuilds the menu. Never reuse someone
@@ -1907,6 +1910,10 @@ func _input(e:InputEvent)->void:
 			bridge_trial.key(self,code,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="ring_fit" and e is InputEventMouse:
+		if ring_fit.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="lamp_bench" and e is InputEventMouse:
 		if lamp_bench.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -2034,6 +2041,11 @@ func _input(e:InputEvent)->void:
 	if not e.pressed:
 		if k==KEY_SPACE and screen=="landing_lamp" and landing.wave.keyboard:landing.wave.cast(self)
 		if k==KEY_E:release_plank()
+		return
+	if screen=="ring_fit":
+		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
+			ring_fit.key(self,k)
+			renderer.queue_redraw()
 		return
 	if screen=="cat_stool":
 		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:

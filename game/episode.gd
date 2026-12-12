@@ -119,6 +119,8 @@ const JOURNAL={
 	"rice_saved":"门缝里灌风。我把青碗从矮凳上端回来，扣在爹平日坐的那一边。",
 	"court_cloth":"我托着布耳走到墙钩旁。挂好了，水顺着墙根滴，没有一角蹭到泥。",
 	"court_basket":"两只空筐在檐下套成一摞，染缸前面腾出来了。小满还能照常晾布。",
+	"hook_join":"从里向外划过铁环，两道白印正贴着钩尖的两侧。是我刚才拖灯上来时划的。",
+	"today_trace":"沈娘叫我想想，哪一道痕是捞起灯前就有的。托角的半截麻绳早就断了，得把它翻过来，两面都摸一摸。",
 	"tray_scratch":"提起木托，铁环里侧有两道银白的印子。刚才借来的长钩，钩尖是什么样的？",
 	"tray_thread":"木托底下垂着一小截红线，捻成两股。沈娘刚才收网的时候，网边也闪过一星红。",
 	"dock_hook":"拨开压住木托的横枝，把长钩扣进木板侧环。我从低阶拖回了那盏直立的旧灯。",
@@ -202,6 +204,10 @@ static func entries(g,id:String)->Array:
 			if w.lit and g.fit.carried(w) and g.world.get("home_stub",false):
 				a.append(["把灯搁下，照一照渡条","bench:read"])
 			if not w.hook:a.append(["拿起借用台上的长钩","borrow"])
+			if g.ring_fit.available(g):
+				var action:=["拿钩尖比一比铁环","ring:open"]
+				if not g.notes.has("hook_join"):a.push_front(action)
+				else:a.append(action)
 			a.append(["看台上的干布和火种","racklook"])
 			a.append(["接着拨水里的木鸭" if g.world.has("duck_current") else "用长钩拨木鸭过苇门","duck:open"])
 			return a
@@ -238,6 +244,10 @@ static func entries(g,id:String)->Array:
 			if g.notes.has("bare_piling") and not g.notes.has("mooring"):a.push_front(["问沈娘那根空桩系过谁的船","askfloat"])
 			if w.lamp:a.push_front(["把旧灯递给沈娘看","showlamp"])
 			if g.room == "street" and g.notes.has("piling_hemp"): a.push_front(["给沈娘看拓片里的红丝","piling_twist"])
+			if g.room=="street" and (g.notes.has("hook_join") or g.notes.has("thread_join")):
+				var trace:=["问沈娘木托下那截红线" if g.notes.has("thread_join") else "给沈娘看环里的两道白印","ring:ask"]
+				if not g.notes.has("today_trace"):a.push_front(trace)
+				else:a.append(trace)
 			return a
 		"mother":
 			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
@@ -263,6 +273,8 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="ring:open":g.ring_fit.open(g);return
+	if a=="ring:ask":g.ring_fit.ask(g);return
 	if a=="table_echo":g.table_echo.open(g);return
 	if a=="fiber:witness":
 		g.fact("fiber_witness");g.say("沈娘","你顺着摸过？经年吃力的一面才磨得平。找找绳子曾经搭过的地方，要看硬边上有没有一条同样宽的亮槽。");g.persist();return

@@ -164,6 +164,14 @@ func run() -> void:
 	g.paper_current.open(g)
 	await sample("paper_current")
 	g.screen="walk"
+	g.enter("street",Vector2(477,663),1)
+	g.world.hook=true
+	g.world.lamp=true
+	g.world.landing_method="hook"
+	g.fact("tray_scratch")
+	g.ring_fit.open(g)
+	await sample("ring_fit")
+	g.screen="walk"
 	await sample("walk",false)
 	Engine.time_scale = speed
 	g.hush()
