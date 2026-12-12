@@ -23,7 +23,11 @@ func _draw() -> void:
 			for i in 3:timber(Vector2(498,703+i*9),Vector2(541+i*3,699+i*9),7)
 			timber(Vector2(446,626),Vector2(483,624),8)
 			timber(Vector2(451,626),Vector2(452,639),4);timber(Vector2(478,625),Vector2(479,637),4)
-			if not w.hook:hook_icon(Vector2(454,620),.52)
+			if not w.hook:
+				var trip = g.scene_walk.lamp_trip
+				draw_line(trip.HANDLE+Vector2.DOWN*2,trip.TIP+Vector2.DOWN*2,Color("#372215b0"),4,true)
+				g.bank_hook.paint(self,trip.HANDLE,trip.TIP)
+				draw_line(trip.HANDLE+Vector2(3,-4),trip.HANDLE+Vector2(9,-7),Color("#edd295"),1.5,true)
 			g.duck_course.duck(self,g.duck_course.world_box(g))
 			draw_rect(Rect2(467,616,10,5),Color("#d9cbb0"))
 		Part.DRAIN:

@@ -130,8 +130,10 @@ func control(g,e:InputEvent)->bool:
 	return true
 
 func rod(v,g,end:Vector2)->void:
-	var a:=canvas(g,butt(g,end))
-	var span:Vector2=canvas(g,end)-a
+	paint(v,canvas(g,butt(g,end)),canvas(g,end))
+
+func paint(v,a:Vector2,b:Vector2)->void:
+	var span:=b-a
 	var scale_:float=span.length()/GRIP.distance_to(POINT)
 	v.draw_set_transform(a,span.angle()-(POINT-GRIP).angle(),Vector2.ONE*scale_)
 	v.draw_texture(ROD,-GRIP)

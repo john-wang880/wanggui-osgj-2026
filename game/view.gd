@@ -228,6 +228,8 @@ func focus_point(spot:Dictionary)->Vector2:
 
 func secondary_action(b: Dictionary) -> Array:
 	match b.id:
+		"rack":
+			if g.scene_walk.lamp_trip.offered(g): return ["空格", "下阶捞灯"]
 		"exit":
 			if g.room == "home": return ["R", "给门垫木楔"]
 		"lamp":
@@ -704,6 +706,9 @@ func _draw()->void:
 		return
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
 	elif g.screen=="walk":
+		if g.scene_walk.lamp_trip.lifted:
+			g.scene_walk.draw(self,g)
+			return
 		if g.bowl_setting.dragging_bowl():
 			g.bowl_setting.room_hint(self,g)
 			return

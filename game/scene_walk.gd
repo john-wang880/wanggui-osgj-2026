@@ -2,6 +2,7 @@ extends RefCounted
 
 const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
+var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
 var slip_site := -1
 var destination:=Vector2.INF
@@ -24,6 +25,7 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	lamp_trip.reset()
 	slip_site = -1
 	pin_id = ""
 	inspecting_ticket = false
@@ -144,7 +146,7 @@ func target_at(g,place:Vector2)->String:
 		if g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place):return "bridge"
 		if g.bridge_trial.RAIL.has_point(place):return "bridge"
 		if g.duck_course.at_duck(g,place):return "rack"
-		if Rect2(434,602,56,42).has_point(place):return "rack"
+		if lamp_trip.TABLE.has_point(place):return "rack"
 		if Rect2(493,695,57,36).has_point(place):return "lamp"
 		if not g.world.lamp:
 			if g.landing.float_box(g).has_point(place):
@@ -263,6 +265,7 @@ func turn_towards(g, gap: Vector2) -> void:
 		g.facing = (2 if gap.x > 0 else 1) if absf(gap.x) > absf(gap.y) else (0 if gap.y > 0 else 3)
 
 func act_if_close(g)->bool:
+	if lamp_trip.leg != lamp_trip.Leg.NONE: return lamp_trip.arrive(g,self)
 	if spot_id=="" or not g.local_spots.has(spot_id):return false
 	var foot:Vector2=g.local_spots[spot_id].p
 	var gap:Vector2=foot-g.hero
@@ -360,6 +363,7 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if lamp_trip.draw(view,g,self): return
 	if hover_id=="rice_bench" and g.bowl_setting.First.offered(g):return
 	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
 		var b:Dictionary=g.local_spots[hover_id]

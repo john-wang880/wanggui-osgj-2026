@@ -384,6 +384,7 @@ func _notification(what:int)->void:
 		if screen=="mill_rope_match":mill_rope.grip="";mill_rope.remember(self)
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)
 		if screen=="bank_hook":bank_hook.loosen(self)
+		if scene_walk.lamp_trip.origin.is_finite(): scene_walk.lamp_trip.reset()
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
@@ -1068,6 +1069,7 @@ func walk_action(k: Key) -> void:
 	match k:
 		KEY_SPACE:
 			if bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
+			elif scene_walk.lamp_trip.offered(self) and closest().get("id","")=="rack": scene_walk.lamp_trip.begin(self)
 		KEY_E: interact()
 		KEY_F: cycle_spot()
 		KEY_N:
@@ -1371,6 +1373,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if scene_walk.lamp_trip.drag(self,e):
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if egret_run.active():
 		egret_run.control(self,e)
 		renderer.queue_redraw()
@@ -1472,6 +1478,10 @@ func _input(e:InputEvent)->void:
 	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
 	if screen=="walk" and e is InputEventMouse and prompts.pointer(self,e,renderer.make_input_local(e).position):
 		if e is InputEventMouseButton: renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="walk" and e is InputEventMouseButton and scene_walk.lamp_trip.press(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
