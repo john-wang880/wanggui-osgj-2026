@@ -1,0 +1,87 @@
+extends RefCounted
+
+const Ink := preload("res://town_chart_art.gd")
+const Plates := preload("res://painting_cache.gd")
+const DEEP := Color("#0b2425")
+const SHADE := Color("#071c1d")
+const RICE := Color("#fff2d8")
+const AMBER := Color("#ffd897")
+const SILVER := Color("#c3d7ce")
+const RULE := Color("#acbca777")
+const FRAME := Rect2(244,0,716,412)
+
+static func picture(v, chapter: Array) -> void:
+	if chapter.is_empty():
+		v.draw_texture_rect_region(v.STREET, FRAME, v.photo_crop(Rect2(327,193,1064,691),FRAME))
+		return
+	var plate := Plates.fetch(chapter[2])
+	if not plate: return
+	var i: int = chapter[3]
+	if i < 0:
+		v.draw_texture_rect(plate, FRAME, false)
+		return
+	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
+	v.draw_texture_rect_region(plate, FRAME, region)
+
+static func scenery(v, chapter: Array) -> void:
+	v.draw_rect(Rect2(0,0,960,540), DEEP)
+	picture(v, chapter)
+	# Feather the illustration right into the binding and the lower ink wash.
+	Ink.mist(v, Rect2(244,0,98,412), DEEP, Color(DEEP,0), true)
+	Ink.mist(v, Rect2(244,226,716,186), Color(DEEP,0), DEEP)
+	Ink.mist(v, Rect2(244,304,716,108), Color(SHADE,0), Color(SHADE,.68))
+	Ink.mist(v, Rect2(244,412,716,128), Color(SHADE,.68), Color(SHADE,0))
+
+static func row(v, g, i: int, pos: Vector2) -> void:
+	var hot: bool = i == g.focus
+	if hot:
+		v.draw_texture_rect(g.piling.PAPER, Rect2(pos-Vector2(5,0),Vector2(263,51)),false, Color("#33554fdb"))
+		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,AMBER,true)
+	else:
+		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,Color("#a5c2b7"))
+	v.label_text(pos+Vector2(45,32),g.Samples.TITLES[i],21 if hot else 18, AMBER if hot else RICE,true)
+	if g.sample_saves[i]:
+		v.wick_cursor(pos+Vector2(233,24))
+
+static func index_page(v, g) -> void:
+	var book = g.Samples
+	var box: Rect2 = v.front_menu_box()
+	var page: int = book.page_at(g.focus)
+	var last: int = book.page_at(book.SEEDS.size()-1)
+	v.label_text(Vector2(36,59),"水街片段",36,RICE,true)
+	v.label_text(Vector2(39,88),"各段单独存档",15,SILVER)
+	if g.sample_saves.has(true):
+		v.wick_cursor(Vector2(177,82))
+		v.label_text(Vector2(193,88),"可续玩",15,AMBER)
+	v.draw_line(Vector2(39,100),Vector2(265,100),RULE,1)
+	var first: int = page*book.PAGE_SIZE
+	for i in range(first,mini(first+book.PAGE_SIZE,book.SEEDS.size())):
+		row(v, g, i, box.position+Vector2(0,(i-first)*box.size.y))
+	for direction in [-1,1]:
+		var rect: Rect2 = book.PREVIOUS if direction < 0 else book.NEXT
+		var active: bool = page + direction >= 0 and page + direction <= last
+		v.center(rect.get_center()+Vector2(0,6), "‹  上一页" if direction < 0 else "下一页  ›",16, AMBER if active else Color("#798f84"),true)
+	v.center(Vector2(158,464),"%d  /  %d" % [page+1,last+1],16,RICE)
+	if g.focus == book.SEEDS.size(): v.wick_cursor(Vector2(34,504))
+	v.label_text(Vector2(48,510),"Esc   回到标题",16,AMBER if g.focus == book.SEEDS.size() else SILVER)
+	v.label_text(Vector2(187,510),"← →  翻页",15,SILVER)
+
+static func draw(v, g) -> void:
+	var book = g.Samples
+	var back: bool = g.focus >= book.SEEDS.size()
+	var chapter: Array = [] if back else book.CHAPTERS[book.SEEDS[g.focus]]
+	scenery(v, chapter)
+	index_page(v, g)
+	if back:
+		v.label_text(Vector2(355,428),"望归",58,RICE,true)
+		v.label_text(Vector2(360,474),"柳桥堡　·　雨歇",20,AMBER,true)
+		return
+	v.label_text(Vector2(357,366),chapter[0],18,AMBER,true)
+	v.label_text(Vector2(353,423),book.TITLES[g.focus],42,RICE,true)
+	var problem: bool = not g.sample_error.is_empty()
+	var lines: PackedStringArray = v.Voice.spoken_rows(v, g.sample_error if problem else chapter[1], "", 354.,17)
+	for i in lines.size():
+		v.label_text(Vector2(357,456+i*26), lines[i],17, Color("#ffb79b") if problem else RICE)
+	var button: Rect2 = book.START
+	v.draw_texture_rect(g.piling.PAPER,button,false,Color("#efd49d"))
+	v.center(button.get_center()+Vector2(0,7),"E   接着上次玩  ›" if g.sample_saves[g.focus] else "E   进入片段  ›",19,DEEP,true)

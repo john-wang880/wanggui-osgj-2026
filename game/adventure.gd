@@ -165,6 +165,7 @@ var known_save:Dictionary={}
 var save_path:="user://short_v3.cfg"
 var main_save_path:=""
 var sample_error:=""
+var sample_saves: Array[bool] = []
 const Samples=preload("res://sample_stories.gd")
 var closing:=false
 var seen_end:=false
@@ -1181,7 +1182,7 @@ func select()->void:
 		"title":
 			if items[focus]=="退出游戏":shutdown()
 			elif items[focus]=="从头开始":screen="overwrite";focus=0
-			elif items[focus]=="水街片段":sample_error="";screen="samples";focus=0
+			elif items[focus]=="水街片段":Samples.browse(self)
 			else:begin(items[focus]=="开始行走")
 		"samples":Samples.open(self,focus)
 		"overwrite":
@@ -1719,6 +1720,7 @@ func _input(e:InputEvent)->void:
 	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples","skiff_pause"]:
 		var row:int=renderer.front_row(renderer.make_input_local(e).position)
 		if row>=0 and row!=focus:
+			if screen=="samples":sample_error=""
 			focus=row;renderer.queue_redraw()
 		return
 	if e is InputEventMouseButton and e.pressed:

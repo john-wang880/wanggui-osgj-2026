@@ -12,8 +12,8 @@ const MAX_WIDTH := 400.
 
 # Keep a clue together and prefer a spoken pause over a one-character last line.
 # Never mutate the cached rows shared with the notebook.
-static func spoken_rows(v, line: String, phrase: String) -> PackedStringArray:
-	var rows: PackedStringArray = v.page_rows(line, MAX_WIDTH, TEXT_SIZE)
+static func spoken_rows(v, line: String, phrase: String, width := MAX_WIDTH, size := TEXT_SIZE) -> PackedStringArray:
+	var rows: PackedStringArray = v.page_rows(line, width, size)
 	if rows.size() < 2: return rows
 	var first := line.find(phrase)
 	if rows.size() == 2:
@@ -25,7 +25,7 @@ static func spoken_rows(v, line: String, phrase: String) -> PackedStringArray:
 			var cost := absf(i - line.length() * .54)
 			if line[i - 1] in "，。！？…：": cost -= 5
 			if cost >= score: continue
-			if v.SANS.get_string_size(line.substr(i), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x > MAX_WIDTH: continue
+			if v.SANS.get_string_size(line.substr(i), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width: continue
 			best = i
 			score = cost
 		if best > 0: return PackedStringArray([line.left(best), line.substr(best)])
@@ -36,7 +36,7 @@ static func spoken_rows(v, line: String, phrase: String) -> PackedStringArray:
 		if first > start and first < end and first + phrase.length() > end:
 			var out := rows.slice(0, i)
 			out.append(line.substr(start, first - start))
-			out.append_array(v.page_rows(line.substr(first), MAX_WIDTH, TEXT_SIZE))
+			out.append_array(v.page_rows(line.substr(first), width, size))
 			return out
 	return rows
 
