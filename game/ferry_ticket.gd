@@ -6,6 +6,8 @@ const HOME:=preload("res://assets/ferry_ticket_home.webp")
 const OTHERS:=[preload("res://assets/ferry_ticket_0.webp"),preload("res://assets/ferry_ticket_1.webp"),preload("res://assets/ferry_ticket_2.webp")]
 const ID:="ferry_ticket"
 const PHRASE:="西渡还有客"
+const CORNER := "桌角"
+var corner := preload("res://ticket_corner.gd").new()
 const FOOT:=Vector2(508,521)
 const PROP:=Rect2(509,433,28,17)
 const SPREAD:=Rect2(226,141,466,192)
@@ -25,11 +27,25 @@ var origin:="walk"
 func original(g)->bool:
 	return g.screen=="talk" and g.source=="mother" and g.speaker=="阿芸" and not g.lines.is_empty() and str(g.lines[0]).contains(PHRASE)
 
+func phrase(g) -> String:
+	if original(g): return PHRASE
+	if g.screen == "talk" and g.source == "mother" and g.speaker == "阿芸" and g.room == "home" \
+			and g.local_spots.has(ID) and g.told.has("heard_stub") and not g.lines.is_empty() and CORNER in g.lines[0]:
+		return CORNER
+	return ""
+
 func boxes(v,g,card:Rect2)->Array[Rect2]:
-	if not original(g):return []
-	return g.Conversation.phrase_boxes(v,card,g.lines[0],PHRASE)
+	var clue := phrase(g)
+	if clue.is_empty(): return []
+	return g.Conversation.phrase_boxes(v,card,g.lines[0],clue)
 
 func ask(g)->void:
+	if phrase(g) == CORNER:
+		g.lines.clear()
+		g.after = ""
+		g.screen = "walk"
+		g.scene_walk.inspect_ticket(g)
+		return
 	g.last_action="ask_ferry_stub";g.told["heard_stub"]=true
 	if g.notes.has("ferry_guest_names"):
 		g.say("阿芸","是程素和豆子呀。昨晚他拿着渡条回来，还让我给孩子留块饼。")
@@ -50,10 +66,14 @@ func ink(v,g,card:Rect2)->void:
 	for r in boxes(v,g,card):
 		v.draw_line(Vector2(r.position.x,r.end.y-2),r.end-Vector2(1,3),Color("#ac6449"),1.6,true)
 
-func take(g)->void:
-	if g.world.get("home_stub",false):return
+func collect(g) -> bool:
+	if g.world.get("home_stub",false):return false
 	g.world["home_stub"]=true;g.fact("ferry_guest_stub");g.refresh_sketch_spots()
 	if not g.world.has("pocket_ties"):g.pocket.bind(g,ITEM,0)
+	return true
+
+func take(g)->void:
+	if not collect(g): return
 	g.say("阿澄","纸边毛毛的，一枚红印只剩半边。左头还印着「西渡」。","我把它系在包边。到渡口，把渡条从包边拖给沈娘看看。" if g.pocket.ties(g).has(ITEM) else "爹把客票的半边放在了碗旁。带到渡口，问问沈娘。")
 	g.persist()
 

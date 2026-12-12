@@ -4,12 +4,29 @@ const ROWS:=6
 const PITCH:=39
 const WIDTH:=342
 
+# The ink line, pointer hit area and voice card must share line breaks.
+# When a clue straddles a wrap, start the next row with the whole phrase.
+static func spoken_rows(v, line: String, width: float, phrase: String) -> PackedStringArray:
+	var rows: PackedStringArray = v.page_rows(line, width, 19)
+	if phrase.is_empty() or rows.size() < 2: return rows
+	var first := line.find(phrase)
+	var end := 0
+	for i in rows.size():
+		var start := end
+		end += rows[i].length()
+		if first > start and first < end and first + phrase.length() > end:
+			var out := rows.slice(0, i)
+			out.append(line.substr(start, first - start))
+			out.append_array(v.page_rows(line.substr(first), width, 19))
+			return out
+	return rows
+
 static func phrase_boxes(v,card:Rect2,line:String,phrase:String)->Array[Rect2]:
 	var result:Array[Rect2]=[]
 	if not card.has_area() or not line.contains(phrase):return result
 	var first:=line.find(phrase);var finish:=first+phrase.length()
 	var start:=0;var y:=card.position.y+52
-	for row in v.page_rows(line,card.size.x-132,19):
+	for row in spoken_rows(v, line, card.size.x-132, phrase):
 		var end:int=start+row.length()
 		var a:=maxi(start,first);var b:=mini(end,finish)
 		if a<b:

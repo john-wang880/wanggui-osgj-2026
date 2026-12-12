@@ -417,6 +417,7 @@ func _notification(what:int)->void:
 		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
+		stub.corner.release()
 		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
 		if screen=="fog_ferry":fog_ferry.pause(self)
@@ -939,7 +940,7 @@ func detail(id:String)->void:
 	if id==vat.ID:vat.open(self);return
 	if id==rice.ID:rice.open(self);return
 	if id==skipping.ID:skipping.open(self);return
-	if id==stub.ID:stub.take(self);return
+	if id==stub.ID:stub.corner.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id=="eaves_flower":garden.open(self);return
 	if id=="witness_post":testimony.inspect_post(self);return
@@ -1219,11 +1220,13 @@ func guided_spot()->Dictionary:
 	return local_spots.get(Guide.next_id(self,guide_target),{})
 
 func revisit_note()->void:
-	var id:=current_note()
+	guide_from_note(current_note())
+
+func guide_from_note(id: String, action := "重访") -> void:
 	if not Notebook.ENTRIES.has(id):return
 	guide_note=id;guide_target=Notebook.entry(self,id)[2]
 	show_minimap=true;screen="walk";focus=0
-	alert("重访 · "+route_name(),2.4);persist()
+	alert(action+" · "+route_name(),2.4);persist()
 
 func open_chart()->void:
 	open_book();journal_page=1
@@ -1416,6 +1419,14 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and e.pressed:rice.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen == "ticket_corner":
+		if e is InputEventMouse: stub.corner.pointer(self, e, renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:
+			stub.corner.key(self, e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode)
+		else: return
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="ferry_tickets":
 		if e is InputEventMouse:stub.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:stub.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
@@ -1817,7 +1828,7 @@ func _input(e:InputEvent)->void:
 		if k==KEY_T and fry.invited(self):fry.open(self);return
 		if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
 		if k==KEY_F and window_knock.original(self):window_knock.open(self);return
-		if k==KEY_F and stub.original(self):stub.ask(self);return
+		if k==KEY_F and not stub.phrase(self).is_empty():stub.ask(self);return
 		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 		if k==KEY_ESCAPE:
 			lines.clear();after="";screen="walk";return

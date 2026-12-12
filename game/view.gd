@@ -116,6 +116,7 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
+	if b.id == g.stub.ID: return "E　收起渡条　 R　看看桌角"
 	if b.id=="exit" and g.room=="home":return "E　去水街　 R　给门垫木楔"
 	if b.id=="lamp" and g.bank_hook.available(g):return "N　伸钩下水　 E　蹲下细看"
 	if b.id==g.jianzi.ID:return "E　踢门前的花毽"
@@ -411,6 +412,10 @@ func speech_foot()->Vector2:
 	if who.label==g.speaker or (g.source=="board_helper" and g.speaker=="茶伯"):return (who.p-g.cam)*g.zoom_factor
 	return Vector2.INF
 
+func spoken_clue() -> String:
+	if g.window_knock.original(g): return g.window_knock.PHRASE
+	return g.stub.phrase(g)
+
 func speech_rect()->Rect2:
 	var at:=speech_foot()
 	if not at.is_finite():return Rect2()
@@ -420,7 +425,7 @@ func speech_rect()->Rect2:
 	var inset:=100.0 if Portraits.has_face(speaker_face()) else 0.0
 	var text_width:=clampf(maxf(SANS.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x,SANS.get_string_size(controls,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)+38,246,422)
 	var w:=text_width+inset
-	var h:=maxf(119.0 if inset else 0.0,75.0+page_rows(line,text_width-32,19).size()*26)
+	var h:=maxf(119.0 if inset else 0.0,75.0+g.Conversation.spoken_rows(self, line, text_width-32, spoken_clue()).size()*26)
 	var here:Vector2=(g.hero-g.cam)*g.zoom_factor
 	var partner_foot:Vector2=(g.Conversation.partner(g).p-g.cam)*g.zoom_factor
 	var head:float=minf(here.y,partner_foot.y)-(112 if g.room in g.Map.OUTDOORS else 127)*g.zoom_factor
@@ -458,10 +463,14 @@ func speech_card()->bool:
 		Portraits.paint(self,id,portrait)
 		inset=100.0
 	label_text(Vector2(x+16+inset,y+25),g.speaker,16,Color("#73452d"),true)
-	wrapped_text(Vector2(x+16+inset,y+52),line,w-32-inset,19,PEN,26)
-	if g.stub.original(g) or g.window_knock.original(g):
+	var clue := spoken_clue()
+	var base := Vector2(x + 16 + inset, y + 52)
+	for row in g.Conversation.spoken_rows(self, line, w-32-inset, clue):
+		label_text(base, row, 19, PEN)
+		base.y += 26
+	if not clue.is_empty():
 		g.stub.ink(self,g,card);g.window_knock.ink(self,g)
-		controls="F 追问红线处　 E 继续　 Esc 收起"
+		controls = "F 去桌角看看　 E 继续　 Esc 收起" if clue == g.stub.CORNER else "F 追问红线处　 E 继续　 Esc 收起"
 	label_text(Vector2(x+16+inset,y+h-11),controls,14,FADED)
 	return true
 
@@ -753,6 +762,7 @@ func overlay()->void:
 		"window_knock":g.window_knock.draw(self,g)
 		"paper_vat":g.vat.draw(self,g)
 		"ticket_light":g.ticket_light.draw(self,g)
+		"ticket_corner":g.stub.corner.draw(self,g)
 		"ferry_tickets":g.stub.draw(self,g)
 		"balsam_sow":g.seeds.draw_sow(self,g)
 		"shared_tea":g.shared_tea.draw(self,g)

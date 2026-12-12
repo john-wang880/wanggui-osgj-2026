@@ -170,13 +170,16 @@ func room_hint(v,g)->void:
 	v.draw_rect(Rect2(label_x - 69, label_y - 17, 138, 34), Color("#162c2bf2"))
 	v.center(Vector2(label_x, label_y + 6), text, 16, v.GOLD, true)
 
-func draw(v,g)->void:
+func draw_table(v)->void:
 	v.draw_texture_rect(TABLE,Rect2(0,0,960,540),false)
 	for j in 2:
 		var base:=Vector2(768+j*12,331-j*4)
 		var tip:=base+Vector2(44,-127)
 		v.draw_line(base+Vector2(2,3),tip+Vector2(2,3),Color("#52351be0"),5.5,true)
 		v.draw_line(base,tip,Color("#bc8648"),4.5,true);v.draw_line(base,tip,Color("#e1b677"),1.,true)
+
+func draw(v,g)->void:
+	draw_table(v)
 	var lift:=4. if grip=="move" else 0.
 	v.draw_circle(center+Vector2(4+lift,6+lift),RADIUS*.99,Color("#332b2142"),true,-1,true)
 	v.draw_set_transform(center-Vector2(0,lift),angle,Vector2.ONE)

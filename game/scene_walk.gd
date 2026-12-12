@@ -7,6 +7,7 @@ var spot_id:=""
 var reply_action:=""
 var carried:=""
 var bowl_action:=""
+var inspecting_ticket := false
 var by_serving_dishes:=false
 var by_wedge:=false
 var over_wedge:=false
@@ -21,6 +22,7 @@ var next:=0
 
 func stop()->void:
 	pin_id = ""
+	inspecting_ticket = false
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
@@ -209,6 +211,12 @@ func click(g,at:Vector2)->void:
 		return
 	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
 
+func inspect_ticket(g) -> void:
+	stop()
+	spot_id = g.stub.ID
+	inspecting_ticket = true
+	route_to(g, g.stub.FOOT)
+
 func bowl_trip(g,id:String,action:String)->void:
 	stop();spot_id=id;bowl_action=action;route_to(g,g.local_spots[id].p)
 
@@ -239,6 +247,10 @@ func act_if_close(g)->bool:
 	if gap.length_squared()>1:
 		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
 	g.chosen_spot=spot_id
+	if inspecting_ticket:
+		stop()
+		g.stub.corner.open(g)
+		return true
 	if reply_action!="":
 		var action:=reply_action;stop();g.greeting.reply.reach(g,action);return true
 	if bowl_action!="":
