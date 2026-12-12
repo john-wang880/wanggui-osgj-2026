@@ -1,14 +1,25 @@
 extends "res://mill_art.gd"
+func street_bounds() -> Rect2:
+	# Other overlays can pan the camera without redrawing the river.
+	if g.screen not in ["walk","talk","ford"]:return Rect2(Vector2.ZERO,g.Map.SIZE.street)
+	return Rect2(g.cam,Vector2(960,540)/g.zoom_factor).grow(42)
+
 func _draw()->void:
 	if g==null:return
 	g.bell_cat.draw(self,g)
 	if g.room=="street":
-		street_motion()
+		# One shared effects canvas spans the whole river. Cull only bounded
+		# props, with space for the overhang of the brush and the easing camera.
+		var view:=street_bounds()
+		street_motion(view)
 		g.umbrella.drops(self,g)
-		g.garden.street(self,g);g.seeds.street(self,g)
-		g.hoop.draw(self,g);g.kite.world(self,g);g.jianzi.world_prop(self)
-		draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
-		g.ford.draw_world(self,g)
+		if view.intersects(g.garden.PROP):g.garden.street(self,g)
+		g.seeds.street(self,g)
+		g.hoop.draw(self,g,view)
+		if view.intersects(g.kite.PROP) or g.kite.held(g):g.kite.world(self,g)
+		if view.intersects(g.jianzi.PROP):g.jianzi.world_prop(self)
+		if view.intersects(g.testimony.PROP):draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
+		g.ford.draw_world(self,g,view)
 		g.mother_walk.draw_boat(self)
 		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))
 		if g.world.get("rescued",false) and g.notes.has("paper_boat"):paper_skiff(Vector2(534+sin(g.age*.52)*6,713+cos(g.age)*2))

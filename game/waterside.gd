@@ -137,8 +137,13 @@ func ferry_board()->void:
 	timber(foot+Vector2(-9,-16),foot+Vector2(17,-16),12)
 	center(foot+Vector2(4,-13),"西渡",9,Color("#f2dfb0"))
 
-func street_motion()->void:
+func street_motion(view:Rect2)->void:
 	wharf_cat()
+	if view.intersects(Rect2(433,540,212,278)):landing_motion()
+	if g.hold or view.intersects(Rect2(832,486,175,214)):drain_motion()
+	inlet_motion(view)
+
+func landing_motion()->void:
 	var w:Dictionary=g.world
 	if not w.lamp:
 		var hoop:Vector2=g.landing.HOOP
@@ -156,6 +161,8 @@ func street_motion()->void:
 		var twig:Vector2=g.bank_hook.twig(g)
 		timber(twig-Vector2(9,0),twig+Vector2(15,-3),3)
 		timber(twig+Vector2(3,-1),twig+Vector2(9,-8),2)
+
+func drain_motion()->void:
 	# The source hits the post at exactly the same phase as the audible knock.
 	var q:=Vector2(941,574)
 	var near_hit:float=minf(absf(g.beat-.4),minf(g.beat,2.1-g.beat))
@@ -169,10 +176,13 @@ func street_motion()->void:
 	# Two distinct drains. Stone lip and arched shadow remain visible from the path.
 	for i in 3:draw_line(Vector2(970+i*2,655),Vector2(948+i*3,664+sin(g.age*2+i)*2),WATER,1.5,true)
 	shavings(Vector2(962,661))
+	if g.world.drift=="caught" and g.Channel.course(g)=="":float_piece(Vector2(950,670+sin(g.age)*1.5),true)
+
+func inlet_motion(view:Rect2)->void:
+	var w:Dictionary=g.world
 	var course:String=g.Channel.course(g)
-	if w.drift=="caught" and course=="":float_piece(Vector2(950,670+sin(g.age)*1.5),true)
 	var inlet:=Vector2(1047,429)
-	draw_line(inlet-Vector2(21,3),inlet+Vector2(14,0),WATER,3,true)
+	if view.has_point(inlet):draw_line(inlet-Vector2(21,3),inlet+Vector2(14,0),WATER,3,true)
 	g.rail_sieve.world_prop(self,g)
 	if w.drift=="moving" and not g.rail_sieve.caught(g):
 		if course!="":run_piece(course,g.float_left,w.get("float_run_knot",0))

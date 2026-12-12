@@ -8,7 +8,7 @@ const GOLD := Color("#ffda91")
 const JADE := Color("#bbd4c9")
 const FRAME := Rect2(0,0,960,540)
 const TITLE := Rect2(48,319,294,42)
-const PAUSE := Rect2(58,208,292,46)
+const PAUSE := Rect2(58,204,292,40)
 const KEEP := Rect2(332,232,296,46)
 
 static func script(v,p:Vector2,word:String,size:int,color:Color) -> void:
@@ -77,7 +77,9 @@ static func pause(v,g) -> void:
 	v.center(Vector2(204,77),v.place_title(),18,JADE,true)
 	script(v,Vector2(91,168),"歇一歇",76,PAPER)
 	choices(v,g)
-	v.center(Vector2(204,492),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
+	if g.focus==5:
+		v.center(Vector2(204,465),"以 960 × 540 绘制，按 E 恢复清晰" if g.picture.lighter else "大窗口卡顿时，按 E 切到流畅",14,GOLD)
+	v.center(Vector2(204,507),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
 
 static func overwrite(v,g) -> void:
 	v.draw_rect(FRAME,Color("#061a20a2"))

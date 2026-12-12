@@ -12,6 +12,11 @@ class SeparateWashes extends "res://room_light.gd":
 	func pool(at: Vector2, radii: Vector2, angle: float, tint: Color) -> void:
 		wash(self,at,radii,angle,tint)
 
+class AllMotion extends "res://river_motion.gd":
+	func street_bounds() -> Rect2:
+		return Rect2(-300,-300,2400,1800)
+
+var river := AllMotion.new()
 var full := EntireStreet.new()
 var washes := SeparateWashes.new()
 
@@ -39,6 +44,19 @@ func compare_view(label: String) -> void:
 	view.fixtures.visible=street
 	var reduced := await render()
 	var after := root.get_texture().get_image()
+	var uncropped := reduced
+	if street:
+		view.effects.hide()
+		river.show()
+		river.queue_redraw()
+		uncropped = await render()
+		var reference := root.get_texture().get_image()
+		check(reference.get_data()==after.get_data(),"same river pixels at "+label)
+		check(reduced<=uncropped,"no extra river calls at "+label)
+		# The 1021-unit western view includes every stone and both banks of the ford.
+		if label in ["steps","east"]:check(reduced<uncropped,"fewer offscreen props at "+label)
+		river.hide()
+		view.effects.show()
 	# Constant vertex colours in the combined triangles may round by one
 	# channel step. Require exact pixels for all the scenery behind them.
 	var light_error := 0.
@@ -52,7 +70,7 @@ func compare_view(label: String) -> void:
 	check(same,"unchanged scenery "+label)
 	check(light_error<=1.,"light tint within one channel step "+label)
 	check(reduced<original,"fewer draw calls "+label)
-	trace.append([label,original,reduced,light_error])
+	trace.append([label,original,reduced,light_error,uncropped])
 
 func run() -> void:
 	dest=OS.get_cmdline_user_args()[0]
@@ -65,6 +83,10 @@ func run() -> void:
 	Engine.time_scale=0.
 	g.begin(true)
 	var view=g.scene_view
+	river.g=g
+	river.hide()
+	view.add_child(river)
+	view.move_child(river,view.effects.get_index())
 	full.g=g
 	view.add_child(full)
 	view.move_child(full,view.fixtures.get_index())

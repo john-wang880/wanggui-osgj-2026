@@ -173,11 +173,12 @@ func ring(v,p:Vector2,r:float,color:Color)->void:
 	v.draw_set_transform(p,0,Vector2(1,.49))
 	v.draw_arc(Vector2.ZERO,r,0,TAU,32,color,1.5,true);v.draw_set_transform(Vector2.ZERO)
 
-func draw_world(v,g)->void:
+func draw_world(v,g,view:Rect2)->void:
 	var crossing:bool=g.world.has("ford_crossing")
 	var t:=age if crossing else float(g.age)
 	for i in POINTS.size():
 		var foot:=stone(i,t)
+		if not view.has_point(foot):continue
 		var w:float=WIDTH[i]
 		var h:=w*(.46 if i==RAFT_ID else .52)
 		var covered:=swamped(i,t)

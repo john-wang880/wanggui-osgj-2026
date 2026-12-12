@@ -197,6 +197,7 @@ var sync_to_display:bool=DEFAULT_DISPLAY_SYNC
 var muted_on_disk:=false
 var retry_save:=false
 var writer:=preload("res://save_writer.gd").new()
+var picture := preload("res://scene_resolution.gd").new()
 var scene_view:=preload("res://world_view.gd").new()
 var minimap:=preload("res://minimap.gd").new()
 var source:=""
@@ -250,6 +251,7 @@ func _ready()->void:
 	main_save_path=save_path
 	writer.path=ProjectSettings.globalize_path(save_path)
 	scene_view.g=self;add_child(scene_view);scene_view.hide()
+	picture.start(self)
 	glance.z_index=2;add_child(glance)
 	renderer.g=self;renderer.z_index=3;add_child(renderer)
 	renderer.add_child(dusk_lamp)
@@ -1246,7 +1248,7 @@ func menu_items()->Array:
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":
 			if world.has("ford_crossing"):return ["继续过汀步","回到出发的岸边","存档并回标题"]
-			return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL]
+			return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL]
 		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
 		"interact":return options.map(func(x):return x[0])+["收手"]
 		"bag":return carried_items()
@@ -1281,6 +1283,7 @@ func select()->void:
 				"继续行走","再沿河走走":screen="walk"
 				"翻开手记":open_book()
 				"打开声音","关闭声音":muted=not muted;AudioServer.set_bus_mute(0,muted);persist()
+				picture.FULL,picture.LIGHT:picture.switch(self)
 				SYNC_LABEL,LIMIT_LABEL:
 					sync_to_display=not sync_to_display
 					apply_frame_pacing()

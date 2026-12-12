@@ -142,9 +142,11 @@ func chalk(v,at:Vector2,dir_:int)->void:
 	for j in [-1,1]:
 		v.draw_line(tail-Vector2(dir_*4,j*3),tail+Vector2(dir_*5,0),tint,1.9,true)
 
-func draw(v,g)->void:
+func draw(v,g,view:Rect2)->void:
 	if not local:return
-	chalk(v,WEST,1);chalk(v,EAST,-1)
+	if view.has_point(WEST):chalk(v,WEST,1)
+	if view.has_point(EAST):chalk(v,EAST,-1)
+	if not upright and not view.intersects(prop_box()):return
 	var factor:=lift
 	var centre:=foot-Vector2(0,RADIUS*factor)
 	v.draw_set_transform(foot+Vector2(3,1),0,Vector2(24,4+12*(1-factor)))
