@@ -120,6 +120,8 @@ const ENTRIES={
 	"tide_letter":["捎给沈娘的水尺笺","茶铺誊记","gauge","gauge","南市水尺"],
 	"tide_print":["夹在纸页里的石尺","亲手拓下","gauge","gauge","南市水尺"],
 	"rice_saved":["给爹留的碗","亲手摆过","home","mother","家中饭桌"],
+	"tray_scratch":["铁环里的两道白印","提灯所见","west","rack","西渡借用台"],
+	"tray_thread":["木托下的红线","提灯所见","shed","shed_table","船娘棚屋"],
 	"dock_hook":["勾住木托侧环","亲手取回","west","lamp","西渡低阶"],
 	"dock_scoop":["和沈娘一起收缆","一同取回","west","lamp","西渡低阶"],
 	"quay_sign":["木牌的背面","翻过的小物","quay","quay_tag","内埠系缆桩"],

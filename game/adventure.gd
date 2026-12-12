@@ -34,6 +34,7 @@ var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var repair_drawer:=preload("res://repair_drawer.gd").new()
+var tray_trace := preload("res://tray_trace.gd").new()
 var wick_glass := preload("res://wick_glass.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var fieldbook:=preload("res://skiff_fieldbook.gd").new()
@@ -472,6 +473,7 @@ func _notification(what:int)->void:
 		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
 		wick_glass.release()
+		tray_trace.reset()
 		chart_thread.cancel(self)
 		if screen=="skiff_fieldbook":fieldbook.rest(self)
 		if screen=="skiff_cast_off":cast_off.rest(self)
@@ -760,6 +762,7 @@ func _process(dt:float)->void:
 	if screen=="sill_net":sill_net.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
+	if tray_trace.busy():tray_trace.tick(self,dt)
 	if screen=="wick_glass" and (wick_glass.key_held or wick_glass.fading>0):
 		wick_glass.tick(self,dt)
 		renderer.queue_redraw()
@@ -967,6 +970,7 @@ func advance()->void:
 	if follow=="hearth_cuff":hearth_cuff.open(self);return
 	if follow!="":choices(follow)
 func prepare_options(id:String)->void:
+	tray_trace.reset()
 	# A direct item handoff also rebuilds the menu. Never reuse someone
 	# else's old conversation list for it.
 	talk_lists=[]
@@ -1473,6 +1477,9 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="talk" and voice_focus.control(self,e):
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="interact" and renderer.inspecting_hand_lamp() and tray_trace.control(self,e):
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="interact" and talk_scroll.control(self,e):

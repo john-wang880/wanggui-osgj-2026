@@ -96,14 +96,21 @@ static func draw(v,g) -> void:
 	Light.wash(v,Vector2(444,359),Vector2(438,84),-.115,Color("#1e1814ea"))
 	var shadow := TRAY
 	shadow.position += Vector2(6,9)
-	v.draw_texture_rect(g.landing.FLOAT,shadow,false,Color("#161e1b90"))
+	var trace = g.tray_trace
+	v.draw_texture_rect(g.landing.FLOAT,shadow,false,Color(Color("#161e1b"),.56*(1.-trace.height)))
+	v.draw_set_transform_matrix(trace.pose())
 	v.draw_texture_rect(g.landing.FLOAT,TRAY,false)
 	if g.world.lit:
 		Light.lantern(v,SPOTS[2],152)
 		Light.wash(v,SPOTS[2]-Vector2(1,12),Vector2(24,48),0,Color("#ffd27eb3"))
+	v.draw_set_transform_matrix(Transform2D.IDENTITY)
 	v.label_text(Vector2(36,57),"木托上的旧灯" if not g.world.identified else "爹的旧灯",31,CREAM,true)
+	if trace.busy():
+		trace.draw(v,g)
+		return
 	caption(v,EXIT,"Esc   收好",g.focus==3)
 	for i in 3: mark(v,g,i)
 	v.label_text(Vector2(37,458),thought(g),22,CREAM,true)
-	v.label_text(Vector2(38,506),"点灯上的细处      /      ←  →   换一处",16,v.MINT)
+	if trace.available(g): trace.invite(v,g)
+	else: v.label_text(Vector2(38,506),"点灯上的细处      /      ←  →   换一处",16,v.MINT)
 	caption(v,ACTION,"E    "+str(g.menu_items()[g.focus]),true)
