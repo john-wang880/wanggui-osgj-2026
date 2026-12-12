@@ -14,7 +14,15 @@ func select_part(index:int)->void:
 		tap(KEY_D)
 
 func close_session()->void:
-	g.hush();await create_timer(.12).timeout;cleanup();await create_timer(.12).timeout
+	g.hush()
+	g.writer.poll(true)
+	# Stop playback on a fresh frame. With several workers, the frame that
+	# ran the inputs can already be longer than the audio drain timer.
+	await process_frame
+	await create_timer(.2).timeout
+	cleanup()
+	await process_frame
+	await create_timer(.2).timeout
 
 func run()->void:
 	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")

@@ -127,9 +127,27 @@ func set_room()->void:
 	effects.g=g;effects.visible=scene_room in ["street","marsh","mill","market"];effects.queue_redraw()
 	static_state=-1
 
+# Only opaque, full-viewport paintings belong here. The notebook, speech
+# cards and other partial overlays still need the live world around them.
+func covered() -> bool:
+	match g.screen:
+		"title", "overwrite", "samples", "ending", "bag":
+			return true
+		"ticket_corner", "home_window", "bowl_setting", "repair_drawer", "tea_sight":
+			return true
+		"ferry_tickets", "witness_chart", "piling_rubbing", "stone_skip", "duck_course":
+			return true
+		"landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench":
+			return true
+		"journal": return g.journal_page == 1
+		"interact": return g.renderer.inspecting_hand_lamp()
+	return false
+
 func sync()->void:
-	visible=g.screen not in ["title","overwrite"] or g.warming_first_room
-	if not visible:return
+	visible = g.warming_first_room or not covered()
+	if visible: sync_room()
+
+func sync_room() -> void:
 	if scene_room!=g.room:set_room()
 	var origin:Vector2=-g.cam*g.zoom_factor
 	if position!=origin:position=origin
