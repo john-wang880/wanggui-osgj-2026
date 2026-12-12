@@ -59,5 +59,7 @@ func _draw()->void:
 				draw_texture_rect_region(stub.HOME,Rect2(stub.PROP.position-Vector2(552,511),stub.PROP.size),Rect2(0,0,340,255))
 		"bench":
 			draw_texture_rect(preload("res://assets/rice_bench.webp"),Rect2(-28,-42,56,43),false)
-			if bowl_state=="bench":bowl(self,Vector2(0,-31),true)
+			if bowl_state == "bench":
+				oval(self, Vector2(1, -28), 17, 6, Color("#29282180"))
+				draw_texture_rect(preload("res://assets/mended_rice_bowl.webp"), Rect2(-17, -45, 34, 23), false)
 		"carried":bowl(self,Vector2.ZERO,false)

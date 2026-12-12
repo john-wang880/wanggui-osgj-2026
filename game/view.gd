@@ -339,9 +339,13 @@ func hud()->void:
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
 	if g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened:
-		draw_rect(Rect2(18,492,318,31),Color("#182f2df2"))
-		draw_key(Vector2(26,497),"WASD",47)
-		label_text(Vector2(83,514),"走动　也可拖青碗到空椅前",16,CREAM)
+		var offer: bool = g.bowl_setting.first_offer(g)
+		draw_texture_rect(TITLE_SHADE, Rect2(0, 489, 429 if offer else 180, 39), false)
+		draw_key(Vector2(26,497), "WASD", 47)
+		label_text(Vector2(84,514), "走动", 16, CREAM)
+		if offer:
+			draw_key(Vector2(143,497), "空格", 42)
+			label_text(Vector2(196,514), "给爹留饭", 16, CREAM)
 	nearby();passing_words()
 	g.mother_walk.prompt(self,g)
 	g.heel_walk.hud(self,g)
@@ -879,6 +883,9 @@ func _draw()->void:
 		title_page()
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
 	elif g.screen=="walk":
+		if g.bowl_setting.dragging_bowl():
+			g.bowl_setting.room_hint(self,g)
+			return
 		g.scene_walk.draw(self,g)
 		if g.bank_hook.available(g):g.bank_hook.draw(self,g)
 		g.bowl_setting.room_hint(self,g)

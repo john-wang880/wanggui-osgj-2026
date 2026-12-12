@@ -72,6 +72,11 @@ static func collect(lens, g) -> void:
 			"bundle_chest":
 				at = g.travel_bundle.CHEST.get_center()
 				line = "木箱的盖子没扣严，露出一角包袱布。"
+			"chestnut_yoke":
+				at.y -= 21
+				var load_state: Dictionary = g.chestnuts.record(w)
+				line = "两只竹篮一样高，菱角也分得匀匀的。" if load_state.left == load_state.right else "两只竹篮，一头满一头空。要是这么挑出门，怕是得晃一路。"
+			"loose_caltrop": line = "一只菱角从篮子里滚了出来。还能捡回去。"
 			"perch":
 				at = g.Wharf.PERCH - Vector2(0, 22)
 				line = "高架上只剩一道浅浅的爪印。" if w.get("cat_home", false) else "橘子伸了伸前爪，又缩了回去。它往脚下看了好久。"

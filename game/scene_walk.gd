@@ -42,7 +42,7 @@ func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
-	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,36),Vector2(162,55)).has_point(place):return "chestnut_yoke"
+	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
 	if g.room=="mill" and g.vat.PROP.has_point(place):return g.vat.ID
 	if g.room=="street":
 		var scoop:String=g.lost_scoop.target(g,place)
@@ -265,6 +265,8 @@ func draw(view,g)->void:
 		if hover_id=="rice_bench":anchor.y-=25
 		elif hover_id=="chair":anchor.y-=87
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":
+			words = "端碗　·　可拖到筷子旁"
 		if hover_id=="exit" and over_wedge:
 			words="给门垫木楔";anchor=(g.door_wedge.PROP.get_center()-g.cam)*g.zoom_factor-Vector2(0,19)
 		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"

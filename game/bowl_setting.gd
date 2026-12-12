@@ -2,8 +2,11 @@ extends RefCounted
 
 const TABLE := preload("res://assets/first_supper_place.webp")
 const BOWL := preload("res://assets/mended_rice_bowl.webp")
-const BENCH_FACE := Rect2(284,666,38,24)
+const BENCH_FACE := Rect2(278,659,50,36)
 const PLACE_FACE := Rect2(557,420,49,29)
+# The right edge and seat are valid drops. Never accept the dishes to the left.
+const PLACE_DROP := Rect2(552,407,70,83)
+const WASH := preload("res://assets/bowl_wash.tres")
 const RING := Vector2(677,283)
 const WINDOW := Vector2(94,10)
 const RADIUS := 55.
@@ -31,6 +34,18 @@ static func may_open(g)->bool:
 static func may_point(g,p:Vector2)->bool:
 	return not g.minimap.expanded and not (g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(p))
 
+func dragging_bowl() -> bool:
+	return drag_from_room and room_origin.distance_squared_to(room_finger) > 64.0
+
+func first_offer(g) -> bool:
+	return g.show_first_steps and g.screen == "walk" and visible(g) and not g.minimap.expanded \
+		and not g.greeting.reply.opened and not g.handoff.dragging and g.closest().is_empty() \
+		and g.Map.Supper.where(g.world) == "bench" and not g.scene_walk.destination.is_finite()
+
+func begin_trip(g) -> void:
+	g.scene_walk.hover_id = ""
+	g.scene_walk.bowl_trip(g, "rice_bench", RACK_ROUTE)
+
 func world_input(g,e:InputEventMouse,p:Vector2)->bool:
 	if e is InputEventMouseMotion:
 		if not drag_from_room:return false
@@ -46,9 +61,9 @@ func world_input(g,e:InputEventMouse,p:Vector2)->bool:
 	if not visible(g) or not may_point(g,p) or g.Map.Supper.where(g.world)!="bench":return true
 	if p.distance_to(room_origin)<=8.:
 		g.scene_walk.click(g,p);return true
-	if not PLACE_FACE.has_point(place):
+	if not PLACE_DROP.has_point(place):
 		g.alert("那只青碗还在矮凳上。空椅前，筷子旁留了个位。",2.7);return true
-	g.scene_walk.bowl_trip(g,"rice_bench",RACK_ROUTE);return true
+	begin_trip(g);return true
 
 func reach(g,id:String,route:String)->void:
 	if not visible(g):return
@@ -124,15 +139,35 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if CLOSE.has_point(p):leave(g);return
 	if SET.has_point(p):settle(g);return
-	if p.distance_to(nail())<18:grip="turn";return
+	if p.distance_to(nail()) < 22: grip = "turn";return
 	if p.distance_to(center)<RADIUS+4:grip="move";offset=center-p
 
 func room_hint(v,g)->void:
-	if not drag_from_room or room_origin.distance_to(room_finger)<=8.:return
-	var seat:Vector2=(PLACE_FACE.get_center()-g.cam)*g.zoom_factor
-	v.draw_arc(seat,15,0,TAU,38,Color("#ffe4a6"),1.8,true)
-	v.draw_texture_rect(BOWL,Rect2(room_finger-Vector2(16,13),Vector2(32,24)),false,Color(1,1,1,.9))
-	v.center(seat-Vector2(0,23),"爹的位子",15,Color("#ffead0"),true)
+	if not dragging_bowl():
+		if first_offer(g) and g.scene_walk.hover_id == "":
+			var at: Vector2 = (BENCH_FACE.get_center() - g.cam) * g.zoom_factor
+			var label_at := at + Vector2(42, -20)
+			v.draw_line(at + Vector2(19, 0), label_at, Color("#f0d29b"), 1.3, true)
+			v.draw_texture_rect(v.TITLE_SHADE, Rect2(label_at - Vector2(0, 15), Vector2(151, 31)), false)
+			v.wick_cursor(label_at + Vector2(13, 0))
+			v.label_text(label_at + Vector2(28, 6), "拖动青碗", 16, v.CREAM, true)
+		return
+	var seat: Vector2 = (PLACE_FACE.get_center() - g.cam) * g.zoom_factor
+	var ready := PLACE_DROP.has_point(g.cam + room_finger / g.zoom_factor)
+	var at := seat if ready else room_finger
+	var text := "松手，端到桌前" if ready else "放到筷子旁"
+	var label_x := clampf(seat.x, 84, 876)
+	var label_y := seat.y - 49 if seat.y > 76 else seat.y + 55
+	v.draw_rect(Rect2(0,0,960,540), Color("#1027222e"))
+	if not ready:
+		v.draw_circle(seat, 22, Color("#1e312985"), true, -1, true)
+		for i in 4:
+			var a := i * PI / 2.0 + .14
+			v.draw_arc(seat, 21, a, a + 1.29, 12, Color("#ffeba8"), 1.8, true)
+	v.draw_texture_rect(preload("res://assets/foot_shadow.tres"), Rect2(at - Vector2(24, -4), Vector2(49, 20)), false)
+	v.draw_texture_rect(BOWL, Rect2(at - Vector2(22, 16), Vector2(44, 31)), false)
+	v.draw_rect(Rect2(label_x - 69, label_y - 17, 138, 34), Color("#162c2bf2"))
+	v.center(Vector2(label_x, label_y + 6), text, 16, v.GOLD, true)
 
 func draw(v,g)->void:
 	v.draw_texture_rect(TABLE,Rect2(0,0,960,540),false)
@@ -149,9 +184,29 @@ func draw(v,g)->void:
 	v.draw_line(Vector2(repair,-4),Vector2(repair+.5,4),Color("#5c3925"),2.7,true)
 	v.draw_line(Vector2(repair-1,-3),Vector2(repair,1),Color("#f0c78a"),1.4,true)
 	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-	v.draw_rect(CLOSE,Color("#394536ed"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　起身",15,v.CREAM)
-	v.draw_rect(Rect2(0,454,960,86),Color("#283b32f5"))
-	var ready:=center.distance_to(RING)<=33. and absf(angle_difference(angle,(WINDOW-center).angle()))<=.46
-	v.label_text(Vector2(23,484),"铜钉迎着窗光，碗底正压着旧印。可以松手了。" if ready else words,18,v.CREAM)
-	v.label_text(Vector2(23,517),"托碗底移动，捏铜钉转碗　　方向键移碗　 R 转碗",15,v.DIM)
-	v.draw_rect(SET,Color("#c4ae82"));v.center(SET.get_center()+Vector2(0,6),"E　轻轻放下",17,Color("#29362d"))
+	var on_mark := center.distance_to(RING) <= 33.
+	var toward := (WINDOW-center).angle()
+	var ready := on_mark and absf(angle_difference(angle, toward)) <= .46
+	if not on_mark:
+		for i in 4:
+			var a := i * PI / 2.0 + .37
+			v.draw_arc(RING, 56, a, a + .82, 14, Color("#ffdfa3a8"), 1.4, true)
+	else:
+		v.draw_arc(center, RADIUS + 7, toward - .46, toward + .46, 28, Color("#ffdfa3"), 2, true)
+		var pin := nail() - Vector2(0, lift)
+		v.draw_circle(pin, 8, Color("#6b482e7e"), true, -1, true)
+		v.draw_arc(pin, 8, 0, TAU, 20, Color("#ffdda6"), 1.4, true)
+		v.draw_circle(pin, 2.6, Color("#fff2b9"), true, -1, true)
+		if ready:
+			v.draw_line(pin - Vector2(12, 0), pin + Vector2(12, 0), Color("#ffeebecf"), 1.2, true)
+			v.draw_line(pin - Vector2(0, 12), pin + Vector2(0, 12), Color("#ffeebecf"), 1.2, true)
+	v.draw_rect(CLOSE,Color("#203330df"))
+	v.center(CLOSE.get_center() + Vector2(0, 5), "Esc　起身", 15, v.CREAM)
+	v.draw_texture_rect(WASH, Rect2(0, 411, 960, 129), false)
+	var hint := words
+	if on_mark: hint = "碗底合上了。捏住铜钉，转到窗光照亮的那一边。"
+	if ready: hint = "铜钉亮了。就照爹常放的样子，扣在这儿。"
+	v.label_text(Vector2(33, 483), hint, 19, v.CREAM, true)
+	v.label_text(Vector2(34, 516), "拖碗底或按方向键移动　　捏铜钉、滚轮或 R 转碗", 15, v.MINT)
+	if ready: v.wick_cursor(SET.position + Vector2(13, 21))
+	v.center(SET.get_center() + Vector2(6, 7), "E　轻轻放下", 19, v.GOLD if ready else v.CREAM, true)

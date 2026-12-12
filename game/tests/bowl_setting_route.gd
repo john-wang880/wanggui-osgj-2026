@@ -12,10 +12,15 @@ func run()->void:
 	room_drag(g.Map.Supper.TABLE+Vector2(-28,-77))
 	check(g.Map.Supper.where(g.world)=="bench" and not g.scene_walk.destination.is_finite() and not g.notes.has("rice_saved"),"dropping on the actual dishes leaves the real bowl on its stool")
 	mouse(eye(b.BENCH_FACE.get_center()),true);lift_at(eye(b.PLACE_FACE.get_center()))
+	g.scene_view.sync()
+	check(b.dragging_bowl() and g.scene_view.bowl_bench.bowl_state == "empty", "the moving bowl is the only one drawn")
 	await capture("矮凳上的青碗和桌边空位在同一间屋里")
 	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);mouse(eye(b.PLACE_FACE.get_center()),false)
 	check(not b.drag_from_room and not g.scene_walk.destination.is_finite(),"losing focus cancels a pointing gesture before any carrying starts")
-	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN);room_drag(b.PLACE_FACE.get_center())
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	g.scene_view.sync()
+	check(g.scene_view.bowl_bench.bowl_state == "bench", "the bowl comes back on an interrupted drag")
+	room_drag(b.PLACE_FACE.get_center() + Vector2(0, 31))
 	check(g.scene_walk.spot_id=="rice_bench" and g.hero==before and g.Map.Supper.where(g.world)=="bench","the first step of a single drag walks to the real bench")
 	for frame in 500:
 		if g.Map.Supper.where(g.world)=="hand":break
@@ -48,5 +53,15 @@ func run()->void:
 	for i in 9:tap(KEY_R)
 	tap(KEY_E)
 	check(g.notes.has("bowl_by_window") and g.notes.has("rice_saved"),"complete the place setting with the keyboard")
+	g.hush();g.writer.poll(true);await create_timer(.2).timeout;cleanup();await create_timer(.2).timeout
+	chapter_file=dest.path_join("first-space-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);g._process(.5)
+	check(g.bowl_setting.first_offer(g), "first meal is offered while the opening help is visible")
+	tap(KEY_SPACE)
+	check(g.scene_walk.spot_id == "rice_bench" and g.hero == before, "the keyboard starts a real walk")
+	arrive()
+	check(g.screen == "bowl_setting" and not g.show_first_steps, "space reaches the same table as dragging")
+	tap(KEY_ESCAPE);tap(KEY_SPACE)
+	check(g.screen == "walk" and not g.scene_walk.destination.is_finite(), "the one-time shortcut retires after walking")
 	g.hush();g.writer.poll(true);await create_timer(.2).timeout;cleanup();await create_timer(.2).timeout
 	print("BOWL_SETTING ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)

@@ -9,6 +9,7 @@ var angle:=0.0
 var sway:=0.0
 var factor:=1.0
 var last_weight:=-1
+var on_stand := false
 
 func sync(game,fruit:bool)->void:
 	g=game;loose=fruit;bag=Yoke.record(g.world)
@@ -25,6 +26,10 @@ func sync(game,fruit:bool)->void:
 	angle=g.chestnuts.imbalance(bag)*.8+g.chestnuts.swing*.13 if on_shoulder else 0.0
 	sway=g.chestnuts.swing*.55 if on_shoulder else 0.0
 	if on_shoulder:position.y+=bob
+	var stand: bool = not on_shoulder and g.room == "home" and bag.at == Yoke.START
+	if stand != on_stand:
+		on_stand = stand
+		queue_redraw()
 	var weight:=int(bag.left)*10+int(bag.right)
 	if on_shoulder or last_weight!=weight:queue_redraw()
 	last_weight=-1 if on_shoulder else weight
@@ -37,6 +42,10 @@ func _draw()->void:
 		return
 	var h:=(-66.0 if on_shoulder else -29.0)*factor
 	if not on_shoulder:
+		if on_stand:
+			h = -42.0 * factor
+			draw_texture_rect(Yoke.SHADOW, Rect2(-26, -5, 52, 13), false)
+			draw_texture_rect(preload("res://assets/yoke_stand.webp"), Rect2(-10, h - 5, 20, 54), false)
 		for side in [-1,1]:
-			draw_texture_rect(Yoke.SHADOW,Rect2(53*factor*side-21,0,43,8),false)
+			draw_texture_rect(Yoke.SHADOW, Rect2(53 * factor * side - 25, -3, 50, 14), false)
 	Yoke.rig(self,Vector2(0,h),factor,angle,sway,bag)

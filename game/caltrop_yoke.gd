@@ -4,7 +4,7 @@ const PAN:=preload("res://assets/caltrop_pan.webp")
 const FRUIT:=preload("res://assets/water_caltrop.webp")
 const BENCH:=preload("res://assets/yoke_workbench.webp")
 const SHADOW:=preload("res://assets/foot_shadow.tres")
-const START:=Vector2(335,479)
+const START:=Vector2(210,597)
 const RACK:=Vector2(462,641)
 const BUTTON:=Rect2(759,352,180,35)
 const LIFT:=Rect2(760,479,173,43)
@@ -25,7 +25,7 @@ static func record(world:Dictionary)->Dictionary:
 
 static func spots(room:String,world:Dictionary)->Array:
 	var bag:=record(world);var found:=[]
-	if bag.state=="set" and bag.room==room:found.append(["chestnut_yoke",bag.at,"灶边的菱角担" if bag.at==START and room=="home" else "放下的菱角担"])
+	if bag.state=="set" and bag.room==room:found.append(["chestnut_yoke",bag.at,"墙边的菱角担" if bag.at==START and room=="home" else "放下的菱角担"])
 	if bag.get("loose_room","")==room:found.append(["loose_caltrop",bag.loose,"地上的红菱角"])
 	return found
 

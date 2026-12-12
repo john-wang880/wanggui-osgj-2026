@@ -963,7 +963,6 @@ func detail(id:String)->void:
 	if id in ["quay_gate","alley_quay"]:
 		say("阿澄","栅条后就是后巷。横木已经抬起来了。" if world.get("quay_unlatched",false) else "横木搭在巷里那侧的墙眼上。");return
 	if id=="rice_bench":say("阿澄","门缝里钻进一股风。矮凳就在风口，碗沿摸着已经凉了。" if Map.Supper.where(world)=="bench" else "矮凳上还留着一圈水印。");return
-	if id=="chair" and notes.has("rice_saved"):say("阿澄","饭碗扣在爹常坐的位置。三双筷子都摆齐了。");return
 	if id=="lamp" and not world.lamp:landing.open(self,"look");return
 	if id=="scoop_post":say("阿澄","下一级木阶拴着个竹圈。网袋沉在水里，提缆一直牵到沈娘脚边。");return
 	if id=="shed_table":Map.Shed.open_bench(self);return
@@ -1029,6 +1028,7 @@ func interact()->void:
 	if id in [heel_trail.HOME_ID,heel_trail.WEST_ID]:heel_trail.open(self);return
 	if id=="home_window":home_window.open(self);return
 	if room=="home" and Map.Supper.handle(self,id):return
+	if id=="chair" and notes.has("rice_saved"):say("阿澄","饭碗扣在爹常坐的位置。三双筷子都摆齐了。");return
 	if room=="court" and id.begins_with("yard_"):Map.Court.act(self,id);return
 	if room=="hinge" and id.begins_with("board_"):board.act(self,id);return
 	if id=="teaman" and board.helping(world):detail(id);return
@@ -1863,6 +1863,8 @@ func _input(e:InputEvent)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
+			KEY_SPACE:
+				if bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
 			KEY_T:
 				if bamboo_inlet.offer(self):bamboo_inlet.board(self)
 				elif bamboo_inlet.at_quay(self):bamboo_inlet.home(self)

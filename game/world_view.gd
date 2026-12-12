@@ -148,7 +148,7 @@ func sync()->void:
 		var place:String=g.Map.Supper.where(g.world)
 		dinner_table.set_ticket(not g.world.get("home_stub",false))
 		dinner_table.set_bowl("served" if g.world.get("supper",false) else place)
-		bowl_bench.set_bowl(place)
+		bowl_bench.set_bowl("empty" if g.bowl_setting.dragging_bowl() else place)
 		carried_bowl.visible=place=="hand"
 		if carried_bowl.visible:
 			carried_bowl.position=Vector2(-16 if g.facing==1 else 16,-42)
