@@ -2,7 +2,8 @@ extends RefCounted
 
 const ROWS:=6
 const PITCH:=39
-const WIDTH:=342
+const WIDTH:=356
+const Ink := preload("res://talk_ink.gd")
 
 static func partner(g)->Dictionary:
 	if g.source=="market_vendor" and g.mother_walk.afloat():
@@ -102,6 +103,7 @@ static func show_fold(g)->void:
 static func change_group(g,group:int)->void:
 	if g.talk_lists[group].size()<2:return
 	g.talk_group=group
+	g.talk_scroll.cancel()
 	g.talk_first=0
 	var ids:Array=g.talk_lists[group]
 	if not ids.has(g.focus) or g.focus==g.options.size():g.focus=ids[0]
@@ -136,7 +138,7 @@ static func box(g,person:Dictionary)->Rect2:
 	var height:=158+mini(g.talk_lists[g.talk_group].size(),ROWS)*PITCH
 	if separate_offer(g):height+=34
 	if g.talk_fold!="":height+=48
-	return Rect2(23 if middle>480 else 937-WIDTH,clampf((540-height)*.5,14,500),WIDTH,height)
+	return Rect2(23 if middle>480 else 937-WIDTH,clampf((540-height)*.5,14,494-height),WIDTH,height)
 
 # Keyboard focus can scroll the page. A pointer moving within the visible
 # rows must not slide a different option under the player's finger.
@@ -174,10 +176,10 @@ static func scroll(g, panel: Rect2, at: Vector2, delta: int) -> void:
 	g.focus = under_mouse if under_mouse >= 0 else ids[clampi(ids.find(g.focus), next, next + ROWS - 1)]
 
 static func row_box(panel:Rect2,row:int)->Rect2:
-	return Rect2(panel.position+Vector2(11,117+row*PITCH),Vector2(WIDTH-26,PITCH))
+	return Rect2(panel.position+Vector2(11,117+row*PITCH),Vector2(WIDTH-40,PITCH))
 
 static func tab_box(panel:Rect2,i:int)->Rect2:
-	return Rect2(panel.position+Vector2(9+i*103,72),Vector2(99,34))
+	return Rect2(panel.position+Vector2(9+i*111,72),Vector2(106,34))
 
 static func exit_box(panel:Rect2)->Rect2:
 	return Rect2(panel.position+Vector2(WIDTH-77,16),Vector2(62,33))
@@ -209,28 +211,7 @@ static func asked(g,index:int)->bool:
 static func paint(view, g, person: Dictionary) -> void:
 	var panel := box(g, person)
 	var origin := panel.position
-	# Leave the middle of the scene clear for both people, on either bank.
-	if origin.x > 480:
-		view.draw_set_transform(Vector2(960, 0), 0, Vector2(-1, 1))
-	view.draw_texture_rect(WASH, Rect2(0, 0, 518, 540), false)
-	view.draw_set_transform(Vector2.ZERO)
-	var name_x := 18
-	if view.Portraits.has_face(person.id):
-		var face := Rect2(origin + Vector2(15, 2), Vector2(58, 58))
-		view.Portraits.paint(view, person.id, face, true)
-		view.draw_arc(face.get_center(), 30, 0, TAU, 56, Color("#dec18a"), 1.2, true)
-		view.draw_arc(face.get_center(), 33, .13, 2.3, 24, Color("#bda77e"), 1, true)
-		name_x = 92
-	view.label_text(origin + Vector2(name_x, 40), person.label, 27, IVORY, true)
-	view.center(exit_box(panel).get_center() + Vector2(0, 6), "告辞 ›", 16, SOFT, true)
-	view.draw_line(origin + Vector2(12, 106), origin + Vector2(WIDTH - 17, 106), RULE, 1)
-	for i in GROUPS.size():
-		var tab := tab_box(panel, i)
-		var current: bool = i == g.talk_group
-		var tint := LIGHT if current else (SOFT if g.talk_lists[i].size() > 1 else Color("#819589"))
-		view.center(tab.get_center() + Vector2(0, 5), GROUPS[i], 17, tint, true)
-		if current:
-			view.draw_line(tab.position + Vector2(19, 34), tab.end - Vector2(19, 0), LIGHT, 1.7, true)
+	Ink.heading(view,g,person,panel)
 	var ids: Array = g.talk_lists[g.talk_group]
 	var first := first_row(g)
 	var evidence := evidence_row(g)
@@ -239,24 +220,17 @@ static func paint(view, g, person: Dictionary) -> void:
 		var row := row_box(panel, slot - first)
 		var hot: bool = i == g.focus
 		if hot:
-			view.draw_texture_rect(view.TITLE_SHADE, row.grow_individual(0,-1,0,-1), false, Color("#fff0c389"))
-			view.wick_cursor(row.position + Vector2(14, 20))
+			Ink.selected(view,row)
 		var words: String = "先告辞" if i == g.options.size() else g.options[i][0]
 		var mark := "R" if i == evidence else ("已问" if asked(g,i) else "")
-		var font_size := 18
-		var room := row.size.x - (73 if mark != "" else 33)
-		while font_size > 12 and view.SANS.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+		var font_size := 19 if hot else 18
+		var room := row.size.x - (82 if mark != "" else 33)
+		while font_size > 12 and (view.SERIF if hot else view.SANS).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
 			font_size -= 1
 		var tint := LIGHT if hot else (SOFT if mark == "已问" else IVORY)
-		view.label_text(row.position + Vector2(31, 26), words, font_size, tint)
-		if mark != "":
-			view.label_text(Vector2(row.end.x - 37, row.position.y + 25), mark, 14, LIGHT if i == evidence else SOFT)
-	if ids.size() > ROWS:
-		var top := origin + Vector2(WIDTH - 7, 121)
-		var length := ROWS * PITCH - 8.0
-		var step := length / ids.size()
-		view.draw_line(top, top + Vector2(0, length), RULE, 1)
-		view.draw_line(top + Vector2(0, step * first), top + Vector2(0, step * (first + ROWS)), Color("#cbba92"), 2)
+		view.label_text(row.position + Vector2(31, 26), words, font_size, tint, hot)
+		if mark != "":Ink.stamp(view,row,mark)
+	if ids.size() > ROWS:g.talk_scroll.paint(view,g,panel)
 	if g.talk_fold != "":
 		var fold := folded_box(g, panel)
 		view.draw_texture_rect(g.piling.PAPER, fold, false)

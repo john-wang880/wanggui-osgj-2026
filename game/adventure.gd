@@ -175,6 +175,7 @@ var closing:=false
 var seen_end:=false
 var muted:=false
 var focus:=0
+var talk_scroll := preload("res://talk_scroll.gd").new()
 var again := preload("res://talk_again.gd").new()
 var talk_group:=0
 var talk_first:=0
@@ -429,6 +430,7 @@ func _notification(what:int)->void:
 		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
+		talk_scroll.cancel()
 		wayslip.matching.cancel()
 		wayslip.carp.dragging=false
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
@@ -937,6 +939,10 @@ func advance()->void:
 	if follow=="hearth_cuff":hearth_cuff.open(self);return
 	if follow!="":choices(follow)
 func prepare_options(id:String)->void:
+	# A direct item handoff also rebuilds the menu. Never reuse someone
+	# else's old conversation list for it.
+	talk_lists=[]
+	talk_scroll.cancel()
 	source=id;options=Story.entries(self,id)
 	stub.menu(self,id);rice.menu(self,id);vat.menu(self,id)
 	mother_walk.menu(self)
@@ -1426,6 +1432,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="interact" and talk_scroll.control(self,e):
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="fish_knot":
 		wayslip.carp.control(self,e)
 		renderer.queue_redraw()
