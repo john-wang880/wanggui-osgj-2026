@@ -79,7 +79,7 @@ static func layout(m)->Array[Dictionary]:
 			entry.box=choice
 	return labels
 
-static func draw(m)->void:
+static func draw(m,v)->void:
 	var labels:Array[Dictionary]=m.legends
 	var hover:String=m.fold.preview(m)
 	var size_:=15 if m.cached_expanded else 12
@@ -87,21 +87,21 @@ static func draw(m)->void:
 		var box:Rect2=entry.box
 		if not box.has_area():continue
 		var at:=box.get_center()
-		Ink.wash(m,at,Vector2(box.size.x*.74+5.,box.size.y*.86),.55)
+		Ink.wash(v,at,Vector2(box.size.x*.74+5.,box.size.y*.86),.55)
 		var pos:Vector2=(at+Vector2(-box.size.x*.5+3.,size_*.35)).round()
-		m.draw_string_outline(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,3,Color("#102422ed"))
+		v.draw_string_outline(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,3,Color("#102422ed"))
 		var hot:bool=entry.id==hover
-		m.draw_string(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,GOLD if hot else CREAM)
+		v.draw_string(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,GOLD if hot else CREAM)
 		if hot:
 			var start:=Vector2(box.position.x+3.,box.end.y)
-			m.draw_line(start,start+Vector2(box.size.x-6.,0),GOLD,1.5,true)
+			v.draw_line(start,start+Vector2(box.size.x-6.,0),GOLD,1.5,true)
 		var end:Vector2=entry.point.clamp(box.position,box.end)
 		if end.distance_squared_to(entry.point)>100.:
-			m.draw_line(entry.point,end,GOLD,1.,true)
+			v.draw_line(entry.point,end,GOLD,1.,true)
 	for entry in labels:
 		var pos:Vector2=entry.point
 		if m.cached_expanded and entry.id in ["home","tea","exit","lamp","quay_bench","sheet","shed_table","chair","kettle","southbridge","loft_window","landing","winch","yard_hook0","board_post"]:
-			Ink.drop(m,pos,Ink.SHADOW,7.)
-			Ink.drop(m,pos,GOLD,5.4)
-			Ink.drop(m,pos,Color("#934728"),3.)
-		else:m.Ink.spot(m,pos)
+			Ink.drop(v,pos,Ink.SHADOW,7.)
+			Ink.drop(v,pos,GOLD,5.4)
+			Ink.drop(v,pos,Color("#934728"),3.)
+		else:m.Ink.spot(v,m.cached_expanded,pos)

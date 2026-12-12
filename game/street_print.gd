@@ -5,7 +5,9 @@ extends Sprite2D
 const ORIGIN := Vector2(0,216)
 const DENSITY := 4.0/3.0
 const SHEET := Vector2i(2048,960)
-const SAMPLE := 20
+const SAMPLE := 10
+const RETURN_SAMPLE := 4
+var needed_before := false
 var page: SubViewport
 var slow_frames := 0
 
@@ -26,7 +28,10 @@ func observe(fixtures: Node2D, dt: float) -> void:
 		slow_frames = maxi(0, slow_frames-2)
 		return
 	slow_frames += 1
-	if slow_frames >= SAMPLE: capture(fixtures)
+	# Recheck on each return so a faster session never pays for the texture.
+	if slow_frames >= (RETURN_SAMPLE if needed_before else SAMPLE):
+		needed_before = true
+		capture(fixtures)
 
 func capture(fixtures: Node2D) -> void:
 	if page: return

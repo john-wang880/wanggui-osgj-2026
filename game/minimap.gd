@@ -82,10 +82,12 @@ var walking_route:=preload("res://walking_route.gd").new()
 var trail_edge:=Line2D.new()
 var trail:=Line2D.new()
 var trail_revision:=-1
+var printout := preload("res://map_print.gd").new()
 
 func _ready()->void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position=Vector2(941-SIZE.x,14)
+	add_child(printout)
 	pointer.polygon=PackedVector2Array([Vector2(0,-8),Vector2(5.8,5.8),Vector2(0,3.4),Vector2(-5.8,5.8)])
 	pointer.color=Color("#fff4d9");pointer.antialiased=true
 	arrow.polygon=PackedVector2Array([Vector2(0,-5.5),Vector2(3.9,3.7),Vector2(0,1.8),Vector2(-3.9,3.7)])
@@ -214,6 +216,7 @@ func sync(delta:=0.0)->void:
 		first_fold=folded
 		queue_redraw()
 	var state:=int(g.world.get("frame_dry",false)) | (int(g.world.get("span",true))<<1) | (int(g.world.get("slope",true))<<2) | (int(g.world.get("clipped",false))<<3) | (int(g.world.get("cat_home",false))<<4) | (int(g.world.get("measure_parked",false))<<5) | (int(g.world.get("shed_net_up",false))<<6) | (int(g.world.get("quay_unlatched",false))<<7) | (int(Places.Hinge.locked(g.world))<<8) | (Places.Court.layout(g.world)<<9 if g.room=="court" else 0)
+	var changed := false
 	if expanded!=cached_expanded or room!=g.room or mill_state!=state or gate_open!=g.world.gate_open or shortcut!=g.world.shortcut or cached_open!=open or ramp_open!=bool(g.world.get("gangway",false)) or tow_open!=bool(g.world.get("towpath",false)):
 		mill_state=state
 		tow_open=g.world.get("towpath",false)
@@ -229,7 +232,10 @@ func sync(delta:=0.0)->void:
 		legends.clear()
 		if open:legends=Names.layout(self)
 		trail_revision=-1
+		changed=true
 		queue_redraw()
+	var stamp:bool=open and not expanded and room=="street" and g.scene_view.street_print.page!=null
+	printout.sync(self,stamp,changed)
 	var target:Dictionary=g.guided_spot() if open and g.guide_target!="" else {}
 	walking_route.update(g,target)
 	picker.tick(g,map_key_down or expanded)
@@ -262,11 +268,8 @@ func sync(delta:=0.0)->void:
 				var gap:Vector2=g.local_spots[door].p-g.drawn_hero
 				if gap.length_squared()>1.:pointer.rotation=gap.angle()+PI*.5
 
-func caption(at:Vector2,s:String,size:int,color:Color)->void:
-	draw_string(FONT,at,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
-
-func map_rect(r:Rect2,c:Color)->void:
-	draw_rect(Rect2(map_point(r.position),r.size*factor),c)
+func map_rect(v:Node2D,r:Rect2,c:Color)->void:
+	v.draw_rect(Rect2(map_point(r.position),r.size*factor),c)
 
 # Pre-filtered copies of the same background paintings keep rooflines legible at map scale.
 static var map_paintings:Texture2D
@@ -274,57 +277,60 @@ const MAP_CELLS = {"home":Vector2(0,0), "tea":Vector2(384,0), "street":Vector2(7
 	"market":Vector2(0,256), "marsh":Vector2(384,256), "mill":Vector2(768,256), "shed":Vector2(1152,256),
 	"quay":Vector2(0,512), "hinge":Vector2(384,512), "loft":Vector2(768,512), "court":Vector2(1152,512)}
 
-func draw_painted_map(paper:Rect2)->void:
+func draw_painted_map(v:Node2D,paper:Rect2)->void:
 	var visible_world := Rect2((paper.position-offset)/factor,paper.size/factor)
 	var extent := visible_world.intersection(Rect2(Vector2.ZERO,Places.SIZE[room]))
 	if not extent.has_area():return
 	var source := Rect2(Vector2(MAP_CELLS[room])+extent.position*0.25,extent.size*0.25)
 	var target := Rect2(map_point(extent.position),extent.size*factor)
 	if not map_paintings:map_paintings=load("res://assets/map_paintings.webp")
-	draw_texture_rect_region(map_paintings,target,source,Color("#f4ebd8d4"),false,true)
+	v.draw_texture_rect_region(map_paintings,target,source,Color("#f4ebd8d4"),false,true)
 
 func _draw()->void:
+	if not printout.visible:paint(self)
+
+func paint(v:Node2D)->void:
 	if room=="":return
-	Ink.sheet(self)
+	Ink.sheet(self,v)
 	if not cached_open:return
 	if room=="court":
-		map_rect(Places.Court.FLOOR,PATH_COLOR);map_rect(Places.Court.VAT,WATER)
+		map_rect(v,Places.Court.FLOOR,PATH_COLOR);map_rect(v,Places.Court.VAT,WATER)
 		var open_lanes:=Places.Court.layout(g.world)
-		if not (open_lanes&1):map_rect(Places.Court.CLOTH,INK)
-		if not (open_lanes&2):map_rect(Places.Court.BASKETS,INK)
+		if not (open_lanes&1):map_rect(v,Places.Court.CLOTH,INK)
+		if not (open_lanes&2):map_rect(v,Places.Court.BASKETS,INK)
 	elif room=="quay":
-		for strip:Rect2 in Places.Quay.FLOOR:map_rect(strip,PATH_COLOR)
-		map_rect(Places.Quay.BENCH,INK)
+		for strip:Rect2 in Places.Quay.FLOOR:map_rect(v,strip,PATH_COLOR)
+		map_rect(v,Places.Quay.BENCH,INK)
 	elif room=="shed":
-		for strip:Rect2 in Places.Shed.FLOOR:map_rect(strip,PATH_COLOR)
+		for strip:Rect2 in Places.Shed.FLOOR:map_rect(v,strip,PATH_COLOR)
 		var mesh:=PackedVector2Array()
 		for p in Places.Shed.obstruction(g.world):mesh.append(map_point(p))
-		draw_colored_polygon(mesh,INK)
+		v.draw_colored_polygon(mesh,INK)
 	elif room=="loft":
-		map_rect(Places.Loft.FLOOR,PATH_COLOR)
-		for rack:Rect2 in Places.Loft.RACKS:map_rect(rack,INK)
-		map_rect(Places.Loft.cart(g.world),INK)
+		map_rect(v,Places.Loft.FLOOR,PATH_COLOR)
+		for rack:Rect2 in Places.Loft.RACKS:map_rect(v,rack,INK)
+		map_rect(v,Places.Loft.cart(g.world),INK)
 	elif room=="mill":
-		for r:Rect2 in Places.Mill.floor_rects(g.world):map_rect(r,PATH_COLOR)
+		for r:Rect2 in Places.Mill.floor_rects(g.world):map_rect(v,r,PATH_COLOR)
 	elif room=="alley":
-		for r:Rect2 in Places.ALLEY_ZONES:map_rect(r,PATH_COLOR)
+		for r:Rect2 in Places.ALLEY_ZONES:map_rect(v,r,PATH_COLOR)
 	else:
 		for poly:PackedVector2Array in Places.floors[room]:
 			var outline:=PackedVector2Array()
 			for p in poly:outline.append(map_point(p))
-			draw_colored_polygon(outline,PATH_COLOR)
-	if room=="hinge" and Places.Hinge.locked(g.world):map_rect(Places.Hinge.DECK,GOLD)
+			v.draw_colored_polygon(outline,PATH_COLOR)
+	if room=="hinge" and Places.Hinge.locked(g.world):map_rect(v,Places.Hinge.DECK,GOLD)
 	if room=="marsh":
-		map_rect(Places.South.RAFT,PATH_COLOR)
-		if ramp_open:map_rect(Places.South.RAMP,GOLD)
+		map_rect(v,Places.South.RAFT,PATH_COLOR)
+		if ramp_open:map_rect(v,Places.South.RAMP,GOLD)
 	if room=="market":
-		map_rect(Places.South.TABLE,INK);map_rect(Places.South.TEA_TABLE,INK)
+		map_rect(v,Places.South.TABLE,INK);map_rect(v,Places.South.TEA_TABLE,INK)
 	if room=="home" and cached_expanded:
-		map_rect(Places.Supper.TABLE_FEET,INK)
-		map_rect(Places.Supper.BENCH_FEET,INK)
+		map_rect(v,Places.Supper.TABLE_FEET,INK)
+		map_rect(v,Places.Supper.BENCH_FEET,INK)
 	if room=="street":
-		map_rect(Rect2(939,352,41,91),PATH_COLOR)
-		if not g.world.get("cat_home",false):map_rect(Places.Wharf.SHELF,INK)
-		map_rect(Places.WEST_STEPS,PATH_COLOR)
-		if gate_open:map_rect(Places.GATE,PATH_COLOR)
-	Names.draw(self)
+		map_rect(v,Rect2(939,352,41,91),PATH_COLOR)
+		if not g.world.get("cat_home",false):map_rect(v,Places.Wharf.SHELF,INK)
+		map_rect(v,Places.WEST_STEPS,PATH_COLOR)
+		if gate_open:map_rect(v,Places.GATE,PATH_COLOR)
+	Names.draw(self,v)
