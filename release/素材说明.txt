@@ -10,6 +10,7 @@ v0.6.0 新增南市染坊学徒小满与双燕蓝印花布正面，由内置 Ima
 v0.6.1 的染坊楼廊底图由内置 ImageGen 生成。量布案取自同一场景的木纹，楼窗采用南市实际的布架、样桌和小满。
 手记的地点插图取自游戏底图。柳桥木片使用与场景相同的绘制方法，左右声道共用原有的拍桩采样。
 正文使用 Noto Sans CJK 和 Noto Serif CJK。标题、朱印和暂停题字使用 Ma Shan Zheng 的七字子集，均采用 SIL Open Font License 1.1。
+发布用的 Wanggui Sans 和 Wanggui Serif 分别取自 Noto Sans CJK（© 2014–2021 Adobe）和 Noto Serif CJK（© 2017–2024 Adobe），沿用 SIL Open Font License 1.1。完整字体随工程保留。
 Ma Shan Zheng 来源 https://github.com/google/fonts/tree/main/ofl/mashanzheng 。子集可用 pyftsubset MaShanZheng-Regular.ttf --text="望归柳桥雨歇一" --output-file=wg-brush.ttf --name-IDs="*" 生成。
 Godot 使用 MIT 许可。引擎和字体附带声明见 licenses。
 v0.7.0 的柳桥低阶、纸坊杆座观察图和豆子的三张铅笔彩图使用内置 OpenAI ImageGen 生成。场景按本项目已有地图取景；图卡的位置、换位、题字和展出效果由游戏实时绘制。
