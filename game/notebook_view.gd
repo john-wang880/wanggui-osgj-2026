@@ -166,7 +166,7 @@ func note_scene(id:String,card:Rect2)->void:
 	var texture:Texture2D=SCENERY[hub]
 	var span:=410.0
 	if id in ["rice_saved","night","departure"]:where=Vector2(551,441);span=175
-	elif id in ["supper","first_bites"]:texture=preload("res://assets/meal.png");where=Vector2(881,589)
+	elif id in ["supper","first_bites","returned_bite"]:texture=preload("res://assets/meal.png");where=Vector2(881,589)
 	elif id=="plank":where=Vector2(935,559);span=120
 	elif id=="sieve_mark" or (id=="water" and g.world.get("float_proof_site","")=="rail"):where=g.rail_sieve.PROP.get_center();span=105
 	elif id=="float_west" or (id=="water" and hub=="west"):where=g.Channel.WEST;span=125

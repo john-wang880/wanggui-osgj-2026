@@ -106,6 +106,7 @@ const ENTRIES={
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
 	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
+	"returned_bite":["爹娘夹来的菜","在桌边接过","home","mother","家中饭桌"],
 	"first_bites":["桌上的第一筷","一家人的晚饭","home","mother","家中饭桌"],
 	"tide_witness":["沈娘指给我的印子","沈娘辨认","west","lamp","西渡低阶"],
 	"tide_letter":["捎给沈娘的水尺笺","茶铺誊记","gauge","gauge","南市水尺"],
@@ -295,6 +296,7 @@ static func text_for(g,id:String)->String:
 	if id=="mended_net":return "把两处断头兜在同一个旧结上，给它留出一眼水的余地。新补的那段朱线，隔着芦花也认得出来。"
 	if id=="needle_home":return "湾心漂着一把吊朱线的木梭。我在水上把它捞起来，挂回了南堤晒网架上的旧木钉。"
 	if id=="punt_landing":return g.punt.journal(g.world)
+	if id=="returned_bite":return g.returned_bite.journal(g)
 	if id=="first_bites":return g.serving.journal(g.world)
 	if id=="tide_witness":return g.tide_inquiry.journal(g.world)
 	if id=="tide_letter":

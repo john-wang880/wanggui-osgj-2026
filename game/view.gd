@@ -802,6 +802,7 @@ func overlay()->void:
 		"compare_rubbings":g.rubbing.Art.compare(self,g)
 		"sketch":sketch_page()
 		"ending":supper_scene()
+		"returned_bite":g.returned_bite.draw(self,g)
 		"supper_serving":g.serving.draw(self,g)
 		"shed_bench":shed_bench()
 		"loft_window":loft_window()

@@ -46,6 +46,7 @@ var ferry_seats:=preload("res://ferry_seats.gd").new()
 var net_haul:=preload("res://net_haul.gd").new()
 var landing:=preload("res://landing_lamp.gd").new()
 var fit:=preload("res://mill_lamp_fit.gd").new()
+var returned_bite:=preload("res://returned_bite.gd").new()
 var serving:=preload("res://supper_serving.gd").new()
 var whistle:=preload("res://family_whistle.gd").new()
 var umbrella:=preload("res://eaves_umbrella.gd").new()
@@ -356,7 +357,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
-		rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
+		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -388,6 +389,8 @@ func _notification(what:int)->void:
 		if screen=="eaves_garden":garden.rest(self)
 		if screen=="balsam_pod":seeds.focus_lost(self)
 		if screen=="ticket_light":ticket_light.grip="";ticket_light.remember(self)
+		if screen=="supper_serving":serving.stop_drag()
+		if screen=="returned_bite":returned_bite.dragging=false;returned_bite.frozen=true
 		if screen=="rice_split":rice_split.frozen=true;rice_split.cancel();persist()
 		if screen=="rice_wrap":rice.cancel();persist()
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
@@ -737,6 +740,7 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
+	if screen=="returned_bite":returned_bite.step(self,dt);renderer.queue_redraw()
 	if screen=="rice_split":rice_split.step(self,dt);renderer.queue_redraw()
 	if screen=="hearth_cuff":hearth_cuff.step(self,dt);renderer.queue_redraw()
 	if screen=="bamboo_inlet":bamboo_inlet.step(self,dt);renderer.queue_redraw()
@@ -1263,6 +1267,13 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="returned_bite":
+		if e is InputEventMouse:returned_bite.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed:returned_bite.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
+	if screen=="supper_serving" and e is InputEventMouse:
+		serving.pointer(self,e,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="hail_scarf":
 		if e is InputEventMouse:hailing_scarf.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey:
@@ -1671,7 +1682,6 @@ func _input(e:InputEvent)->void:
 			focus=row;select()
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT:scene_walk.click(self,at)
-		elif screen=="supper_serving" and e.button_index==MOUSE_BUTTON_LEFT:serving.click(self,at)
 		elif screen=="ferry_knock" and e.button_index==MOUSE_BUTTON_LEFT:ferry_knock.click(self,at)
 		elif screen=="tide_inquiry" and e.button_index==MOUSE_BUTTON_LEFT:tide_inquiry.click(self,at)
 		elif screen=="compare_rubbings" and e.button_index==MOUSE_BUTTON_LEFT:
