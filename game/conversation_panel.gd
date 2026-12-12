@@ -2,7 +2,7 @@ extends RefCounted
 
 const ROWS:=6
 const PITCH:=39
-const WIDTH:=327
+const WIDTH:=342
 
 static func phrase_boxes(v,card:Rect2,line:String,phrase:String)->Array[Rect2]:
 	var result:Array[Rect2]=[]
@@ -37,10 +37,11 @@ static func evidence_row(g)->int:
 	return -1
 
 const GROUPS := ["全部","聊几句","做件事"]
-const PEN := Color("#413b32")
-const SOFT := Color("#685947")
-const ACCENT := Color("#864a39")
-const RULE := Color("#91785b59")
+const WASH := preload("res://assets/talk_wash.tres")
+const IVORY := Color("#f8efd9")
+const LIGHT := Color("#ffe0a1")
+const SOFT := Color("#bed1c8")
+const RULE := Color("#b8ccb75a")
 const TASKS := [
 	"tofu:give",
 	"fog:begin",
@@ -73,6 +74,7 @@ static func fold_recipient(id:String)->String:
 
 static func prepare(g)->void:
 	g.talk_group=0
+	g.talk_first=0
 	g.talk_lists=[[],[],[]]
 	g.talk_fold=""
 	var binding:Array=FOLDS.get(g.folded_note,[])
@@ -108,13 +110,16 @@ static func show_fold(g)->void:
 static func change_group(g,group:int)->void:
 	if g.talk_lists[group].size()<2:return
 	g.talk_group=group
+	g.talk_first=0
 	var ids:Array=g.talk_lists[group]
 	if not ids.has(g.focus) or g.focus==g.options.size():g.focus=ids[0]
+	keep_visible(g)
 
 static func move(g,delta:int,wrap:bool)->void:
 	var ids:Array=g.talk_lists[g.talk_group]
 	var next:int=ids.find(g.focus)+delta
 	g.focus=ids[posmod(next,ids.size()) if wrap else clampi(next,0,ids.size()-1)]
+	keep_visible(g)
 
 static func key(g,k:Key)->bool:
 	if k==KEY_F and g.talk_fold!="":show_fold(g);return true
@@ -123,6 +128,9 @@ static func key(g,k:Key)->bool:
 		for step in range(1,4):
 			var group:=posmod(g.talk_group+dir*step,3)
 			if g.talk_lists[group].size()>1:change_group(g,group);break
+		return true
+	if k in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		move(g, -ROWS if k == KEY_PAGEUP else ROWS, false)
 		return true
 	if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
 		move(g,-1 if k in [KEY_W,KEY_UP] else 1,true);return true
@@ -133,30 +141,61 @@ static func separate_offer(g)->bool:
 
 static func box(g,person:Dictionary)->Rect2:
 	var middle:float=((person.p.x+g.hero.x)*.5-g.cam.x)*g.zoom_factor
-	var height:=134+mini(g.talk_lists[g.talk_group].size(),ROWS)*PITCH
+	var height:=158+mini(g.talk_lists[g.talk_group].size(),ROWS)*PITCH
 	if separate_offer(g):height+=34
 	if g.talk_fold!="":height+=48
-	return Rect2(21 if middle>480 else 939-WIDTH,clampf((540-height)*.5,14,500),WIDTH,height)
+	return Rect2(23 if middle>480 else 937-WIDTH,clampf((540-height)*.5,14,500),WIDTH,height)
 
-static func first_row(g)->int:
-	var ids:Array=g.talk_lists[g.talk_group]
-	return clampi(ids.find(g.focus)-ROWS+1,0,maxi(0,ids.size()-ROWS))
+# Keyboard focus can scroll the page. A pointer moving within the visible
+# rows must not slide a different option under the player's finger.
+static func keep_visible(g) -> void:
+	var ids: Array = g.talk_lists[g.talk_group]
+	var index: int = maxi(0, ids.find(g.focus))
+	g.talk_first = clampi(g.talk_first, maxi(0, index - ROWS + 1), mini(index, maxi(0, ids.size() - ROWS)))
+
+static func first_row(g) -> int:
+	return g.talk_first
+
+static func row_at(g, panel: Rect2, at: Vector2) -> int:
+	var ids: Array = g.talk_lists[g.talk_group]
+	for slot in range(g.talk_first, mini(g.talk_first + ROWS, ids.size())):
+		if row_box(panel, slot - g.talk_first).has_point(at): return ids[slot]
+	return -1
+
+static func hover(g, at: Vector2) -> bool:
+	var person := partner(g)
+	if person.is_empty(): return false
+	var index := row_at(g, box(g, person), at)
+	if index < 0 or g.focus == index: return false
+	g.focus = index
+	return true
+
+static func scroll(g, panel: Rect2, at: Vector2, delta: int) -> void:
+	var ids: Array = g.talk_lists[g.talk_group]
+	if ids.size() <= ROWS:
+		move(g, delta, false)
+		return
+	var next := clampi(g.talk_first + delta, 0, ids.size() - ROWS)
+	if g.talk_first == next: return
+	g.talk_first = next
+	var under_mouse := row_at(g, panel, at)
+	g.focus = under_mouse if under_mouse >= 0 else ids[clampi(ids.find(g.focus), next, next + ROWS - 1)]
 
 static func row_box(panel:Rect2,row:int)->Rect2:
-	return Rect2(panel.position+Vector2(15,98+row*PITCH),Vector2(WIDTH-30,PITCH))
+	return Rect2(panel.position+Vector2(11,117+row*PITCH),Vector2(WIDTH-26,PITCH))
 
 static func tab_box(panel:Rect2,i:int)->Rect2:
-	return Rect2(panel.position+Vector2(15+i*87,57),Vector2(84,32))
+	return Rect2(panel.position+Vector2(9+i*103,72),Vector2(99,34))
 
 static func exit_box(panel:Rect2)->Rect2:
-	return Rect2(panel.position+Vector2(WIDTH-77,12),Vector2(62,33))
+	return Rect2(panel.position+Vector2(WIDTH-77,16),Vector2(62,33))
 
 static func offer_box(panel:Rect2)->Rect2:
-	return Rect2(panel.position+Vector2(15,panel.size.y-66),Vector2(WIDTH-30,29))
+	return Rect2(panel.position+Vector2(15,panel.size.y-71),Vector2(WIDTH-30,29))
 
 static func folded_box(g,panel:Rect2)->Rect2:
 	var offset:=34 if separate_offer(g) else 0
-	return Rect2(panel.position+Vector2(15,panel.size.y-81-offset),Vector2(WIDTH-30,44))
+	return Rect2(panel.position+Vector2(15,panel.size.y-86-offset),Vector2(WIDTH-30,44))
 
 static func topic_key(g,index:int)->String:
 	if index<0 or index>=g.options.size():return ""
@@ -175,59 +214,73 @@ static func asked(g,index:int)->bool:
 		"asked/teaman/asksound":return g.notes.has("tea")
 	return false
 
-static func paint(view,g,person:Dictionary)->void:
-	var panel:=box(g,person)
-	view.draw_rect(Rect2(panel.position+Vector2(3,5),panel.size),Color("#28211a64"))
-	view.draw_rect(panel,Color("#e3d3b6"))
-	view.draw_texture_rect(g.piling.PAPER,panel,false,Color(1,1,1,.53))
-	view.draw_rect(Rect2(panel.position,Vector2(4,panel.size.y)),Color("#744a3e"))
-	var name_x:=20
+static func paint(view, g, person: Dictionary) -> void:
+	var panel := box(g, person)
+	var origin := panel.position
+	# Leave the middle of the scene clear for both people, on either bank.
+	if origin.x > 480:
+		view.draw_set_transform(Vector2(960, 0), 0, Vector2(-1, 1))
+	view.draw_texture_rect(WASH, Rect2(0, 0, 518, 540), false)
+	view.draw_set_transform(Vector2.ZERO)
+	var name_x := 18
 	if view.Portraits.has_face(person.id):
-		view.Portraits.paint(view,person.id,Rect2(panel.position+Vector2(13,5),Vector2(49,49)))
-		name_x=72
-	view.label_text(panel.position+Vector2(name_x,39),person.label,25,PEN,true)
-	var leave:=exit_box(panel)
-	view.center(leave.get_center()+Vector2(0,5),"告辞 ›",15,SOFT)
+		var face := Rect2(origin + Vector2(15, 2), Vector2(58, 58))
+		view.Portraits.paint(view, person.id, face, true)
+		view.draw_arc(face.get_center(), 30, 0, TAU, 56, Color("#dec18a"), 1.2, true)
+		view.draw_arc(face.get_center(), 33, .13, 2.3, 24, Color("#bda77e"), 1, true)
+		name_x = 92
+	view.label_text(origin + Vector2(name_x, 40), person.label, 27, IVORY, true)
+	view.center(exit_box(panel).get_center() + Vector2(0, 6), "告辞 ›", 16, SOFT, true)
+	view.draw_line(origin + Vector2(12, 106), origin + Vector2(WIDTH - 17, 106), RULE, 1)
 	for i in GROUPS.size():
-		var tab:=tab_box(panel,i)
-		var current:bool=i==g.talk_group
-		view.center(tab.get_center()+Vector2(0,5),GROUPS[i],16,ACCENT if current else (SOFT if g.talk_lists[i].size()>1 else Color("#918571")),current)
-		if current:view.draw_line(Vector2(tab.position.x+14,tab.end.y),Vector2(tab.end.x-14,tab.end.y),ACCENT,2.5,true)
-	view.draw_line(panel.position+Vector2(15,90),panel.position+Vector2(WIDTH-15,90),RULE,1)
-	var ids:Array=g.talk_lists[g.talk_group]
-	var first:=first_row(g)
-	var evidence:=evidence_row(g)
-	for slot in range(first,mini(first+ROWS,ids.size())):
-		var i:int=ids[slot]
-		var row:=row_box(panel,slot-first)
-		var hot:bool=i==g.focus
+		var tab := tab_box(panel, i)
+		var current: bool = i == g.talk_group
+		var tint := LIGHT if current else (SOFT if g.talk_lists[i].size() > 1 else Color("#819589"))
+		view.center(tab.get_center() + Vector2(0, 5), GROUPS[i], 17, tint, true)
+		if current:
+			view.draw_line(tab.position + Vector2(19, 34), tab.end - Vector2(19, 0), LIGHT, 1.7, true)
+	var ids: Array = g.talk_lists[g.talk_group]
+	var first := first_row(g)
+	var evidence := evidence_row(g)
+	for slot in range(first, mini(first + ROWS, ids.size())):
+		var i: int = ids[slot]
+		var row := row_box(panel, slot - first)
+		var hot: bool = i == g.focus
 		if hot:
-			view.draw_rect(row.grow_individual(0,-1,0,-1),Color("#795043"))
-			view.draw_line(row.position+Vector2(4,5),Vector2(row.position.x+4,row.end.y-5),Color("#d4b988"),1)
-		else:
-			view.draw_line(Vector2(row.position.x+8,row.end.y),Vector2(row.end.x-8,row.end.y),RULE,1)
-		var line:String="先告辞" if i==g.options.size() else g.options[i][0]
-		var mark:="R" if i==evidence else ("已问" if asked(g,i) else "")
-		var size_:=17
-		while size_>12 and view.SANS.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x>row.size.x-(52 if mark!="" else 23):size_-=1
-		view.label_text(row.position+Vector2(12,26),line,size_,view.CREAM if hot else PEN)
-		if mark!="":view.label_text(Vector2(row.end.x-38,row.position.y+25),mark,13,view.CREAM if hot else SOFT)
-	if g.talk_fold!="":
-		var fold:=folded_box(g,panel)
-		view.draw_rect(fold,Color("#e3cda6"))
-		view.draw_line(fold.position,Vector2(fold.end.x,fold.position.y),Color("#ad8c66"),1)
-		var crease:=Vector2(fold.end.x-15,fold.position.y)
-		view.draw_colored_polygon(PackedVector2Array([crease,crease+Vector2(15,0),crease+Vector2(15,15)]),Color("#a57c54"))
-		view.label_text(fold.position+Vector2(9,28),"F  递折页",15,ACCENT,true)
-		view.label_text(fold.position+Vector2(91,28),str(g.Notebook.ENTRIES[g.folded_note][0]),16,PEN)
-	var offer:String=g.present_label(g.source)
+			view.draw_texture_rect(view.TITLE_SHADE, row.grow_individual(0,-1,0,-1), false, Color("#fff0c389"))
+			view.wick_cursor(row.position + Vector2(14, 20))
+		var words: String = "先告辞" if i == g.options.size() else g.options[i][0]
+		var mark := "R" if i == evidence else ("已问" if asked(g,i) else "")
+		var font_size := 18
+		var room := row.size.x - (73 if mark != "" else 33)
+		while font_size > 12 and view.SANS.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+			font_size -= 1
+		var tint := LIGHT if hot else (SOFT if mark == "已问" else IVORY)
+		view.label_text(row.position + Vector2(31, 26), words, font_size, tint)
+		if mark != "":
+			view.label_text(Vector2(row.end.x - 37, row.position.y + 25), mark, 14, LIGHT if i == evidence else SOFT)
+	if ids.size() > ROWS:
+		var top := origin + Vector2(WIDTH - 7, 121)
+		var length := ROWS * PITCH - 8.0
+		var step := length / ids.size()
+		view.draw_line(top, top + Vector2(0, length), RULE, 1)
+		view.draw_line(top + Vector2(0, step * first), top + Vector2(0, step * (first + ROWS)), Color("#cbba92"), 2)
+	if g.talk_fold != "":
+		var fold := folded_box(g, panel)
+		view.draw_texture_rect(g.piling.PAPER, fold, false)
+		var crease := Vector2(fold.end.x - 15, fold.position.y)
+		view.draw_colored_polygon(PackedVector2Array([crease, crease + Vector2(15, 0), crease + Vector2(15, 15)]), Color("#b78a67"))
+		view.label_text(fold.position + Vector2(10, 28), "F  递折页", 15, Color("#834532"), true)
+		view.label_text(fold.position + Vector2(91, 28), str(g.Notebook.ENTRIES[g.folded_note][0]), 16, Color("#453b30"))
 	if separate_offer(g):
-		var r:=offer_box(panel)
-		view.draw_rect(r,Color("#d7c3a2"));view.label_text(r.position+Vector2(10,20),"R　"+offer,15,PEN)
-	view.label_text(Vector2(panel.position.x+17,panel.end.y-12),"← → 换栏　 ↑ ↓ 选话　 E 开口",13,SOFT)
-	if ids.size()>ROWS:
-		view.label_text(Vector2(panel.end.x-65,panel.end.y-12),"%d / %d"%[ids.find(g.focus)+1,ids.size()],13,SOFT)
-	g.handoff.pockets(view,g,panel)
+		var offer := offer_box(panel)
+		view.label_text(offer.position + Vector2(10, 20), "R　" + g.present_label(g.source), 16, LIGHT)
+	var foot := Vector2(origin.x + 16, panel.end.y - 12)
+	view.draw_line(foot - Vector2(0, 21), foot + Vector2(WIDTH - 35, -21), RULE, 1)
+	view.label_text(foot, "← → 换栏　 ↑ ↓ 选话　 E 开口", 14, SOFT)
+	if ids.size() > ROWS:
+		view.label_text(Vector2(panel.end.x - 68, foot.y), "%d / %d" % [ids.find(g.focus) + 1, ids.size()], 14, SOFT)
+	g.handoff.pockets(view, g, panel)
 
 static func click(g,at:Vector2,button:int)->bool:
 	var person:=partner(g)
@@ -236,15 +289,15 @@ static func click(g,at:Vector2,button:int)->bool:
 	if button==MOUSE_BUTTON_LEFT and g.handoff.click(g,panel,at):return true
 	if not panel.has_point(at):return false
 	if button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		move(g,-1 if button==MOUSE_BUTTON_WHEEL_UP else 1,false);return true
+		scroll(g,panel,at,-1 if button==MOUSE_BUTTON_WHEEL_UP else 1);return true
 	if button!=MOUSE_BUTTON_LEFT:return false
 	if exit_box(panel).has_point(at):g.focus=g.options.size();g.select();return true
 	for i in GROUPS.size():
 		if tab_box(panel,i).has_point(at):change_group(g,i);return true
 	if g.talk_fold!="" and folded_box(g,panel).has_point(at):show_fold(g);return true
 	if separate_offer(g) and offer_box(panel).has_point(at):g.present_to(g.source);return true
-	var ids:Array=g.talk_lists[g.talk_group]
-	var first:=first_row(g)
-	for slot in range(first,mini(first+ROWS,ids.size())):
-		if row_box(panel,slot-first).has_point(at):g.focus=ids[slot];g.select();return true
+	var index := row_at(g, panel, at)
+	if index >= 0:
+		g.focus = index
+		g.select()
 	return true

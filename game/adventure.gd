@@ -171,6 +171,7 @@ var seen_end:=false
 var muted:=false
 var focus:=0
 var talk_group:=0
+var talk_first:=0
 var talk_lists:Array=[]
 var talk_fold:=""
 var last_action:=""
@@ -1667,6 +1668,10 @@ func _input(e:InputEvent)->void:
 		return
 	if e is InputEventMouseMotion and screen=="walk":
 		scene_walk.hover(self,renderer.make_input_local(e).position)
+		return
+	if e is InputEventMouseMotion and screen=="interact":
+		if Conversation.hover(self,renderer.make_input_local(e).position):
+			renderer.queue_redraw()
 		return
 	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples","skiff_pause"]:
 		var row:int=renderer.front_row(renderer.make_input_local(e).position)

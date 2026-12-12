@@ -12,7 +12,7 @@ static func index_for(id: String) -> int:
 static func has_face(id: String) -> bool:
 	return index_for(id) >= 0 or id in GUEST_IDS
 
-static func paint(view: CanvasItem, id: String, box: Rect2) -> void:
+static func paint(view: CanvasItem, id: String, box: Rect2, round_frame := false) -> void:
 	var index := index_for(id)
 	var sheet: Texture2D = FAMILY
 	var rows := 2
@@ -29,4 +29,13 @@ static func paint(view: CanvasItem, id: String, box: Rect2) -> void:
 		inks[sheet] = ink
 	var size := sheet.get_size() / Vector2(3, rows)
 	var cell := Rect2(Vector2(index % 3, floori(index / 3.0)) * size, size)
-	view.draw_texture_rect_region(inks[sheet], box, cell.grow(-2), Color.WHITE, false, true)
+	if not round_frame:
+		view.draw_texture_rect_region(inks[sheet], box, cell.grow(-2), Color.WHITE, false, true)
+		return
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for i in 48:
+		var offset := Vector2.from_angle(i * TAU / 48) * .5
+		vertices.append(box.get_center() + offset * box.size)
+		uvs.append((cell.get_center() + offset * cell.grow(-2).size) / sheet.get_size())
+	view.draw_colored_polygon(vertices, Color.WHITE, uvs, inks[sheet])
