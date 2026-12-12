@@ -6,7 +6,9 @@ const DRY_SIEVE:=preload("res://assets/sieve_lift.webp")
 const UNDER_SIEVE:=preload("res://assets/sieve_water.webp")
 const SIEVE_PATCH:=Rect2(712,215,240,180)
 const DIP:=preload("res://assets/water_dip.wav")
-const STEP:=Vector2(193,65)
+const Art:=preload("res://sieve_ink.gd")
+const BANK:="水边放船"
+const STEP:=Vector2(288,68)
 const START:=Vector2(188,145)
 const BASKET:=Vector2(797,311)
 const WATER:=Rect2(18,115,852,326)
@@ -30,8 +32,33 @@ var resting:=false
 var cooldown:=0.0
 var save_time:=0.0
 var words:=""
+var down:=Vector2.INF
+var drag:=Vector2.ZERO
+
+func invited(g)->bool:
+	return g.screen=="talk" and g.room in ["mill","street"] and g.source=="douzi" and g.speaker=="豆子" and g.last_action=="paper_launch" and g.notes.has("paper_boat") and g.lines.size()==2 and g.lines[0].contains(BANK)
+
+func follow(g)->void:
+	g.lines.clear()
+	g.after=""
+	open(g)
+
+func moving()->bool:
+	return not resting and (phase==Phase.AFLOAT or (phase==Phase.CAUGHT and lift_time<1.))
+
+func cancel()->void:
+	down=Vector2.INF
+	drag=Vector2.ZERO
+
+func stroke()->Vector2:
+	# A longer gesture starts the disturbance nearer the paper. It still
+	# has to propagate through the water before it reaches the hull.
+	var distance:=lerpf(59.,22.,clampf((drag.length()-12.)/102.,0.,1.))
+	return (boat-drag.normalized()*distance).clamp(WATER.position+Vector2.ONE,WATER.end-Vector2.ONE)
+
 
 func reset()->void:
+	cancel()
 	phase=Phase.IN_HAND;putting_down=0;lift_time=0;empty_time=0;resting=false;boat=STEP;speed=Vector2.ZERO;heading=0
 	ripples.clear();finger=Vector2(-40,0);cooldown=0;save_time=0;key_aim=false
 
@@ -51,14 +78,16 @@ func keep(g)->void:
 
 func release(g)->void:
 	reset();phase=Phase.AFLOAT;boat=START;putting_down=1
-	words="指尖拨哪里，水纹就从哪里散开。豆子在下游等。"
+	words="从船身朝竹筛划一下，松手。水纹会从船后推过来。"
 	g.play_foley(DIP);keep(g)
 
 func rest(g)->void:
+	cancel()
 	if phase==Phase.AFLOAT:
 		resting=true;keep(g)
 
 func close(g)->void:
+	cancel()
 	keep(g);g.screen="walk"
 
 func inside_sieve()->bool:
@@ -87,6 +116,9 @@ func finger_at()->Vector2:
 	return (boat+finger).clamp(WATER.position+Vector2.ONE,WATER.end-Vector2.ONE)
 
 func key(g,k:Key)->void:
+	if down.is_finite():
+		if k==KEY_ESCAPE:cancel()
+		return
 	if k==KEY_ESCAPE:close(g);return
 	if resting:resting=false;return
 	if k==KEY_R:release(g);return
@@ -106,14 +138,29 @@ func key(g,k:Key)->void:
 	elif k in [KEY_DOWN,KEY_S]:dir=Vector2.DOWN
 	if dir!=Vector2.ZERO:finger=dir*43;key_aim=true
 
-func pointer(g,at:Vector2)->void:
+func pointer(g,e:InputEventMouse,at:Vector2)->void:
+	if e is InputEventMouseMotion:
+		if down.is_finite():drag=at-down
+		return
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if not e.pressed:
+		if not down.is_finite():return
+		drag=at-down
+		var point:=stroke() if drag.length()>=12. else boat
+		cancel()
+		splash(g,point)
+		return
 	key_aim=false
 	if BACK.has_point(at):close(g);return
 	if resting:resting=false;return
 	if phase!=Phase.AFLOAT:
 		if HAND.has_point(at) or at.distance_to(boat)<54:release(g)
 		return
-	if HAND.has_point(at) or at.distance_to(BASKET)<53:lift(g);return
+	if Art.REPEAT.has_point(at):release(g);return
+	if HAND.has_point(at) or at.distance_to(BASKET)<(68 if inside_sieve() else 53):lift(g);return
+	if at.distance_to(boat)<28.:
+		down=at;drag=Vector2.ZERO
+		return
 	splash(g,at)
 
 func spread(step:float)->void:
@@ -133,17 +180,21 @@ func tick(g,dt:float)->void:
 	if phase==Phase.CAUGHT:lift_time=minf(1,lift_time+dt*1.7);return
 	empty_time=maxf(0,empty_time-dt);putting_down=maxf(0,putting_down-dt*3.0)
 	if phase!=Phase.AFLOAT:return
-	var remaining:=minf(dt,.5)
+	cooldown=maxf(0,cooldown-dt)
+	var remaining:=minf(dt,.5)*(.22 if down.is_finite() else 1.)
 	while remaining>.00001:
 		var step:=minf(remaining,.025);remaining-=step
-		cooldown=maxf(0,cooldown-step);spread(step)
+		spread(step)
 		var flow:=Vector2(25,3.6*sin(boat.x*.016))
 		var eddy:=boat-Vector2(448,253)
 		flow+=eddy.orthogonal()*.30*exp(-eddy.length_squared()/6800)
-		var drift:=speed+flow
+		# The shallow sieve breaks the current. Crossing its rim buys
+		# time to lift the boat, without snapping it into the basket.
+		var over:=inside_sieve()
+		var drift:=(speed+flow)*(.47 if over else 1.)
 		boat+=drift*step;boat.y=clampf(boat.y,WATER.position.y+17,WATER.end.y-17)
 		boat.x=maxf(40,boat.x)
-		speed*=exp(-1.62*step)
+		speed*=exp((-10.0 if over else -1.62)*step)
 		heading=lerp_angle(heading,drift.angle(),1-exp(-step*2.8))
 		if boat.x>WATER.end.x-13:
 			reset();words="纸船擦过筛边。豆子沿着石阶追了两步，又把船递回来。";keep(g);return
@@ -212,19 +263,4 @@ func draw(v,g)->void:
 		v.draw_arc(finger_at(),7,0,TAU,24,Color("#ffedbb"),1.5,true)
 	sieve(v)
 	paper(v,g)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,193,64),false)
-	v.label_text(Vector2(30,45),"豆子的纸船",27,v.CREAM,true)
-	v.draw_rect(BACK,Color("#2e443de8"));v.center(BACK.get_center()+Vector2(0,5),"起身　Esc",15,v.CREAM)
-	v.rect(0,453,960,87,Color("#2b4038"))
-	var caption:=words
-	if phase==Phase.AFLOAT and inside_sieve():caption="船头进筛了。豆子看过来，等你叫他提起。"
-	if caption=="":caption="水波碰着哪一侧，纸船就往另一侧荡过去。"
-	if resting:caption="纸船停在这儿。点一下水面，接着放船。"
-	v.label_text(Vector2(28,485),caption,17,v.CREAM)
-	var tip:="点纸船，轻轻放下水"
-	if phase==Phase.AFLOAT:tip="点船边拨水　·　方向键选择船侧，E 拨水　·　空格提筛　·　R 重放"
-	elif phase==Phase.CAUGHT:tip="鱼纹还是你们折船时选的那一面。"
-	v.label_text(Vector2(28,516),tip,14,v.DIM)
-	v.draw_rect(HAND,Color("#dec69a"))
-	var button:="放纸船下水　E" if phase==Phase.IN_HAND else ("再放一次　R" if phase==Phase.CAUGHT else "叫豆子提筛")
-	v.center(HAND.get_center()+Vector2(0,6),button,16,Color("#33443a"))
+	Art.draw(v,g,self)

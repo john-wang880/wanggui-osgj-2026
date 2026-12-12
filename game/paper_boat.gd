@@ -50,7 +50,9 @@ func pocket(g)->void:
 	for k in ["boat_open","boat_fish_out","kept_paper"]:g.world.erase(k)
 	if g.world.get("folding_vat_paper",false):g.world.erase("folding_vat_paper");g.fact("vat_boat")
 	g.fact("paper_boat");g.play_foley(RUSTLE)
-	g.say("豆子","等到了水边，我叫它先下去。","他捏着两头，把纸船轻轻收进袖口。")
+	g.source="douzi"
+	g.last_action="paper_launch"
+	g.say("豆子","姐，咱们去水边放船吧。","你在上游轻轻拨，我到下面用竹筛接着。")
 	g.persist()
 
 func rock(g,amount:float)->void:

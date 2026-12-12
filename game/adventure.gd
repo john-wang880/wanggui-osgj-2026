@@ -436,7 +436,7 @@ func _notification(what:int)->void:
 		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
-		if screen=="paper_current":paper_current.rest(self)
+		if screen=="paper_current":paper_current.rest(self);renderer.queue_redraw()
 		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
 		if screen=="hearth_cuff":hearth_cuff.frozen=true;hearth_cuff.release();hearth_cuff.keep(self)
@@ -829,7 +829,9 @@ func _process(dt:float)->void:
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
-	if screen=="paper_current":paper_current.tick(self,dt);renderer.queue_redraw()
+	if screen=="paper_current" and paper_current.moving():
+		paper_current.tick(self,dt)
+		renderer.queue_redraw()
 	if screen=="ferry_cargo":ferry_cargo.tick(dt);renderer.queue_redraw()
 	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
@@ -956,6 +958,7 @@ func dialogue_key(k: Key) -> void:
 	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
+	if k==KEY_F and paper_current.invited(self):paper_current.follow(self);return
 	if k==KEY_F and repair_drawer.invited(self):repair_drawer.visit(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
@@ -1886,8 +1889,9 @@ func _input(e:InputEvent)->void:
 		reed_hide.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="paper_current" and e is InputEventMouse:
-		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
-			paper_current.pointer(self,renderer.make_input_local(e).position)
+		if e is InputEventMouseButton or paper_current.down.is_finite():
+			paper_current.pointer(self,e,renderer.make_input_local(e).position)
+			renderer.queue_redraw()
 		get_viewport().set_input_as_handled();return
 	if screen=="paper_boat" and e is InputEventMouse:
 		if e is InputEventMouseMotion and paper_boat.side==0 and not paper_boat.held_at.is_finite():return
@@ -2073,7 +2077,7 @@ func _input(e:InputEvent)->void:
 	if screen=="home_window":home_window.key(self,k);return
 	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return
-	if screen=="paper_current":paper_current.key(self,k);return
+	if screen=="paper_current":paper_current.key(self,k);renderer.queue_redraw();return
 	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return
 	if screen=="lamp_bench":lamp_bench.key(self,k);return

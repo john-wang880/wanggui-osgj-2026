@@ -41,6 +41,7 @@ static func spoken_rows(v, line: String, phrase: String, width := MAX_WIDTH, siz
 	return rows
 
 static func clue(g) -> String:
+	if g.paper_current.invited(g):return g.paper_current.BANK
 	if g.repair_drawer.invited(g):return g.repair_drawer.CABINET
 	if not g.landing.phrase(g).is_empty(): return g.landing.phrase(g)
 	if g.window_knock.original(g): return g.window_knock.PHRASE
@@ -92,6 +93,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		var words := "追问西渡"
 		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
+		elif phrase == g.paper_current.BANK: words = "一起放船"
 		elif phrase == g.repair_drawer.CABINET: words = "去翻抽屉"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
