@@ -134,8 +134,9 @@ func answers()->Array:
 
 func choose(g,n:int)->void:
 	if n!=(1 if question=="west" else 0):
-		words="谁看见他上船了？回头看看两个人的原话。" if question=="west" else "茶伯只听见响声。他看见的，是从水口出来的东西。"
-		question="";return
+		reply=n
+		pair.doubt="爹说要去西渡。可谁看见他上了船？" if question=="west" else "茶伯听得见木响。可他瞧见人了吗？"
+		return
 	Walk.finish(g,question)
 	var west:=question=="west"
 	g.fact("witness_west" if west else "witness_east")
@@ -206,12 +207,16 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		finger = at
 		if question != "":
 			pair.hover=pair.at(at)
+			if pair.held>=0:return
 			for i in 2:
 				if ANSWERS[i].has_point(at): reply = i
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	finger=at
 	if not e.pressed:
+		if question!="":
+			pair.release(g,at)
+			return
 		if dragging>=0:
 			selected=dragging;dragging=-1
 			if from_pin and card(selected).has_point(at):
@@ -220,18 +225,15 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 			var i:=spot(at)
 			if i>=0 and (not from_pin or i != places(g)[selected]):put(g,i)
 		return
-	if CLOSE.has_point(at):
-		if question!="":question=""
-		else:g.screen=source
-		return
 	if question!="":
 		if Walk.GO.has_point(at):Walk.take(g,self);return
 		if pair.BACK.has_point(at):question="";return
 		var line:=pair.at(at)
-		if line>=0:pair.circle(g,line);return
+		if line>=0:pair.begin(line);return
 		for i in 2:
 			if ANSWERS[i].has_point(at):choose(g,i);return
 		return
+	if CLOSE.has_point(at):g.screen=source;return
 	if CHECK.has_point(at):check_sheet(g);return
 	if WEST.has_point(at):travel(g,"witness_west");return
 	if EAST.has_point(at):travel(g,"witness_east");return
@@ -250,12 +252,16 @@ func key(g,k:Key)->void:
 	if dragging >= 0:
 		dragging = -1
 		if k == KEY_ESCAPE: return
+	if question!="" and pair.held>=0:
+		if k in [KEY_ESCAPE,KEY_B]:pair.cancel()
+		return
 	if k in [KEY_ESCAPE,KEY_B]:
 		if question!="":question=""
 		else:g.screen=source
 		return
 	if question!="":
 		if k==KEY_O:Walk.take(g,self)
+		elif k==KEY_F:reply=0;pair.doubt=""
 		elif k in [KEY_1,KEY_2,KEY_3,KEY_4]:pair.circle(g,k-KEY_1)
 		elif k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:reply=1-reply
 		elif k in [KEY_E,KEY_ENTER]:choose(g,reply)

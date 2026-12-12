@@ -33,10 +33,36 @@ const THOUGHTS := {
 }
 var marked: Array[int] = []
 var hover := -1
+var held := -1
+var doubt := ""
+
+func cancel() -> void:
+	held = -1
+	hover = -1
 
 func clear() -> void:
 	marked.clear()
-	hover = -1
+	doubt = ""
+	cancel()
+
+func begin(i:int) -> void:
+	held = i
+	hover = i
+
+# Releasing in the margin leaves the previous notes intact. Only the
+# second endpoint commits the thread, even if either end was marked.
+func release(g, point:Vector2) -> void:
+	if held < 0:return
+	var start := held
+	held = -1
+	hover = at(point)
+	if hover < 0:return
+	if hover == start:
+		circle(g,start)
+		return
+	marked.assign([start,hover])
+	doubt = ""
+	g.play_foley(preload("res://assets/paper_rustle.wav"))
 
 func clip(i: int) -> Rect2:
 	return Rect2(126+360*floori(i/2.),155+47*(i%2),348,46)
@@ -47,6 +73,7 @@ func at(point: Vector2) -> int:
 	return -1
 
 func circle(g, i: int) -> void:
+	doubt = ""
 	if marked.has(i):
 		marked.erase(i)
 	else:
@@ -55,7 +82,11 @@ func circle(g, i: int) -> void:
 	g.play_foley(preload("res://assets/paper_rustle.wav"))
 
 func thought(question: String) -> String:
-	if marked.is_empty(): return "圈两句原话，看看阿澄怎么想。"
+	if held >= 0:
+		if hover >= 0 and held != hover: return THOUGHTS[question][(1<<held)|(1<<hover)]
+		return "把朱线牵到另一句话上。"
+	if not doubt.is_empty():return doubt
+	if marked.is_empty(): return "从一句话拖到另一句，或逐句点选。"
 	if marked.size()==1: return "再找一句，跟这句话摆在一块儿。"
 	return THOUGHTS[question][(1<<marked[0])|(1<<marked[1])]
 
@@ -79,7 +110,7 @@ func heading(v,page,i:int) -> void:
 func excerpt(v,page,i:int) -> void:
 	var box := clip(i)
 	var words: String = LINES[page.question][i][1]
-	var active := marked.has(i)
+	var active := (held==i or hover==i) if held>=0 else marked.has(i)
 	var color := RUST if active else TEAL
 	var size:=17 if words.length()>14 else 18
 	var width:float=v.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
@@ -100,8 +131,41 @@ func excerpt(v,page,i:int) -> void:
 		var start := key+Vector2(20,13)
 		v.draw_colored_polygon(PackedVector2Array([start,start+Vector2(1,2.8),start+Vector2(width,0),start+Vector2(width-3,-1)]),color)
 
+func knot(v,page,i:int) -> Vector2:
+	var words:String=LINES[page.question][i][1]
+	var size:=17 if words.length()>14 else 18
+	var radius:float=v.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5+31
+	var x:=radius if i<2 else -radius
+	return clip(i).get_center()+Vector2(x,-.018*x+.9*signf(x))
+
+func thread(v,page) -> void:
+	var first := held
+	var last := hover
+	if first < 0:
+		if marked.size()!=2:return
+		first=marked[0]
+		last=marked[1]
+	if first==last:return
+	var a:=knot(v,page,first)
+	var b:Vector2=knot(v,page,last) if last>=0 else page.finger
+	var left:=Vector2(480,a.y+8)
+	var right:=Vector2(480,b.y+8)
+	if last<0:
+		right=a.lerp(b,.65)+Vector2(0,16)
+	elif (first<2)==(last<2):
+		# One speaker: turn in the gutter instead of crossing the other line.
+		left.y=a.y
+		right.y=b.y
+	var points:=PackedVector2Array()
+	for i in 33:points.append(a.bezier_interpolate(left,right,b,i/32.))
+	v.draw_polyline(points,RUST,1.65,true)
+	for point in [a,b]:
+		v.draw_circle(point,4.2,RUST,true,-1,true)
+		v.draw_circle(point,2.,Color("#ffdaa0"),true,-1,true)
+
 func draw(v,page) -> void:
-	v.draw_rect(Rect2(0,0,960,540),Color("#07181bcc"))
+	v.draw_texture_rect(page.SHEET,Rect2(-8,-58,976,656),false,Color("#577975"))
+	v.draw_rect(Rect2(0,0,960,540),Color("#07181ba8"))
 	v.draw_texture_rect(PAPER,Rect2(PAGE.position+Vector2(7,10),PAGE.size),false,Color("#040e0ea3"))
 	v.draw_texture_rect(PAPER,PAGE,false)
 	v.center(Vector2(480,70),"爹从西渡上船了吗？" if page.question=="west" else "茶伯在桥东看见了什么？",26,TEAL,true)
@@ -113,6 +177,7 @@ func draw(v,page) -> void:
 	heading(v,page,0)
 	heading(v,page,2)
 	for i in 4: excerpt(v,page,i)
+	thread(v,page)
 	v.center(Vector2(480,290),thought(page.question),19,RUST,true)
 	v.draw_line(Vector2(172,311),Vector2(788,311),LINE,1.,true)
 	var choices:Array=page.answers()

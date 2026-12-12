@@ -87,6 +87,10 @@ static func landmarks(v, g, page) -> void:
 	if held: portrait(v,page,page.dragging,page.finger-Vector2(0,32),true)
 
 static func draw(v, g, page) -> void:
+	# The paper covers the map controls. Only keep the painted river behind it.
+	if page.question != "":
+		page.pair.draw(v,page)
+		return
 	wash(v,page)
 	for i in 3: quote(v,g,page,i)
 	var pin: int = page.places(g)[page.selected]
@@ -105,4 +109,3 @@ static func draw(v, g, page) -> void:
 		if pin >= 0: tip += "　 X 取下"
 		if page.dragging >= 0: tip = "移到地名旁再松手。已放好的头像可以拖回原话，也可以换个地方。"
 	v.label_text(Vector2(317,511),tip,15,PEARL)
-	if page.question != "": page.pair.draw(v,page)

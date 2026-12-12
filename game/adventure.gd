@@ -403,7 +403,9 @@ func _notification(what:int)->void:
 		scene_walk.stop();scene_walk.hover_id="";handoff.cancel();pocket.edge.close();greeting.reply.close()
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
-		if screen=="witness_chart":testimony.dragging=-1
+		if screen=="witness_chart":
+			testimony.dragging=-1
+			testimony.pair.cancel()
 		if screen=="scoop_seam":lost_scoop.keep(self)
 		if screen=="piling_lines":piling_lines.rest(self)
 		if screen=="piling_rubbing":piling.rest(self)
