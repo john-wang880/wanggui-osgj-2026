@@ -214,7 +214,9 @@ func focus_point(spot:Dictionary)->Vector2:
 			"rice_bench":return g.bowl_setting.BENCH_FACE.get_center()
 			"home_window":return g.home_window.CORD.get_center()
 			"family_whistle":return g.whistle.BED.get_center()
-	if g.room=="mill" and spot.id==g.vat.ID:return g.vat.PROP.get_center()
+	if g.room=="mill":
+		if spot.id==g.vat.ID:return g.vat.PROP.get_center()
+		if spot.id=="sheet":return g.light_sheet.STACK.get_center()
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
@@ -482,36 +484,8 @@ func fish_watermark(ink:Color)->void:
 	draw_polyline(PackedVector2Array([Vector2(24,6),Vector2(49,-10),Vector2(46,26),Vector2(24,8)]),ink,2,true)
 	draw_circle(Vector2(-25,6),2.3,ink,true,-1,true)
 
-const SHEET_KEEP:=Rect2(430,421,198,42)
-const SHEET_EXIT:=Rect2(682,421,130,42)
-
-func paper_detail()->void:
-	panel(Rect2(99,49,762,436))
-	label_text(Vector2(129,99),"纸帘里藏着什么？",26,GOLD,true)
-	var bend:float=g.paper_tilt*.10
-	draw_set_transform(Vector2(480,252),bend,Vector2(1.0-absi(g.paper_tilt)*.08,1))
-	var edge:=PackedVector2Array([Vector2(-153,-106),Vector2(-99,-110),Vector2(-22,-106),Vector2(67,-110),Vector2(150,-105),Vector2(154,-39),Vector2(150,38),Vector2(153,103),Vector2(94,99),Vector2(45,106),Vector2(-18,102),Vector2(-81,107),Vector2(-152,101),Vector2(-149,34)])
-	draw_colored_polygon(edge,Color("#e5ce99"))
-	for i in 86:
-		var row:float=-99+i*2.32
-		draw_line(Vector2(-146,row),Vector2(148,row+sin(i*.6)*1.4),Color("#8d735215"),1,true)
-	for i in 170:
-		var x:=fposmod(i*73.17,286.0)-143
-		var y:=fposmod(i*47.03,189.0)-94
-		draw_line(Vector2(x,y),Vector2(x+2+i%8,y+sin(i*1.4)*2),Color("#96785233"),.8,true)
-	var ink:=Color("#826640");ink.a=absi(g.paper_tilt)*.31
-	draw_set_transform(Vector2(480,252),bend,Vector2(1.0-absi(g.paper_tilt)*.08,.61))
-	fish_watermark(ink)
-	draw_set_transform(Vector2.ZERO)
-	var words:="从正面看，纸上只有细细的帘纹。"
-	if absi(g.paper_tilt)==1:words="纸薄的地方先亮起来。好像还有一笔藏着。"
-	elif absi(g.paper_tilt)==2:words="一尾鱼！它的尾巴，就在裁剩的纸角上。"
-	label_text(Vector2(134,394),words,18,CREAM)
-	var take:bool=g.notes.has("watermark") and not g.notes.has("paper_boat") and not g.world.get("kept_paper",false)
-	label_text(Vector2(135,449),"点纸的两侧转动　／　A D",15,MINT)
-	if take:
-		draw_rect(SHEET_KEEP,Color("#3f544a"));center(SHEET_KEEP.get_center()+Vector2(0,5),"E　留下鱼纹纸角",16,CREAM)
-	draw_rect(SHEET_EXIT,Color("#374b42"));center(SHEET_EXIT.get_center()+Vector2(0,5),"Esc　放下",15,CREAM)
+const SHEET_KEEP:=preload("res://light_sheet.gd").KEEP
+const SHEET_EXIT:=preload("res://light_sheet.gd").LEAVE
 
 func sightline()->void:
 	var child:bool=g.look_view=="child_view"
@@ -669,7 +643,7 @@ func overlay()->void:
 		"loft_window":loft_window()
 		"swatch":swatch_detail()
 		"cloth":cloth_detail()
-		"paper":paper_detail()
+		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)
 		"sightline":sightline()
 		"crossing","arriving":
 			rect(0,446,960,94,Color("#172b2bec"))

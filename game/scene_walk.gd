@@ -123,7 +123,9 @@ func target_at(g,place:Vector2)->String:
 	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
-	if g.room=="mill" and g.vat.PROP.has_point(place):return g.vat.ID
+	if g.room=="mill":
+		if g.vat.PROP.has_point(place):return g.vat.ID
+		if g.light_sheet.STACK.has_point(place) and g.local_spots.has("sheet"):return "sheet"
 	if g.room=="street":
 		var scoop:String=g.lost_scoop.target(g,place)
 		if scoop!="":return scoop

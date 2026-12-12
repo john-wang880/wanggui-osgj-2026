@@ -114,7 +114,9 @@ static func collect(lens, g) -> void:
 				else: line = "桩是空的。竹排还系在" + g.punt.NAMES[g.punt.dock(w)] + "。"
 			"boatwoman":
 				if g.room == "mill": line = "沈娘站在船头，等岸上的人都到齐。"
-			"sheet": line = "槽边剩下一角薄纸，风一吹就透了光。"
+			"sheet":
+				at = g.light_sheet.STACK.get_center()
+				line = "槽边剩下一角薄纸，风一吹就透了光。"
 			"vat_work":
 				at = g.vat.PROP.get_center()
 				line = "窗下的槽里浮着一层白絮，竹帘就搁在手边。"

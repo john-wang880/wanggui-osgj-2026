@@ -161,7 +161,7 @@ static func act(g,verb:String)->void:
 	match verb:
 		"vat":g.vat.open(g)
 		"fit":g.fit.open(g)
-		"raise_sheet":g.paper_tilt=0;g.screen="paper"
+		"raise_sheet":g.light_sheet.open(g)
 		"show_egret":g.fieldbook.album(g,"child")
 		"paper_current":g.paper_current.open(g)
 		"fold":g.paper_boat.open(g)

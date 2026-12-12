@@ -117,7 +117,7 @@ var cat_jump:=0.0
 const Mill=preload("res://paper_mill.gd")
 var crossing_time:=0.0
 var look_view:=""
-var paper_tilt:=0
+var light_sheet:=preload("res://light_sheet.gd").new()
 var follow_path:Array[Vector2]=[]
 var follow_foot:=Vector2.ZERO
 var last_trail:=Vector2.ZERO
@@ -475,6 +475,7 @@ func _notification(what:int)->void:
 			renderer.queue_redraw()
 		if screen=="hail_scarf":hailing_scarf.paused=true;hailing_scarf.rest()
 		repair_drawer.cancel(self)
+		if screen=="paper":light_sheet.cancel();renderer.queue_redraw()
 		lamp_marks.release_grip()
 		wick_glass.release()
 		tray_trace.reset()
@@ -1471,14 +1472,6 @@ func question()->String:
 	if world.identified:return "灯倒是找着了。爹呢？"
 	return "雨都停了，爹怎么还没回来？"
 
-func tilt_sheet(direction:int)->void:
-	paper_tilt=clampi(paper_tilt+direction,-2,2)
-	if absi(paper_tilt)==2 and not notes.has("watermark"):fact("watermark");persist()
-
-func keep_sheet()->void:
-	if notes.has("watermark") and not notes.has("paper_boat") and not world.get("kept_paper",false):
-		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
-
 func _input(e:InputEvent)->void:
 	if screen=="title" and dusk_lamp.tow.control(self,dusk_lamp,e):
 		if screen!="title":renderer.queue_redraw()
@@ -1899,11 +1892,9 @@ func _input(e:InputEvent)->void:
 	if screen=="paper_boat" and e is InputEventMouse:
 		paper_boat.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if screen=="paper" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		var p:Vector2=renderer.make_input_local(e).position
-		if Rect2(310,120,340,262).has_point(p):tilt_sheet(-1 if p.x<480 else 1)
-		elif renderer.SHEET_KEEP.has_point(p):keep_sheet()
-		elif renderer.SHEET_EXIT.has_point(p):screen="walk"
+	if screen=="paper" and e is InputEventMouse:
+		if e is InputEventMouseMotion and not light_sheet.down.is_finite():return
+		light_sheet.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="west_catch" and e is InputEventMouse:
 		if west_catch.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
@@ -2124,11 +2115,8 @@ func _input(e:InputEvent)->void:
 			KEY_ESCAPE,KEY_Q:screen="walk"
 		return
 	if screen=="paper":
-		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
-			play_foley(preload("res://assets/paper_rustle.wav"))
-			tilt_sheet(-1 if k in [KEY_A,KEY_LEFT] else 1)
-		elif k in [KEY_E,KEY_ENTER]:keep_sheet()
-		elif k in [KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER]:screen="walk"
+		light_sheet.key(self,k)
+		renderer.queue_redraw()
 		return
 	if screen in ["crossing","arriving"]:
 		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER]:
