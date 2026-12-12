@@ -465,7 +465,8 @@ func begin(fresh:bool)->void:
 	if guide_target=="street" and notes.has(guide_note) and guide_note in ["gate_fish","caught_mothers_hoop","rolled_bridge","old_ford","cat_hand"]:
 		guide_target=Notebook.entry(self,guide_note)[2]
 	if not Guide.choices(self).has(guide_target):guide_target=""
-	if not notes.has(guide_note) or not Notebook.ENTRIES.has(guide_note) or Notebook.entry(self,guide_note)[2]!=guide_target:guide_note=""
+	if testimony.visit_index(self) < 0:
+		if not notes.has(guide_note) or not Notebook.ENTRIES.has(guide_note) or Notebook.entry(self,guide_note)[2]!=guide_target:guide_note=""
 	hint_level=0;hint_topic="";motion_time=0;beat=0;hold=false;running=false
 	room=v.get("room","home")
 	var at:Vector2=v.get("pos",Map.SPAWN[room])
@@ -499,6 +500,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if put_bowl_down:world.erase("rice_place")
 	scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
 	greeting.clear();chosen_spot=""
+	testimony.pending = -1
 	release_plank();knocking.end_listening();knocking.stop()
 	var family_enters:bool=target=="home" and world.get("rescued",false) and not world.get("father_home",false)
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
@@ -792,8 +794,19 @@ func _process(dt:float)->void:
 				bird_just_landed=true
 		if screen=="walk" and not punt.aboard(self) and guide_target!="" and Guide.room_for(self,guide_target)==room:
 			var point:Dictionary=guided_spot()
-			if not point.is_empty() and (guide_target != Mark.ID or point.id == Mark.ID) and scene_walk.at_pin(self, point.id):
-				alert("已到 · "+route_name(),3);guide_target="";guide_note="";refresh_open_hint();persist()
+			var guest := testimony.visit_index(self)
+			if guest >= 0 and (point.is_empty() or not testimony.can_visit(self, guest)):
+				if not testimony.heard(self, guest): alert("这会儿找不到" + testimony.NAMES[guest] + "，改日再问。")
+				guide_target = ""
+				guide_note = ""
+				refresh_open_hint()
+				persist()
+			elif not point.is_empty() and (guide_target != Mark.ID or point.id == Mark.ID) and scene_walk.at_pin(self, point.id):
+				if guest >= 0 and point.id == testimony.PEOPLE[guest]:
+					testimony.pending = guest
+					alert("E  " + testimony.PROMPTS[guest], 3)
+				else: alert("已到 · "+route_name(),3)
+				guide_target="";guide_note="";refresh_open_hint();persist()
 		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
 		if knocking.listening:
@@ -918,6 +931,7 @@ func choices(id:String)->void:
 	if options.is_empty():detail(id);return
 	Conversation.prepare(self)
 	screen="interact";focus=0
+	testimony.focus_topic(self, id)
 func travel(id:String)->void:
 	if room=="court" and not str(world.get("yard_load","")).is_empty():
 		alert("手上还托着染坊的东西。我得先安顿好。");return
@@ -1211,6 +1225,8 @@ func turn_to_fold()->void:
 	if index>=0:note_scroll=notes.size()-1-index
 
 func route_name()->String:
+	var guest := testimony.visit_index(self)
+	if guest >= 0: return testimony.NAMES[guest]
 	if guide_target==Mark.ID:
 		var place:String=Map.NAMES[map_mark.room]
 		if map_mark.get("from_map",false):
@@ -1221,6 +1237,9 @@ func route_name()->String:
 	return Guide.PLACES[guide_target][0] if Guide.PLACES.has(guide_target) else ""
 
 func guided_spot()->Dictionary:
+	var guest := testimony.visit_index(self)
+	if guest >= 0 and Guide.room_for(self,guide_target) == room:
+		return local_spots.get(testimony.PEOPLE[guest], {})
 	if guide_target==Mark.ID and map_mark.room==room:
 		var exit_id:=Mark.other_bank_exit(self)
 		if local_spots.has(exit_id):return local_spots[exit_id]

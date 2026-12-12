@@ -43,6 +43,9 @@ static func quote(v, g, page, i: int) -> void:
 		v.center(p + Vector2(177,33), status, 14, GOLD if pin >= 0 else DIM)
 		for j in 2:
 			v.label_text(p + Vector2(13,69 + j*21), page.QUOTES[i][j], 15, PEARL if selected else DIM)
+	elif page.can_visit(g, i):
+		var key := "O" if page.next_visit(g) == i else str(i + 1)
+		v.label_text(p+Vector2(14,75), key + "   " + page.PROMPTS[i], 15, GOLD)
 	else:
 		v.label_text(p+Vector2(14,75), "还没听到这句话", 15, DIM)
 

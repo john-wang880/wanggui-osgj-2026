@@ -132,7 +132,7 @@ func compare(g)->void:
 
 func can_ask(g) -> bool:
 	return origin == "counter" and g.room == "street" and g.notes.has("ferry_guest_pair") \
-		and not g.world.get("rescued", false) and not g.testimony.heard(g, 1) \
+		and g.testimony.can_visit(g, 1) \
 		and g.local_spots.has("boatwoman") and g.hero.distance_squared_to(g.local_spots.boatwoman.p) < g.REACH_SQUARED
 
 func ask_about_boat(g) -> void:

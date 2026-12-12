@@ -108,7 +108,9 @@ func settle(g)->void:
 	g.fact("bowl_by_window");g.play_foley(preload("res://assets/tea_lid_answer.wav"))
 	if first and g.local_spots.has("mother"):
 		g.source="mother"
+		g.last_action="bowl_memory"
 		if not g.notes.has("departure") and not g.world.get("met_father",false):
+			g.last_action="asktime"
 			g.told["departure"]=true;g.fact("departure")
 			g.say("阿芸","你还记得他的扣法。落雨前他交代我，西渡还有客，饭替他温着。","门给他留条缝吧。你要是去西渡，替娘看一眼。")
 		else:g.say("阿芸","还是这个方向。锔碗那年他舍不得丢，说翻过来一样吃饭。")

@@ -5,6 +5,13 @@ static var SHEET: Texture2D:
 const POST:=preload("res://assets/witness_post.webp")
 const PORTRAITS:=preload("res://speaker_portraits.gd")
 const IDS:=["departure","mooring","tea"]
+# A route to an unheard account is not a journal entry. The existing
+# route destination stores the bank, this marker distinguishes the person.
+const VISIT := "witness:visit"
+const BANKS := ["home", "west", "tea"]
+const TOPICS := ["asktime","askfloat","asksound"]
+const PROMPTS := ["问娘，爹几时出门", "问沈娘，木托从哪儿来", "问茶伯，桥东有什么响声"]
+var pending := -1
 const PEOPLE:=["mother","boatwoman","teaman"]
 const NAMES:=["阿芸","沈娘","茶伯"]
 const QUOTES := [
@@ -45,7 +52,7 @@ func heard(g,i:int)->bool:
 func entry(g)->bool:return g.current_note() in IDS or g.current_note() in ["witness_west","witness_east","bare_piling"]
 func speech(g)->bool:
 	var i:=PEOPLE.find(g.source)
-	return i>=0 and g.last_action==["asktime","askfloat","asksound"][i] and heard(g,i)
+	return i>=0 and g.last_action==TOPICS[i] and heard(g,i)
 func badge(card:Rect2)->Rect2:return Rect2(card.end.x-146,card.position.y+5,137,25)
 func card(i:int)->Rect2:return Rect2(15, 91+i*108, 228, 103)
 func places(g) -> Array:
@@ -130,6 +137,49 @@ func choose(g,n:int)->void:
 	words="把空桩记下了。想去核实，可以在左下角落路签。" if west else "刨花记在水口边。现在可以亲自去看它从哪儿漂来。"
 	question="";g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
 
+func can_visit(g, i: int) -> bool:
+	if i < 0 or i >= PEOPLE.size() or heard(g, i) or g.world.get("rescued",false): return false
+	if i == 2: return not g.board.helping(g.world)
+	if i == 0 and g.mother_walk.location != "": return false
+	return not g.world.get("met_father",false) and not g.world.get("crew",false)
+
+func next_visit(g) -> int:
+	for i in PEOPLE.size():
+		if can_visit(g,i): return i
+	return -1
+
+func visit_index(g) -> int:
+	if g.guide_note != VISIT: return -1
+	return BANKS.find(g.guide_target)
+
+func visit(g, i: int) -> void:
+	if not can_visit(g, i): return
+	dragging = -1
+	pending = -1
+	g.lines.clear()
+	g.after = ""
+	g.focus = 0
+	g.chosen_spot = ""
+	g.guide_target = BANKS[i]
+	g.guide_note = VISIT
+	g.show_minimap = true
+	g.screen = "walk"
+	g.alert("去找" + NAMES[i], 1.8)
+	if g.scene_walk.can_follow(g): g.scene_walk.toggle_pin(g)
+	g.persist()
+
+# Leave the actual interview and every deduction to the player.
+func focus_topic(g, who: String) -> void:
+	if pending < 0 or PEOPLE[pending] != who: return
+	var i := pending
+	pending = -1
+	if heard(g, i): return
+	for row in g.options.size():
+		if g.options[row][1] == TOPICS[i]:
+			g.focus = row
+			g.Conversation.keep_visible(g)
+			return
+
 func travel(g,id:String)->void:
 	if not g.notes.has(id):return
 	g.guide_note=id;g.guide_target="west" if id=="witness_west" else "east"
@@ -172,6 +222,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 	for i in 3:
 		if card(i).has_point(at):
 			if heard(g,i): lift(g, i, false)
+			elif can_visit(g,i): visit(g,i)
 			return
 		if heard(g,i) and at.distance_squared_to(pin_at(g,i)) <= 22*22:
 			lift(g, i, true)
@@ -201,6 +252,8 @@ func key(g,k:Key)->void:
 		KEY_A,KEY_LEFT:target=posmod(target-1,4)
 		KEY_D,KEY_RIGHT:target=posmod(target+1,4)
 		KEY_E,KEY_ENTER:put(g,target)
+		KEY_O:visit(g,next_visit(g))
+		KEY_1,KEY_2,KEY_3:visit(g,k-KEY_1)
 		KEY_X,KEY_BACKSPACE:take_down(g)
 		KEY_F:check_sheet(g)
 		KEY_G:travel(g,"witness_west")
