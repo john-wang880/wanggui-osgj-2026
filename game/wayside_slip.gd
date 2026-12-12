@@ -11,7 +11,7 @@ const FACTS:={"west":"walked_west_slip","east":"walked_tea_slip"}
 const ROOMS:=["street","street","street","street","street","tea"]
 const GROUND:=[Vector2(317,427),Vector2(449,704),Vector2(515,754),Vector2(740,520),Vector2(1390,447),Vector2(603,442)]
 const SIDE_NET := Rect2(24,309,163,122)
-const LOOK:=[Rect2(217,197,193,209),Rect2(268,595,166,175),Rect2(527,692,156,218),Rect2(544,459,418,109),Rect2(1360,278,122,123),Rect2(578,174,121,204)]
+const LOOK:=[Rect2(217,197,193,209),Rect2(268,595,166,175),Rect2(527,692,156,218),Rect2(544,459,418,109),preload("res://tea_front.gd").KETTLE,Rect2(586,253,104,109)]
 const NAMES:=["挂渔网的门","白花下的瓮","系在岸边的乌篷","四根石柱的桥","篷布边的黑壶","炉膛里的火"]
 const HINTS:=["先出门，回头看门楣。","贴着西岸，往白花下走。","再顺着岸边看船篷。","过柳树，看石桥的两头。","到了对岸，沿布篷找水壶。","跨进铺门，找生着火的小炉。"]
 const Ink := preload("res://wayside_ink.gd")
@@ -91,6 +91,7 @@ func identify(g,i:int)->void:
 func hit(g,at:Vector2)->int:
 	var p:Vector2=g.cam+at/g.zoom_factor
 	if g.room=="street" and SIDE_NET.has_point(p):return 0
+	if g.room=="tea" and Rect2(578,174,121,204).has_point(p):return 5
 	for i in GROUND.size():
 		if g.room==ROOMS[i] and LOOK[i].has_point(p):return i
 	return -1
@@ -102,7 +103,8 @@ func paper_offset(g)->Vector2:
 	if n<3:
 		var id:int=ROUTES[route(g)][n]
 		if g.room==ROOMS[id]:
-			obscures=obscures or CARD.grow(15).has_point((LOOK[id].get_center()-g.cam)*g.zoom_factor)
+			var target:=Rect2((LOOK[id].position-g.cam)*g.zoom_factor,LOOK[id].size*g.zoom_factor)
+			obscures=obscures or CARD.grow(15).intersects(target)
 	if obscures:return Vector2(-684,98 if g.Sketch.pocket_kind(g)>=0 else 0)
 	return Vector2.ZERO
 

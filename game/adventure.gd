@@ -568,9 +568,7 @@ func refresh_sketch_spots()->void:
 func camera_target()->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
 	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
-	# Look up past the stove while searching, so the whole sieve is in reach.
-	if room=="tea" and wayslip.moon.back(self) and not wayslip.moon.found(self):
-		p.y-=minf(113.,maxf(0.,p.y-53.))
+	if room=="tea" or room=="street":p=scene_walk.Front.frame(self,p)
 	if screen=="bank_hook":p=bank_hook.CENTRE-visible*.5
 	if screen=="ford":p+=Vector2(70*ford.direction,52)
 	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])

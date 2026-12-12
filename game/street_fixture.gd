@@ -60,7 +60,7 @@ func _draw() -> void:
 			timber(Vector2(978,782),Vector2(978,821),2)
 			var gutter:=Vector2(1005,786)
 			for i in 2:draw_line(gutter+Vector2(7,i*4),gutter+Vector2(-26,6+i*4),Color("#768d80"),2,true)
-		Part.GATE: gate_prop(Vector2(1453,435),w.gate_open)
+		Part.GATE: g.scene_walk.Front.paint(self,w.gate_open)
 		Part.PRINTS: g.heel_walk.ground(self,g)
 		Part.BOAT:
 			if w.get("rescued",false):

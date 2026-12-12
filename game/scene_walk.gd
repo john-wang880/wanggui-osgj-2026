@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Front := preload("res://tea_front.gd")
 const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
 var lamp_trip := preload("res://lamp_journey.gd").new()
@@ -15,6 +16,7 @@ var bowl_action:=""
 var inspecting_ticket := false
 var ticket_to_light := false
 var by_serving_dishes:=false
+var through_gate:=false
 var by_wedge:=false
 var over_wedge:=false
 var by_sieve:=false
@@ -30,6 +32,7 @@ func stop()->void:
 	folded_visit = ""
 	lamp_trip.reset()
 	to_secret = false
+	through_gate=false
 	slip_site = -1
 	pin_id = ""
 	inspecting_ticket = false
@@ -131,6 +134,8 @@ func target_at(g,place:Vector2)->String:
 	if g.room=="home" and g.door_wedge.PROP.has_point(place):return "exit"
 	if g.room in ["home","tea"] and Rect2(311,927,145,58).has_point(place):return "exit"
 	if g.room=="street":
+		var door:=Front.hit(place)
+		if door!="":return door
 		for i in 2:
 			if g.local_spots.has(g.seeds.PLACES[i]) and place.distance_to(g.seeds.FEET[i])<24:return g.seeds.PLACES[i]
 		if g.jianzi.PROP.grow(3).has_point(place):return g.jianzi.ID
@@ -217,6 +222,7 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
+	through_gate=spot_id=="gate" and g.world.gate_open
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
 	by_duck=spot_id=="rack" and g.duck_course.at_duck(g,place)
@@ -318,6 +324,10 @@ func act_if_close(g)->bool:
 		stop();g.duck_course.open(g);return true
 	if by_red_strip:
 		stop();g.Channel.open_knot(g);return true
+	if through_gate and spot_id=="gate" and g.world.gate_open:
+		stop()
+		g.Story.run(g,"enteralley")
+		return true
 	if spot_id=="plank":
 		stop();g.bridge_trial.open(g);return true
 	if spot_id=="bridge" and not g.walking_with_father():
@@ -397,6 +407,7 @@ func draw(view,g)->void:
 		if hover_id=="inlet" and hover_red_strip:words="取红布，系记号"
 		if hover_id=="rack" and hover_duck:
 			words="放木鸭过苇门";anchor=(g.duck_course.world_box(g).get_center()-g.cam)*g.zoom_factor-Vector2(0,24)
+		if hover_id=="gate" and g.world.gate_open:words="穿过格门"
 		if hover_id=="drift_west":words="蹲下看看拦枝"
 		if hover_id=="plank":words="俯身辨一辨响声"
 		if hover_id=="bridge":words="贴栏寻声" if g.knocking.listening else "扶栏听两声"
@@ -404,6 +415,8 @@ func draw(view,g)->void:
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
+		if g.room=="street" and Front.DOORS.has(hover_id):
+			pos=Vector2(clampf(anchor.x-width*.5,12,948-width),clampf((Front.DOORS[hover_id].end.y-g.cam.y)*g.zoom_factor+6,118,451))
 		if Waypost.visible(g,hover_id) and anchor.y < 62: pos.y = anchor.y + 49
 		view.Hud.tag(view,Rect2(pos,Vector2(width,30)),true)
 		view.label_text(pos+Vector2(12,20),words,15,view.Hud.RICE,true)
