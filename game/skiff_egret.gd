@@ -2,7 +2,8 @@ extends RefCounted
 
 const STANDING:=preload("res://assets/egret_standing.webp")
 const FEEDING:=preload("res://assets/egret_feeding.webp")
-const WINGS:=preload("res://assets/egret_wingbeat.webp")
+static var WINGS:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/egret_wingbeat.webp")
 const FISH:=preload("res://assets/quay_carp.webp")
 const SNAG:=preload("res://assets/river_snag.webp")
 const STOPS:=[Vector2(224,314),Vector2(464,135),Vector2(809,164),Vector2(859,185)]

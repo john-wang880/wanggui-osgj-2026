@@ -1,7 +1,9 @@
 extends RefCounted
 
-const SOLE := preload("res://assets/sandal_sole.webp")
-const INSIDE := preload("res://assets/sandal_inner.webp")
+static var SOLE:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/sandal_sole.webp")
+static var INSIDE:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/sandal_inner.webp")
 static var BENCH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/sandal_benches.webp")
 const SHOE := Rect2(401,21,171,415)

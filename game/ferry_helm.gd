@@ -2,8 +2,10 @@ extends RefCounted
 
 static var BEND: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/ferry_home_bend.webp")
-const FAMILY:=preload("res://assets/homebound_family.webp")
-const CANOPY:=preload("res://assets/homebound_canopy.webp")
+static var FAMILY:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/homebound_family.webp")
+static var CANOPY:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/homebound_canopy.webp")
 const DIP:=preload("res://assets/water_dip.wav")
 const START:=Vector2(94,162)
 const QUAY:=Vector2(875,126)
@@ -32,7 +34,7 @@ var rest_words:=""
 var words:=""
 var show_words:=0.0
 var steering:=0.0
-var family:Texture2D=FAMILY
+var under_canopy:=false
 
 func open(g)->void:
 	var draft:Dictionary=g.world.get("ferry_at_helm",{})
@@ -40,7 +42,7 @@ func open(g)->void:
 	if not fits(pos,heading):pos=START;heading=0
 	skimmed=draft.get("skimmed",false);trim=clampi(int(draft.get("trim",0)),-3,3)
 	var seats:Array=g.world.get("ferry_seating",[])
-	family=CANOPY if seats.find("father")==3 else FAMILY
+	under_canopy=seats.find("father")==3
 	last_saved=pos;speed=0;stopped=false;target=Vector2.INF;held.clear();wake.clear()
 	clock=0;steering=0;words="";rest_words="";show_words=0
 	g.screen="ferry_helm";g.moving=false;keep(g)
@@ -217,6 +219,7 @@ func draw(v,g)->void:
 		v.draw_polyline(ring,Color("#f6e9c5c9"),1.15,true)
 	var hull_axis:=Vector2(cos(heading),sin(heading)*.82)
 	var boat:=cam*Transform2D(hull_axis,Vector2(steering*.032,1),pos+Vector2(0,sin(clock*1.9)))
+	var family:=CANOPY if under_canopy else FAMILY
 	var wide:=123.0
 	var high:=wide*family.get_height()/family.get_width()
 	var box:=Rect2(-wide*.52,-high*.81,wide,high)

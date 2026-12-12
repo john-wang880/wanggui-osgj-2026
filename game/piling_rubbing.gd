@@ -2,7 +2,8 @@ extends RefCounted
 
 static var WOOD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/piling_close.webp")
-const PRINT:=preload("res://assets/piling_frottage.webp")
+static var PRINT:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/piling_frottage.webp")
 const PAPER:=preload("res://assets/piling_paper.webp")
 const SHEET:=Rect2(287,163,371,208)
 const FOLDED:=Rect2(42,369,175,99)

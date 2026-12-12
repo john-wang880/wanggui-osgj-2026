@@ -1,6 +1,7 @@
 extends "res://art_base.gd"
 
-const FLOWER_CLOTH=preload("res://assets/swallow_cloth.png")
+static var FLOWER_CLOTH:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/swallow_cloth.png")
 
 func fabric_face(r:Rect2,front:bool)->void:
 	if front:draw_texture_rect(FLOWER_CLOTH,r,false)

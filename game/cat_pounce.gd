@@ -1,7 +1,9 @@
 extends RefCounted
 
-const LOW := preload("res://assets/cat_pounce_low.webp")
-const AIR := preload("res://assets/cat_pounce_air.webp")
+static var LOW:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_pounce_low.webp")
+static var AIR:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_pounce_air.webp")
 const HOPPER := preload("res://assets/reed_hopper.webp")
 static var MAT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_reed_mat.webp")

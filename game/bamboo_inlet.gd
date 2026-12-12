@@ -5,7 +5,8 @@ static var CANAL: Texture2D:
 const POLES := preload("res://assets/towed_bamboo.webp")
 const HULL := preload("res://assets/market_bamboo_boat.webp")
 const CHILD := preload("res://assets/acheng_pole.webp")
-const TIED := preload("res://assets/market_bamboo_tied.webp")
+static var TIED:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_bamboo_tied.webp")
 const SPLASH := preload("res://assets/water_dip.wav")
 const KNOCK := preload("res://assets/board_settle.wav")
 const START := Vector2(177,165)

@@ -2,7 +2,8 @@ extends RefCounted
 
 static var BOARD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_bench.webp")
-const FABRIC:=preload("res://assets/swallow_cloth.png")
+static var FABRIC:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/swallow_cloth.png")
 const Art := preload("res://bench_light.gd")
 const POP := preload("res://assets/charcoal_pop.wav")
 const RUSTLE := preload("res://assets/paper_rustle.wav")

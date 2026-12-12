@@ -1,7 +1,9 @@
 extends RefCounted
 
-const READY:=preload("res://assets/shuttle_mother_ready.webp")
-const KICK:=preload("res://assets/shuttle_mother_kick.webp")
+static var READY:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/shuttle_mother_ready.webp")
+static var KICK:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/shuttle_mother_kick.webp")
 const HOME:="娘，咱们去门前踢花毽吧"
 const STOP:="娘歇一会，我自己练练"
 const INVITED:="shuttle_invited"

@@ -1,9 +1,13 @@
 extends RefCounted
 
-const WATCH:=preload("res://assets/cat_close_watch.webp")
-const SNIFF:=preload("res://assets/cat_close_sniff.webp")
-const CHEEK:=preload("res://assets/cat_close_cheek.webp")
-const HAND:=preload("res://assets/cat_outstretched_hand.webp")
+static var WATCH:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_close_watch.webp")
+static var SNIFF:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_close_sniff.webp")
+static var CHEEK:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_close_cheek.webp")
+static var HAND:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_outstretched_hand.webp")
 static var SHED: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_shed_eye.webp")
 static var COURT: Texture2D:

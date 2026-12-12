@@ -1,6 +1,7 @@
 extends RefCounted
 
-const HAND := preload("res://assets/heel_paper_hand.webp")
+static var HAND:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/heel_paper_hand.webp")
 const PLACES := [Vector2(416,551),Vector2(485,581),Vector2(483,659),Vector2(443,504),Vector2(553,516)]
 const ANGLES := [2.46,2.72,2.99,1.28,1.62]
 const WEST_COUNT := 3

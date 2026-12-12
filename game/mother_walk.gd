@@ -2,8 +2,10 @@ extends RefCounted
 
 const GREENS:=preload("res://assets/market_greens_boat.webp")
 const BAMBOO:=preload("res://assets/market_bamboo_boat.webp")
-const GREENS_TIED:=preload("res://assets/market_greens_tied.webp")
-const BAMBOO_TIED:=preload("res://assets/market_bamboo_tied.webp")
+static var GREENS_TIED:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_greens_tied.webp")
+static var BAMBOO_TIED:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_bamboo_tied.webp")
 const CLOTH:=preload("res://assets/window_wave.webp")
 const HOME:=[Vector2(464,471),Vector2(441,558),Vector2(407,665),Vector2(411,811),Vector2(409,912)]
 const STREET:=[Vector2(328,432),Vector2(380,496),Vector2(428,527),Vector2(495,551),Vector2(494,598),Vector2(459,651)]

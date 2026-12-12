@@ -3,8 +3,10 @@ extends RefCounted
 static var YARD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/shuttle_yard.webp")
 const PLUME:=preload("res://assets/jianzi_plume.svg")
-const READY:=preload("res://assets/shuttle_ready.webp")
-const KICK:=preload("res://assets/shuttle_kick.webp")
+static var READY:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/shuttle_ready.webp")
+static var KICK:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/shuttle_kick.webp")
 const ID:="doorstep_jianzi"
 const FOOT:=Vector2(228,486)
 const PROP:=Rect2(210,453,35,35)

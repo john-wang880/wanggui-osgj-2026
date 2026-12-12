@@ -2,7 +2,8 @@ extends RefCounted
 
 static var RIVER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/west_hailing_steps.webp")
-const SLEEVE:=preload("res://assets/hailing_sleeve.webp")
+static var SLEEVE:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/hailing_sleeve.webp")
 const WOOD:=preload("res://assets/board_settle.wav")
 const REST:=Vector2(180,386)
 const BERTH:=Vector2(247,368)

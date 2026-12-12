@@ -171,7 +171,7 @@ func seam(v,g)->void:
 		var box:=body();var visible:=minf(box.size.x,EDGE-box.position.x)
 		v.draw_texture_rect_region(SPOON,Rect2(box.position,Vector2(visible,box.size.y)),Rect2(0,0,visible/WIDTH*SPOON.get_width(),SPOON.get_height()))
 	elif site==1:
-		v.draw_texture_rect(preload("res://assets/rice_wrap_leaf.webp"),Rect2(358,300,121,32),false,Color("#9a9371"))
+		v.draw_texture_rect(preload("res://painting_cache.gd").props.fetch("res://assets/rice_wrap_leaf.webp"),Rect2(358,300,121,32),false,Color("#9a9371"))
 	else:
 		v.draw_texture_rect(CHIP,Rect2(371,304,134,20),false,Color("#9f947b"))
 	close_button(v)

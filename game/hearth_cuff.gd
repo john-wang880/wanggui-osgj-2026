@@ -4,8 +4,10 @@ static var HEARTH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/mothers_brazier.webp")
 static var HANDS: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/warm_palms.webp")
-const OUTSIDE := preload("res://assets/hearth_back.webp")
-const INSIDE := preload("res://assets/hearth_palm.webp")
+static var OUTSIDE:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/hearth_back.webp")
+static var INSIDE:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/hearth_palm.webp")
 const REST := Vector2(280,348)
 const COALS := Vector2(595,331)
 const MA := Vector2(336,165)

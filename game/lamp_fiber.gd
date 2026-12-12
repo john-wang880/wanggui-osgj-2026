@@ -1,10 +1,13 @@
 extends RefCounted
 
-const ROUGH := preload("res://assets/lamp_hemp_rough.webp")
-const POLISHED := preload("res://assets/lamp_hemp_burnished.webp")
+static var ROUGH:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/lamp_hemp_rough.webp")
+static var POLISHED:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/lamp_hemp_burnished.webp")
 const SCRAPE := preload("res://assets/hemp_rough.wav")
 const GLIDE := preload("res://assets/hemp_smooth.wav")
-const HAND := preload("res://assets/cat_outstretched_hand.webp")
+static var HAND:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_outstretched_hand.webp")
 const BOX := Rect2(115,150,728,167)
 const GRIP := Rect2(124,204,388,83)
 const END := Rect2(520,174,302,126)

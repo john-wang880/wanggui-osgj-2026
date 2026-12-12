@@ -2,7 +2,8 @@ extends RefCounted
 
 static var MAT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/rice_share_mat.webp")
-const ROLL := preload("res://assets/unwrapped_rice.webp")
+static var ROLL:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/unwrapped_rice.webp")
 const RUSTLE := preload("res://assets/paper_rustle.wav")
 const BED := Rect2(126,226,527,126)
 const LEAF := Vector2(758,112)

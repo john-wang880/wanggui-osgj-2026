@@ -2,7 +2,8 @@ extends RefCounted
 
 static var VIEW: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/listening_bridge_rail.webp")
-const HAND:=preload("res://assets/cat_outstretched_hand.webp")
+static var HAND:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_outstretched_hand.webp")
 const TRICKLE:=preload("res://assets/rail_water_trickle.wav")
 const BOARD:=preload("res://assets/river_splinter.webp")
 const WIDE:=1500.

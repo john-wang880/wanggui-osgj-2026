@@ -6,8 +6,10 @@ static var BASIN: Texture2D:
 const VALVE:=preload("res://assets/paper_lock_screw.webp")
 const DOOR:=preload("res://assets/paper_lock_door.webp")
 const FRAME:=preload("res://assets/paper_lock_frame.webp")
-const BOAT:=preload("res://assets/market_greens_tied.webp")
-const PULL:=preload("res://assets/acheng_moor_pull.webp")
+static var BOAT:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_greens_tied.webp")
+static var PULL:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_pull.webp")
 const SCRAPE:=preload("res://assets/wood_slide.wav")
 const SPLASH:=preload("res://assets/water_dip.wav")
 const TOWPATH:=264.0

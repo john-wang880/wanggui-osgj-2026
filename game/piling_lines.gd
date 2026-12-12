@@ -7,7 +7,8 @@ const LEFT := 272.
 const RIGHT := 675.
 const COILS := [Vector2(113,401),Vector2(301,401)]
 const RUSTLE := preload("res://assets/paper_rustle.wav")
-const HAND := preload("res://assets/cat_outstretched_hand.webp")
+static var HAND:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_outstretched_hand.webp")
 
 var sample := 0
 var row := 0
@@ -242,7 +243,7 @@ func draw(v,g)->void:
 	for i in 2:
 		if mask&(1<<i):lay(v,g,i,i,RIGHT)
 	if seated:lay(v,g,sample,row,x)
-	var cloth:=preload("res://assets/bundle_cloth.webp")
+	var cloth:=preload("res://painting_cache.gd").props.fetch("res://assets/bundle_cloth.webp")
 	if mask!=3:v.draw_texture_rect(cloth,Rect2(-200,348,765,259),false)
 	for i in 2:
 		if mask&(1<<i):continue

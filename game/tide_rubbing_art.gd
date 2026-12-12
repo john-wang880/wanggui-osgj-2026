@@ -3,7 +3,8 @@ extends RefCounted
 # Coordinates shared by the close-up, the input controller and the saved impression.
 static var SHORE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/tide_rubbing.webp")
-const STONE_INK := preload("res://assets/tide_stone_ink.webp")
+static var STONE_INK:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/tide_stone_ink.webp")
 const STONE_PAPER := Rect2(126, 90, 292, 94)
 const ROW_STEP := 50
 const NAIL := Vector2(272, 158)

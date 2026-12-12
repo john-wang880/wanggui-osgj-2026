@@ -2,11 +2,13 @@ extends RefCounted
 
 static var BOARD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/tofu_cutting_board.webp")
-const TOFU := preload("res://assets/fresh_tofu_slab.webp")
+static var TOFU:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/fresh_tofu_slab.webp")
 const PAN := preload("res://assets/steelyard_pan.webp")
 const WEIGHT := preload("res://assets/steelyard_weight.webp")
 const PARCEL := preload("res://assets/tofu_leaf_parcel.webp")
-const LEAF := preload("res://assets/rice_wrap_leaf.webp")
+static var LEAF:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/rice_wrap_leaf.webp")
 const HOME := "tofu_hearth"
 const HOME_BOX := Rect2(586,405,38,29)
 const ITEM := "荷叶包的八两豆腐"

@@ -2,7 +2,8 @@ extends RefCounted
 
 static var TABLE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_vat_table.webp")
-const SCREEN:=preload("res://assets/mill_vat_screen.webp")
+static var SCREEN:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/mill_vat_screen.webp")
 const PAPER:=preload("res://assets/piling_paper.webp")
 const ID:="vat_work"
 const ITEM:="自己抄的鱼纹纸"

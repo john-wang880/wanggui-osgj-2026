@@ -4,9 +4,12 @@ static var QUAY: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/west_mooring.webp")
 static var HULL: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
-const COIL:=preload("res://assets/acheng_moor_coil.webp")
-const CAST:=preload("res://assets/acheng_moor_cast.webp")
-const PULLER:=preload("res://assets/acheng_moor_pull.webp")
+static var COIL:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_coil.webp")
+static var CAST:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_cast.webp")
+static var PULLER:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_pull.webp")
 const CORK:=preload("res://assets/water_dip.wav")
 const POST:=Vector2(232,138)
 const NECK:=Vector2(232,160)

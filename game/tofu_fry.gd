@@ -3,9 +3,11 @@ extends RefCounted
 static var STOVE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/family_iron_wok.webp")
 const WOK := preload("res://assets/iron_wok_prop.webp")
-const RAW := preload("res://assets/fresh_tofu_slab.webp")
+static var RAW:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/fresh_tofu_slab.webp")
 const GOLD := preload("res://assets/tofu_golden_face.webp")
-const SPATULA := preload("res://assets/iron_wok_spatula.webp")
+static var SPATULA:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/iron_wok_spatula.webp")
 const PLATE := preload("res://assets/hearth_celadon_plate.webp")
 const SIZZLE := preload("res://assets/tofu_sizzle.wav")
 const PAN := Vector2(485,234)

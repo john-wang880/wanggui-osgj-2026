@@ -1,7 +1,8 @@
 extends Node2D
 
 const Court = preload("res://drying_court.gd")
-const CLOTH = preload("res://assets/swallow_cloth.png")
+static var CLOTH:Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/swallow_cloth.png")
 const WICKER = [Vector2(201,432),Vector2(203,427),Vector2(210,424),Vector2(220,422),Vector2(232,424),Vector2(239,428),Vector2(241,433),Vector2(239,452),Vector2(237,457),Vector2(229,461),Vector2(218,462),Vector2(208,460),Vector2(203,457)]
 var role := ""
 var side := -1
