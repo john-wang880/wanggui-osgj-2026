@@ -39,6 +39,7 @@ const NOTES:={
 	"朱线网梭":"两股朱线绕着梭舌，梭尾的小圈能套住木钉。","盛银鲫的鱼篓":"篓口扎紧了，篮底还有些水。",
 	"蓝花包袱":"蓝花布包着给爹捎的东西。","小满的染样":"布包口露出一点靛蓝，小满在南市等。",
 	"娘的指路笺":"娘画了沿街瞧得见的几处地方。","扣盖的茶碗":"碗沿还热。等递到人手里再揭盖。"}
+var edge := preload("res://pocket_edge.gd").new()
 const KEEPERS:=[Vector2(727,200),Vector2(727,350)]
 const PLACES:=Rect2(52,107,580,302)
 const EXIT:=Rect2(828,17,112,35)
@@ -53,6 +54,7 @@ var moved:=false
 var words:=""
 
 func open(g)->void:
+	edge.close()
 	cancel();words=""
 	g.release_plank();g.scene_walk.stop();g.moving=false
 	g.screen="bag";g.focus=maxi(0,g.menu_items().find(g.Story.ITEMS.get(g.active,"空手")))
@@ -157,12 +159,24 @@ func walk_slot(g,at:Vector2)->int:
 		if quick_rect(i).has_point(at) and readable(saved[i],items)!="":return i
 	return -1
 
+# The same physical object can be in a large close-up or a 30px loop.
+# Use filtered samples for the small silhouettes without softening the scene.
+static var icons: Dictionary[Texture2D, CanvasTexture] = {}
+
+static func icon(sprite: Texture2D) -> CanvasTexture:
+	if not icons.has(sprite):
+		var ink := CanvasTexture.new()
+		ink.diffuse_texture = sprite
+		ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icons[sprite] = ink
+	return icons[sprite]
+
 func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 	if item==v.g.repair_drawer.ITEM:
 		v.g.repair_drawer.paper(v,center,-.08,minf(space.x/224.,space.y/194.));return
 	if item==v.g.piling_lines.ITEM:
 		v.g.piling_lines.pocket_symbol(v,center,space);return
-	var sprite:Texture2D=PROPS[item];var dim:=sprite.get_size()
+	var sprite := icon(PROPS[item]);var dim:=sprite.get_size()
 	if item == v.g.stub.ITEM and not v.g.notes.has("ferry_guest_pair"):
 		# Both halves share a transparent canvas so their torn edges line up.
 		# Outside the puzzle use just the inked half of that canvas.
@@ -176,10 +190,10 @@ func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 	v.draw_texture_rect(sprite,Rect2(box.position+Vector2(2,3),box.size),false,Color(.22,.19,.13,opacity*.18))
 	v.draw_texture_rect(sprite,box,false,Color(1,1,1,opacity))
 	if item=="爹留下的渡条" and v.g.notes.has("ferry_guest_pair"):
-		v.draw_texture_rect(v.g.stub.OTHERS[1],box,false,Color(1,1,1,opacity))
+		v.draw_texture_rect(icon(v.g.stub.OTHERS[1]),box,false,Color(1,1,1,opacity))
 	elif item=="扣盖的茶碗":
 		var lid:=Rect2(Vector2(box.get_center().x-box.size.x*.36,box.position.y-1),Vector2(box.size.x*.72,box.size.y*.31))
-		v.draw_texture_rect(LID,lid,false,Color(1,1,1,opacity))
+		v.draw_texture_rect(icon(LID),lid,false,Color(1,1,1,opacity))
 	elif item=="给茶伯的字条":
 		for j in 3:
 			var left:=box.position+box.size*Vector2(.23,.33+j*.12)
@@ -197,7 +211,10 @@ func hud(v,g)->void:
 			start = int(quick_rect(i).position.x)
 			break
 	v.draw_texture_rect(WASH, Rect2(start - 59, 488, 1061 - start, 38), false)
-	v.center(BAG_BUTTON.get_center()+Vector2(0,5),"Q  行囊",15,v.CREAM)
+	var bag := BAG_BUTTON.get_center()
+	v.center(bag+Vector2(-4,5),"Q  行囊",15,v.CREAM)
+	var y := 3 if edge.opened() else -3
+	v.draw_polyline(PackedVector2Array([bag+Vector2(24,-y*.5),bag+Vector2(28,y),bag+Vector2(32,-y*.5)]),v.GOLD,1.3,true)
 	v.draw_line(Vector2(901,498), Vector2(901,517), Color("#ffdf9f88"), 1)
 	v.center(HELP.get_center()+Vector2(0,5),"F1",14,v.MINT)
 	for i in 2:

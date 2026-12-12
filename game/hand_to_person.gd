@@ -14,6 +14,7 @@ const ACTIONS:={
 	"红布木浮":["teafloat"],"爹削的竹哨":["whistle:teach","whistle:father"],
 	"小满的染样":["riverpost:deliver"],"盛银鲫的鱼篓":["steam_carp"],
 	"蓝花包袱":["bundle:give","bundle:fill"]}
+const FROM_BAG := 2
 const OFFER := Rect2(362, 474, 236, 46)
 const VERBS := {
 	"爹留下的渡条":"递渡条给", "给茶伯的字条":"递字条给",
@@ -37,13 +38,13 @@ func bound(g,i:int)->String:
 
 func target(g,at:Vector2)->String:
 	if not Rect2(0,0,960,540).has_point(at):return ""
-	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return ""
+	if g.minimap.fold.covers(g.minimap,at-g.minimap.position):return ""
 	return g.scene_walk.person_at(g,g.cam+at/g.zoom_factor)
 
 # Invitations are contextual. Conversation actions remain the authority for
 # which items can actually change hands, including when a walk is interrupted.
 func suggestion(g) -> String:
-	if g.screen != "walk" or g.minimap.expanded or g.hold or slot >= 0 or g.greeting.reply.opened \
+	if g.screen != "walk" or g.minimap.expanded or g.hold or slot >= 0 or g.greeting.reply.opened or g.pocket.edge.opened() \
 			or g.scene_walk.destination.is_finite() or g.punt.aboard(g): return ""
 	var person: Dictionary = g.closest()
 	if not person.get("person", false): return ""
@@ -68,6 +69,15 @@ func offer(g) -> bool:
 	g.scene_walk.carry_to(g, who, selected)
 	return true
 
+func take(g, selected: String, at: Vector2, source: int) -> void:
+	g.scene_walk.stop()
+	g.scene_walk.hover_id = ""
+	slot = source
+	item = selected
+	origin = at
+	finger = at
+	dragging = false
+
 func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 	if e is InputEventMouseMotion:
 		if slot < 0:
@@ -87,17 +97,21 @@ func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 		if OFFER.has_point(at) and offer(g): return true
 		var i:int=g.pocket.walk_slot(g,at)
 		if i<0:return false
-		g.scene_walk.stop();g.scene_walk.hover_id=""
-		slot=i;item=bound(g,i);origin=at;finger=at;dragging=false
+		take(g,bound(g,i),at,i)
 		return true
 	if slot<0:return false
 	var was_dragged:=dragging or at.distance_to(origin)>7
 	var selected:=item;var i:=slot
 	cancel()
-	if bound(g,i)!=selected:return true
-	if not was_dragged:g.pocket.pull(g,i);return true
+	if i==FROM_BAG:
+		if not g.carried_items().has(selected):return true
+		if not was_dragged:g.use_carried(selected);return true
+		if not ACTIONS.has(selected):return true
+	else:
+		if bound(g,i)!=selected:return true
+		if not was_dragged:g.pocket.pull(g,i);return true
 	var who:=target(g,at)
-	if who=="":g.alert("我把"+selected+"收回包边。",1.7)
+	if who=="":g.alert("我把"+selected+("收回行囊。" if i==FROM_BAG else "收回包边。"),1.7)
 	else:g.scene_walk.carry_to(g,who,selected)
 	return true
 
@@ -161,7 +175,7 @@ func draw(v,g)->void:
 		var selected := suggestion(g)
 		if not selected.is_empty(): invitation(v, g, selected)
 		return
-	var who:=target(g,finger)
+	var who:=target(g,finger) if slot!=FROM_BAG or ACTIONS.has(item) else ""
 	var label:="松手收回" if who=="" else "递给"+str(g.local_spots[who].label)
 	var size_:Vector2=v.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,15)+Vector2(20,5)
 	var x:=finger.x+24 if finger.x<780 else finger.x-24-size_.x

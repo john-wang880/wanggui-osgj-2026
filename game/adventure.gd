@@ -384,7 +384,7 @@ func _notification(what:int)->void:
 		if screen=="scene_glance":glance.close(self)
 		kite.release();kite.unfocused=true
 		umbrella.dragging=false;umbrella.unfocused=true
-		scene_walk.stop();scene_walk.hover_id="";handoff.cancel();greeting.reply.close()
+		scene_walk.stop();scene_walk.hover_id="";handoff.cancel();pocket.edge.close();greeting.reply.close()
 		whistle.quiet();renderer.queue_redraw()
 		if screen=="bag":pocket.cancel()
 		if screen=="witness_chart":testimony.dragging=-1
@@ -507,7 +507,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
-	scene_walk.stop();scene_walk.hover_id="";handoff.cancel();prompts.reset()
+	scene_walk.stop();scene_walk.hover_id="";handoff.cancel();pocket.edge.close();prompts.reset()
 	greeting.clear();chosen_spot=""
 	testimony.pending = -1
 	ticket_light.pending = false
@@ -839,6 +839,7 @@ func _process(dt:float)->void:
 				knocking.strike(self,beat<past)
 		cam=cam.lerp(camera_target(),1-exp(-dt*10))
 	greeting.update(self,dt)
+	if screen!="walk" and pocket.edge.opened():pocket.edge.close()
 	scene_view.sync(dt)
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
@@ -1347,6 +1348,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="walk" and pocket.edge.control(self,e):
+		get_viewport().set_input_as_handled()
+		return
 	if minimap.fold.control(minimap,e):
 		get_viewport().set_input_as_handled()
 		return

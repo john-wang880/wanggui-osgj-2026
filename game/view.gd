@@ -734,6 +734,7 @@ func _draw()->void:
 		if kind>=0:pocket_sketch(kind)
 		g.handoff.draw(self,g)
 	if g.screen!="title":overlay()
+	if g.screen=="walk" and g.pocket.edge.opened():g.pocket.edge.draw(self,g)
 	if g.fade>0 and g.screen=="walk":rect(0,0,960,540,Color(.03,.08,.08,g.fade*2))
 
 

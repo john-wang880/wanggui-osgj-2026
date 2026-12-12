@@ -1,0 +1,116 @@
+extends "res://tests/hand_to_person_route.gd"
+
+func show_edge() -> void:
+	lift_at(g.pocket.BAG_BUTTON.get_center())
+
+func turn_edge(up := false) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = g.renderer.get_global_transform_with_canvas()*g.pocket.edge.bounds().get_center()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	root.push_input(e,true)
+
+func from_edge(item: String) -> Vector2:
+	show_edge()
+	var edge = g.pocket.edge
+	var index: int = edge.items.find(item)
+	check(index>=0,"available on opening the pocket: "+item)
+	for i in 5:
+		if index>=edge.first and index<edge.first+edge.PAGE: break
+		turn_edge()
+	var at: Vector2 = edge.cell(index).get_center()
+	lift_at(at)
+	check(edge.hover==index, "hover selects the actual object")
+	return at
+
+func run() -> void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0]
+	graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("pocket-edge-%d.cfg"%Time.get_ticks_usec())
+	spawn()
+	tap(KEY_ENTER)
+	g._process(.45)
+	var bag := Vector2(864,507)
+	var edge = g.pocket.edge
+	show_edge()
+	check(not edge.opened(),"an empty bag never opens a blank bar")
+	click_book(bag)
+	check(g.screen=="bag","button still unfolds the full bag")
+	tap(KEY_Q)
+	use(g.stub.ID)
+	g.pocket.bind(g,"空手",0)
+	check(g.pocket.ties(g)==["",""],"untied")
+	g._process(.5)
+	var at := from_edge(g.stub.ITEM)
+	await capture("one")
+	mouse(at,true)
+	mouse(at,false)
+	check(g.screen=="ferry_tickets" and g.stub.origin=="walk","tap uses an unbound item")
+	tap(KEY_ESCAPE)
+	show_edge()
+	tap(KEY_ESCAPE)
+	check(g.screen=="walk" and not edge.opened(),"cancel closes only the strip")
+	show_edge()
+	lift_at(Vector2(200,260))
+	check(not edge.opened(),"move away to close")
+	drag_piece(from_edge(g.stub.ITEM),Vector2(566,407))
+	check(not g.scene_walk.destination.is_finite() and g.handoff.slot<0,"drop on floor returns to the pocket")
+	at=from_edge(g.stub.ITEM)
+	mouse(at,true)
+	lift_at(face("mother"))
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	mouse(face("mother"),false)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(g.screen=="walk" and g.handoff.slot<0 and not g.scene_walk.destination.is_finite(),"focus loss returns the paper")
+	use("exit")
+	var boatwoman := face("boatwoman")
+	at=from_edge(g.stub.ITEM)
+	mouse(at,true)
+	lift_at(boatwoman)
+	await capture("lift")
+	mouse(boatwoman,false)
+	check(g.scene_walk.destination.is_finite() and g.screen=="walk", "first walk over to the ferrier")
+	key(KEY_A,true)
+	ticks(2)
+	key(KEY_A,false)
+	arrive()
+	check(not g.scene_walk.destination.is_finite() and g.screen=="walk","manual input changes your mind")
+	drag_piece(from_edge(g.stub.ITEM),face("boatwoman"))
+	arrive()
+	check(g.screen=="ferry_tickets" and g.stub.origin=="counter","deliver to the real ferrier")
+	check(g.pocket.ties(g)==["",""],"no quick slots changed")
+	await capture("counter")
+	tap(KEY_ESCAPE)
+	# Exercise a full first page and an incomplete last page.
+	for name_ in ["swallow_kite","oil_umbrella","hook","lamp","rag","bell","family_whistle","lamp_pattern","piling_lines_lent"]:
+		g.world[name_]=true
+	g.pocket.bind(g,"长钩",0)
+	g.pocket.bind(g,"木托旧灯",1)
+	g._process(.5)
+	at=from_edge("木托旧灯")
+	check(edge.items.size()>edge.PAGE and edge.first==0,"a crowded bag opens at its first page")
+	await capture("tools")
+	turn_edge()
+	check(edge.first==edge.PAGE,"wheel reaches the second page")
+	await capture("second")
+	turn_edge(true)
+	check(edge.first==0,"reverse scroll")
+	mouse(at,true)
+	mouse(at,false)
+	check(g.active=="lamp" and g.screen=="walk" and not edge.opened(),"equip straight from the street")
+	at=from_edge("空手")
+	mouse(at,true)
+	mouse(at,false)
+	check(g.active=="hands" and g.pocket.ties(g)==["长钩","木托旧灯"],"put away a held tool without untying it")
+	show_edge()
+	click_book(bag)
+	check(g.screen=="bag" and not edge.opened(),"click through the disclosure to the full cloth")
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.25).timeout
+	cleanup()
+	await create_timer(.2).timeout
+	print("POCKET_EDGE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
