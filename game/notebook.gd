@@ -268,6 +268,8 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="owner" and g.world.has("lamp_tracing"):
+		return "指尖从凹下去的地方滑过，又往上拐了一点。那年我没握稳锤子，爹笑着说，别敲平，留着好认。"
 	if id=="rice_two_people":
 		var pair:Array=g.world.get("rice_shared_pair",[])
 		if pair.size()==2 and g.rice_split.NAMES.has(pair[0]) and g.rice_split.NAMES.has(pair[1]):

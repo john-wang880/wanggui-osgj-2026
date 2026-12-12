@@ -12,6 +12,7 @@ const SPOTS:=[Vector2(190,110),Vector2(306,271),Vector2(721,239)]
 const RADII:=[23.0,46.0,42.0]
 const MARKS:=["压边的铆钉","补片上的凹痕","斜过灯底的擦痕"]
 
+var crescent := preload("res://lamp_crescent.gd").new()
 var turned:=false
 var dragging:=false
 var start_y:=0.0
@@ -20,6 +21,7 @@ var focus:=-1
 var feedback:=""
 
 func open(g)->void:
+	crescent.reset()
 	turned=false
 	dragging=false
 	tilt=0
@@ -28,11 +30,13 @@ func open(g)->void:
 	g.screen="lamp_marks"
 
 func release_grip()->void:
+	crescent.reset()
 	if dragging:
 		dragging=false
 		tilt=0
 
 func close(g)->void:
+	crescent.reset()
 	dragging=false
 	g.choices("lamp_detail")
 
@@ -63,6 +67,15 @@ func examine(g,index:int)->void:
 			g.persist()
 
 func pointer(g,event:InputEventMouse,at:Vector2)->bool:
+	if crescent.active():
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
+			crescent.reset()
+		elif not crescent.keyboard:
+			if event is InputEventMouseMotion: crescent.move(at)
+			elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+				crescent.move(at)
+				crescent.finish(g,self)
+		return true
 	if event is InputEventMouseMotion:
 		if dragging:
 			tilt=clampf((at.y-start_y)/TURN_DISTANCE,0,1)
@@ -78,6 +91,9 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 		elif CLOSE.has_point(at):close(g)
 		elif turned:
 			var i:=spot_at(at)
+			if crescent.COPPER.has_point(at):
+				crescent.start(self,at)
+				return true
 			if i<0:return false
 			examine(g,i)
 		elif BODY_BOX.grow(8).has_point(at):
@@ -95,8 +111,16 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 	else:return false
 	return true
 
+func trace_key(g, down: bool)->void:
+	if not turned: return
+	if down and not crescent.active():
+		crescent.start(self,crescent.Paper.PATCH+crescent.Paper.DENT[0],true)
+	elif not down and crescent.keyboard:
+		crescent.finish(g,self)
+
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:close(g);return
+	if crescent.active(): return
 	if turned and k==KEY_R and g.world.get("lamp_pattern",false):g.repair_drawer.compare(g,"lamp_marks");return
 	if not turned:
 		if k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_DOWN]:flip(g,true)
@@ -122,12 +146,13 @@ func draw(view,g)->void:
 		view.draw_texture_rect(BODY,body,false)
 		if g.world.get("lit",false):view.draw_circle(body.position+body.size*Vector2(.552,.657),3,Color("#edaf61"),true,-1,true)
 		if tilt>.45:view.draw_texture_rect_region(BACK,page,BACK_CROP,Color(1,1,1,smoothstep(.45,1,tilt)))
-	view.draw_texture_rect(view.TITLE_SHADE,Rect2(0,0,411,83),false)
+	view.Hud.Ink.wash(view,Vector2(79,15),Vector2(232,78),.92)
 	view.label_text(Vector2(30,48),"灯底的印子",27,view.CREAM,true)
-	view.draw_rect(CLOSE,Color("#203632e8"))
+	view.Hud.tag(view,CLOSE)
 	view.center(CLOSE.get_center()+Vector2(0,6),"收起　Esc",15,view.CREAM)
 	if turned and g.world.get("lamp_pattern",false):g.testimony.button(view,MATCH_PAPER,"R　拿纸样比对")
-	if turned and focus>=0:
+	if turned and focus==1: crescent.draw(view)
+	if turned and focus>=0 and not crescent.active():
 		var at:Vector2=SPOTS[focus]
 		var radius:float=RADII[focus]
 		for angle:float in [-2.7,.44]:
@@ -135,11 +160,13 @@ func draw(view,g)->void:
 			view.draw_arc(at,radius,angle,angle+.74,12,Color("#f1d29c"),1.6,true)
 		var pos:=at+Vector2(radius+8,-24)
 		var width:float=view.SANS.get_string_size(MARKS[focus],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+20
-		view.draw_rect(Rect2(pos,Vector2(width,27)),Color("#293832ee"))
+		view.Hud.tag(view,Rect2(pos,Vector2(width,28)),true)
 		view.label_text(pos+Vector2(10,19),MARKS[focus],16,view.CREAM)
-	view.rect(0,424,960,116,Color("#1c302df7"))
+	view.Hud.Ink.wash(view,Vector2(348,535),Vector2(805,135),.98)
 	var words:=feedback
-	if words=="":words="我记得那一锤滑了，打出弯弯的一道。" if turned else "我替爹补过一盏这样的灯。翻过来看看。"
+	if crescent.active(): words="沿着铜片上的月牙，从一头摸到另一头。"
+	elif words=="":words="那一锤滑了，打出弯弯的一道。我还记得。" if turned else "我替爹补过一盏这样的灯。翻过来看看。"
 	view.label_text(Vector2(34,470),words,23,view.CREAM,true)
-	var help:="点一处痕迹细看　　← → 选择　 E 细看" if turned else "按住灯身，向下拖动翻面　　或按 E 翻面"
+	view.Hud.underline(view,Vector2(41,485),226)
+	var help:="沿着凹痕拖动，或按住 Z 描下　　·　　← → 换一处　 E 细看" if turned else "按住灯身往下翻　　·　　E 翻面"
 	view.label_text(Vector2(35,513),help,16,view.MINT)

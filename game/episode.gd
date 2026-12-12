@@ -381,7 +381,10 @@ static func run(g,a:String)->void:
 			var words:="你袖口也沾上水了。来，挨着火坐一会儿。"
 			if g.notes.has("warm_cuff"):words="袖口暖着了？来，再挨着娘坐一会儿。"
 			g.say("阿芸",words,"","hearth_cuff" if g.room=="home" else "")
-		"motherlamp":g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")
+		"motherlamp":
+			if w.has("lamp_tracing"):
+				g.say("阿芸","这么弯一下……跟你手记上画的一样。","他每次出船前都要摸摸这道印子，怕拿错了旁人的灯。")
+			else:g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")
 		"tellmother":
 			g.told["mother"]=true;g.say("阿芸","人在干处就好。脚伤了……我把干布和衣裳拿出来。")
 		"motherknows":g.say("阿芸","布和衣裳都搁在手边了。等你们回来就能用。")

@@ -739,6 +739,9 @@ func _process(dt:float)->void:
 	if screen=="lamp_bench" and world.lit and lamp_bench.glow < 1.:
 		lamp_bench.tick(dt)
 		renderer.queue_redraw()
+	if screen=="lamp_marks" and lamp_marks.crescent.keyboard:
+		lamp_marks.crescent.tick(self,lamp_marks,dt)
+		renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
@@ -1771,6 +1774,11 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_bench" and e is InputEventMouse:
 		if lamp_bench.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="lamp_marks" and e is InputEventKey and KEY_Z in [e.physical_keycode,e.keycode]:
+		if not e.echo: lamp_marks.trace_key(self,e.pressed)
+		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="lamp_marks" and e is InputEventMouse:

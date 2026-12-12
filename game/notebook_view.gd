@@ -50,6 +50,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="owner":
+		g.lamp_marks.crescent.note(self,g,card)
+		return
 	if id in ["door_left_ajar","door_came_home"]:
 		draw_texture_rect(g.door_wedge.FLOOR,card,false);g.door_wedge.wood(self,card.get_center()-Vector2(31,5),1.4);return
 	if id=="duck_gates":
