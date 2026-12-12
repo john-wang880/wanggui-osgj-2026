@@ -120,6 +120,7 @@ static func box(v, g) -> Rect2:
 	return Rect2(roundf(clampf(at.x - w * .55, 16, 944 - w)), roundf(y), w, h)
 
 static func key_at(v, g, card: Rect2, at: Vector2) -> Key:
+	if g.again.available(g) and g.again.area(card).has_point(at):return KEY_TAB
 	for r in phrase_boxes(v, card, g.lines[0], clue(g)):
 		if r.has_point(at): return KEY_F
 	for action in buttons(v, g, card):
@@ -150,7 +151,8 @@ static func paint(v, g, card: Rect2) -> void:
 	v.draw_colored_polygon(PackedVector2Array([tip - Vector2(9,0), tip + Vector2(9,0), tip + arrow]), v.GOLD)
 	v.draw_circle(tip + arrow * 1.43, 1.5, v.GOLD, true, -1, true)
 	if margin > 0:
-		portrait(v, face_id(g, who), card.position + Vector2(57, card.size.y * .5))
+		if g.again.available(g):g.again.draw(v,face_id(g,who),card)
+		else:portrait(v, face_id(g, who), card.position + Vector2(57, card.size.y * .5))
 	var name_at := card.position + Vector2(INSET + margin, 27)
 	v.label_text(name_at, g.speaker, 19, v.GOLD, true)
 	var rule := name_at + Vector2(v.SERIF.get_string_size(g.speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 15, -6)

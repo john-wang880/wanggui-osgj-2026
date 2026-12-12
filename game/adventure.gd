@@ -175,6 +175,7 @@ var closing:=false
 var seen_end:=false
 var muted:=false
 var focus:=0
+var again := preload("res://talk_again.gd").new()
 var talk_group:=0
 var talk_first:=0
 var talk_lists:Array=[]
@@ -902,10 +903,12 @@ func fact(id:String)->void:
 	if not notes.has(id):notes.append(id)
 func say(who:String,first:String,second:="",next:="")->void:
 	landing.trip = ""
+	again.person=""
 	speaker=who;lines=[first];after=next
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
 func dialogue_key(k: Key) -> void:
+	if k==KEY_TAB and again.available(self):again.more(self);return
 	if k==KEY_P and wayslip.Match.invitation(self):
 		lines.clear();after=""
 		wayslip.take(self,"west")
@@ -916,7 +919,11 @@ func dialogue_key(k: Key) -> void:
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
-	if k==KEY_F and not stub.phrase(self).is_empty():stub.ask(self);return
+	if k==KEY_F and not stub.phrase(self).is_empty():
+		var asking:=again.person
+		stub.ask(self)
+		if screen=="talk" and not asking.is_empty() and asking==source:again.person=asking
+		return
 	if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 	if k==KEY_ESCAPE:
 		lines.clear();after="";screen="walk";return
@@ -1274,7 +1281,11 @@ func select()->void:
 				if local_spots.get(source,{}).get("person",false):
 					var topic:=Conversation.topic_key(self,focus)
 					if topic!="":told[topic]=true
-				Story.run(self,options[focus][1])
+				var who:=source
+				var choice:=focus
+				var action:String=options[focus][1]
+				Story.run(self,action)
+				again.begin(self,who,action,choice)
 		"ending","pause","skiff_pause":
 			match items[focus]:
 				"继续过汀步":screen="ford"

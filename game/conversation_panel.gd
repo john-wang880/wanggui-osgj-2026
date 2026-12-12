@@ -97,6 +97,7 @@ static func show_fold(g)->void:
 			for i in g.options.size():
 				if g.options[i][1]==g.talk_fold:
 					g.focus=i;g.select();return
+	g.again.begin(g,g.source,g.talk_fold,g.focus)
 
 static func change_group(g,group:int)->void:
 	if g.talk_lists[group].size()<2:return
