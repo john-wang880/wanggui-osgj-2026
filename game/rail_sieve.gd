@@ -127,9 +127,6 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if INLET.has_point(p):upstream(g);return
 	if Rect2(at-Vector2(56,34),Vector2(142,69)).has_point(p):grip=true;origin=at;pointer_at=p;words=""
 
-func entry(v)->void:
-	v.draw_rect(INVITE,Color("#364b40ef"));v.center(INVITE.get_center()+Vector2(0,5),"N　桥边竹筛",16,v.CREAM)
-
 func world_prop(v,g)->void:
 	if not g.world.has("rail_sieve_at"):return
 	v.draw_texture_rect(BASKET,PROP,false)

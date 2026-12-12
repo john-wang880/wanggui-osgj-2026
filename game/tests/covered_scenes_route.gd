@@ -46,6 +46,10 @@ func run() -> void:
 	var speed := Engine.time_scale
 	Engine.time_scale = 0.
 	g.begin(true)
+	g.enter("street",Vector2(742,512),0)
+	g.bridge_listen.open(g)
+	await sample("bridge_listen")
+	g.bridge_listen.leave(g)
 	g.enter("street",Vector2(507,633),0)
 	await sample("walk",false)
 	g.choices("boatwoman")
