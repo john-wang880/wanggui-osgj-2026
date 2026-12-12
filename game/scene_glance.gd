@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Landmarks := preload("res://glance_landmarks.gd")
 const LENS_SHIFT := 0.16
 const BUTTON:=Rect2(15,14,97,32)
 const LEAVE:=Rect2(820,17,118,35)
@@ -10,6 +11,7 @@ var reply:=""
 var eye:=Vector2(480,237)
 var points:Array[Dictionary]=[]
 var inspected := -1
+var card_box := Rect2()
 
 func _ready()->void:
 	size=Vector2(960,540);mouse_filter=Control.MOUSE_FILTER_IGNORE;hide()
@@ -18,12 +20,17 @@ func _ready()->void:
 	glass.set_shader_parameter("lens_shift", LENS_SHIFT)
 
 func available(g)->bool:
-	return g.screen=="walk" and g.room in ["home","street","tea"] and not g.minimap.expanded and not g.hold and not g.punt.aboard(g) and not g.handoff.dragging
+	return g.screen=="walk" and g.Map.NAMES.has(g.room) and not g.minimap.expanded and not g.hold and not g.punt.aboard(g) and not g.handoff.dragging and not g.umbrella.dragging and not g.bowl_setting.drag_from_room
+
+func glance_key(g) -> Key:
+	return KEY_I if g.umbrella.spread(g) or g.whistle.available(g) else KEY_X
 
 func add_point(g,id:String,world:Vector2,title:String,words:String)->void:
 	if not g.local_spots.has(id):return
 	var at:Vector2=(world-g.cam)*g.zoom_factor
-	if BOUNDS.has_point(at):points.append({"id":id,"at":at,"title":title,"words":words})
+	if BOUNDS.has_point(at):
+		points.append({"id":id, "at":at, "title":title, "words":words,
+			"way":Landmarks.WAYS.has(id) or id == "exit"})
 
 func person(g,id:String,words:String)->void:
 	if not g.local_spots.has(id):return
@@ -58,16 +65,21 @@ func gather(g)->void:
 			add_point(g,"drift_west",g.west_catch.WORLD_BRANCH.get_center(),"低阶旁的浮枝","几根枝条拦住顺着水面漂来的东西。")
 			add_point(g,"bridge",Vector2(749,480),"柳桥的石栏","扶住低栏朝下看，两岸的声音都听得见。")
 		"tea":
-			person(g,"teaman","茶伯在柜前。后墙水口的响声，问他最清楚。")
+			if g.Map.Hinge.helping(g.world):
+				add_point(g,"teaman",Vector2(391,450),"茶伯的空椅","茶伯去后渠帮我扶绳了。椅子还朝着柜台。")
+			else: person(g,"teaman","茶伯在柜前。后墙水口的响声，问他最清楚。")
 			add_point(g,"tea_paper",Vector2(326,335),"柜沿的拓片","纸贴着木边，墨色深的地方露出几行旧纹。")
 			add_point(g,"kettle",Vector2(639,315),"炉上的铜壶","壶口冒着热汽。得绕到灶边去才能伸手。")
 			add_point(g,"exit",Vector2(383,952),"茶铺门槛","过门槛就回到桥东水街。")
+	Landmarks.collect(self, g)
 
 func aim(at:Vector2)->void:
 	eye=at.clamp(BOUNDS.position,BOUNDS.end)
 	material.set_shader_parameter("focus",eye/size)
 	var detail := nearest()
-	if detail >= 0: inspected = detail
+	if detail >= 0 and detail != inspected:
+		inspected = detail
+		card_box = place_card()
 
 func nearest()->int:
 	var best:=-1;var distance:=33.
@@ -86,6 +98,7 @@ func next_detail(origin: Vector2, direction: Vector2, current: int = -1) -> int:
 		var forward := offset.dot(direction)
 		if direction != Vector2.ZERO and forward <= 0: continue
 		var score := offset.length() + 2.0 * absf(offset.cross(direction))
+		if direction == Vector2.ZERO and points[i].way: score += 1200.0
 		if score < best_score:
 			best_score = score
 			best = i
@@ -95,9 +108,27 @@ func follow_direction(direction: Vector2) -> void:
 	var index := next_detail(eye, direction, nearest())
 	if index >= 0: aim(points[index].at)
 
-func reading_card() -> Rect2:
+# This is recomputed only on selection changes. Crossing empty space on the
+# way to the button must leave the card in place.
+func place_card() -> Rect2:
 	var point: Vector2 = points[inspected].at
-	return Rect2(20 if point.x > 480 else 527, 388, 413, 135)
+	var preferred := 20 if point.x > 480 else 527
+	var best := Rect2()
+	var least := INF
+	for y in [388, 64]:
+		for x in [preferred, 547 - preferred]:
+			var box := Rect2(x, y, 413, 135)
+			var score := 0.0 if y == 388 else .5
+			if box.grow(84).has_point(point): score += 100
+			for p in points:
+				if box.grow(16).has_point(p.at): score += 1
+			if score < least:
+				least = score
+				best = box
+	return best
+
+func reading_card() -> Rect2:
+	return card_box
 
 func walk_button() -> Rect2:
 	return Rect2(reading_card().position + Vector2(14, 92), Vector2(98, 34))
@@ -111,6 +142,11 @@ func open(g)->void:
 	gather(g)
 	var origin: Vector2 = (g.hero - g.cam) * g.zoom_factor - Vector2(0, 78)
 	var first := next_detail(origin, Vector2.ZERO)
+	var nearby: String = g.closest().get("id", "")
+	for j in points.size():
+		if points[j].id == nearby and not points[j].way:
+			first = j
+			break
 	aim(points[first].at if first >= 0 else origin)
 	show()
 
@@ -134,7 +170,7 @@ func compare_here(g)->void:
 		close(g);g.alert(reply,4)
 
 func key(g,k:Key,echo:bool)->void:
-	if k in [KEY_X,KEY_ESCAPE]:
+	if k in [KEY_X,KEY_I,KEY_ESCAPE]:
 		if not echo:close(g)
 		return
 	if k==KEY_Q and not g.float_sketchbook.carried(g).is_empty():
@@ -181,7 +217,7 @@ func control(g,e:InputEvent)->bool:
 		elif e is InputEventMouse:pointer(g,e,g.renderer.make_input_local(e).position)
 		return true
 	if not available(g):return false
-	if e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode==KEY_X or e.keycode==KEY_X):
+	if e is InputEventKey and e.pressed and not e.echo and glance_key(g) in [e.physical_keycode, e.keycode]:
 		open(g);return true
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and BUTTON.has_point(g.renderer.make_input_local(e).position):
 		open(g);return true
@@ -189,14 +225,24 @@ func control(g,e:InputEvent)->bool:
 
 func button(v,g)->void:
 	v.wick_cursor(BUTTON.position + Vector2(17, 17))
-	v.label_text(BUTTON.position + Vector2(33, 22), "X  举画" if not g.float_sketchbook.carried(g).is_empty() else "X  环顾", 16, v.CREAM, true)
+	var prefix := "I  " if glance_key(g) == KEY_I else "X  "
+	v.label_text(BUTTON.position + Vector2(33, 22), prefix + ("举画" if not g.float_sketchbook.carried(g).is_empty() else "环顾"), 16, v.CREAM, true)
 
 func draw(v,g)->void:
 	g.testimony.button(v,LEAVE,"X  收回目光")
 	var i := nearest()
 	for j in points.size():
 		var at: Vector2 = points[j].at
-		if at.distance_to(eye) <= 97: continue
+		var radius := at.distance_to(eye)
+		if radius < 15: continue
+		# Draw markers on the same curved image as the selected detail.
+		if radius < 99:
+			var scale_factor := 1.0 - LENS_SHIFT * (1.0 - smoothstep(53.0, 99.0, radius))
+			at = eye + (at - eye) / scale_factor
+		if points[j].way:
+			v.draw_circle(at, 6, Color("#11282bbb"), true, -1, true)
+			v.draw_arc(at, 4.5, 0, TAU, 4, Color("#b5e2d6"), 1.5, true)
+			continue
 		v.draw_circle(at, 4.5, Color("#162d2ec9"), true, -1, true)
 		v.draw_arc(at, 3.5, 0, TAU, 12, Color("#eddbad"), 1, true)
 	if i >= 0:
@@ -232,11 +278,12 @@ func draw(v,g)->void:
 	v.draw_rect(box, Color("#152c2af5"))
 	v.draw_line(box.position + Vector2(18, 12), box.position + Vector2(65, 12), Color("#cbb079"), 1)
 	v.label_text(box.position + Vector2(17, 40), point.title, 22, v.GOLD, true)
+	v.label_text(box.position + Vector2(345, 37), "%d / %d" % [inspected + 1, points.size()], 14, v.MINT)
 	var baseline := 63
 	for line in v.page_rows(point.words, box.size.x - 36, 16):
 		v.label_text(box.position + Vector2(18, baseline), line, 16, v.CREAM)
 		baseline += 21
 	var button := walk_button()
 	v.draw_rect(button, Color("#344c42"))
-	v.center(button.get_center() + Vector2(0, 6), "E  走近", 16, v.GOLD, true)
+	v.center(button.get_center() + Vector2(0, 6), "E  前往" if point.way else "E  走近", 16, v.GOLD, true)
 	v.label_text(box.position + Vector2(136, 114), "方向键选景　·　F 换一处", 14, v.MINT)
