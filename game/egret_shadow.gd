@@ -63,15 +63,16 @@ func draw(v,hero:Vector2,time:float) -> void:
 	var pose:=pose_at(time)
 	var foot:=Vector2(pose.x,pose.y)
 	var gap:=foot.distance_to(hero)
-	if gap<16.:return
 	var strength:=smoothstep(16.,62.,gap)
+	if strength<1./255.:return
 	var p:Vector2=foot-v.position
 	var size:=PERSON.get_size()*.25
 	var step:=int(pose.z)
 	var source:=Rect2(Vector2(step%4,step/4)*size,size)
 	var mark:=p-Vector2(0,104)
 	Ink.Light.wash(v,mark,Vector2(27,27),0.,Color(ICE,.46*strength))
-	Ink.drop(v,mark,Color("#113332"),8.*strength)
+	# Fade both diamonds. Scaling the rim to zero can collapse its vertices.
+	Ink.drop(v,mark,Color(Color("#113332"),strength),8.)
 	Ink.drop(v,mark,Color(ICE,strength),6.)
 	Ink.Light.wash(v,p-Vector2(0,43),Vector2(40,75),0.,Color(ICE,.29*strength))
 	v.draw_texture_rect_region(PERSON,Rect2(p-Vector2(40,100),Vector2(80,108)),source,Color(1.3,2.3,2.5,.66*strength))

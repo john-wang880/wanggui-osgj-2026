@@ -7,7 +7,6 @@ const WASH := Color("#0a2728ed")
 const WARM := Color("#ffe3a7")
 const SNOW := Color("#fff5d9")
 const JADE := Color("#adebd0")
-const RUST := Color("#943e30")
 
 static func marker(g,race) -> Vector2:
 	var p:Vector2=(race.place(race.goal)-g.cam)*g.zoom_factor
@@ -81,33 +80,9 @@ static func stone(v,g,r) -> void:
 		plume(v,tag-Vector2(24,0),-.42,JADE)
 	v.center(tag+Vector2(9 if ready else 0,6),r.stops()[r.goal],17,accent,true)
 
-static func scoreboard(v,g,r) -> void:
-	v.draw_rect(Rect2(0,0,960,540),Color("#081e2277"))
-	var box:=Rect2(238,107,484,313)
-	g.wayslip.Ink.paper(v,g.wayslip,box)
-	var wins:bool=r.time<=r.limit()
-	var pen:Color=g.wayslip.PEN
-	v.center(Vector2(480,160),"与 鹭 同 归",27,pen,true)
-	for sign_ in [-1,1]:
-		v.draw_line(Vector2(480+sign_*83,150),Vector2(480+sign_*177,150),Color("#92704099"),1.)
-		Ink.drop(v,Vector2(480+sign_*177,150),RUST,4.)
-	v.draw_texture_rect_region(Bird.WINGS,Rect2(277,180,90,90),Rect2(0,0,300,300))
-	v.center(Vector2(509,214),"我先到了，给你留半边屋檐。" if wins else "檐下的白鹭已等了我一会儿。",18,pen,true)
-	v.center(Vector2(506,255),"阿澄  %.2f 秒      白鹭  %.2f 秒" % [r.time,r.limit()],18,RUST,true)
-	var line:String=r.stops()[0]+"出发    ·    最快 %.2f 秒" % r.best(g)
-	if r.shadow.best>0.:
-		var gap:float=r.time-r.shadow.best
-		if absf(gap)<.005:line+="    追平纪录"
-		else:line+=("    快了 %.2f 秒" if gap<0. else "    慢了 %.2f 秒")%absf(gap)
-	elif r.record:line+="    新纪录"
-	v.center(Vector2(480,305),line,16,pen,true)
-	v.draw_line(Vector2(297,329),Vector2(663,329),Color("#92704077"),1.)
-	v.center(r.AGAIN.get_center()+Vector2(0,6),"R  再跑一回",18,RUST,true)
-	v.center(r.LEAVE.get_center()+Vector2(0,6),"E  收起",18,pen,true)
-
 static func draw(v,g,r) -> void:
 	if r.mode==r.SCORE:
-		scoreboard(v,g,r)
+		r.Letter.scoreboard(v,g,r)
 		return
 	bird(v,g,r)
 	stone(v,g,r)

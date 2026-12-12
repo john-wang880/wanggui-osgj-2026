@@ -1,5 +1,14 @@
 extends "res://tests/egret_stride_route.gd"
 
+# Exercise the exact overlap and near-overlap poses where a shrinking
+# diamond used to fail triangulation on the renderer.
+class Overlap extends Node2D:
+	func _draw() -> void:
+		var ghost=preload("res://egret_shadow.gd").new()
+		ghost.poses=PackedVector3Array([Vector3(820,460,0),Vector3(820,460,0)])
+		for gap in [15.9,16.,16.0001,16.02,16.1,16.25,16.5,17.,30.,62.]:
+			ghost.draw(self,Vector2(820-gap,460),0.)
+
 func jog(r) -> void:
 	key(KEY_SPACE,true)
 	for i in 600:
@@ -32,6 +41,11 @@ func run() -> void:
 	var original:PackedVector3Array=shadow.poses.duplicate()
 	var between:Vector3=shadow.pose_at(.55)
 	check(absf(between.x-(original[5].x+original[6].x)*.5)<.001,"interpolate positions, never the pose index")
+	if graphics:
+		var overlap:=Overlap.new()
+		root.add_child(overlap)
+		await RenderingServer.frame_post_draw
+		overlap.free()
 	await capture("rematch")
 	tap(KEY_SPACE)
 	walk_time(1.15)

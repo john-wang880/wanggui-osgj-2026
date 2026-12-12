@@ -50,6 +50,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id==g.egret_run.Letter.NOTE:
+		g.egret_run.Letter.scene(self,card)
+		return
 	if id==g.wayslip.moon.NOTE:
 		g.wayslip.moon.Paint.note_scene(self,g,card)
 		return

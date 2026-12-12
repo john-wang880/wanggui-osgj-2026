@@ -16,8 +16,9 @@ const COURSES := {
 const FLIGHT := {"west": 10.2, "east": 7.3}
 const ACTION := Rect2(312,465,336,52)
 const EXIT := Rect2(20,469,109,44)
-const AGAIN := Rect2(338,346,160,48)
-const LEAVE := Rect2(501,346,136,48)
+const Letter := preload("res://egret_letter.gd")
+const AGAIN := Letter.AGAIN
+const LEAVE := Letter.LEAVE
 enum { IDLE, APPROACH, READY, RUN, SCORE }
 var mode := IDLE
 var course := ""
@@ -31,8 +32,14 @@ var record := false
 const HOLD_TIME := .12
 var held_code := 0
 var held_for := 0.
+var pressed_goal := -1
 var shadow:=preload("res://egret_shadow.gd").new()
 var lengths := PackedFloat32Array()
+
+func grip(code:int) -> void:
+	held_code=code
+	held_for=0.
+	pressed_goal=goal
 
 func drop_hold() -> void:
 	held_code=0
@@ -109,7 +116,7 @@ func finish(g) -> void:
 	record=best(g)<=0. or time<best(g)
 	if record:g.world["egret_run_"+course]=time
 	shadow.finish(g,self)
-	if time<=limit():g.fact("ran_with_egret")
+	if time<=limit():g.fact(Letter.NOTE)
 	g.play_foley(BELL)
 	g.persist()
 
@@ -156,22 +163,21 @@ func control(g,e:InputEvent) -> void:
 		frozen=false
 		return
 	if mode==SCORE:
-		if k==KEY_R or AGAIN.has_point(p):again(g)
+		if k==KEY_TAB or Letter.READ.has_point(p):Letter.turn(g,self)
+		elif k==KEY_R or AGAIN.has_point(p):again(g)
 		elif k in [KEY_E,KEY_ENTER] or LEAVE.has_point(p):close(g)
 		return
 	if mode!=APPROACH and shadow.available() and (k==KEY_G or shadow.SWITCH.has_point(p)):
 		shadow.toggle(g)
 		return
 	if k in [KEY_SPACE,KEY_ENTER] or ACTION.has_point(p):
-		held_code=code
-		held_for=0.
+		grip(code)
 		action(g)
 	elif click:
 		var marker:=Paint.marker(g,self)
 		var foot:Vector2=g.cam+p/g.zoom_factor
 		if p.distance_to(marker)<58 or foot.distance_to(place(goal))<65 or Paint.name_box(g,self).has_point(p):
-			held_code=code
-			held_for=0.
+			grip(code)
 			if rising(g):action(g)
 			else:aim(g)
 		elif g.can_stand(foot):
@@ -185,7 +191,12 @@ func control(g,e:InputEvent) -> void:
 # an unfocused tab or a pause before the first step cannot spend the race.
 func tick(g,dt:float) -> void:
 	if frozen or mode==SCORE:return
-	if held_code!=0:held_for+=dt
+	if held_code!=0:
+		var continuing:=following()
+		held_for+=dt
+		# On a retry the first flag can be closer than a single long press.
+		# Follow the new flag only when the tap becomes a hold.
+		if not continuing and following() and goal!=pressed_goal:aim(g)
 	if mode==APPROACH:
 		if g.hero.distance_to(place(0))<=26.:
 			ready(g)

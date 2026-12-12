@@ -254,6 +254,8 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="ran_with_egret" and g.world.get("egret_lace",false):
+		return "我跟白鹭跑回家，娘提起从前的事。爹每回跑到柳桥上，都要蹲下系鞋带。等我跑到前头，他才起身。爹穿的，分明是一双圆口布鞋。"
 	if id=="owner" and g.world.has("lamp_tracing"):
 		return "指尖从凹下去的地方滑过，又往上拐了一点。那年我没握稳锤子，爹笑着说，别敲平，留着好认。"
 	if id=="rice_two_people":

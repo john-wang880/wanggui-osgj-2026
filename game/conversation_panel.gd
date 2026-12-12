@@ -46,6 +46,7 @@ const FOLDS := {
 	"owner":["mother","motherlamp"],
 	"piling_lines_fit":["boatwoman","lines:owner"],
 	"wooden_carp":["mother","fold:fish"],"moon_hare":["teaman","fold:moon"],
+	"ran_with_egret":["mother","fold:egret"],
 	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
 	"ferry_guest_stub":["boatwoman","guest_ticket:match"],"piling_hemp":["boatwoman","piling_twist"],"piling_print":["boatwoman","read_piling"],
 	"heel_walk_west":["boatwoman","heel_witness"],"heel_quay":["boatwoman","heel_witness"],
@@ -74,7 +75,7 @@ static func prepare(g)->void:
 		g.talk_lists[2 if physical else 1].append(i)
 		if not binding.is_empty() and action==binding[1]:g.talk_fold=action
 	if not binding.is_empty():
-		if binding[1] in ["fold:fish","fold:moon"]:g.talk_fold=binding[1]
+		if binding[1] in ["fold:fish","fold:moon","fold:egret"]:g.talk_fold=binding[1]
 		if binding[1]=="fold:fare" and g.room=="street":g.talk_fold=binding[1]
 		if binding[1]=="fold:stub" and g.room=="home":g.talk_fold=binding[1]
 	for group in g.talk_lists:group.append(g.options.size())
@@ -91,6 +92,11 @@ static func show_fold(g)->void:
 			g.say("沈娘","「西渡还有客」……他跟你娘是这么说的？约船的条子一撕两半，我倒还收着。",reply)
 			g.persist()
 		"fold:stub":g.stub.ask(g)
+		"fold:egret":
+			g.play_foley(g.repair_drawer.RUSTLE)
+			g.world["egret_lace"]=true
+			g.say("阿芸","跑赢白鹭啦？小时候你跟爹赛跑，每回到柳桥，他就蹲下，说鞋带散了。","你想想，爹那双圆口布鞋，哪儿来的鞋带？")
+			g.persist()
 		"fold:moon":
 			g.play_foley(g.wayslip.moon.TAP)
 			g.say("茶伯","那道牙印？你小时候咬的。你爹说，兔子是拿桂花糖捏的。","你哭了半天，他就把自个儿碗里那颗糖，悄悄塞进了兔子怀里。")
