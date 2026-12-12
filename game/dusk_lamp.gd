@@ -5,6 +5,7 @@ const FerryView := preload("res://home_window.gd")
 const AMBER := Color("#ffdc8b")
 const COLD := Color("#b2e8d8")
 const HOME := Vector2(600,370)
+var tow:=preload("res://lamplight.gd").new()
 var age := 0.
 var last := -1
 var touch := Vector2.ZERO
@@ -14,12 +15,14 @@ var surge := 0.
 func _init() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-func advance(show:bool,dt:float) -> void:
-	if not show:
+func advance(g,dt:float) -> void:
+	if g.screen!="title":
+		if visible:tow.reset()
 		visible=false
 		return
 	visible=true
 	age+=minf(dt,.1)
+	tow.tick(g,self,minf(dt,.1))
 	ripple+=dt
 	surge=maxf(0.,surge-dt)
 	var frame:=floori(age*24.)
@@ -28,6 +31,10 @@ func advance(show:bool,dt:float) -> void:
 		queue_redraw()
 
 func float_at() -> Vector2:
+	if tow.position==Vector2.ZERO:return idle_at()
+	return tow.position+Vector2(0,1.2*sin(age*1.57))
+
+func idle_at() -> Vector2:
 	return HOME+Vector2(11.*sin(age*.43),2.1*sin(age*1.57)-surge*3.)
 
 func splash(g,at:Vector2) -> void:
@@ -95,3 +102,4 @@ func _draw() -> void:
 		halo(self,p,Vector2(11,11),light*.55)
 		if light>.36:motes.append(p)
 	for p in motes:draw_circle(p,1.,AMBER,true,-1,true)
+	tow.draw(self)

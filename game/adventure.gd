@@ -379,6 +379,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		dusk_lamp.tow.release()
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
@@ -484,12 +485,13 @@ func _notification(what:int)->void:
 		rubbing.release_pad()
 		prompts.reset()
 		release_plank();running=false;minimap.cancel_map_key()
-func begin(fresh:bool)->void:
+func begin(fresh:bool,by_window:=false)->void:
 	umbrella.pulse=0;umbrella.checked_zone=-1;umbrella.dragging=false;umbrella.unfocused=false
 	board.reset_motion()
 	greeting.clear();greeting.heard.clear()
 	greeting.fresh_doorstep=fresh
 	var v:Dictionary={} if fresh else known_save
+	if fresh and by_window:v={"pos":Vector2(341,478),"dir":3}
 	world=Story.START.duplicate()
 	world.merge(v.get("world",{}).duplicate(true),true)
 	garden.restore(self)
@@ -744,7 +746,7 @@ func _physics_process(dt:float)->void:
 func _process(dt:float)->void:
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
-	dusk_lamp.advance(screen=="title",dt)
+	dusk_lamp.advance(self,dt)
 	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
 	cat_pounce.advance(self,dt)
 	sandal.advance(self,dt)
@@ -1466,6 +1468,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="title" and dusk_lamp.tow.control(self,dusk_lamp,e):
+		if screen!="title":renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="talk" and voice_focus.control(self,e):
 		get_viewport().set_input_as_handled()
 		return
