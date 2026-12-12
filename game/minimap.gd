@@ -269,7 +269,7 @@ func map_rect(r:Rect2,c:Color)->void:
 	draw_rect(Rect2(map_point(r.position),r.size*factor),c)
 
 # Pre-filtered copies of the same background paintings keep rooflines legible at map scale.
-const MAP_PAINTINGS = preload("res://assets/map_paintings.webp")
+static var map_paintings:Texture2D
 const MAP_CELLS = {"home":Vector2(0,0), "tea":Vector2(384,0), "street":Vector2(768,0), "alley":Vector2(1152,0),
 	"market":Vector2(0,256), "marsh":Vector2(384,256), "mill":Vector2(768,256), "shed":Vector2(1152,256),
 	"quay":Vector2(0,512), "hinge":Vector2(384,512), "loft":Vector2(768,512), "court":Vector2(1152,512)}
@@ -280,7 +280,8 @@ func draw_painted_map(paper:Rect2)->void:
 	if not extent.has_area():return
 	var source := Rect2(Vector2(MAP_CELLS[room])+extent.position*0.25,extent.size*0.25)
 	var target := Rect2(map_point(extent.position),extent.size*factor)
-	draw_texture_rect_region(MAP_PAINTINGS,target,source,Color("#f4ebd8d4"),false,true)
+	if not map_paintings:map_paintings=load("res://assets/map_paintings.webp")
+	draw_texture_rect_region(map_paintings,target,source,Color("#f4ebd8d4"),false,true)
 
 func _draw()->void:
 	if room=="":return

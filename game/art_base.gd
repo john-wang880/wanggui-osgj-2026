@@ -7,10 +7,17 @@ static var ROOMS: Texture2D:
 const LAMP=preload("res://assets/lamp.png")
 const SANS=preload("res://assets/NotoSansSC-Regular.otf")
 const SERIF=preload("res://assets/NotoSerifSC-SemiBold.otf")
-const XIAOMAN=preload("res://assets/xiaoman.png")
-const GUESTS=preload("res://assets/guests.png")
 const GUEST_REGIONS={"chengsu":Rect2(270,8,373,1010),"douzi":Rect2(969,334,245,667)}
-const PEOPLE={"acheng_yoke":preload("res://assets/acheng_yoke.webp"),"father":preload("res://assets/father.png"),"acheng":preload("res://assets/acheng.png"),"mother":preload("res://assets/mother.png"),"boatwoman":preload("res://assets/boatwoman.png"),"teaman":preload("res://assets/teaman.png"),"adu":preload("res://assets/adu.png")}
+const SINGLE={"xiaoman":"res://assets/xiaoman.png","guests":"res://assets/guests.png"}
+const PEOPLE={"acheng_yoke":"res://assets/acheng_yoke.webp","father":"res://assets/father.png","acheng":"res://assets/acheng.png","mother":"res://assets/mother.png","boatwoman":"res://assets/boatwoman.png","teaman":"res://assets/teaman.png","adu":"res://assets/adu.png"}
+static var sheets:Dictionary[String,Texture2D]={}
+
+# The walker and race echo share one atlas. Keep sheets in use by retained
+# canvas items alive without loading distant characters on the title screen.
+static func actor_sheet(id:String)->Texture2D:
+	if not sheets.has(id):sheets[id]=load(PEOPLE[id] if PEOPLE.has(id) else SINGLE[id])
+	return sheets[id]
+
 const CREAM=Color("#f5ebd5")
 const GOLD=Color("#edd092")
 const MINT=Color("#c8d8c9")
@@ -19,16 +26,17 @@ var g
 
 static var RETURN_VIEWS: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/return_views.png")
-static var drawing_ink:=make_drawing_ink()
+static var drawing_ink:CanvasTexture
 
 static func make_drawing_ink()->CanvasTexture:
 	var ink:=CanvasTexture.new()
-	ink.diffuse_texture=preload("res://assets/route_drawings.png")
+	ink.diffuse_texture=load("res://assets/route_drawings.png")
 	ink.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return ink
 const DRAWING_REGIONS=[Rect2(105,58,446,631),Rect2(663,245,753,339),Rect2(1459,55,692,620)]
 
 func route_drawing(kind:int,card:Rect2)->void:
+	if not drawing_ink:drawing_ink=make_drawing_ink()
 	var source:Rect2=DRAWING_REGIONS[kind]
 	var size_:Vector2=source.size*minf(card.size.x/source.size.x,card.size.y/source.size.y)
 	draw_texture_rect_region(drawing_ink,Rect2(card.get_center()-size_*.5,size_),source)
@@ -72,15 +80,16 @@ func draw_figure(id:String,p:Vector2,dir:int,frame:int,scale_factor:float)->void
 	if id=="xiaoman":
 		var height:=47.0*scale_factor
 		var size_:=Vector2(height*.328,height)
-		var tex_scale:Vector2=XIAOMAN.get_size()/Vector2(1024,1536)
+		var girl:=actor_sheet(id)
+		var tex_scale:Vector2=girl.get_size()/Vector2(1024,1536)
 		var source:=Rect2(Vector2(274,47)*tex_scale,Vector2(474,1445)*tex_scale)
-		draw_texture_rect_region(XIAOMAN,Rect2(p-Vector2(size_.x*.5,height),size_),source);return
+		draw_texture_rect_region(girl,Rect2(p-Vector2(size_.x*.5,height),size_),source);return
 	if GUEST_REGIONS.has(id):
 		var height:float=(33 if id=="douzi" else 49)*scale_factor
 		var r:Rect2=GUEST_REGIONS[id]
 		var sz:=Vector2(height*r.size.x/r.size.y,height)
-		draw_texture_rect_region(GUESTS,Rect2(p-Vector2(sz.x*.5,sz.y),sz),r);return
-	var tex:Texture2D=PEOPLE[id]
+		draw_texture_rect_region(actor_sheet("guests"),Rect2(p-Vector2(sz.x*.5,sz.y),sz),r);return
+	var tex:=actor_sheet(id)
 	var frame_size:=tex.get_size()/4.0
 	var size:=Vector2(40,54)*scale_factor
 	draw_texture_rect_region(tex,Rect2(p-Vector2(20,50)*scale_factor,size),Rect2(Vector2(frame,dir)*frame_size,frame_size))

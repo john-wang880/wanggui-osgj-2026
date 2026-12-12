@@ -6,7 +6,7 @@ const RATE:=10
 const MAX_SECONDS:=60
 const SWITCH:=Rect2(719,12,220,63)
 const Ink:=preload("res://glance_ink.gd")
-const PERSON:=preload("res://assets/acheng.png")
+const Art:=preload("res://art_base.gd")
 const ICE:=Color("#a8f5ec")
 var best:=0.
 var shown:=true
@@ -66,7 +66,8 @@ func draw(v,hero:Vector2,time:float) -> void:
 	var strength:=smoothstep(16.,62.,gap)
 	if strength<1./255.:return
 	var p:Vector2=foot-v.position
-	var size:=PERSON.get_size()*.25
+	var walker:=Art.actor_sheet("acheng")
+	var size:=walker.get_size()*.25
 	var step:=int(pose.z)
 	var source:=Rect2(Vector2(step%4,step/4)*size,size)
 	var mark:=p-Vector2(0,104)
@@ -75,7 +76,7 @@ func draw(v,hero:Vector2,time:float) -> void:
 	Ink.drop(v,mark,Color(Color("#113332"),strength),8.)
 	Ink.drop(v,mark,Color(ICE,strength),6.)
 	Ink.Light.wash(v,p-Vector2(0,43),Vector2(40,75),0.,Color(ICE,.29*strength))
-	v.draw_texture_rect_region(PERSON,Rect2(p-Vector2(40,100),Vector2(80,108)),source,Color(1.3,2.3,2.5,.66*strength))
+	v.draw_texture_rect_region(walker,Rect2(p-Vector2(40,100),Vector2(80,108)),source,Color(1.3,2.3,2.5,.66*strength))
 	v.draw_arc(p,16,.18,PI-.18,18,Color(ICE,.7*strength),1.4,true)
 
 func hud(v) -> void:
