@@ -4,6 +4,7 @@ const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
 var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
+var folded_visit := ""
 var slip_site := -1
 var destination:=Vector2.INF
 var spot_id:=""
@@ -25,6 +26,7 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	folded_visit = ""
 	lamp_trip.reset()
 	slip_site = -1
 	pin_id = ""
@@ -223,10 +225,11 @@ func click(g,at:Vector2)->void:
 		return
 	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
 
-func visit(g, id: String) -> void:
+func visit(g, id: String, note := "") -> void:
 	if not g.local_spots.has(id): return
 	g.greeting.clear()
 	stop()
+	folded_visit = note
 	spot_id = id
 	route_to(g, g.local_spots[id].p)
 
@@ -276,6 +279,9 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if not folded_visit.is_empty():
+		g.journal_leaf.Fold.reach(g,self)
+		return true
 	if ticket_to_light:
 		stop()
 		g.home_window.open(g)
@@ -392,6 +398,7 @@ func draw(view,g)->void:
 		view.Hud.tag(view,Rect2(pos,Vector2(width,30)),true)
 		view.label_text(pos+Vector2(12,20),words,15,view.Hud.RICE,true)
 	if not destination.is_finite() or not pin_id.is_empty():return
+	if not folded_visit.is_empty(): g.journal_leaf.Fold.walking(view,g,folded_visit)
 	if Waypost.visible(g,spot_id):
 		Waypost.gleam(view,g,spot_id,true)
 		return

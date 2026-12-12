@@ -42,6 +42,7 @@ const TASKS := [
 	"mill:home","mill:walk_home","pin_rubbing","point_tide_letter","sketch:start"]
 # A page has an addressee and a real story action. The action must still be available here.
 const FOLDS := {
+	"owner":["mother","motherlamp"],
 	"piling_lines_fit":["boatwoman","lines:owner"],
 	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
 	"ferry_guest_stub":["boatwoman","guest_ticket:match"],"piling_hemp":["boatwoman","piling_twist"],"piling_print":["boatwoman","read_piling"],

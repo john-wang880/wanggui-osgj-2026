@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Fold := preload("res://fold_walk.gd")
 const PEN := Color("#293a35")
 const RUST := Color("#953d28")
 const SEPIA := Color("#66513a")
@@ -40,6 +41,9 @@ func actions(g) -> Array:
 	out.append(action(HINT,KEY_H,"H   想一想"))
 	if id.is_empty(): return out
 	var folded: bool = g.folded_note==id
+	if can_ask(g,id):
+		var name_: String = g.Conversation.fold_recipient(id)
+		out.append(action(Fold.ASK,KEY_T,("T   带着折页去问" if folded else "T   折好这页，去问")+name_))
 	if not g.folded_note.is_empty(): out.append(action(g.Notebook.BACK_TO_FOLD,KEY_J,"J   翻到折角"))
 	out.append(action(g.Notebook.FOLD_BUTTON,KEY_F,"F   展平这一页" if folded else ("F   移来折角" if g.folded_note!="" else "F   折起这一页")))
 	var info: Array = g.Notebook.entry(g,id)
@@ -163,6 +167,9 @@ func corner(v, folded: bool) -> void:
 	v.draw_colored_polygon(PackedVector2Array([a,b,fold]),Color("#fbebc2"))
 	v.draw_line(a,b,Color("#b59162"),1,true)
 
+func can_ask(g,id: String) -> bool:
+	return g.came_from=="walk" and not Fold.destination(g,id).is_empty()
+
 func record(v,g) -> void:
 	var id: String = g.current_note()
 	if id.is_empty():return
@@ -182,9 +189,9 @@ func record(v,g) -> void:
 	var words: String = g.Notebook.text_for(g,id)
 	var n := 20
 	while n>15 and v.page_rows(words,964,n*2).size()>4: n-=1
-	v.journal_body(Vector2(344,246),words,482,n,PEN,30)
+	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
 	var person: String = g.Conversation.fold_recipient(id)
-	if not person.is_empty():
+	if not person.is_empty() and not can_ask(g,id):
 		var prompt := "折角留好了，带去问" if id==g.folded_note else "折起这一页，可以问"
 		v.journal_label(Vector2(344,363),prompt+person,15,RUST,true)
 	rule(v,344,425,486)
@@ -234,4 +241,9 @@ func draw(v,g) -> void:
 		if hot:
 			v.draw_texture_rect(g.piling.PAPER,box,false,color)
 			color = PAPER
-		label(v,box.position+Vector2(10,23),item.label,16,box.size.x-17,color,true)
+		if item.key==KEY_T:
+			var who: String=g.Conversation.FOLDS[g.current_note()][0]
+			Fold.portrait(v,g,who,box.position+Vector2(25,20))
+			label(v,box.position+Vector2(52,26),item.label,17,box.size.x-55,PAPER if hot else RUST,true)
+		else:
+			label(v,box.position+Vector2(10,23),item.label,16,box.size.x-17,color,true)

@@ -1309,6 +1309,7 @@ func journal_key(k: Key) -> void:
 	elif reading_hint and k==KEY_R:reading_hint=false
 	elif journal_page==0 and not reading_hint and k==KEY_B and piling.entry(self):piling.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
+	elif k==KEY_T:journal_leaf.Fold.begin(self)
 	elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
 	elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()
 	elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0

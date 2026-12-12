@@ -11,7 +11,7 @@ var trail := PackedVector2Array()
 # people and objects. A click must not replace a pinned destination.
 func show_crossing(g) -> bool:
 	var walk = g.scene_walk
-	if not walk.Waypost.visible(g,walk.spot_id) or not g.glance.available(g): return false
+	if (walk.folded_visit.is_empty() and not walk.Waypost.visible(g,walk.spot_id)) or not g.glance.available(g): return false
 	visible = walk.next < walk.points.size()
 	if not visible: return true
 	var to_go: PackedVector2Array = walk.points.slice(walk.next)
