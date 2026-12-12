@@ -2,6 +2,7 @@ extends RefCounted
 
 static var VIEW: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/home_ferry_view.webp")
+const Casement:=preload("res://river_casement.gd")
 const LAMP:=preload("res://assets/lamp_float.png")
 const KERCHIEF:=preload("res://assets/window_wave.webp")
 const WAVE:=Rect2(613,479,151,39)
@@ -16,9 +17,11 @@ const RIGHT:=Rect2(150,479,109,39)
 const LOOK:=Rect2(788,479,149,39)
 enum Site { WOMAN, FLOAT, GLINT }
 
+var hover:=Vector2(-1,-1)
 var lean:=0.0
 var age:=0.0
 var grip:=false
+var sliding:=false
 var start:=Vector2.ZERO
 var start_lean:=0.0
 var moved:=false
@@ -28,7 +31,8 @@ var cast_time:=-10.0
 
 func open(g)->void:
 	g.screen="home_window";g.source="home_window";g.moving=false
-	lean=0;grip=false;age=0;words="";signalling=false;cast_time=-10
+	hover=Vector2(-1,-1)
+	lean=0;grip=false;sliding=false;age=0;words="";signalling=false;cast_time=-10
 
 func near_shift()->float:return -lean*143
 func far_shift()->float:return -lean*21
@@ -42,7 +46,7 @@ func place(g,site:int)->Vector2:
 	elif site==Site.GLINT:p=Vector2(783,219)
 	return p+Vector2(far_shift(),0)
 
-func mullions()->Array:
+func mullions()->Array[Rect2]:
 	var n:=near_shift()
 	return [Rect2(188+n,-2,45,438),Rect2(669+n,-2,47,438)]
 
@@ -78,7 +82,9 @@ func point_out(g,site:int)->void:
 	words="她跟着我的手望见了木托，把竹圈放下水。我还可以用帕子替她引网。"
 
 func look(g,site:int)->void:
-	if behind_wood(place(g,site)):words="正让木棂挡住了。扶着窗台，横挪半步。";return
+	if behind_wood(place(g,site)):
+		words="木棂挡住了。往左探探身子。" if site==Site.WOMAN else "木棂挡住了。往右探探身子。"
+		return
 	if signalling:point_out(g,site);return
 	match site:
 		Site.WOMAN:
@@ -111,12 +117,21 @@ func key(g,k:Key)->void:
 	elif k in [KEY_E,KEY_SPACE,KEY_ENTER]:look(g,aimed_site())
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if e is InputEventMouseMotion:hover=p
 	if e is InputEventMouseMotion and grip:
+		if sliding:
+			move_to(Casement.at_mark(p))
+			return
 		if absf(p.x-start.x)>5:
 			moved=true;move_to(start_lean+(p.x-start.x)/170)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed:
+		sliding=Casement.SCALE.has_point(p)
+		if sliding:
+			grip=true
+			move_to(Casement.at_mark(p))
+			return
 		if g.window_study.ENTRY.has_point(p):g.window_study.begin(g);return
 		if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 		if EXIT.has_point(p):g.screen="walk";grip=false;return
@@ -129,19 +144,15 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		start=p;start_lean=lean;grip=true;moved=false;return
 	if not grip:return
 	grip=false
+	if sliding:
+		sliding=false
+		move_to(Casement.at_mark(p))
+		return
 	if moved or absf(p.x-start.x)>5:
 		move_to(start_lean+(p.x-start.x)/170);return
 	for site in [Site.WOMAN,Site.FLOAT,Site.GLINT]:
 		if ((p-place(g,site))/Vector2(42,37)).length_squared()<=1:look(g,site);return
 	words="近处的木棂遮着远处的水。挪到一边，再细看。" if behind_wood(p) else "水面有倒影，也有真东西。看它是不是随着水一起走。"
-
-func rail(v,a:Vector2,b:Vector2,width:float)->void:
-	var length:=a.distance_to(b)
-	v.draw_set_transform(a,a.angle_to_point(b),Vector2.ONE)
-	v.draw_rect(Rect2(2,-width/2+4,length,width),Color("#201b1ba8"))
-	v.draw_texture_rect_region(TIMBER,Rect2(0,-width/2,length,width),WOOD_GRAIN,Color("#b29f8c"))
-	v.draw_line(Vector2(0,-width/2+1),Vector2(length,-width/2+1),Color("#bb9271a6"),1.3,true)
-	v.draw_set_transform(Vector2.ZERO)
 
 func rig(v,g,foot:Vector2)->void:
 	var t:=smoothstep(.42,1.7,age-cast_time)
@@ -170,24 +181,18 @@ func scenery(v,g,layer:="all")->void:
 	if not g.world.lamp:
 		var box:=Rect2(at-Vector2(28,18),Vector2(56,26))
 		v.draw_texture_rect(LAMP,Rect2(box.position+Vector2(1,28),Vector2(56,-7)),false,Color("#74958a73"))
-		v.draw_texture_rect(LAMP,box,false,Color("#d3d5bc"))
+		v.draw_texture_rect(LAMP,box,false,Color("#e4e0cc"))
+		var glint:=maxf(0,sin(age*2.3))
+		if glint>.35:
+			var pin:=at+Vector2(24,2)
+			v.draw_line(pin-Vector2(5,0)*glint,pin+Vector2(5,0)*glint,Color("#fff3bc",glint),1.1,true)
+			v.draw_line(pin-Vector2(0,4)*glint,pin+Vector2(0,4)*glint,Color("#fff3bc",glint),1.1,true)
 		var ripple:=PackedVector2Array()
 		for j in 15:
 			var angle:=PI*.14+j*.15
 			ripple.append(at+Vector2(cos(angle)*25,9+sin(angle)*3))
 		v.draw_polyline(ripple,Color("#d2e3c79e"),1,true)
-	for r:Rect2 in mullions():
-		rail(v,Vector2(r.get_center().x,-15),Vector2(r.get_center().x,449),r.size.x)
-	rail(v,Vector2(6,0),Vector2(6,441),20)
-	rail(v,Vector2(954,0),Vector2(954,441),20)
-	for j in range(-2,11):
-		var x:=j*119+near_shift()
-		rail(v,Vector2(x,4),Vector2(x,86),7)
-		rail(v,Vector2(x,62),Vector2(x+31,62),5)
-		rail(v,Vector2(x+31,62),Vector2(x+31,40),5)
-	rail(v,Vector2(-2,41),Vector2(964,41),11)
-	rail(v,Vector2(-2,87),Vector2(964,87),9)
-	rail(v,Vector2(-2,427),Vector2(964,427),26)
+	Casement.frame(v,self)
 	if signalling:
 		var palm:=Vector2(127,443)+Vector2(3*sin(age*4.4),2*cos(age*4.4))
 		v.draw_set_transform(palm,.08*sin(age*4.4),Vector2.ONE)
@@ -196,30 +201,15 @@ func scenery(v,g,layer:="all")->void:
 
 func draw(v,g)->void:
 	scenery(v,g)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,294,63),false)
-	v.label_text(Vector2(27,42),"家里 · 临河后窗",24,v.CREAM,true)
-	g.ticket_light.button(v,g)
-	v.draw_rect(EXIT,Color("#283930ee"));v.center(EXIT.get_center()+Vector2(0,6),"离窗  Esc",15,v.CREAM)
-	v.rect(0,440,960,100,Color("#27392f"))
 	var line:=words if words!="" else "岸边有人，水上也有一点亮。挪开木棂，看一眼。"
+	if words=="" and absf(lean)>.1:
+		line=["有人站在埠头。看清是谁了吗？","一点亮光在桩边晃。","那束光，怎么不跟着水走？"][aimed_site()]
+		if aimed_site()==Site.WOMAN and g.notes.has("sill_woman"):line="沈娘在埠头。挥挥手里的红帕，她看得见吗？"
+		if aimed_site()==Site.FLOAT and g.notes.has("sill_float"):line="木托还在。沈娘好像没看见。"
 	if words=="" and (g.world.lamp or not ferrier_home(g)):line="隔着窗，再看一眼今天的西渡。"
 	if rigged(g) and words=="":line="竹圈已经下了水。还可以用红帕指给沈娘看。" if not g.world.get("landing_in_net",false) else "网口沉了半截。走到西渡，帮沈娘把它提上来。"
 	if signalling and words=="":line="沈娘正朝这儿望。把漂动的东西指给她看。"
-	v.label_text(Vector2(28,469),line,18,v.CREAM)
-	for i in 2:
-		var box:Rect2=[LEFT,RIGHT][i]
-		v.draw_rect(box,Color("#3a4e40"))
-		v.center(box.get_center()+Vector2(0,6),["← 向左探","向右探 →"][i],15,v.CREAM)
-	g.window_study.button(v,g.window_study.ENTRY,"N　画一角窗景")
-	v.label_text(Vector2(404,505),"拖动探身，点景物细看",14,v.DIM)
-	if rigged(g):
-		v.draw_rect(WAVE,Color("#824d3d"));v.center(WAVE.get_center()+Vector2(0,6),"G　看网里的灯" if g.world.get("landing_in_net",false) else "G　给沈娘引网",15,v.CREAM)
-	elif signalling or can_call(g):
-		v.draw_rect(WAVE,Color("#824d3d"))
-		v.center(WAVE.get_center()+Vector2(0,6),"放下帕子  R" if signalling else "扬起红帕  R",15,v.CREAM)
-	var action:String=["看岸上  E","看桩边  E","看远光  E"][aimed_site()]
-	if signalling:action=["指向埠头  E","指向桩边  E","指向远光  E"][aimed_site()]
-	v.draw_rect(LOOK,Color("#d3b68a"));v.center(LOOK.get_center()+Vector2(0,6),action,16,Color("#29362c"))
+	Casement.draw(v,g,self,line)
 
 static func cord(v)->void:
 	var a:=Vector2(341,227)
