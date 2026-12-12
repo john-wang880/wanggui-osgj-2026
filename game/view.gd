@@ -277,10 +277,11 @@ func place_title()->String:
 func hud()->void:
 	if g.handoff.dragging:
 		g.pocket.hud(self,g);return
-	var place:=place_title()
-	var needs_title:bool=not g.show_minimap or place!=g.Map.NAMES[g.room]
+	var tracking:bool=not g.scene_walk.pin_id.is_empty() and not g.guide_target.is_empty()
+	var place:String=g.route_name() if tracking else place_title()
+	var needs_title:bool=tracking or not g.show_minimap or place!=g.Map.NAMES[g.room]
 	var can_glance: bool = g.glance.available(g)
-	var direction: String = g.Guide.cue(g)
+	var direction: String = "" if tracking else g.Guide.cue(g)
 	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
@@ -316,7 +317,7 @@ func hud()->void:
 	var carried:String=g.world.get("yard_load","") if g.room=="court" else ""
 	var item:String="湿布角" if carried=="cloth" else ("空竹筐" if carried=="basket" else (str(g.Story.ITEMS[g.active]) if g.active!="hands" else ""))
 	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":item="爹的饭碗"
-	if not item.is_empty() and (g.active!="whistle" or not g.whistle.available(g)):
+	if not tracking and not item.is_empty() and (g.active!="whistle" or not g.whistle.available(g)):
 		var w:=SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var edge:=730.0 if g.world.has("pocket_ties") else 822.0
 		draw_texture_rect(g.piling.PAPER,Rect2(edge-w,490,w,34),false,Color("#193531ed"))

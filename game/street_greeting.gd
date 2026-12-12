@@ -41,7 +41,7 @@ func update(g,dt:float)->void:
 			doorstep_time = 0
 		if doorstep_time <= 0:
 			g.renderer.queue_redraw()
-	if g.screen!="walk":
+	if g.screen!="walk" or not g.scene_walk.pin_id.is_empty():
 		if speaker!="":clear();g.renderer.queue_redraw()
 		return
 	if g.testimony.pending>=0:

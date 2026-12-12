@@ -405,6 +405,7 @@ static func run(g,a:String)->void:
 			if g.notes.has("warm_cuff"):words="袖口暖着了？来，再挨着娘坐一会儿。"
 			g.say("阿芸",words,"","hearth_cuff" if g.room=="home" else "")
 		"motherlamp":
+			g.told["showed_lamp"]=true
 			if w.has("lamp_tracing"):
 				g.say("阿芸","这么弯一下……跟你手记上画的一样。","他每次出船前都要摸摸这道印子，怕拿错了旁人的灯。")
 			else:g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")

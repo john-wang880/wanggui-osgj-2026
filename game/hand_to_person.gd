@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Each action must also be available in this person's current conversation.
+const Lantern := preload("res://hand_lantern.gd")
 const ACTIONS:={
 	"窗前的双面画笺":["sill:show"],
 	"荷叶包的八两豆腐":["tofu:give"],
@@ -17,6 +18,7 @@ const ACTIONS:={
 const FROM_BAG := 2
 const OFFER := Rect2(362, 474, 236, 46)
 const VERBS := {
+	Lantern.ITEM:"拿灯给",
 	"爹留下的渡条":"递渡条给", "给茶伯的字条":"递字条给",
 	"荷叶包的八两豆腐":"递豆腐给", "纸包桂花":"递桂花给"
 }
@@ -56,6 +58,7 @@ func suggestion(g) -> String:
 			return g.stub.ITEM
 	if id == "teaman" and g.umbrella.stage(g) == "note": return g.umbrella.NOTE
 	if id == "mother":
+		if Lantern.beside(g):return Lantern.ITEM
 		if g.umbrella.stage(g) == "packet": return g.umbrella.PACKET
 		if g.room == "home" and g.tofu.carrying(g): return g.tofu.ITEM
 	return ""

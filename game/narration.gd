@@ -2,6 +2,7 @@ extends RefCounted
 
 # The inventory close-up and the action beneath it are both live. Prefer the
 # dialogue above a resident whenever the speaker is still standing nearby.
+const Lantern := preload("res://hand_lantern.gd")
 const Ink := preload("res://glance_ink.gd")
 const Light := preload("res://room_light.gd")
 const BOX := Rect2(26,350,908,178)
@@ -24,6 +25,9 @@ static func can_pass(g) -> bool:
 	return g.hero.distance_squared_to(g.local_spots.boatwoman.p)<g.REACH_SQUARED
 
 static func follow(g,k: Key) -> bool:
+	if k==KEY_O and Lantern.offer(g):
+		Lantern.go(g)
+		return true
 	if cord(g):
 		if k==KEY_L:
 			g.lines.clear()
@@ -50,6 +54,7 @@ static func follow(g,k: Key) -> bool:
 static func key_at(g, at: Vector2) -> Key:
 	if g.source==g.fog_ferry.ID and g.speaker=="周伯": return KEY_E
 	if CLOSE.has_point(at): return KEY_ESCAPE
+	if Lantern.RETURN.has_point(at) and Lantern.offer(g):return KEY_O
 	if cord(g):
 		if LIGHT.has_point(at):return KEY_L
 		if VISIT.has_point(at) and can_pass(g):return KEY_R
@@ -67,6 +72,8 @@ static func still_life(v, g) -> void:
 		v.draw_set_transform(p,-.135)
 		g.pocket.symbol(v,g.stub.ITEM,Vector2.ZERO,Vector2(170,129))
 		v.draw_set_transform(Vector2.ZERO)
+	elif Lantern.found(g):
+		g.lamp_marks.crescent.note(v,g,Rect2(43,397,177,70))
 	elif cord(g):
 		v.draw_texture_rect(g.lamp_fiber.POLISHED,Rect2(35,405,182,42),false)
 	elif g.source=="home_umbrella":
@@ -104,6 +111,8 @@ static func paint(v,g) -> void:
 		pos.y += 28
 	if g.fry.invited(g):
 		Ink.action(v,g.fry.INVITE,"T","接着煎锅里的豆腐" if g.world.has("tofu_frying") else "解开荷叶，煎一盘豆腐",false,Ink.GREEN)
+	elif Lantern.offer(g):
+		Ink.action(v,Lantern.RETURN,"O","提灯回家给娘看",false,Ink.HONEY)
 	elif cord(g):
 		Ink.action(v,LIGHT,"L","翻看灯底",false,Ink.GREEN)
 		if can_pass(g):Ink.action(v,VISIT,"R","递给沈娘摸",false,Ink.HONEY)

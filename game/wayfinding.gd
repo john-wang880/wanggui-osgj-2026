@@ -115,7 +115,10 @@ static func cue(g)->String:
 			if g.notes.has("report"):
 				return "娘还不知道爹的消息。" if not g.told.has("mother") else "娘把干布和衣裳都备好了。"
 			if not g.world.lamp and not g.notes.has("sill_float") and g.hero.distance_to(Vector2(338,419))<94:return "从后窗望出去，河面上有一点东西在动。"
-			if g.world.identified:return "这盏灯，娘也认得吧？"
+			if g.world.identified:
+				if not g.told.get("showed_lamp",false):return "这盏灯，娘也认得吧？"
+				if not g.world.get("lamp_pattern",false):return "上回补灯的纸样，应该还在抽屉里。"
+				return ""
 			if g.told.has("departure"):return "西渡还有客。爹临走前跟娘说过。"
 			return "爹的位子还空着。"
 		"alley":

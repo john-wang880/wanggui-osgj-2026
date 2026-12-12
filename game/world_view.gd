@@ -32,6 +32,7 @@ var bowl_bench:=KitchenPiece.new()
 var carried_bowl:=KitchenPiece.new()
 var stand_umbrella:=Sprite2D.new()
 var carried_umbrella:=Sprite2D.new()
+var hand_lantern:=preload("res://hand_lantern.gd").new()
 var travel_tea:=Sprite2D.new()
 var kite_winder:=Sprite2D.new()
 var joined_sleeves:=Sprite2D.new()
@@ -85,6 +86,7 @@ func _ready()->void:
 	stand_umbrella.scale=Vector2(.20,.205);stand_umbrella.rotation=-.15;stand_umbrella.position=g.umbrella.HOME_BASE
 	stand_umbrella.visible=false;crowd.add_child(stand_umbrella)
 	hero_actor.kind="acheng";crowd.add_child(hero_actor)
+	hero_actor.add_child(hand_lantern)
 	carried_umbrella.centered=false;carried_umbrella.visible=false;hero_actor.add_child(carried_umbrella)
 	kite_winder.texture=g.kite.REEL;kite_winder.scale=Vector2.ONE*(17./g.kite.REEL.get_width());kite_winder.visible=false;hero_actor.add_child(kite_winder)
 	travel_tea.texture=g.tea_counter.BOWL;travel_tea.scale=Vector2.ONE*.069;travel_tea.visible=false;hero_actor.add_child(travel_tea)
@@ -294,6 +296,7 @@ func sync_room() -> void:
 	var step:int=floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0
 	if stance.offset!=stance.goal:step=1+int(absf(stance.goal-stance.offset)/19.)%3
 	hero_actor.pose(stance.facing(g.facing),step,g.active=="lamp" and g.world.lit)
+	hand_lantern.sync(g,hero_actor)
 	var approached: bool = g.greeting.speaker != "" and g.hero.distance_squared_to(listener_at) > 12 * 12
 	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker or approached) and g.screen not in ["crossing","arriving"]:
 		listener_at = g.hero

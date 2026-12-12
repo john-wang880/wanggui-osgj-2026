@@ -32,7 +32,30 @@ func sync(g) -> void:
 	trail = nav.points
 	queue_redraw()
 
+# One small sole stamp, sampled in local coordinates. Alpha fades out at
+# either end of the trail without cutting a new stamp at each opacity.
+static var sole:Texture2D
+const EXTENT:=Vector2(9.,5.)
+const UV:=[Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]
+
+static func make_sole()->Texture2D:
+	var image:=Image.create(54,30,false,Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var p:=Vector2(x+.5,y+.5)/3.-EXTENT
+			var heel:=p.distance_to(Vector2(-4.5,0))
+			var toe:=p.distance_to(Vector2(3.5,0))
+			var edge:=minf(minf(heel-2.95,toe-3.65),p.distance_to(Vector2(clampf(p.x,-4.5,3.5),0))-2.5)
+			var print_edge:=minf(minf(heel-1.55,toe-2.15),p.distance_to(Vector2(clampf(p.x,0,3.5),0))-1.65)
+			var base:=Color("#173d3c",.85*(1.-smoothstep(-.6,.6,edge)))
+			image.set_pixel(x,y,base.blend(Color("#ffe7a5",1.-smoothstep(-.5,.5,print_edge))))
+	return ImageTexture.create_from_image(image)
+
 func _draw() -> void:
+	var points:=PackedVector2Array()
+	var uvs:=PackedVector2Array()
+	var colors:=PackedColorArray()
+	var indices:=PackedInt32Array()
 	var remaining := 0.0
 	for i in range(1, trail.size()):
 		remaining += trail[i-1].distance_to(trail[i])
@@ -46,22 +69,19 @@ func _draw() -> void:
 			var side := 1.0 if step % 2 else -1.0
 			var p := trail[i-1] + forward * (along - start) + forward.orthogonal() * side * 4
 			var opacity := smoothstep(14, 39, along) * (1.0 - smoothstep(112, REACH, along))
-			impression(p, forward.rotated(-side * .115), opacity)
+			if opacity>.001:
+				var axis:=forward.rotated(-side*.115)
+				var base:=points.size()
+				for uv in UV:
+					var offset:Vector2=(uv*2.-Vector2.ONE)*EXTENT
+					points.append(p+axis*offset.x+axis.orthogonal()*offset.y)
+					uvs.append(uv)
+					colors.append(Color(1,1,1,opacity))
+				indices.append_array(PackedInt32Array([base,base+1,base+2,base,base+2,base+3]))
 			along += STRIDE
 			step -= 1
 		start += length
 		if start >= REACH: break
-
-func impression(p: Vector2, forward: Vector2, opacity: float) -> void:
-	var shadow := Color("#173d3c")
-	shadow.a = opacity * .80
-	var glint := Color("#ffe7a5")
-	glint.a = opacity
-	var heel := p - forward * 4.5
-	var toe := p + forward * 3.5
-	draw_line(heel, toe, shadow, 5, true)
-	draw_circle(toe, 3.65, shadow, true, -1, true)
-	draw_circle(heel, 2.95, shadow, true, -1, true)
-	draw_line(p, toe, glint, 3.3, true)
-	draw_circle(toe, 2.15, glint, true, -1, true)
-	draw_circle(heel, 1.55, glint, true, -1, true)
+	if points.is_empty():return
+	if not sole:sole=make_sole()
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),indices,points,colors,uvs,PackedInt32Array(),PackedFloat32Array(),sole.get_rid())
