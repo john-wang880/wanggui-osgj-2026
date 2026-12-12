@@ -89,6 +89,7 @@ func control(g,e:InputEvent)->bool:
 	return false
 
 func prop(v)->void:
+	v.shade(PROP.get_center()+Vector2(3,17),Vector2(34,5))
 	v.draw_texture_rect(PAPER,PROP,false)
 	v.draw_texture_rect(REEL,Rect2(PROP.end-Vector2(10,7),Vector2(16,8)),false)
 

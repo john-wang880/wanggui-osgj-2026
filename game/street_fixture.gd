@@ -16,10 +16,16 @@ func _draw() -> void:
 			g.fog_ferry.prop(self,g)
 			g.fish_pen.prop(self)
 			g.fishing.prop(self)
+			shade(g.skipping.PROP.get_center()+Vector2(3,4),Vector2(24,6))
 			g.skipping.prop(self)
 			g.skiff.shore(self,g)
 			Waypost.draw(self,"to_quay")
-		Part.SIGN: g.lost_scoop.prop(self,g)
+		Part.SIGN:
+			var board:Rect2=g.lost_scoop.SIGN_BOX
+			shade(board.get_center()+Vector2(5,35),Vector2(42,9))
+			for foot in [-19.,19.]:
+				shade(board.get_center()+Vector2(foot,36),Vector2(9,4))
+			g.lost_scoop.prop(self,g)
 		Part.NET: net_shed()
 		Part.BOARD: ferry_board()
 		Part.LANDING:
@@ -31,7 +37,9 @@ func _draw() -> void:
 				draw_line(trip.HANDLE+Vector2.DOWN*2,trip.TIP+Vector2.DOWN*2,Color("#372215b0"),4,true)
 				g.bank_hook.paint(self,trip.HANDLE,trip.TIP)
 				draw_line(trip.HANDLE+Vector2(3,-4),trip.HANDLE+Vector2(9,-7),Color("#edd295"),1.5,true)
-			g.duck_course.duck(self,g.duck_course.world_box(g))
+			var duck:Rect2=g.duck_course.world_box(g)
+			shade(duck.get_center()+Vector2(2,duck.size.y*.42),Vector2(duck.size.x*.64,5))
+			g.duck_course.duck(self,duck)
 			draw_rect(Rect2(467,616,10,5),Color("#d9cbb0"))
 		Part.DRAIN:
 			draw_arc(Vector2(971,657),17,PI,TAU,16,Color("#766f57"),8,true)

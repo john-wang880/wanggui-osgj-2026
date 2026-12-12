@@ -52,6 +52,9 @@ func _ready()->void:
 	add_child(painted_plate)
 	rain_pools.show_behind_parent = true
 	add_child(rain_pools)
+	# StreetPrint moves this layer to its own viewport on slower devices.
+	# Keep the same texture sampling on both sides of that move.
+	fixtures.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(fixtures)
 	add_child(street_print)
 	room_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -133,7 +136,7 @@ func set_room()->void:
 	shed_net.visible=scene_room=="shed"
 	shed_net.place(g.world.get("shed_net_up",false),true)
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if scene_room in ["mill","market","loft","shed","quay","hinge","court"] else CanvasItem.TEXTURE_FILTER_PARENT_NODE
-	effects.texture_filter=texture_filter
+	effects.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if scene_room=="street" else texture_filter
 	var factor:=2.0 if scene_room in g.Map.OUTDOORS else 2.3
 	hero_actor.size_factor=factor;hero_actor.queue_redraw()
 	for b in g.hotspots:

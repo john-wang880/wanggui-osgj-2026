@@ -17,12 +17,16 @@ func _draw()->void:
 		var view:=street_bounds()
 		street_motion(view)
 		g.umbrella.drops(self,g)
-		if view.intersects(g.garden.PROP):g.garden.street(self,g)
+		if view.intersects(g.garden.PROP):
+			shade(g.garden.PROP.get_center()+Vector2(3,23),Vector2(21,8))
+			g.garden.street(self,g)
 		g.seeds.street(self,g)
 		g.hoop.draw(self,g,view)
 		if view.intersects(g.kite.PROP) or g.kite.held(g):g.kite.world(self,g)
 		if view.intersects(g.jianzi.PROP):g.jianzi.world_prop(self)
-		if view.intersects(g.testimony.PROP):draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
+		if view.intersects(g.testimony.PROP):
+			shade(g.testimony.PROP.get_center()+Vector2(3,18),Vector2(15,6))
+			draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
 		g.ford.draw_world(self,g,view)
 		g.mother_walk.draw_boat(self)
 		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))

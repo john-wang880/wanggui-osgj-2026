@@ -27,6 +27,8 @@ func compare_view(label: String) -> void:
 	view.sync()
 	var street: bool = g.room=="street"
 	check(view.fixtures.visible==street,"no street props inside "+label)
+	full.texture_filter=view.fixtures.texture_filter
+	river.texture_filter=view.effects.texture_filter
 	full.visible=street
 	full.queue_redraw()
 	washes.switch_to(view.room_light.room)

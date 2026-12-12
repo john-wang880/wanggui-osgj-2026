@@ -2,6 +2,7 @@ extends RefCounted
 
 static var YARD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/shuttle_yard.webp")
+const PLUME:=preload("res://assets/jianzi_plume.svg")
 const READY:=preload("res://assets/shuttle_ready.webp")
 const KICK:=preload("res://assets/shuttle_kick.webp")
 const ID:="doorstep_jianzi"
@@ -150,33 +151,13 @@ func shadow(v,at:Vector2,r:float,a:float)->void:
 	for i in 3:v.draw_circle(Vector2.ZERO,r*(1.-i*.22),Color(.12,.14,.11,a),true,-1,true)
 	v.draw_set_transform(Vector2.ZERO)
 
-func feather(v,tip:Vector2,tint:Color)->void:
-	var axis:=tip.normalized()
-	var cross:=axis.orthogonal()
-	var side1:=PackedVector2Array();var side2:=PackedVector2Array()
-	for i in 9:
-		var t:=i/8.
-		var stem:=tip*t+cross*sin(t*PI)*1.7
-		var width:=sin(pow(t,.82)*PI)*4.
-		side1.append(stem+cross*width);side2.insert(0,stem-cross*width)
-	side1.append_array(side2)
-	v.draw_colored_polygon(side1,tint)
-	v.draw_line(Vector2.ZERO,tip,tint.lightened(.52),.75,true)
-	for i in range(2,8):
-		var t:=i/9.;var stem:=tip*t+cross*sin(t*PI)*1.7
-		v.draw_line(stem,stem+axis*3.+cross*3.*sin(t*PI),tint.darkened(.3),.65,true)
-
 func plume(v,base:Vector2,angle:float,scale_:float)->void:
 	v.draw_set_transform(base,angle,Vector2.ONE*scale_)
-	feather(v,Vector2(-11,-25),Color("#91422e"));feather(v,Vector2(9,-24),Color("#e2bf82"))
-	feather(v,Vector2(2,-33),Color("#b85d43"))
-	v.draw_line(Vector2(-3,-6),Vector2(3,-6),Color("#643926"),3,true)
-	v.draw_line(Vector2(-4,-3),Vector2(4,-3),Color("#b18b43"),3.5,true)
-	v.draw_line(Vector2(-4,0),Vector2(4,0),Color("#584335"),3,true)
+	v.draw_texture_rect(PLUME,Rect2(-16,-36,32,40),false)
 	v.draw_set_transform(Vector2.ZERO)
 
 func world_prop(v)->void:
-	shadow(v,PROP.get_center()+Vector2(0,12),13,.12)
+	v.shade(PROP.get_center()+Vector2(0,12),Vector2(14,4))
 	plume(v,PROP.get_center()+Vector2(-2,10),.37,.94)
 
 func chalk(v,x:float,active:bool)->void:

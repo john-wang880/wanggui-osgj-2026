@@ -68,6 +68,10 @@ func run_piece(course:String,left:float,knot:int)->void:
 		draw_polyline(PackedVector2Array([pos+trail*17+side*1.6,pos+trail*4,pos+trail*17-side*1.6]),Color("#c4d3b6ba"),1.2,true)
 	channel_piece(pos,29 if knot>=0 else 21,knot)
 
+# A single soft contact under small objects uses the room's existing brush.
+func shade(at:Vector2,radii:Vector2)->void:
+	draw_texture_rect(preload("res://room_light.gd").wash_texture(),Rect2(at-radii,radii*2.),false,Color("#1726279b"))
+
 func net_shed()->void:
 	var w:Dictionary=g.world
 	var tucked:bool=w.get("cat_home",false)
