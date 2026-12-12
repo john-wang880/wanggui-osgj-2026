@@ -57,6 +57,9 @@ static func layout(m)->Array[Dictionary]:
 			var corner:Vector2=(at+delta-span*.5).round().clamp(area.position,area.end-span)
 			var box:=Rect2(corner,span)
 			var score:=box.get_center().distance_squared_to(at)
+			# Leave the open water between the two piers clear for precise drops.
+			if m.room=="street" and at.y>area.get_center().y and (at.x-area.get_center().x)*delta.x<0:
+				score+=span.x*span.x
 			if score>=best or used.any(func(other:Rect2)->bool:return other.intersects(box)):continue
 			best=score
 			choice=box
@@ -78,6 +81,7 @@ static func layout(m)->Array[Dictionary]:
 
 static func draw(m)->void:
 	var labels:Array[Dictionary]=m.legends
+	var hover:String=m.fold.preview(m)
 	var size_:=15 if m.cached_expanded else 12
 	for entry in labels:
 		var box:Rect2=entry.box
@@ -86,7 +90,11 @@ static func draw(m)->void:
 		Ink.wash(m,at,Vector2(box.size.x*.74+5.,box.size.y*.86),.55)
 		var pos:Vector2=(at+Vector2(-box.size.x*.5+3.,size_*.35)).round()
 		m.draw_string_outline(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,3,Color("#102422ed"))
-		m.draw_string(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,CREAM)
+		var hot:bool=entry.id==hover
+		m.draw_string(FACE,pos,entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,GOLD if hot else CREAM)
+		if hot:
+			var start:=Vector2(box.position.x+3.,box.end.y)
+			m.draw_line(start,start+Vector2(box.size.x-6.,0),GOLD,1.5,true)
 		var end:Vector2=entry.point.clamp(box.position,box.end)
 		if end.distance_squared_to(entry.point)>100.:
 			m.draw_line(entry.point,end,GOLD,1.,true)

@@ -5,18 +5,20 @@ var pending := false
 var rejected := false
 var pending_point := Vector2.ZERO
 var pending_room := ""
+var landmark := ""
 var previous_target := ""
 var previous_note := ""
 var previous_mark: Dictionary = {}
 
 
-func choose(g, world_point: Vector2) -> void:
+func choose(g, world_point: Vector2, name_id := "") -> void:
+	landmark = name_id
 	pending = false
 	rejected = false
-	if not world_point.is_finite() or not Rect2(Vector2.ZERO, g.Map.SIZE[g.room]).has_point(world_point) or not g.Map.on_floor(g.room, world_point, g.world):
+	if not world_point.is_finite() or not Rect2(Vector2.ZERO, g.Map.SIZE[g.room]).has_point(world_point) or (landmark.is_empty() and not g.Map.on_floor(g.room, world_point, g.world)):
 		finish(g, "这里落不了脚。",true)
 		return
-	if not g.can_stand(world_point):
+	if landmark.is_empty() and not g.can_stand(world_point):
 		finish(g, "这里有人挡着，往旁边挪一点。",true)
 		return
 	pending_room = g.room
@@ -27,9 +29,15 @@ func choose(g, world_point: Vector2) -> void:
 	pending = true
 	var nav = g.minimap.walking_route
 	nav.configure(g)
-	var path:PackedVector2Array=nav.links.short_path(g,g.hero,world_point,nav.people)
+	var path:=PackedVector2Array()
+	if landmark.is_empty():
+		path=nav.links.short_path(g,g.hero,world_point,nav.people)
+	else:
+		path=nav.early_path(g,g.local_spots[landmark])
+		if path.is_empty() and g.can_stand(world_point):
+			path=nav.links.short_path(g,g.hero,world_point,nav.people)
 	if not path.is_empty():
-		g.Mark.pin_point(g, world_point)
+		g.Mark.pin_point(g, path[-1])
 		nav.use_mark_path(g.Mark.ID,path,true)
 		finish(g, "已记下落脚处。")
 	elif nav.built:
@@ -55,7 +63,15 @@ func tick(g, expanded: bool) -> void:
 
 
 func confirm(g, nav) -> void:
-	var path:PackedVector2Array=nav.find_path(g,{"id":g.Mark.ID,"p":pending_point}) if g.can_stand(pending_point) else PackedVector2Array()
+	var path:=PackedVector2Array()
+	if not landmark.is_empty():
+		# A name can sit over water or a roof. Use the same reachable approach
+		# as an interaction, then mark the last stone on the path without acting.
+		if g.local_spots.has(landmark) and not g.Mark.landmark_name(g,landmark).is_empty():
+			path=nav.find_path(g,g.local_spots[landmark])
+			if not path.is_empty():pending_point=path[-1]
+	elif g.can_stand(pending_point):
+		path=nav.find_path(g,{"id":g.Mark.ID,"p":pending_point})
 	if path.is_empty():
 		finish(g, "从这边走不到那里。",true)
 		return

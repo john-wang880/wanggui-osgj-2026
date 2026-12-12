@@ -10,8 +10,42 @@ const TAB := Rect2(95,0,73,27)
 var latched := false
 var dragging := false
 var hover := Vector2.INF
+var grab := Vector2.INF
+var focused := ""
+
+func cycle(map,step:int)->void:
+	var choices:=PackedStringArray()
+	for entry in map.legends:
+		if entry.box.has_area():choices.append(entry.id)
+	if choices.is_empty():return
+	var index:=choices.find(focused)
+	if index<0:index=-1 if step==1 else 0
+	focused=choices[posmod(index+step,choices.size())]
+	map.pencil.position=map.map_point(map.g.local_spots[focused].p)
+	map.pencil.visible=true
+	map.queue_redraw()
+
+func select(map,id:String)->void:
+	hover=Vector2.INF
+	map.aiming=false
+	focused=""
+	map.pencil.visible=false
+	map.picker.choose(map.g,map.g.local_spots[id].p,id)
+	map.queue_redraw()
+
+func point_name(map,at:Vector2)->String:
+	if not latched or not map.cached_expanded or map.aiming or not at.is_finite():return ""
+	for item in map.legends:
+		if item.box.has_area() and item.box.grow(-3.).has_point(at):return item.id
+	return ""
+
+func preview(map)->String:
+	if map.aiming:return focused
+	if dragging and grab.distance_squared_to(hover)>25.:return ""
+	return point_name(map,hover)
 
 func reset() -> void:
+	focused=""
 	latched = false
 	dragging = false
 	hover = Vector2.INF
@@ -42,7 +76,7 @@ func on_trip(g) -> bool:
 
 func can_go(map) -> bool:
 	var g = map.g
-	if dragging or map.picker.pending or map.picker.rejected: return false
+	if dragging or map.picker.pending or map.picker.rejected or not preview(map).is_empty(): return false
 	if g.guide_target != g.Mark.ID or g.map_mark.get("room","") != g.room: return false
 	if not g.map_mark.get("from_map",false) or g.punt.aboard(g) or g.hold: return false
 	return not g.scene_walk.at_pin(g,g.Mark.ID)
@@ -79,12 +113,15 @@ func control(map, e: InputEvent) -> bool:
 	var at: Vector2=map.make_input_local(e).position
 	var on_paper: bool=map.paper_rect().has_point(at)
 	if e is InputEventMouseMotion:
-		if GO.has_point(hover)!=GO.has_point(at) or CLOSE.has_point(hover)!=CLOSE.has_point(at):
-			map.queue_redraw()
+		var before:=preview(map)
+		var changed:=GO.has_point(hover)!=GO.has_point(at) or CLOSE.has_point(hover)!=CLOSE.has_point(at)
 		hover=at
+		if changed or before!=preview(map):map.queue_redraw()
 		if not map.aiming:
 			map.pencil.visible=on_paper
-			if on_paper: map.pencil.position=at
+			if on_paper:
+				var id:=preview(map)
+				map.pencil.position=map.map_point(g.local_spots[id].p) if g.local_spots.has(id) else at
 		return true
 	if not e is InputEventMouseButton: return false
 	if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
@@ -95,12 +132,16 @@ func control(map, e: InputEvent) -> bool:
 		if dragging:
 			dragging=false
 			map.pencil.visible=on_paper
-			if on_paper: map.try_place(at)
+			var id:=point_name(map,at)
+			if on_paper and not id.is_empty() and grab.distance_squared_to(at)<=25. and id==point_name(map,grab) and g.local_spots.has(id):
+				select(map,id)
+			elif on_paper:map.try_place(at)
 			map.queue_redraw()
 		return true
 	if CLOSE.has_point(at) or (latched and not Rect2(Vector2.ZERO,map.OPEN_SIZE).has_point(at)):
 		close(map)
 	elif on_paper:
+		grab=at;hover=at;focused=""
 		dragging=true
 		map.aiming=false
 		map.pencil.visible=true

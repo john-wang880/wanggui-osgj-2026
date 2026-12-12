@@ -121,6 +121,9 @@ func try_place(at:Vector2) -> bool:
 	return true
 
 func aim_step(direction:Vector2,amount:float) -> void:
+	if not fold.focused.is_empty() and not direction.is_zero_approx():
+		fold.focused=""
+		queue_redraw()
 	var allowed:=paper_rect().grow(-1)
 	pencil.position=(pencil.position+direction*amount).clamp(allowed.position,allowed.end)
 
@@ -132,6 +135,7 @@ func route_input(event:InputEvent) -> bool:
 	var key:Key=event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
 	if key==KEY_TAB:
 		if event.pressed and not event.echo:
+			fold.focused=""
 			aiming=not aiming
 			pencil.visible=aiming
 			if aiming:
@@ -141,6 +145,9 @@ func route_input(event:InputEvent) -> bool:
 			queue_redraw()
 		return true
 	if not aiming:return false
+	if key in [KEY_J,KEY_K]:
+		if event.pressed and not event.echo:fold.cycle(self,1 if key==KEY_K else -1)
+		return true
 	if key in [KEY_W,KEY_UP,KEY_A,KEY_LEFT,KEY_S,KEY_DOWN,KEY_D,KEY_RIGHT]:
 		if event.pressed and not event.echo:
 			var dir:=Vector2.DOWN
@@ -152,7 +159,9 @@ func route_input(event:InputEvent) -> bool:
 		return true
 	if key in [KEY_ENTER,KEY_KP_ENTER,KEY_E,KEY_SPACE]:
 		if key==KEY_E and not event.pressed:return false
-		if event.pressed and not event.echo:try_place(pencil.position)
+		if event.pressed and not event.echo:
+			if g.local_spots.has(fold.focused):fold.select(self,fold.focused)
+			else:try_place(pencil.position)
 		return true
 	if key==KEY_ESCAPE:
 		if event.pressed and not event.echo:
@@ -193,7 +202,7 @@ func sync(delta:=0.0)->void:
 		if picker.pending:picker.tick(g,false)
 		return
 	if room!=g.room:
-		aiming=false;pencil.visible=false;fold.dragging=false
+		aiming=false;pencil.visible=false;fold.dragging=false;fold.focused=""
 		picker.rejected=false;picker.feedback=""
 	# Leave space for the first meal and a drawing held up to the scene.
 	# Pinned routes and pencil marks always keep their real map coordinates.

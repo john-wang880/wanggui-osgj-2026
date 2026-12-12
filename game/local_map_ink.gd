@@ -57,12 +57,15 @@ static func sheet(m) -> void:
 	m.draw_line(Vector2(edge,21),Vector2(354,21),Color("#dbbe873f"),1.)
 	title(m,Vector2(390,26),"Esc  收图" if m.fold.latched else "松开 M 收图",15,BRASS if m.fold.CLOSE.has_point(m.fold.hover) else PAPER)
 	var words: String=m.picker.feedback
-	if m.fold.dragging: words="松手落签，移出图外取消"
-	elif m.aiming: words="方向键移笔    E 落签    Tab 返回"
-	elif words=="": words="点按或拖动落签    Tab 用键盘"
+	var id:String=m.fold.preview(m)
+	if m.aiming and not id.is_empty():words="J / K 换地名    E 落签   ·   "+m.g.Mark.landmark_name(m.g,id)
+	elif not id.is_empty():words="点地名落签   ·   "+m.g.Mark.landmark_name(m.g,id)
+	elif m.fold.dragging: words="松手落签，移出图外取消"
+	elif m.aiming: words="J / K 地名    方向键移笔    E 落签"
+	elif words=="": words="点地名或拖动落签    Tab 用键盘" if m.fold.latched else "点按或拖动落签    Tab 用键盘"
 	var tint := RED if m.picker.rejected and not m.fold.dragging and not m.aiming else PAPER
 	if m.fold.can_go(m):
-		if not m.aiming:
+		if not m.aiming and id.is_empty():
 			var near: String=m.g.map_mark.get("near","")
 			words = "落签处  ·  "+near if near!="" else "选好了落脚处。"
 		var hot: bool = m.fold.GO.has_point(m.fold.hover)
