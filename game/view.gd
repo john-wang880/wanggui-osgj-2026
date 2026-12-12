@@ -116,9 +116,9 @@ const ACTIONS={
 }
 
 func nearby_caption(b:Dictionary)->String:
-	if b.id == g.stub.ID: return "E　收起渡条　 R　看看桌角"
-	if b.id=="exit" and g.room=="home":return "E　去水街　 R　给门垫木楔"
-	if b.id=="lamp" and g.bank_hook.available(g):return "N　伸钩下水　 E　蹲下细看"
+	if b.id == g.stub.ID: return "E　收起渡条"
+	if b.id=="exit" and g.room=="home":return "E　去水街"
+	if b.id=="lamp" and g.bank_hook.available(g):return "N　伸钩下水"
 	if b.id==g.jianzi.ID:return "E　踢门前的花毽"
 	if b.id==g.kite.ID:return "E　拿起娘糊的纸燕"
 	if b.id==g.vat.ID:return "E　到浆槽边抄纸"
@@ -136,20 +136,20 @@ func nearby_caption(b:Dictionary)->String:
 	if id.begins_with("yard_"):return "E　"+g.Map.Court.name_for(g,id)
 	if g.Sketch.LOOKOUTS.has(id):return "R　照着草图看"
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
-	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠　 R　另系木片"
-	if id=="bridge":return "E　扶栏看看　 L　贴栏寻声" if not g.knocking.listening else "L　贴栏寻声　 R　停听"
+	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠"
+	if id=="bridge":return "E　扶栏看看" if not g.knocking.listening else "L　贴栏寻声"
 	if id==g.tofu.HOME:return "E　看看灶边的青盘" if g.world.has("tofu_fried") else ("E　回到铁锅旁" if g.world.has("tofu_frying") else "E　看看灶边的荷叶包")
 	if id==g.fog_ferry.ID:return "E　问问船上的周伯"
 	if id==g.fish_pen.ID:return "E　俯身看活水鱼围"
 	if id=="fishing_rod":return "E　坐到石阶上钓鱼"
 	if id=="river_skiff":return "E　解缆划船"
 	if id in g.punt.IDS:return "E　解缆撑排" if g.punt.IDS[g.punt.dock(g.world)]==id else "E　查看空桩"
-	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片　 R　俯身辨声"
+	if id=="plank":return "松开 E　放开木片" if g.hold else "按住 E　压住木片"
 	var action:String=ACTIONS.get(id,b.label)
 	match id:
 		"rice_bench":action="把碗搁回矮凳" if g.Map.Supper.where(g.world)=="hand" else "端起爹的饭碗"
 		"chair":
-			if g.bowl_setting.may_open(g):action="放好饭碗　 R 亲手摆碗" if g.Map.Supper.where(g.world)=="hand" else "看看爹的椅子　 R 摆碗"
+			if g.bowl_setting.may_open(g):action="放好饭碗" if g.Map.Supper.where(g.world)=="hand" else "看看爹的椅子"
 		"board_rim":action="看看踏板" if g.board.locked(g.world) else "试压踏板" if g.board.down(g.world) else ("用长钩带拉环" if g.active=="hook" else "探看拉环")
 		"board_pin":action="查看锁销" if g.board.locked(g.world) else "推入短链销"
 		"board_ring":action="将绳套上墙环" if g.world.get("board_line",false) and not g.board.down(g.world) else "看墙环"
@@ -157,7 +157,7 @@ func nearby_caption(b:Dictionary)->String:
 		"board_post":action="试一试木桩"
 		"board_helper":action="和茶伯一起放板"
 		"teaman":action="看茶伯的空椅" if g.board.helping(g.world) else "和茶伯说话"
-		"ferry_board":action=("收下招船板　 R　听沈娘敲船" if g.local_spots.has("boatwoman") else "收下招船板") if g.world.get("ferry_board_up",false) else "竖起招船板"
+		"ferry_board":action="收下招船板" if g.world.get("ferry_board_up",false) else "竖起招船板"
 		"scoop_post":action="和沈娘收网" if g.world.get("landing_in_net",false) else "托起桩上的兜网"
 		"shed_table":action="托起来看网眼"
 		"shed_boat":action="看看缆桩旁"
@@ -202,22 +202,15 @@ func passing_words()->void:
 	if not Rect2(-8,0,976,505).has_point(speak_at):return
 	var replies:Array=g.greeting.reply.actions(g)
 	if not replies.is_empty():g.greeting.reply.draw(self,g,replies);return
-	var can_talk:bool=g.closest().get("id","")==id
 	var words:String=g.greeting.words
-	var reply:="E  和"+str(b.label)+"说话"
-	if can_talk:
-		var next:Dictionary=g.next_spot(b)
-		if not next.is_empty():reply+="    F  "+next_target_label(next)
 	var w:=SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+24
-	if can_talk:w=maxf(w,SANS.get_string_size(reply,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24)
 	var x:=clampf(speak_at.x-w*.5,12,948-w)
-	var height:=48.0 if can_talk else 32.0
+	var height:=34.0
 	var y:=clampf(speak_at.y-139-height,9,361)
 	if g.show_minimap and x+w>736 and y<136:
 		x=maxf(12,731-w)
 	Voice.callout(self, g, Rect2(x, y, w, height), speak_at.x)
 	label_text(Vector2(x+12,y+22),words,16,CREAM)
-	if can_talk:label_text(Vector2(x+12,y+42),reply,13,GOLD)
 
 func prompt_icon(pos:Vector2,person:bool)->void:
 	if person:
@@ -244,31 +237,24 @@ func focus_point(spot:Dictionary)->Vector2:
 			"plank":return g.knocking.POST + Vector2(-15,-9)
 	return spot.p - Vector2(0,9.0/g.zoom_factor)
 
-func nearby()->void:
-	var b:Dictionary=g.closest()
-	if b.is_empty() or b.id==g.greeting.speaker or (b.id==g.hoop.ID and g.hoop.upright):return
-	var anchor:Vector2=(focus_point(b)-g.cam)*g.zoom_factor
-	if Rect2(13,65,934,400).has_point(anchor):
-		draw_arc(anchor,7,0,TAU,20,Color("#292b23"),3,true)
-		draw_arc(anchor,7,0,TAU,20,GOLD,1.6,true)
-		draw_circle(anchor,2,GOLD,true,-1,true)
-	var s:=nearby_caption(b)
-	var split:=s.find("　")
-	var key:=s.left(split) if split>=0 else "E"
-	var action:=s.substr(split+1) if split>=0 else s
-	var next:Dictionary={} if g.hold else g.next_spot(b)
-	var kw:=maxf(25,SANS.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+10)
-	var aw:=SANS.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
-	var width:=kw+aw+33
-	var next_words:="" if next.is_empty() else next_target_label(next)
-	if not next.is_empty():width=maxf(width,68+SANS.get_string_size(next_words,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)
-	var y:=464 if not next.is_empty() else 492
-	draw_rect(Rect2(18,y,width,58 if not next.is_empty() else 31),Color("#182f2df2"))
-	draw_key(Vector2(26,y+5),key,kw)
-	label_text(Vector2(35+kw,y+22),action,16,CREAM)
-	if not next.is_empty():
-		draw_key(Vector2(26,y+31),"F",25)
-		label_text(Vector2(61,y+47),next_words,14,MINT)
+func secondary_action(b: Dictionary) -> Array:
+	match b.id:
+		"exit":
+			if g.room == "home": return ["R", "给门垫木楔"]
+		"lamp":
+			if g.bank_hook.available(g): return ["E", "蹲下细看"]
+		"inlet":
+			if g.world.rag and g.active == "float": return ["R","另系木片"]
+		"bridge": return ["R","停听"] if g.knocking.listening else ["L","贴栏寻声"]
+		"plank":
+			if not g.hold: return ["R","俯身辨声"]
+		"chair":
+			if g.bowl_setting.may_open(g):
+				return ["R","亲手摆碗" if g.Map.Supper.where(g.world)=="hand" else "摆碗"]
+		"ferry_board":
+			if g.local_spots.has("boatwoman") and g.world.get("ferry_board_up",false): return ["R","听沈娘敲船"]
+	if b.id == g.stub.ID: return ["R", "看看桌角"]
+	return []
 
 func keyboard_page()->void:
 	draw_rect(Rect2(0,0,960,540),Color("#0e201f93"))
@@ -324,14 +310,15 @@ func hud()->void:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
 	if g.notice_time>0 and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
 		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
-		rect(480-sw*.5,422,sw,34,Color("#182e43f2"));center(Vector2(480,445),g.notice,16,CREAM)
+		draw_texture_rect(g.piling.PAPER,Rect2(480-sw*.5-6,414,sw+12,42),false,Color("#102c29ee"))
+		center(Vector2(480,441),g.notice,16,CREAM)
 	var carried:String=g.world.get("yard_load","") if g.room=="court" else ""
 	var item:String="湿布角" if carried=="cloth" else ("空竹筐" if carried=="basket" else (str(g.Story.ITEMS[g.active]) if g.active!="hands" else ""))
 	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":item="爹的饭碗"
 	if not item.is_empty() and (g.active!="whistle" or not g.whistle.available(g)):
 		var w:=SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var edge:=730.0 if g.world.has("pocket_ties") else 822.0
-		draw_rect(Rect2(edge-w,492,w,30),Color("#34483ded"))
+		draw_texture_rect(g.piling.PAPER,Rect2(edge-w,490,w,34),false,Color("#193531ed"))
 		label_text(Vector2(edge-w+11,512),item,15,CREAM)
 	g.pocket.hud(self,g)
 	g.umbrella.hud(self,g)
@@ -344,15 +331,8 @@ func hud()->void:
 		var sound_words:String="木片压住了，只剩流水。" if g.hold else ("笃　·　"+g.knocking.direction(g.hero) if g.knocking.pulse>0 else "水声……")
 		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
 		label_text(Vector2(36,434),sound_words,15,CREAM)
-	if g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened:
-		var offer: bool = g.bowl_setting.first_offer(g)
-		draw_texture_rect(TITLE_SHADE, Rect2(0, 489, 429 if offer else 180, 39), false)
-		draw_key(Vector2(26,497), "WASD", 47)
-		label_text(Vector2(84,514), "走动", 16, CREAM)
-		if offer:
-			draw_key(Vector2(143,497), "空格", 42)
-			label_text(Vector2(196,514), "给爹留饭", 16, CREAM)
-	nearby();passing_words()
+	g.prompts.paint(self,g)
+	passing_words()
 	g.mother_walk.prompt(self,g)
 	g.heel_walk.hud(self,g)
 	g.bell_cat.hud(self,g)

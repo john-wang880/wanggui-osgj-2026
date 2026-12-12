@@ -141,6 +141,7 @@ var lamp_fiber:=preload("res://lamp_fiber.gd").new()
 var bank_hook:=preload("res://bank_hook.gd").new()
 var greeting:=preload("res://street_greeting.gd").new()
 var local_spots:Dictionary={}
+var prompts := preload("res://walk_prompt.gd").new()
 var scene_walk:=preload("res://scene_walk.gd").new()
 var chosen_spot:=""
 const Mark=preload("res://map_mark.gd")
@@ -445,6 +446,7 @@ func _notification(what:int)->void:
 		landing.release_pull()
 		tide_window.dragging=false
 		rubbing.release_pad()
+		prompts.reset()
 		release_plank();running=false;minimap.cancel_map_key()
 func begin(fresh:bool)->void:
 	umbrella.pulse=0;umbrella.checked_zone=-1;umbrella.dragging=false;umbrella.unfocused=false
@@ -499,7 +501,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	if target!=room and screen not in ["title","overwrite","samples"] and mother_walk.mode in ["hand","waiting"]:mother_walk.capture_state(self)
 	var put_bowl_down:bool=room=="home" and target!="home" and Map.Supper.where(world)=="hand"
 	if put_bowl_down:world.erase("rice_place")
-	scene_walk.stop();scene_walk.hover_id="";handoff.cancel()
+	scene_walk.stop();scene_walk.hover_id="";handoff.cancel();prompts.reset()
 	greeting.clear();chosen_spot=""
 	testimony.pending = -1
 	release_plank();knocking.end_listening();knocking.stop()
@@ -823,9 +825,10 @@ func _process(dt:float)->void:
 	greeting.update(self,dt)
 	scene_view.sync()
 	var old_route:int=minimap.walking_route.revision
+	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)
 	scene_view.pin_steps.sync(self)
-	if old_route!=minimap.walking_route.revision:renderer.queue_redraw()
+	if old_route!=minimap.walking_route.revision or was_expanded!=minimap.expanded:renderer.queue_redraw()
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
 	var redraw:=change_screen
 	if screen=="walk":
@@ -1013,6 +1016,24 @@ func detail(id:String)->void:
 	if id in Story.DETAIL:say("阿澄",Story.DETAIL[id][0]);persist()
 	elif id in ["home","tea","exit"]:alert("靠近门口按 E，"+str(local_spots[id].label)+"。")
 	elif id=="gateback":say("阿澄","门闩就在手边，抬起来就能回水街。" if not world.gate_open else "过了这道门，就是东岸水街。")
+func walk_action(k: Key) -> void:
+	match k:
+		KEY_SPACE:
+			if bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
+		KEY_E: interact()
+		KEY_F: cycle_spot()
+		KEY_N:
+			if bank_hook.available(self): bank_hook.enter(self)
+		KEY_L:
+			if bridge_listen.available(self): bridge_listen.open(self)
+		KEY_R:
+			var b:=closest()
+			if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
+				source=b.id;Sketch.see(self,b.id)
+			elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id not in ["plank","drift_west"])):
+				knocking.toggle(self)
+			elif not b.is_empty():source=b.id;detail(b.id)
+
 func interact()->void:
 	if punt.aboard(self):punt.action(self);return
 	var near:=closest()
@@ -1106,6 +1127,7 @@ func present_to(id:String)->bool:
 	if id=="teaman" and notes.has("water"):Story.run(self,"teafloat");return true
 	return false
 func release_plank()->void:
+	prompts.holding = false
 	if not hold:return
 	hold=false;beat=2.08;fact("plank");alert("手一松，流水又推着木片拍桩。",4.2);persist()
 func carried_items()->Array:
@@ -1379,6 +1401,10 @@ func _input(e:InputEvent)->void:
 		if e.keycode in [KEY_SPACE,KEY_ENTER] or e.physical_keycode in [KEY_SPACE,KEY_ENTER]:
 			renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
+	if screen=="walk" and e is InputEventMouse and prompts.pointer(self,e,renderer.make_input_local(e).position):
+		if e is InputEventMouseButton: renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="door_wedge":
@@ -1769,6 +1795,9 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if not e is InputEventKey:return
 	var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+	if e.pressed and prompts.hover != KEY_NONE:
+		prompts.hover = KEY_NONE
+		renderer.queue_redraw()
 	if e.pressed and scene_walk.hover_id!="":
 		scene_walk.hover_id="";renderer.queue_redraw()
 	if k==KEY_SHIFT:running=e.pressed;return
@@ -1908,15 +1937,12 @@ func _input(e:InputEvent)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
-			KEY_SPACE:
-				if bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
+			KEY_E,KEY_F,KEY_R,KEY_L,KEY_SPACE: walk_action(k)
 			KEY_T:
 				if bamboo_inlet.offer(self):bamboo_inlet.board(self)
 				elif bamboo_inlet.at_quay(self):bamboo_inlet.home(self)
 				elif market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
-			KEY_L:
-				if bridge_listen.available(self):bridge_listen.open(self)
 			KEY_U:
 				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
 			KEY_K:hoop.push(self)
@@ -1931,15 +1957,6 @@ func _input(e:InputEvent)->void:
 			KEY_G:release_plank();open_chart()
 			KEY_H:
 				release_plank();open_book();show_hint(false)
-			KEY_E:interact()
-			KEY_F:cycle_spot()
-			KEY_R:
-				var b:=closest()
-				if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
-					source=b.id;Sketch.see(self,b.id)
-				elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id not in ["plank","drift_west"])):
-					knocking.toggle(self)
-				elif not b.is_empty():source=b.id;detail(b.id)
 			KEY_1,KEY_2:pocket.pull(self,0 if k==KEY_1 else 1)
 			KEY_Q:pocket.open(self)
 			KEY_TAB:open_book()

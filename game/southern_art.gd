@@ -3,11 +3,21 @@ const MARKET=preload("res://assets/market.png")
 const MARSH=preload("res://assets/marsh.png")
 
 func signpost(at:Vector2,words:String)->void:
-	timber(at,at-Vector2(0,41),5)
-	var x:=at.x-30
-	draw_rect(Rect2(x,at.y-46,60,20),Color("#3e4334"))
-	draw_rect(Rect2(x+1,at.y-45,58,18),Color("#e0c79a"),false,1)
-	center(Vector2(at.x,at.y-31),words,13,CREAM)
+	var foot := at - Vector2(0,36)
+	var half := maxf(22, 6.5*words.length()+10)
+	timber(at-Vector2(0,2),foot-Vector2(0,14),5)
+	var edge := PackedVector2Array([foot+Vector2(-half,-10),foot+Vector2(half-4,-11),
+		foot+Vector2(half,-8),foot+Vector2(half-1,10),foot+Vector2(-half+3,11),foot+Vector2(-half,8)])
+	draw_colored_polygon(edge,Color("#68432b"))
+	draw_polyline(edge,Color("#3d291d"),1.5,true)
+	draw_line(edge[0]+Vector2(2,1),edge[1]+Vector2(-1,1),Color("#e9bc78"),1.5,true)
+	draw_line(edge[4]-Vector2(0,1),edge[3]-Vector2(0,1),Color("#ae8054"),1,true)
+	for side in [-1,1]:
+		var nail := foot+Vector2((half-4)*side,0)
+		draw_circle(nail,1.8,Color("#382e21"),true,-1,true)
+		draw_circle(nail-Vector2(0,.7),1,Color("#d8b581"),true,-1,true)
+	center(foot+Vector2(0,6),words,13,Color("#321e17"),true)
+	center(foot+Vector2(0,5),words,13,Color("#ffe7b8"),true)
 
 func stair_sign(at:Vector2,s:String)->void:
 	var left:=at+Vector2(-16,-7)

@@ -12,6 +12,8 @@ const WATER=Color("#aab9a1b8")
 const PATH_COLOR=Color("#e9d8a6a3")
 const GOLD=Color("#ad5438")
 const TEXT=Color("#393b30")
+const JADE := Color("#123333ef")
+const CREAM := Color("#ffebc1")
 const BOUNDS={
 	"court":Rect2(35,315,1460,505),
 	"hinge":Rect2(0,170,1536,677),
@@ -260,17 +262,17 @@ func draw_painted_map(paper:Rect2)->void:
 func _draw()->void:
 	if room=="":return
 	if not cached_open:
-		draw_texture_rect(PAPER,Rect2(SIZE.x-69,0,69,25),false)
-		caption(Vector2(SIZE.x-59,18),"M  地图",13,TEXT);return
+		draw_texture_rect(PAPER,Rect2(SIZE.x-69,0,69,25),false,JADE)
+		caption(Vector2(SIZE.x-59,18),"M  地图",13,CREAM);return
 	var size:=OPEN_SIZE if cached_expanded else SIZE
 	if cached_expanded and not picker.feedback.is_empty():size.y+=21
 	draw_texture_rect(PAPER,Rect2(Vector2(1,3),size),false,Color("#302b2468"))
-	draw_texture_rect(PAPER,Rect2(Vector2.ZERO,size),false)
+	draw_texture_rect(PAPER,Rect2(Vector2.ZERO,size),false,Color.WHITE if cached_expanded else JADE)
 	var paper:=paper_rect()
 	draw_rect(paper,WATER)
 	draw_painted_map(paper)
-	caption(Vector2(11,19),Places.NAMES[room],14,TEXT)
-	caption(Vector2(size.x-83,18),"松开 M 收图" if cached_expanded else "长按 M 展开",12,Color("#5a5b49"))
+	caption(Vector2(11,19),Places.NAMES[room],14,TEXT if cached_expanded else CREAM)
+	caption(Vector2(size.x-83,18),"松开 M 收图" if cached_expanded else "长按 M 展开",12,Color("#5a5b49") if cached_expanded else Color("#c1d6c9"))
 	if cached_expanded:
 		var controls:="方向键 / WASD 移笔　 E 落签　 Tab 返回行走" if aiming else "点地面落签　 Tab 用键盘选点"
 		caption(Vector2(12,209),controls,14,TEXT)

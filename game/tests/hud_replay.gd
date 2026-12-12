@@ -47,9 +47,14 @@ func run()->void:
 	g=load("res://main.tscn").instantiate();g.save_path=prefix+".scratch.cfg";root.add_child(g)
 	g.set_process(false);g.set_physics_process(false)
 	await RenderingServer.frame_post_draw;g.begin(true);g.renderer.draw.connect(count_draw)
+	# Advance gameplay manually but freeze shader TIME between the two
+	# renders. Rain rings and reflections otherwise move in the comparison.
+	var speed := Engine.time_scale
+	Engine.time_scale = 0.0
 	await segment("alley",Vector2(175,680),345,KEY_D)
 	await segment("loft",Vector2(280,642),252,KEY_D)
 	await segment("street",Vector2(554,513),84,KEY_D)
+	Engine.time_scale = speed
 	var result:={"normal_draws":normal_draws,"compared_frames":samples,"different":mismatches,"trace":trace,"image_hashes":snapshots}
 	var file:=FileAccess.open(prefix+".json",FileAccess.WRITE);file.store_string(JSON.stringify(result));file.close()
 	print("HUD_REPLAY draws=",normal_draws," samples=",samples," mismatches=",mismatches)

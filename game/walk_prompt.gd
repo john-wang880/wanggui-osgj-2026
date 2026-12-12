@@ -1,0 +1,128 @@
+extends RefCounted
+
+# One source of rectangles for drawing and pointer input. Classify the
+# secondary action at the same place as the primary one, before layout.
+const ZONE := Rect2(0,451,389,89)
+const RICE := Color("#fff2d8")
+const AMBER := Color("#ffdb91")
+const JADE := Color("#c1ded3")
+const INK := Color("#0e2826")
+const KEYS := {"E":KEY_E,"R":KEY_R,"N":KEY_N,"L":KEY_L,"F":KEY_F,"按住 E":KEY_E,"松开 E":KEY_E,"空格":KEY_SPACE}
+var hover := KEY_NONE
+var holding := false
+
+func reset() -> void:
+	hover = KEY_NONE
+	holding = false
+
+func active_spot(g) -> Dictionary:
+	if g.screen != "walk" or g.punt.aboard(g) or g.minimap.expanded or g.handoff.dragging or g.bowl_setting.dragging_bowl(): return {}
+	var b: Dictionary = g.closest()
+	if b.is_empty() or g.greeting.reply.opened or (b.id == g.hoop.ID and g.hoop.upright): return {}
+	return b
+
+func choice(v, name: String, words: String, x: float, y: float, small := false) -> Dictionary:
+	var n := 15 if small else 17
+	var radius := 12 if small else 14
+	var icon: float = float(radius*2) if name.length() == 1 else v.SANS.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+15.
+	var width: float = icon+v.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x+25.
+	return {"code": KEYS.get(name, KEY_NONE), "name":name,"words":words,"icon":icon,"small":small,
+		"box":Rect2(x,y,width,34 if small else 38)}
+
+func layout(v,g,b: Dictionary) -> Array:
+	var rows := []
+	if b.is_empty():
+		if g.bowl_setting.first_offer(g):
+			rows.append(choice(v,"空格","给爹留饭",145,488))
+		return rows
+	var alt: Dictionary = {} if g.hold else g.next_spot(b)
+	var y := 456 if not alt.is_empty() else 488
+	var primary: String = v.nearby_caption(b)
+	var split := primary.find("　")
+	var name := primary.left(split) if split > 0 else "E"
+	var words := primary.substr(split+1) if split > 0 else primary
+	var first := choice(v,name,words,18,y)
+	rows.append(first)
+	var second: Array = v.secondary_action(b)
+	if not second.is_empty():
+		rows.append(choice(v,second[0],second[1],first.box.end.x+6,y))
+	if not alt.is_empty():
+		rows.append(choice(v,"F",v.next_target_label(alt),18,495,true))
+	return rows
+
+func hit(v,g,at: Vector2) -> Key:
+	if not ZONE.has_point(at) or g.screen != "walk" or g.minimap.expanded or g.punt.aboard(g) or g.handoff.slot >= 0 or g.bowl_setting.drag_from_room: return KEY_NONE
+	for item in layout(v,g,active_spot(g)):
+		if item.box.has_point(at): return item.code
+	return KEY_NONE
+
+func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
+	if e is InputEventMouseMotion:
+		var next := hit(g.renderer,g,at)
+		if next != hover:
+			hover = next
+			g.renderer.queue_redraw()
+		if hover != KEY_NONE:
+			g.scene_walk.hover_id = ""
+			return true
+		return false
+	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return false
+	if not e.pressed:
+		if not holding: return false
+		holding = false
+		g.release_plank()
+		return true
+	if g.hold: return false
+	var code := hit(g.renderer,g,at)
+	if code == KEY_NONE: return false
+	g.scene_walk.stop()
+	g.scene_walk.hover_id = ""
+	hover = KEY_NONE
+	g.walk_action(code)
+	holding = g.hold
+	return true
+
+func paint_choice(v, item: Dictionary) -> void:
+	var box: Rect2 = item.box
+	var icon: float = item.icon
+	var hot: bool = item.code == hover
+	var small: bool = item.small
+	var text := JADE if small else RICE
+	var gold := AMBER if not small else JADE
+	var point := Vector2(box.position.x+6+icon*.5,box.get_center().y)
+	if hot:
+		v.draw_texture_rect(v.g.piling.PAPER,box,false,Color("#38605de3"))
+		text = AMBER
+	if item.name.length() == 1:
+		v.draw_circle(point,icon*.5, gold if hot else INK,true,-1,true)
+		v.draw_arc(point,icon*.5,0,TAU,36,gold,1.4,true)
+		v.center(point+Vector2(0,5),item.name,14 if small else 15,INK if hot else gold,true)
+	else:
+		v.draw_texture_rect(v.g.piling.PAPER,Rect2(point-Vector2(icon*.5,14),Vector2(icon,28)),false,Color("#efd7a9"))
+		v.center(point+Vector2(0,5),item.name,14,INK)
+	v.label_text(Vector2(box.position.x+icon+16,point.y+6),item.words,15 if small else 17,text)
+
+func paint(v,g) -> void:
+	var b := active_spot(g)
+	if not b.is_empty():
+		var pin: Vector2 = (v.focus_point(b)-g.cam)*g.zoom_factor
+		if b.get("person",false):
+			pin.y -= 80 if b.id=="douzi" else 111
+			if g.greeting.speaker != "" or g.scene_walk.hover_id==b.id: pin.y = -100
+		if Rect2(13,65,934,390).has_point(pin) and (g.notice_time <= 0 or pin.y < 409):
+			v.draw_circle(pin,11,Color("#102d28c6"),true,-1,true)
+			v.draw_arc(pin,11,0,TAU,32,AMBER,1.3,true)
+			v.prompt_icon(pin,b.get("person",false))
+	var first: bool = not g.minimap.expanded and g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened
+	if b.is_empty() and not first: return
+	var choices := layout(v,g,b)
+	var right := 142.
+	var y := 488.
+	for item in choices:
+		right = maxf(right,item.box.end.x)
+		y = minf(y,item.box.position.y)
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,y-6,right+114,539-y),false)
+	if first:
+		v.label_text(Vector2(24,513),"WASD",16,AMBER,true)
+		v.label_text(Vector2(90,513),"走动",17,RICE)
+	for item in choices: paint_choice(v,item)

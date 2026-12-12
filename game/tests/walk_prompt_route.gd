@@ -1,0 +1,77 @@
+extends "res://tests/scene_glance_route.gd"
+
+func button(code: Key) -> Vector2:
+	var ui = g.prompts
+	for action in ui.layout(g.renderer,g,ui.active_spot(g)):
+		if action.code == code:
+			check(ui.ZONE.encloses(action.box),"button fully clickable " + str(code))
+			var centre: Vector2 = action.box.get_center()
+			check(ui.hit(g.renderer,g,centre) == code,"hit test on the matching action")
+			return centre
+	check(false,"visible action for " + str(code) + " " + g.screen + " " + g.closest().get("id",""))
+	return Vector2.ZERO
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	dest = args[0]
+	graphics = args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file = dest.path_join("actions-%d.cfg"%Time.get_ticks_usec())
+	spawn()
+	tap(KEY_ENTER)
+	g._process(.6)
+	await capture("home")
+	var first := button(KEY_SPACE)
+	lift_at(first)
+	check(g.prompts.hover == KEY_SPACE and g.scene_walk.hover_id == "", "only the hovered action lights up")
+	await capture("offer")
+	click_book(first)
+	arrive()
+	check(g.screen=="bowl_setting","one click to begin the bowl scene")
+	tap(KEY_ESCAPE)
+	approach("chair")
+	g.greeting.clear()
+	await capture("chair")
+	click_book(button(KEY_R))
+	check(g.screen=="bowl_setting","secondary action reopens placement")
+	tap(KEY_ESCAPE)
+	approach("exit")
+	g.greeting.clear()
+	await capture("exit")
+	click_book(button(KEY_E))
+	check(g.screen=="walk" and g.room=="street","primary click crosses the threshold")
+	approach("boatwoman")
+	g.greeting.clear()
+	await capture("quay")
+	var next: Dictionary = g.next_spot(g.closest())
+	check(not next.is_empty(),"several interactions in reach")
+	if not next.is_empty():
+		var f := button(KEY_F)
+		key(KEY_M,true)
+		g._process(.36)
+		check(g.prompts.hit(g.renderer,g,f) == KEY_NONE,"the enlarged map owns input")
+		key(KEY_M,false)
+		g._process(.1)
+		click_book(f)
+		check(g.closest().id == next.id and not g.scene_walk.destination.is_finite(),"cycle without walking")
+	approach("plank")
+	g.greeting.clear()
+	var press := button(KEY_E)
+	mouse(press,true)
+	check(g.hold,"hold the wooden slat with the pointer")
+	await capture("held")
+	lift_at(Vector2(810,260))
+	mouse(Vector2(810,260),false)
+	check(not g.hold and g.notes.has("plank"),"release away from the button")
+	approach("bridge")
+	g.greeting.clear()
+	click_book(button(KEY_L))
+	check(g.screen=="bridge_listen","listen without a keyboard")
+	tap(KEY_ESCAPE)
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.25).timeout
+	cleanup()
+	await create_timer(.25).timeout
+	print("WALK_PROMPT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
