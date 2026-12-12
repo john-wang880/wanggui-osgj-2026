@@ -116,7 +116,7 @@ func paint(v,g) -> void:
 		var pin: Vector2 = (v.focus_point(b)-g.cam)*g.zoom_factor
 		if b.get("person",false):
 			pin.y -= 80 if b.id=="douzi" else 111
-			if g.greeting.speaker != "" or g.scene_walk.hover_id==b.id: pin.y = -100
+			if g.greeting.speaker != "" or g.scene_walk.hover_id==b.id or g.testimony.ask.available(g): pin.y = -100
 		if Rect2(13,65,934,390).has_point(pin) and (g.notice_time <= 0 or pin.y < 409):
 			v.prompt_icon(pin,b.get("person",false))
 	var first: bool = not g.minimap.expanded and g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened

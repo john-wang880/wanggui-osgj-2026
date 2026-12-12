@@ -13,6 +13,7 @@ const TOPICS := ["asktime","askfloat","asksound"]
 const PROMPTS := ["问娘，爹几时出门", "问沈娘，木托从哪儿来", "问茶伯，桥东有什么响声"]
 const Walk := preload("res://witness_walk.gd")
 var pair := preload("res://quote_pair.gd").new()
+var ask := preload("res://visit_question.gd").new()
 var pending := -1
 const PEOPLE:=["mother","boatwoman","teaman"]
 const NAMES:=["阿芸","沈娘","茶伯"]

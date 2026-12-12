@@ -169,6 +169,7 @@ func next_target_label(spot:Dictionary)->String:
 
 func passing_words()->void:
 	if g.minimap.expanded:return
+	if g.testimony.ask.available(g):g.testimony.ask.draw(self,g);return
 	var id:String=g.greeting.speaker
 	if id=="" or not g.local_spots.has(id):return
 	if g.chosen_spot!="" and g.chosen_spot!=id:return

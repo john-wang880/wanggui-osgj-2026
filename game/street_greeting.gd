@@ -44,6 +44,12 @@ func update(g,dt:float)->void:
 	if g.screen!="walk":
 		if speaker!="":clear();g.renderer.queue_redraw()
 		return
+	if g.testimony.pending>=0:
+		var id_:String=g.testimony.PEOPLE[g.testimony.pending]
+		if not g.local_spots.has(id_) or g.hero.distance_squared_to(g.local_spots[id_].p)>=g.REACH_SQUARED:
+			g.testimony.pending=-1
+			g.renderer.queue_redraw()
+		elif g.testimony.ask.here(g):return
 	if left>0:
 		if not reply.opened:left-=dt
 		if left<=0 or not g.local_spots.has(speaker) or g.hero.distance_squared_to(g.local_spots[speaker].p)>215*215:
@@ -59,6 +65,8 @@ func update(g,dt:float)->void:
 		if g.hero.distance_to(g.mother_walk.foot)<130:id="mother"
 		elif id=="mother":return
 	if id.is_empty() or not g.local_spots.has(id):return
+	var visitor:int=g.testimony.visit_index(g)
+	if visitor>=0 and id==g.testimony.PEOPLE[visitor]:return
 	if id=="mother" and g.hoop.volley.active(g):return
 	var feet:Vector2=g.local_spots[id].p
 	if g.hero.distance_squared_to(feet)>152*152:return

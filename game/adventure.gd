@@ -858,7 +858,9 @@ func _process(dt:float)->void:
 			elif not point.is_empty() and (guide_target != Mark.ID or point.id == Mark.ID) and scene_walk.at_pin(self, point.id):
 				if guest >= 0 and point.id == testimony.PEOPLE[guest]:
 					testimony.pending = guest
-					alert("E  " + testimony.PROMPTS[guest], 3)
+					testimony.ask.hover=false
+					greeting.clear()
+					alert("",0.)
 				elif guide_note=="ticket_fibre" and point.id=="boatwoman" and ticket_light.may_ask(self):
 					ticket_light.pending = true
 					alert("E　问沈娘渡条里的鱼尾纹",3)
@@ -1563,6 +1565,10 @@ func _input(e:InputEvent)->void:
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
 	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="walk" and testimony.pending>=0 and testimony.ask.input(self,e):
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="walk" and greeting.reply.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
