@@ -33,7 +33,8 @@ static func card(v,g,s,comparing:bool) -> void:
 	v.draw_line(Vector2(721,167),Vector2(924,167),Color("#8b705855"),1.)
 	if n==3:
 		for i in 3:s.vignette(v,s.ROUTES[route][i],Rect2(719+68*i,195,68,51))
-		v.center(Vector2(823,280),"这条路我认得了。",17,s.RUST,true)
+		v.center(Vector2(823,280),"这条路我认得了。" if g.room=="street" else "去水街，跟白鹭跑一趟。",16,s.RUST,true)
+		if g.room=="street":v.center(s.COMPARE.get_center()+Vector2(0,5),"L  追白鹭",15,s.RUST,true)
 	else:
 		var id:int=s.current(g)
 		s.vignette(v,id,s.Match.PICTURE)

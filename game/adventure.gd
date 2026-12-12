@@ -64,6 +64,7 @@ var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
 var shared_tea:=preload("res://shared_tea.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
+var egret_run := preload("res://egret_run.gd").new()
 var wayslip:=preload("res://wayside_slip.gd").new()
 var family_map:=preload("res://family_river_map.gd").new()
 var travel_bundle:=preload("res://travel_bundle.gd").new()
@@ -422,6 +423,9 @@ func _notification(what:int)->void:
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		wayslip.matching.cancel()
+		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
+			egret_run.frozen=true
+			renderer.queue_redraw()
 		stub.corner.release()
 		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
@@ -500,6 +504,7 @@ func begin(fresh:bool)->void:
 		world.erase("skiff_afloat");persist()
 	show_first_steps=fresh
 func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
+	if egret_run.active():egret_run.close(self)
 	whistle.quiet()
 	if target!=room and room=="street" and screen not in ["title","overwrite","samples"]:
 		hoop.volley.end(self);hoop.keep(self,true);world.erase("kite_flight")
@@ -651,6 +656,7 @@ func _physics_process(dt:float)->void:
 		kite.release()
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
+	if egret_run.active() and (egret_run.frozen or egret_run.mode==egret_run.SCORE):return
 	hoop.tick(self,dt)
 	umbrella.step(self,dt)
 	bell_cat.step(self,dt)
@@ -658,12 +664,14 @@ func _physics_process(dt:float)->void:
 	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
+	if egret_run.active():travel=egret_run.speed()*dt
 	if mother_walk.hand.joined(self):travel=mother_walk.hand.SPEED*dt
 	if chestnuts.carrying(self):travel*=.83
 	var step:=v*travel
 	if v.length_squared()<.01:
 		step=scene_walk.step(self,travel)
 		if step.is_zero_approx():
+			if egret_run.active():egret_run.tick(self,dt)
 			kite.step(self,Vector2.ZERO,dt)
 			chestnuts.motion(self,Vector2.ZERO,dt)
 			if room=="hinge":board.pressing=false
@@ -685,6 +693,7 @@ func _physics_process(dt:float)->void:
 	if scene_walk.destination.is_finite() and d<.001:
 		scene_walk.stop();alert("前头挡住了。",1.2)
 	moving=d>.01;walk_time+=d/135.0;step_distance+=d
+	if egret_run.active():egret_run.tick(self,dt)
 	if step_distance>48:
 		step_distance=0
 		if room=="hinge":
@@ -697,9 +706,10 @@ func _physics_process(dt:float)->void:
 		Wharf.step_away(self)
 		follow_step()
 		# A guided walk ends at a threshold. Only direct movement may cross it.
-		if not scene_walk.pin_id.is_empty(): return
+		if egret_run.active() or not scene_walk.pin_id.is_empty(): return
 		var exit_id:=Excursion.crossed(room,hero,v)
 		if exit_id!="":travel(exit_id);return
+	if egret_run.active():return
 	if room=="street":
 		if absf(hero.x-1454)<24 and hero.y<=407 and world.gate_open:Story.run(self,"enteralley")
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-317)<42:enter("home",Vector2(383,862),3)
@@ -810,7 +820,7 @@ func _process(dt:float)->void:
 			bird_time=maxf(0,bird_time-dt)
 			if bird_time<=0:
 				bird_just_landed=true
-		if screen=="walk" and not punt.aboard(self) and guide_target!="" and Guide.room_for(self,guide_target)==room:
+		if screen=="walk" and not egret_run.active() and not punt.aboard(self) and guide_target!="" and Guide.room_for(self,guide_target)==room:
 			var point:Dictionary=guided_spot()
 			var guest := testimony.visit_index(self)
 			if guest >= 0 and (point.is_empty() or not testimony.can_visit(self, guest)):
@@ -846,10 +856,14 @@ func _process(dt:float)->void:
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)
-	scene_view.pin_steps.sync(self)
+	if egret_run.active():
+		minimap.visible=false
+		scene_view.pin_steps.visible=false
+	else:
+		scene_view.pin_steps.sync(self)
 	if old_route!=minimap.walking_route.revision or was_expanded!=minimap.expanded:renderer.queue_redraw()
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
-	var redraw:=change_screen
+	var redraw:=change_screen or egret_run.active()
 	if screen=="walk":
 		if change_screen or hero!=last_ui_hero or cam.distance_squared_to(last_ui_cam)>.04:
 			redraw=motion_changes_hud() or redraw
@@ -1354,6 +1368,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if egret_run.active():
+		egret_run.control(self,e)
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="walk" and pocket.edge.control(self,e):
 		get_viewport().set_input_as_handled()
 		return

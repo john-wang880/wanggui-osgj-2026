@@ -101,6 +101,10 @@ func paper_offset(g)->Vector2:
 	if obscures:return Vector2(-684,98 if g.Sketch.pocket_kind(g)>=0 else 0)
 	return Vector2.ZERO
 
+func study(g)->void:
+	if current(g)<0:g.egret_run.open(g)
+	else:compare(g)
+
 func input(g,e:InputEvent)->bool:
 	if matching.control(self,g,e):return true
 	if g.screen!="wayside_look" and not available(g):return false
@@ -116,7 +120,7 @@ func input(g,e:InputEvent)->bool:
 			elif COMPARE.has_point(paper_at):identify(g,selected)
 			else:identify(g,hit(g,at))
 			return true
-		if opened(g) and COMPARE.has_point(paper_at):compare(g);return true
+		if opened(g) and COMPARE.has_point(paper_at):study(g);return true
 		if (opened(g) and FOLD.has_point(paper_at)) or (not opened(g) and TAB.has_point(paper_at)):fold(g);return true
 		return opened(g) and CARD.has_point(paper_at)
 	if comparing and e is InputEventMouseMotion:
@@ -134,7 +138,7 @@ func input(g,e:InputEvent)->bool:
 			elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:identify(g,selected)
 			return true
 		if k==KEY_P:fold(g);return true
-		if k==KEY_L and opened(g):compare(g);return true
+		if k==KEY_L and opened(g):study(g);return true
 	return comparing
 
 func vignette(v,id:int,box:Rect2)->void:

@@ -721,6 +721,9 @@ func _draw()->void:
 	if g.screen in ["title","overwrite"]:
 		if g.warming_first_room:hud()
 		title_page()
+	elif g.screen=="walk" and g.egret_run.active():
+		g.egret_run.draw(self,g)
+		return
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
 	elif g.screen=="walk":
 		if g.bowl_setting.dragging_bowl():
