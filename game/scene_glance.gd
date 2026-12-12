@@ -1,6 +1,7 @@
 extends ColorRect
 
-const BUTTON:=Rect2(19,98,100,31)
+const LENS_SHIFT := 0.16
+const BUTTON:=Rect2(15,14,97,32)
 const LEAVE:=Rect2(820,17,118,35)
 const BOUNDS:=Rect2(4,4,952,532)
 const PAPER:=preload("res://assets/piling_paper.webp")
@@ -8,11 +9,13 @@ const STOW:=Rect2(693,17,116,35)
 var reply:=""
 var eye:=Vector2(480,237)
 var points:Array[Dictionary]=[]
+var inspected := -1
 
 func _ready()->void:
 	size=Vector2(960,540);mouse_filter=Control.MOUSE_FILTER_IGNORE;hide()
 	var glass:=ShaderMaterial.new()
 	glass.shader=preload("res://scene_glance.gdshader");material=glass
+	glass.set_shader_parameter("lens_shift", LENS_SHIFT)
 
 func available(g)->bool:
 	return g.screen=="walk" and g.room in ["home","street","tea"] and not g.minimap.expanded and not g.hold and not g.punt.aboard(g) and not g.handoff.dragging
@@ -63,6 +66,8 @@ func gather(g)->void:
 func aim(at:Vector2)->void:
 	eye=at.clamp(BOUNDS.position,BOUNDS.end)
 	material.set_shader_parameter("focus",eye/size)
+	var detail := nearest()
+	if detail >= 0: inspected = detail
 
 func nearest()->int:
 	var best:=-1;var distance:=33.
@@ -71,17 +76,48 @@ func nearest()->int:
 		if d<distance:distance=d;best=i
 	return best
 
+# Prefer details straight ahead. A nearby detail just off axis is still reachable.
+func next_detail(origin: Vector2, direction: Vector2, current: int = -1) -> int:
+	var best := -1
+	var best_score := INF
+	for i in points.size():
+		if i == current: continue
+		var offset: Vector2 = points[i].at - origin
+		var forward := offset.dot(direction)
+		if direction != Vector2.ZERO and forward <= 0: continue
+		var score := offset.length() + 2.0 * absf(offset.cross(direction))
+		if score < best_score:
+			best_score = score
+			best = i
+	return best
+
+func follow_direction(direction: Vector2) -> void:
+	var index := next_detail(eye, direction, nearest())
+	if index >= 0: aim(points[index].at)
+
+func reading_card() -> Rect2:
+	var point: Vector2 = points[inspected].at
+	return Rect2(20 if point.x > 480 else 527, 388, 413, 135)
+
+func walk_button() -> Rect2:
+	return Rect2(reading_card().position + Vector2(14, 92), Vector2(98, 34))
+
 func open(g)->void:
 	if not available(g):return
 	g.scene_walk.stop();g.scene_walk.hover_id="";g.kite.release();g.moving=false
 	g.screen="scene_glance";g.drawn_hero=g.hero;g.cam=g.camera_target();g.scene_view.sync();g.minimap.sync()
-	reply="";gather(g);aim((g.hero-g.cam)*g.zoom_factor-Vector2(0,78));show()
+	reply = ""
+	inspected = -1
+	gather(g)
+	var origin: Vector2 = (g.hero - g.cam) * g.zoom_factor - Vector2(0, 78)
+	var first := next_detail(origin, Vector2.ZERO)
+	aim(points[first].at if first >= 0 else origin)
+	show()
 
 func close(g)->void:
-	hide();points.clear();g.screen="walk";g.minimap.sync()
+	hide();points.clear();inspected = -1;g.screen="walk";g.minimap.sync()
 
-func walk_over(g)->void:
-	var i:=nearest()
+func walk_over(g, i: int)->void:
 	if i<0:return
 	var id:String=points[i].id
 	close(g)
@@ -106,28 +142,38 @@ func key(g,k:Key,echo:bool)->void:
 		return
 	var shift:=Vector2.ZERO
 	match k:
-		KEY_LEFT,KEY_A:shift.x=-15
-		KEY_RIGHT,KEY_D:shift.x=15
-		KEY_UP,KEY_W:shift.y=-15
-		KEY_DOWN,KEY_S:shift.y=15
+		KEY_LEFT:follow_direction(Vector2.LEFT)
+		KEY_A:shift.x=-15
+		KEY_RIGHT:follow_direction(Vector2.RIGHT)
+		KEY_D:shift.x=15
+		KEY_UP:follow_direction(Vector2.UP)
+		KEY_W:shift.y=-15
+		KEY_DOWN:follow_direction(Vector2.DOWN)
+		KEY_S:shift.y=15
 		KEY_F:
-			if not points.is_empty():aim(points[(nearest()+1)%points.size()].at)
+			if not points.is_empty():aim(points[(inspected+1)%points.size()].at)
 		KEY_E,KEY_ENTER:
 			if not echo:
-				if g.float_sketchbook.carried(g).is_empty():walk_over(g)
+				if g.float_sketchbook.carried(g).is_empty():walk_over(g, inspected)
 				else:compare_here(g)
 	if shift!=Vector2.ZERO:aim(eye+shift)
 
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
-	if e is InputEventMouseMotion:aim(at);return
+	var reading: bool = inspected >= 0 and g.float_sketchbook.carried(g).is_empty() and reading_card().has_point(at)
+	if e is InputEventMouseMotion:
+		if not reading: aim(at)
+		return
 	if not e is InputEventMouseButton or not e.pressed:return
 	if e.button_index==MOUSE_BUTTON_RIGHT:close(g);return
 	if e.button_index!=MOUSE_BUTTON_LEFT:return
 	if LEAVE.has_point(at):close(g);return
+	if reading:
+		if walk_button().has_point(at): walk_over(g, inspected)
+		return
 	if not g.float_sketchbook.carried(g).is_empty():
 		if STOW.has_point(at):g.float_sketchbook.put_away(g);close(g);return
 		aim(at);compare_here(g)
-	else:aim(at);walk_over(g)
+	else:aim(at);walk_over(g, nearest())
 
 func control(g,e:InputEvent)->bool:
 	if g.screen=="scene_glance":
@@ -142,17 +188,25 @@ func control(g,e:InputEvent)->bool:
 	return false
 
 func button(v,g)->void:
-	v.draw_rect(BUTTON,Color("#263d32ee"))
-	v.draw_arc(BUTTON.position+Vector2(18,13),5,0,TAU,20,Color("#e9d5a1"),1.7,true)
-	v.draw_line(BUTTON.position+Vector2(22,17),BUTTON.position+Vector2(27,22),Color("#e9d5a1"),1.7,true)
-	v.label_text(BUTTON.position+Vector2(35,21),"X  举画" if not g.float_sketchbook.carried(g).is_empty() else "X  环顾",15,Color("#f8ecd0"))
+	v.wick_cursor(BUTTON.position + Vector2(17, 17))
+	v.label_text(BUTTON.position + Vector2(33, 22), "X  举画" if not g.float_sketchbook.carried(g).is_empty() else "X  环顾", 16, v.CREAM, true)
 
 func draw(v,g)->void:
 	g.testimony.button(v,LEAVE,"X  收回目光")
-	var i:=nearest()
-	for j in 4:
-		var base:=j*PI*.5+.13
-		v.draw_arc(eye,92,base,base+.20,10,Color("#f6e2b998"),1.3,true)
+	var i := nearest()
+	for j in points.size():
+		var at: Vector2 = points[j].at
+		if at.distance_to(eye) <= 97: continue
+		v.draw_circle(at, 4.5, Color("#162d2ec9"), true, -1, true)
+		v.draw_arc(at, 3.5, 0, TAU, 12, Color("#eddbad"), 1, true)
+	if i >= 0:
+		# The lens magnifies the part of the scene within 33 pixels of the eye.
+		var detail: Vector2 = eye + (points[i].at - eye) / (1.0 - LENS_SHIFT)
+		v.draw_arc(detail, 10, .2, PI - .2, 16, Color("#ffe7ab"), 1.5, true)
+		v.draw_arc(detail, 10, PI + .2, TAU - .2, 16, Color("#ffe7ab"), 1.5, true)
+	for quadrant in 4:
+		var start := quadrant * PI * .5 + .13
+		v.draw_arc(eye, 92, start, start + .20, 10, Color("#f6e2b998"), 1.3, true)
 	var sheet:Dictionary=g.float_sketchbook.carried(g)
 	if not sheet.is_empty():
 		g.testimony.button(v,STOW,"Q  收好画")
@@ -168,17 +222,21 @@ func draw(v,g)->void:
 		v.label_text(box.position+Vector2(17,28),line,19,Color("#f6ebd6"),true)
 		v.label_text(box.position+Vector2(17,55),"点实景或按 E 对画　·　F 换一处　·　X 放低画继续走",15,Color("#dbcba8"))
 		return
-	if i<0:
-		v.draw_rect(Rect2(20,484,412,38),Color("#20362fed"))
-		v.label_text(Vector2(33,509),"移动目光端详眼前的东西　·　F 换一处　·　X 返回",15,Color("#f1e6ca"))
+	if inspected < 0:
+		v.draw_texture_rect(v.TITLE_SHADE, Rect2(0, 480, 420, 44), false)
+		v.label_text(Vector2(25, 508), "方向键选景　·　移动鼠标细看　·　X 返回", 15, v.CREAM)
 		return
-	var p:Dictionary=points[i]
-	var box:=Rect2(18 if eye.x>480 else 525,397,416,125)
-	if eye.y>365 and absf(eye.x-box.get_center().x)<255:box.position.y=37
-	v.draw_rect(Rect2(box.position+Vector2(2,3),box.size),Color("#26332466"))
-	v.draw_texture_rect(PAPER,box,false)
-	v.label_text(box.position+Vector2(17,31),p.title,22,Color("#423a2c"),true)
-	var y:=54
-	for line in v.page_rows(p.words,382,16):
-		v.label_text(box.position+Vector2(18,y),line,16,Color("#4d4839"));y+=21
-	v.label_text(box.position+Vector2(18,110),"点眼前的物件或按 E 走近　·　F 换一处",14,Color("#6f5138"))
+	var point: Dictionary = points[inspected]
+	var box := reading_card()
+	v.draw_rect(Rect2(box.position + Vector2(2, 4), box.size), Color("#0b161766"))
+	v.draw_rect(box, Color("#152c2af5"))
+	v.draw_line(box.position + Vector2(18, 12), box.position + Vector2(65, 12), Color("#cbb079"), 1)
+	v.label_text(box.position + Vector2(17, 40), point.title, 22, v.GOLD, true)
+	var baseline := 63
+	for line in v.page_rows(point.words, box.size.x - 36, 16):
+		v.label_text(box.position + Vector2(18, baseline), line, 16, v.CREAM)
+		baseline += 21
+	var button := walk_button()
+	v.draw_rect(button, Color("#344c42"))
+	v.center(button.get_center() + Vector2(0, 6), "E  走近", 16, v.GOLD, true)
+	v.label_text(box.position + Vector2(136, 114), "方向键选景　·　F 换一处", 14, v.MINT)

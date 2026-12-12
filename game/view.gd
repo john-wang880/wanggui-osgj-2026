@@ -20,7 +20,8 @@ func front_limit()->int:
 func front_menu_box()->Rect2:
 	if inspecting_hand_lamp():return Rect2(55,168,355,40)
 	match g.screen:
-		"title":return Rect2(58,319,230,42)
+		"title":return Rect2(52,319,254,42)
+		"pause":return Rect2(58,208,292,46)
 		"ending":return Rect2(43,334,207,40)
 		"samples":return Rect2(28,110,254,53)
 	var height:int=mini(9,g.menu_items().size())*40+120
@@ -54,6 +55,40 @@ func last_visit()->String:
 # The river plate continues underneath the text. A graduated wash leaves the
 # opposite shore visible and gives the menu a stable contrast on every scene.
 const TITLE_SHADE := preload("res://assets/title_wash.tres")
+# A lit wick in its little wooden float marks the current choice.
+func wick_cursor(at: Vector2) -> void:
+	draw_circle(at + Vector2(0, -3), 8, Color("#f3c77b16"), true, -1, true)
+	draw_colored_polygon(PackedVector2Array([
+		at + Vector2(0, -10), at + Vector2(3, -4), at + Vector2(2, -1),
+		at + Vector2(-2, -1), at + Vector2(-3, -4)
+	]), Color("#ffe6a9"))
+	draw_polyline(PackedVector2Array([
+		at + Vector2(-8, 0), at + Vector2(-4, 4), at + Vector2(4, 4), at + Vector2(8, 0)
+	]), GOLD, 1.5, true)
+	draw_line(at + Vector2(-4, 7), at + Vector2(3, 7), Color("#9cbeb3"), 1, true)
+
+func river_choices() -> void:
+	var box := front_menu_box()
+	var choices: Array = g.menu_items()
+	for i in choices.size():
+		var row := Rect2(box.position + Vector2(0, i * box.size.y), box.size - Vector2(0, 4))
+		var selected: bool = i == g.focus
+		var baseline := row.position + Vector2(36, 26)
+		if selected:
+			draw_texture_rect(TITLE_SHADE, row, false)
+			wick_cursor(row.position + Vector2(15, 19))
+		label_text(baseline, str(choices[i]), 21 if selected else 18,
+			Color("#ffe4a9") if selected else Color("#d8e1d8"), true)
+
+func pause_page() -> void:
+	draw_rect(Rect2(0, 0, 960, 540), Color("#0c1d2085"))
+	draw_texture_rect(TITLE_SHADE, Rect2(0, 0, 610, 540), false)
+	label_text(Vector2(64, 90), place_title(), 18, Color("#d2c3a0"), true)
+	draw_line(Vector2(64, 103), Vector2(186, 103), Color("#b7a478a8"), 1)
+	label_text(Vector2(60, 176), "歇一歇", 53, CREAM, true)
+	river_choices()
+	label_text(Vector2(64, 497), "↑ ↓ 选择　 E 确认　 Esc 继续", 14, DIM)
+
 func title_page() -> void:
 	draw_texture_rect_region(STREET, Rect2(0,0,960,540), Rect2(0,70,1536,864))
 	draw_texture_rect(TITLE_SHADE,Rect2(0,0,700,540),false)
@@ -67,17 +102,7 @@ func title_page() -> void:
 		return
 	if not g.known_save.is_empty():
 		label_text(Vector2(58,298),last_visit(),15,Color("#d6d9cc"))
-	var box := front_menu_box()
-	var choices: Array = g.menu_items()
-	for i in choices.size():
-		var row := Rect2(box.position+Vector2(0,i*box.size.y),box.size-Vector2(0,4))
-		var chosen: bool = i == g.focus
-		if chosen:
-			draw_rect(row, paper)
-			draw_rect(Rect2(row.position+Vector2(3,4),Vector2(3,row.size.y-8)),Color("#984f3d"))
-		else:
-			draw_line(row.end-Vector2(row.size.x,0),row.end,Color("#637f8a"),1)
-		label_text(row.position+Vector2(15,26),str(choices[i]),18,Color("#263d38") if chosen else paper,true)
+	river_choices()
 	label_text(Vector2(58,509), "W / S 选择　Enter 确认　或点击", 14, Color("#c8d2cf"))
 const ACTIONS={
 	"tea_paper":"看看柜边的拓片",
@@ -272,18 +297,25 @@ func hud()->void:
 		g.pocket.hud(self,g);return
 	var place:=place_title()
 	var needs_title:bool=not g.show_minimap or place!=g.Map.NAMES[g.room]
-	if needs_title:
-		draw_rect(Rect2(19,15,150,38),Color("#142b41ef"));rect(19,15,3,38,GOLD)
-		label_text(Vector2(31,41),place,21,CREAM,true)
-
-	if g.glance.available(g):g.glance.button(self,g)
-	var direction:String=g.Guide.cue(g)
+	var can_glance: bool = g.glance.available(g)
+	var direction: String = g.Guide.cue(g)
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
-	if direction!="" and not (g.greeting.reply.opened and g.guide_target==""):
-		var cw:=SANS.get_string_size(direction,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
-		var cy:=58 if needs_title else 15
-		rect(19,cy,cw,29,Color("#193046ed"));label_text(Vector2(30,cy+20),direction,15,Color("#b5eee1") if g.guide_target!="" else CREAM)
+	if g.greeting.reply.opened and g.guide_target.is_empty():
+		direction = ""
+	var place_x := 119 if can_glance else 26
+	var heading_width := 97.0 if can_glance else 0.0
+	if needs_title:
+		heading_width = place_x + SERIF.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var caption_width := SANS.get_string_size(direction, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	if heading_width > 0 or caption_width > 0:
+		var width := maxf(heading_width, caption_width + 26)
+		var has_heading := heading_width > 0
+		draw_texture_rect(TITLE_SHADE, Rect2(0, 12, width + 88, 64 if has_heading and caption_width > 0 else 36), false)
+		if can_glance: g.glance.button(self, g)
+		if needs_title: label_text(Vector2(place_x, 36), place, 18, CREAM, true)
+		if caption_width > 0:
+			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
 	if g.notice_time>0:
 		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
 		rect(480-sw*.5,422,sw,34,Color("#182e43f2"));center(Vector2(480,445),g.notice,16,CREAM)
@@ -819,7 +851,8 @@ func overlay()->void:
 			label_text(Vector2(43,488),caption,21,CREAM,true)
 			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
 		"bag":g.pocket.draw(self,g)
-		"interact","pause","overwrite":
+		"pause":pause_page()
+		"interact","overwrite":
 			if g.screen=="interact":
 				var person:Dictionary=g.Conversation.partner(g)
 				if not person.is_empty():g.Conversation.paint(self,g,person);return
@@ -830,7 +863,6 @@ func overlay()->void:
 			panel(Rect2(260,y,440,h))
 			var caption:=""
 			match g.screen:
-				"pause":caption="歇一歇"
 				"overwrite":caption="重新开始会替换这份脚印"
 				"interact":
 					caption="木托旧灯" if g.source=="lamp_detail" else str(g.closest().get("label","察看"))

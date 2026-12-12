@@ -16,6 +16,20 @@ func run()->void:
 	click_book(look.BUTTON.get_center())
 	check(g.screen=="scene_glance" and look.visible and g.hero==foot,"open the scene itself for a closer look directly from first spawn")
 	if g.screen!="scene_glance":quit(1);return
+	check(look.nearest() >= 0, "opening the glance already has a visible detail to read")
+	var start: int = look.nearest()
+	var origin: Vector2 = look.eye
+	var dir := Vector2.RIGHT
+	var step := KEY_RIGHT
+	if look.next_detail(origin, dir, start) < 0:
+		dir = Vector2.LEFT
+		step = KEY_LEFT
+	tap(step)
+	check(look.nearest() != start and (look.eye - origin).dot(dir) > 0, "arrow key selects a real detail on that side of the room")
+	var selected: int = look.inspected
+	lift_at(Vector2(480, 300))
+	if look.nearest() < 0:
+		check(look.inspected == selected, "crossing empty space keeps the current reading card")
 	if not cycle_to(g.stub.ID):quit(1);return
 	check(look.points[look.nearest()].title=="碗边的半张纸" and not g.world.get("home_stub",false),"a fresh eye only sees a torn edge and red ink")
 	tap(KEY_RIGHT);tap(KEY_LEFT);check(g.hero==foot and g.notes==notes,"moving one's gaze takes no steps and awards no evidence")
@@ -28,7 +42,10 @@ func run()->void:
 	var index:int=look.nearest()
 	check(index>=0 and look.points[index].id==g.stub.ID and look.points[index].title.contains("娘说"),"the exact same paper now recalls Ma's testimony")
 	await capture("听娘提过桌角再看那半张纸")
-	click_book(paper)
+	lift_at(Vector2(470, 300))
+	var approach_button: Vector2 = look.walk_button().get_center()
+	lift_at(approach_button)
+	click_book(approach_button)
 	check(g.screen=="walk" and g.scene_walk.spot_id==g.stub.ID and not g.world.get("home_stub",false),"accepting a faraway detail starts a walk through the kitchen")
 	key(KEY_A,true);ticks(2);key(KEY_A,false)
 	check(not g.scene_walk.destination.is_finite() and not g.world.get("home_stub",false),"turn away midway and the ticket stays on the table")
