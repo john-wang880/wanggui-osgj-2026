@@ -421,6 +421,7 @@ func _notification(what:int)->void:
 		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
+		wayslip.matching.cancel()
 		stub.corner.release()
 		if screen=="tofu_fry":fry.rest(self)
 		if screen=="tofu_scale":tofu.cancel();tofu.save(self)
@@ -866,7 +867,7 @@ func motion_changes_hud()->bool:
 	var hearing:bool=room=="street" and knocking.can_hear(hero)
 	var changed:=anchored or last_ui_anchor or not guide_target.is_empty() or knocking.listening or place!=last_ui_place or cue!=last_ui_cue or hearing!=last_ui_hearing
 	last_ui_anchor=anchored;last_ui_place=place;last_ui_cue=cue;last_ui_hearing=hearing
-	return changed
+	return changed or (wayslip.available(self) and wayslip.drawn_offset!=wayslip.paper_offset(self))
 func alert(msg:String,t:=3.2)->void:notice=msg;notice_time=t;renderer.queue_redraw()
 func refresh_open_hint()->void:
 	if screen=="journal" and journal_page==0 and reading_hint:
@@ -880,6 +881,10 @@ func say(who:String,first:String,second:="",next:="")->void:
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
 func dialogue_key(k: Key) -> void:
+	if k==KEY_P and wayslip.Match.invitation(self):
+		lines.clear();after=""
+		wayslip.take(self,"west")
+		return
 	if renderer.Narration.follow(self,k):return
 	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return

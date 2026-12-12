@@ -2,6 +2,7 @@ extends RefCounted
 
 const FOLLOW := Rect2(115, 14, 102, 32)
 var pin_id := ""
+var slip_site := -1
 var destination:=Vector2.INF
 var spot_id:=""
 var reply_action:=""
@@ -22,6 +23,7 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	slip_site = -1
 	pin_id = ""
 	inspecting_ticket = false
 	ticket_to_light = false
@@ -330,6 +332,7 @@ func act_if_close(g)->bool:
 
 func step(g,travel:float)->Vector2:
 	if not destination.is_finite():return Vector2.ZERO
+	if slip_site>=0 and g.wayslip.Match.reaching(g,self):return Vector2.ZERO
 	if carried!="":
 		if not g.local_spots.has(spot_id):stop();return Vector2.ZERO
 		if destination.distance_to(g.local_spots[spot_id].p)>20:route_to(g,g.local_spots[spot_id].p)

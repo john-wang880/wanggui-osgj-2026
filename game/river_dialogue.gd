@@ -89,6 +89,8 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
+	elif g.wayslip.Match.invitation(g):
+		result.append({"code":KEY_P,"key":"P","label":"请娘画条路","box":Rect2(start,Vector2(124,34))})
 	elif not offer.is_empty():
 		result.append({"code":KEY_R, "key":"R", "label":offer, "box":Rect2(start, Vector2(124, 34))})
 	if not result.is_empty(): start.x += 124
