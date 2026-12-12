@@ -14,7 +14,10 @@ const SPREAD:=Rect2(226,141,466,192)
 const ANCHOR:=Vector2(349.5,96)
 const SEAT:=Vector2(575.5,237)
 const TRAY:=[Vector2(283,402),Vector2(486,402),Vector2(689,402)]
-const ROTATE:=Rect2(754,390,146,37)
+const ROTATE := Rect2(767, 361, 160, 42)
+const FIT := 17.0
+var lens := preload("res://seal_lens.gd").new()
+var fine := false
 const ITEM:="爹留下的渡条"
 var selected:=-1
 var pos:=Vector2.ZERO
@@ -90,7 +93,7 @@ func witness(g,id:String)->void:
 	g.persist()
 
 func open(g,from:String)->void:
-	origin=from;dragging=false;words=""
+	origin=from;dragging=false;fine=false;words=""
 	var work:Dictionary=g.world.get("ticket_work",{})
 	selected=clampi(int(work.get("selected",-1)),-1,2)
 	pos=work.get("pos",SEAT+Vector2(86,14))
@@ -105,7 +108,7 @@ func close(g)->void:
 	dragging=false;remember(g);g.screen="bag" if origin=="bag" else "walk"
 
 func choose(g,i:int)->void:
-	selected=i;pos=SEAT+Vector2(83,15);words=""
+	selected=i;pos=SEAT+Vector2(32,9);words="";fine=false
 	remember(g)
 
 func move(at:Vector2)->void:
@@ -117,7 +120,7 @@ func turn(g)->void:
 
 func compare(g)->void:
 	if selected<0:return
-	if pos.distance_to(SEAT)>17:
+	if pos.distance_to(SEAT)>FIT:
 		words="把两半纸的毛边挪到一处。";remember(g);return
 	if upside[selected]:
 		words="两行字一正一倒。转过一头再看。";remember(g);return
@@ -127,10 +130,25 @@ func compare(g)->void:
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
 	words="西渡，候船二客。昨晚约了两位，谁上了船还得当面问。"
 
+func can_ask(g) -> bool:
+	return origin == "counter" and g.room == "street" and g.notes.has("ferry_guest_pair") \
+		and not g.world.get("rescued", false) and not g.testimony.heard(g, 1) \
+		and g.local_spots.has("boatwoman") and g.hero.distance_squared_to(g.local_spots.boatwoman.p) < g.REACH_SQUARED
+
+func ask_about_boat(g) -> void:
+	if not can_ask(g): return
+	g.prepare_options("boatwoman")
+	for i in g.options.size():
+		if g.options[i][1] == "askfloat":
+			g.screen = "interact"
+			g.focus = i
+			g.select()
+			return
+
 func counter(g)->bool:return origin=="counter" and not g.notes.has("ferry_guest_pair")
 func pointer(g,e:InputEvent,at:Vector2)->void:
 	if e is InputEventMouseMotion:
-		if dragging:move(at+offset)
+		if dragging:move(offset + (at / lens.ZOOM if fine else at))
 		return
 	if not e is InputEventMouseButton:return
 	if e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and counter(g):turn(g);return
@@ -138,13 +156,22 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 	if not e.pressed:
 		if dragging:
 			dragging=false
-			if pos.distance_to(SEAT)<38:compare(g)
+			if pos.distance_to(SEAT)<=FIT:compare(g)
 			else:remember(g)
 		return
 	if g.ticket_light.ENTRY.has_point(at) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 	if g.seeds.BACK.has_point(at):close(g);return
+	if lens.ASK.has_point(at) and can_ask(g): ask_about_boat(g);return
 	if not counter(g):return
-	if ROTATE.has_point(at):turn(g);return
+	fine = false
+	if selected >= 0:
+		if ROTATE.has_point(at):turn(g);return
+		if lens.TRY.has_point(at):compare(g);return
+		if lens.inside(at):
+			fine = true
+			dragging = true
+			offset = pos - at / lens.ZOOM
+			return
 	for i in 3:
 		if Rect2(TRAY[i]-Vector2(65,45),Vector2(130,90)).has_point(at):
 			choose(g,i);dragging=true;offset=Vector2.ZERO;return
@@ -152,6 +179,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		dragging=true;offset=pos-at
 
 func key(g,k:Key)->void:
+	if k==KEY_F:ask_about_boat(g);return
 	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE or (not counter(g) and k in [KEY_ENTER,KEY_E,KEY_Q]):close(g);return
 	if not counter(g):return
@@ -185,16 +213,13 @@ func draw(v,g)->void:
 	elif not waiting:
 		for i in 3:
 			if i!=selected:right(v,i,TRAY[i],.47,upside[i])
-			v.center(TRAY[i]+Vector2(0,63),str(i+1),15,Color("#423825"),true)
 		if selected>=0:
 			right(v,selected,pos,1.,upside[selected])
-			g.testimony.button(v,ROTATE,"R  转半圈")
-	v.draw_rect(Rect2(0,481,960,59),Color("#293e35ef"))
+	if origin == "counter": lens.draw(v, self, solved)
 	var help:=words
 	if help=="":
 		if solved:help="候船二客。两边的印和纸纤都合在一处。"
 		elif waiting:help="西渡的半枚红印。沈娘那里收着另一半。"
+		elif selected >= 0:help="看看纸茬上的缺口，再看朱印能不能合成一个圆。"
 		else:help="沈娘解开了存根绳。哪张的断口和红印能合上？"
-	v.label_text(Vector2(29,504),help,17,Color("#fff3d9"))
-	if not counter(g) and g.ticket_light.source_at(g)=="":v.label_text(Vector2(30,528),"纸里透着细丝。到家里后窗，或带一盏点着的旧灯，再把它举起来。",13,Color("#d0d7c2"))
-	if counter(g):v.label_text(Vector2(30,528),"拖存根贴近断口　·　1 / 2 / 3 选，方向键平移，R 调头，E 对合",13,Color("#d0d7c2"))
+	lens.footer(v, g, self, help, counter(g))

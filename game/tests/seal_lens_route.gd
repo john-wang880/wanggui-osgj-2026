@@ -1,0 +1,63 @@
+extends "res://tests/hand_to_person_route.gd"
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	dest = args[0]
+	graphics = args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file = dest.path_join("seal-%d.cfg" % Time.get_ticks_usec())
+	spawn()
+	tap(KEY_ENTER)
+	question_at("mother", "问爹几时离的家")
+	finish_talk()
+	use(g.stub.ID)
+	use("exit")
+	counter()
+	g._process(.5)
+	var stub = g.stub
+	var lens = stub.lens
+	await capture("start")
+	tap(KEY_F)
+	check(g.screen == "ferry_tickets" and not g.notes.has("mooring"), "no interview before joining the halves")
+	click_book(stub.TRAY[2])
+	var origin: Vector2 = lens.CENTER + Vector2(42, 0)
+	var delta: Vector2 = stub.SEAT - stub.pos
+	mouse(origin, true)
+	lift_at(origin + delta * lens.ZOOM)
+	check(stub.fine and stub.pos.distance_to(stub.SEAT) < .2, "the glass can position a piece without covering its edge")
+	await capture("wrong")
+	mouse(origin + delta * lens.ZOOM, false)
+	check(stub.words.contains("红印岔开") and not stub.can_ask(g), "a gap, even in close-up")
+	tap(KEY_2)
+	drag_piece(origin, origin + (stub.SEAT - stub.pos) * lens.ZOOM)
+	check(stub.words.contains("正一倒"), "gliding up to the fibres never rotates the ticket for you")
+	await capture("turned")
+	tap(KEY_ESCAPE)
+	await reenter()
+	counter()
+	g._process(.5)
+	stub = g.stub
+	lens = stub.lens
+	check(stub.selected == 1 and stub.upside[1] and stub.pos.distance_to(stub.SEAT) < .2, "precision survives save and reload")
+	click_book(stub.ROTATE.get_center())
+	check(not g.notes.has("ferry_guest_pair"), "inspect the new orientation before committing")
+	await capture("compare")
+	click_book(lens.TRY.get_center())
+	check(stub.can_ask(g) and not g.notes.has("mooring") and not g.notes.has("ferry_guest_names"), "no inferred witnesses or boat from the passenger count")
+	await capture("joined")
+	click_book(lens.ASK.get_center())
+	check(g.screen == "talk" and g.speaker == "沈娘" and g.testimony.speech(g), "a real spoken answer can now be placed on the drawing")
+	tap(KEY_B)
+	check(g.screen == "witness_chart" and g.testimony.heard(g,0) and g.testimony.heard(g,1) and not g.notes.has("witness_west"), "two stories, nothing pinned or deduced for the player")
+	await capture("accounts")
+	tap(KEY_ESCAPE)
+	finish_talk()
+	tap(KEY_1)
+	check(g.screen == "ferry_tickets" and not stub.can_ask(g), "examining the pocket is not a conversation")
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.25).timeout
+	cleanup()
+	await create_timer(.25).timeout
+	print("LENS ", JSON.stringify({"passed":failures.is_empty(), "errors":failures}))
+	quit(0 if failures.is_empty() else 1)
