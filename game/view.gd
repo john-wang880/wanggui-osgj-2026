@@ -389,19 +389,19 @@ func illustration(id:String)->void:
 			else:float_piece(p,g.world.rag)
 		"gate","gateface","backdoor","bolt":gate_prop(p+Vector2(13,32),g.world.gate_open if id in ["gate","gateface"] else g.world.shortcut)
 		_:
-			var who:String=id if id in PEOPLE or id in GUEST_REGIONS else "acheng"
-			draw_person(who,p+Vector2(0,42),0,0,2.06)
+			var who:String=id if Portraits.has_face(id) else "acheng"
+			Voice.portrait(self,who,Vector2(131,432))
 const Voice := preload("res://river_dialogue.gd")
 
 func speech_rect() -> Rect2:
 	return Voice.box(self, g)
 
-const NARRATION_BOX:=Rect2(26,360,908,157)
+const Narration := preload("res://narration.gd")
 
 func dialog_hit_box()->Rect2:
 	if g.source==g.fog_ferry.ID and g.speaker=="周伯":return g.fog_ferry.WORDS
 	var card:=speech_rect()
-	return card if card.has_area() else NARRATION_BOX
+	return card if card.has_area() else Narration.BOX
 
 func dialog()->void:
 	if g.source==g.fog_ferry.ID and g.speaker=="周伯":g.fog_ferry.witness(self,g);return
@@ -409,20 +409,8 @@ func dialog()->void:
 	if card.has_area():
 		Voice.paint(self, g, card)
 		return
-	panel(NARRATION_BOX)
-	rect(220,380,1,111,Color("#546860"))
-	if g.source==g.tofu.HOME:
-		if g.world.has("tofu_fried"):g.fry.draw_plate(self,Rect2(68,382,106,101),g.world.tofu_fried)
-		elif g.world.has("tofu_frying"):g.fry.draw_saved_wok(self,Rect2(55,379,132,111),g.world.tofu_frying)
-		else:draw_texture_rect(g.tofu.PARCEL,Rect2(55,379,132,111),false)
-	else:illustration(g.source)
-	if g.fry.invited(g):
-		draw_rect(g.fry.INVITE,Color("#455c4b"))
-		label_text(g.fry.INVITE.position+Vector2(14,22),"T　接着煎锅里的豆腐" if g.world.has("tofu_frying") else "T　解开荷叶，煎一盘豆腐",17,CREAM)
-	label_text(Vector2(243,398),g.speaker,21,GOLD,true)
-	if not g.lines.is_empty():wrapped_text(Vector2(244,437),g.lines[0],650,20,CREAM,31)
-	var offer:String=g.present_label(g.source)
-	label_text(Vector2(575,493),("R "+offer+"　　" if offer!="" else "")+"Esc 收起　 E 或点击继续",14,MINT)
+	Narration.paint(self,g)
+
 func chart_button(box:Rect2,title:String,active:=false)->void:
 	draw_rect(box,Color("#d9c391") if active else Color("#233e3d"))
 	label_text(box.position+Vector2(10,box.size.y*.5+5),title,14,INK if active else CREAM)

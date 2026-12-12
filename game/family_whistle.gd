@@ -14,6 +14,8 @@ var panner:=AudioEffectPanner.new()
 var held:=-1
 var by_mouse:=false
 var breath:=0.0
+const LESSON := Transform2D(Vector2(1.42,0),Vector2(0,1.42),Vector2(1,-164))
+var trial := ""
 var heard_at := Vector2.INF
 var low_time:=-1.0
 var low_reach:=0.0
@@ -40,11 +42,16 @@ func _exit_tree()->void:
 func available(g)->bool:
 	return g.screen=="walk" and g.active=="whistle" and not g.minimap.expanded and not g.punt.aboard(g)
 
+func learning(g) -> bool:
+	return g.screen=="talk" and g.source=="family_whistle" and g.room=="home" and g.active=="whistle" and g.after==""
+
 func quiet()->void:
+	trial = ""
 	heard_at = Vector2.INF
 	stop();held=-1;by_mouse=false;low_time=-1;answering_low=false;listener="";sequence.clear();pulses.clear();fading=0
 
 func collect(g)->void:
+	quiet()
 	g.active="whistle";g.world["family_whistle"]=true;g.refresh_sketch_spots();g.persist()
 	g.say("阿澄","爹削的那支哨，还搁在我的床沿上。","我小时候走丢了，就吹一低、一高。有人听见，会倒过来应我。")
 
@@ -70,6 +77,7 @@ func tone(g,pitch:int,who:String,span:float)->void:
 func start_breath(g,pitch:int,mouse:bool)->void:
 	if held!=-1:return
 	heard_at = Vector2.INF
+	trial = ""
 	sequence.clear();listener="";held=pitch;by_mouse=mouse;breath=0.0
 	answering_low=pitch==1 and low_time>=0
 	low_time=-1
@@ -90,12 +98,21 @@ func end_breath(g)->void:
 				if spot.get("person",false) and g.hero.distance_to(spot.p)<=radius:
 					if id=="mother" and g.mother_walk.whistle_path.waiting(g): heard_at = g.hero
 					listener=id;sequence=[1,0];delay=.34+g.hero.distance_to(spot.p)/1250.0;break
-			if sequence.is_empty():g.alert("哨音散了。再靠近些，或把两声都吹长些。",2.6)
+			if sequence.is_empty():
+				if learning(g):
+					trial = "两声都再吹长些，等声音传到娘那边。" if g.local_spots.has("mother") else "屋里没人应。带着竹哨出门再试。"
+				else: g.alert("哨音散了。再靠近些，或把两声都吹长些。",2.6)
+			elif learning(g):
+				g.lines.clear()
+				g.screen="walk"
+		elif learning(g): trial = "先吹低的。再吹高的。"
+	elif learning(g): trial = "按住一小会儿，别急着松手。"
 	answering_low=false
 	g.renderer.queue_redraw()
 
 func handle(g,e:InputEvent)->bool:
-	if not available(g):return false
+	var practice := learning(g)
+	if not practice and not available(g):return false
 	if e is InputEventKey:
 		var keycode:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if keycode not in [KEY_Z,KEY_X]:return false
@@ -105,6 +122,7 @@ func handle(g,e:InputEvent)->bool:
 		return true
 	if e is InputEventMouseMotion and by_mouse:
 		var at: Vector2 = g.renderer.make_input_local(e).position
+		if practice: at = LESSON.affine_inverse()*at
 		if held==0 and breath>=.065 and at.distance_to(HIGH)<18:
 			end_breath(g)
 			start_breath(g,1,true)
@@ -112,6 +130,7 @@ func handle(g,e:InputEvent)->bool:
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if not e.pressed and by_mouse:end_breath(g);return true
 		var at:Vector2=g.renderer.make_input_local(e).position
+		if practice: at = LESSON.affine_inverse()*at
 		if not Rect2(50,382,131,65).has_point(at):return false
 		if e.pressed:start_breath(g,0 if at.x<(LOW.x+HIGH.x)*.5 else 1,true)
 		return true
@@ -119,7 +138,7 @@ func handle(g,e:InputEvent)->bool:
 
 func tick(g,dt:float)->void:
 	if held<0 and low_time<0 and sequence.is_empty() and pulses.is_empty() and fading<=0:return
-	if not available(g):quiet();return
+	if not available(g) and not learning(g):quiet();return
 	if low_time>=0:
 		low_time+=dt
 		if low_time>2.5:low_time=-1
@@ -155,13 +174,30 @@ func draw(v,g)->void:
 	var words := ""
 	if path.target.is_finite(): words = "娘正寻声过来"
 	elif not sequence.is_empty(): words = "听，一声高，一声低" if sequence[-1]==0 else "娘在教我吹"
-	elif held==0: words = "吹长些，再滑到高音" if by_mouse else "松开，再按 X"
-	elif held==1 and answering_low: words = "松开，听回声"
-	elif low_time>=0: words = "再吹一声高的"
+	elif held>=0 or low_time>=0: words = cue()
 	elif path.waiting(g): words = "一低一高，唤娘过来"
 	if words!="":
 		Light.wash(v,Vector2(114,368),Vector2(218,47),0,Color("#081f21ef"))
 		v.center(Vector2(112,373),words,16,Color("#f9e8bc"),true)
+	instrument(v)
+	rings(v,g)
+
+func cue() -> String:
+	if held==0: return "吹长些，再滑到高音" if by_mouse else "松开，再按 X"
+	if held==1: return "松开，听回声" if answering_low else "先低，再高"
+	if low_time>=0: return "再吹一声高的"
+	return trial
+
+func lesson(v, g) -> void:
+	v.draw_set_transform_matrix(LESSON)
+	instrument(v)
+	v.draw_set_transform(Vector2.ZERO)
+	rings(v,g)
+	var hint := cue()
+	if hint=="": hint = "按住低音孔，滑到高音孔再松手"
+	v.center(Vector2(160,502),hint,15,Color("#bce5d8"),true)
+
+func instrument(v) -> void:
 	v.draw_texture_rect(WOOD,INSTRUMENT,false)
 	var linking := held==0 or answering_low or low_time>=0
 	if linking:
@@ -179,6 +215,8 @@ func draw(v,g)->void:
 			v.draw_arc(at,13,-PI*.5,TAU*amount-PI*.5,40,Color("#171d15"),4,true)
 			v.draw_arc(at,13,-PI*.5,TAU*amount-PI*.5,40,TINT[i],2.5,true)
 		v.center(at+Vector2(0,38),["Z 低","X 高"][i],15,TINT[i] if active or waiting else Color("#fff3d4"),true)
+
+func rings(v,g) -> void:
 	for pulse in pulses:
 		var body:Vector2=g.drawn_hero if pulse.who=="" else g.local_spots.get(pulse.who,{}).get("p",pulse.at)
 		var origin:Vector2=(body-g.cam)*g.zoom_factor+Vector2(14,-78 if g.room in g.Map.OUTDOORS else -95)

@@ -8,6 +8,7 @@ var reply_action:=""
 var carried:=""
 var bowl_action:=""
 var inspecting_ticket := false
+var ticket_to_light := false
 var by_serving_dishes:=false
 var by_wedge:=false
 var over_wedge:=false
@@ -23,6 +24,7 @@ var next:=0
 func stop()->void:
 	pin_id = ""
 	inspecting_ticket = false
+	ticket_to_light = false
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
@@ -230,6 +232,12 @@ func inspect_ticket(g) -> void:
 func bowl_trip(g,id:String,action:String)->void:
 	stop();spot_id=id;bowl_action=action;route_to(g,g.local_spots[id].p)
 
+func carry_to_window(g) -> void:
+	stop()
+	spot_id = "home_window"
+	ticket_to_light = true
+	route_to(g,g.local_spots.home_window.p)
+
 func carry_to(g,who:String,item:String)->void:
 	stop();spot_id=who;carried=item
 	route_to(g,g.local_spots[who].p)
@@ -260,6 +268,11 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if ticket_to_light:
+		stop()
+		g.home_window.open(g)
+		g.ticket_light.open(g)
+		return true
 	if inspecting_ticket:
 		stop()
 		g.stub.corner.open(g)

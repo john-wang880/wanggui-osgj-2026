@@ -878,6 +878,8 @@ func say(who:String,first:String,second:="",next:="")->void:
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
 func dialogue_key(k: Key) -> void:
+	if renderer.Narration.follow(self,k):return
+	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
@@ -1829,7 +1831,7 @@ func _input(e:InputEvent)->void:
 			var card: Rect2 = renderer.speech_rect()
 			if card.has_area() and card.has_point(at):
 				dialogue_key(renderer.Voice.key_at(renderer, self, card, at))
-			elif renderer.dialog_hit_box().has_point(at): advance()
+			elif renderer.dialog_hit_box().has_point(at): dialogue_key(renderer.Narration.key_at(self,at))
 			else: return
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return

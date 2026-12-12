@@ -1,0 +1,89 @@
+extends RefCounted
+
+# The inventory close-up and the action beneath it are both live. Prefer the
+# dialogue above a resident whenever the speaker is still standing nearby.
+const Ink := preload("res://glance_ink.gd")
+const Light := preload("res://room_light.gd")
+const BOX := Rect2(26,350,908,178)
+const LIGHT := Rect2(231,469,148,41)
+const VISIT := Rect2(380,469,178,41)
+const OFFER := Rect2(231,469,206,41)
+const CLOSE := Rect2(676,469,116,41)
+const NEXT := Rect2(806,469,126,41)
+
+static func paper(g) -> bool:
+	return g.screen=="talk" and g.source==g.stub.ID and g.speaker=="阿澄" and g.room=="home" \
+		and g.after=="" and g.world.get("home_stub",false)
+
+static func follow(g,k: Key) -> bool:
+	if not paper(g): return false
+	if k == KEY_L and g.local_spots.has("home_window"):
+		g.lines.clear()
+		g.screen = "walk"
+		g.scene_walk.carry_to_window(g)
+		return true
+	if k == KEY_O and g.stub.corner.can_visit(g):
+		g.lines.clear()
+		g.screen = "walk"
+		g.stub.corner.follow_to_ferry(g)
+		return true
+	return false
+
+static func key_at(g, at: Vector2) -> Key:
+	if g.source==g.fog_ferry.ID and g.speaker=="周伯": return KEY_E
+	if CLOSE.has_point(at): return KEY_ESCAPE
+	if paper(g):
+		if LIGHT.has_point(at): return KEY_L
+		if VISIT.has_point(at): return KEY_O
+	elif OFFER.has_point(at) and g.present_label(g.source)!="": return KEY_R
+	return KEY_E
+
+static func still_life(v, g) -> void:
+	var p := Vector2(131,432)
+	Light.wash(v,p,Vector2(119,105),0.,Color("#dea15b47"))
+	if paper(g):
+		v.draw_set_transform(p,-.135)
+		g.pocket.symbol(v,g.stub.ITEM,Vector2.ZERO,Vector2(170,129))
+		v.draw_set_transform(Vector2.ZERO)
+	elif g.source=="home_umbrella":
+		v.draw_set_transform(p,.69)
+		v.draw_texture_rect(g.umbrella.FOLDED,Rect2(-12,-78,24,156),false)
+		v.draw_set_transform(Vector2.ZERO)
+	elif g.source=="rice_bench" and g.Map.Supper.where(g.world)=="bench":
+		v.draw_texture_rect(g.bowl_setting.BOWL,Rect2(p-Vector2(57,57),Vector2(114,114)),false)
+	elif g.source==g.tofu.HOME:
+		if g.world.has("tofu_fried"):g.fry.draw_plate(v,Rect2(68,382,106,101),g.world.tofu_fried)
+		elif g.world.has("tofu_frying"):g.fry.draw_saved_wok(v,Rect2(55,379,132,111),g.world.tofu_frying)
+		else: v.draw_texture_rect(g.tofu.PARCEL,Rect2(55,379,132,111),false)
+	else:
+		v.illustration(g.source)
+
+static func paint(v,g) -> void:
+	var practice: bool = g.whistle.learning(g)
+	var left := 321 if practice else 243
+	var words: String = "" if g.lines.is_empty() else g.lines[0]
+	var rows: PackedStringArray = v.Voice.spoken_rows(v, words, "", 913.-left, 20)
+	var shift := maxf(0,rows.size()-2)*27
+	v.draw_texture_rect(g.bowl_setting.WASH,Rect2(0,249-shift,960,291+shift),false)
+	if practice: g.whistle.lesson(v,g)
+	else: still_life(v,g)
+	var title := Vector2(left,386-shift)
+	Light.wash(v,title+Vector2(22,-9),Vector2(109,44),0., Color("#0c1c1cab"))
+	v.label_text(title,g.speaker,22,Ink.HONEY,true)
+	var width: float = v.SERIF.get_string_size(g.speaker,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	var tip := title+Vector2(width+16,-7)
+	Ink.drop(v,tip,Ink.HONEY,4.5)
+	v.draw_line(tip+Vector2(6,0),tip+Vector2(76,0),Color("#e2bf8178"),1,true)
+	var pos := Vector2(left,421-shift)
+	for row in rows:
+		v.label_text(pos,row,20,v.CREAM)
+		pos.y += 28
+	if g.fry.invited(g):
+		Ink.action(v,g.fry.INVITE,"T","接着煎锅里的豆腐" if g.world.has("tofu_frying") else "解开荷叶，煎一盘豆腐",false,Ink.GREEN)
+	elif paper(g):
+		if g.local_spots.has("home_window"): Ink.action(v,LIGHT,"L","去窗前照照",false,Ink.GREEN)
+		if g.stub.corner.can_visit(g): Ink.action(v,VISIT,"O","带去找沈娘",false,Ink.HONEY)
+	elif g.present_label(g.source)!="":
+		Ink.action(v,OFFER,"R",g.present_label(g.source),false,Ink.GREEN)
+	Ink.action(v,CLOSE,"Esc","收起",false,v.MINT)
+	Ink.action(v,NEXT,"E","继续" if g.lines.size()>1 or g.after!="" else "走吧",false,Ink.HONEY)
