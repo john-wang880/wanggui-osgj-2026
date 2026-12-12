@@ -4,15 +4,17 @@ const WOOD:=preload("res://assets/family_whistle.webp")
 const TONE:=preload("res://assets/family_whistle.wav")
 const BED:=Rect2(162,431,78,24)
 const FOOT:=Vector2(234,535)
-const INSTRUMENT:=Rect2(21,400,169,45)
-const LOW:=Vector2(89,412)
-const HIGH:=Vector2(130,412)
+const Light := preload("res://room_light.gd")
+const INSTRUMENT:=Rect2(16,390,187,49)
+const LOW:=Vector2(91,403)
+const HIGH:=Vector2(136,403)
 const TINT:=[Color("#f1c575"),Color("#9be5df")]
 const NAMES:=["低","高"]
 var panner:=AudioEffectPanner.new()
 var held:=-1
 var by_mouse:=false
 var breath:=0.0
+var heard_at := Vector2.INF
 var low_time:=-1.0
 var low_reach:=0.0
 var answering_low:=false
@@ -39,6 +41,7 @@ func available(g)->bool:
 	return g.screen=="walk" and g.active=="whistle" and not g.minimap.expanded and not g.punt.aboard(g)
 
 func quiet()->void:
+	heard_at = Vector2.INF
 	stop();held=-1;by_mouse=false;low_time=-1;answering_low=false;listener="";sequence.clear();pulses.clear();fading=0
 
 func collect(g)->void:
@@ -66,6 +69,7 @@ func tone(g,pitch:int,who:String,span:float)->void:
 
 func start_breath(g,pitch:int,mouse:bool)->void:
 	if held!=-1:return
+	heard_at = Vector2.INF
 	sequence.clear();listener="";held=pitch;by_mouse=mouse;breath=0.0
 	answering_low=pitch==1 and low_time>=0
 	low_time=-1
@@ -84,6 +88,7 @@ func end_breath(g)->void:
 			for id in ["father","mother"]:
 				var spot:Dictionary=g.local_spots.get(id,{})
 				if spot.get("person",false) and g.hero.distance_to(spot.p)<=radius:
+					if id=="mother" and g.mother_walk.whistle_path.waiting(g): heard_at = g.hero
 					listener=id;sequence=[1,0];delay=.34+g.hero.distance_to(spot.p)/1250.0;break
 			if sequence.is_empty():g.alert("哨音散了。再靠近些，或把两声都吹长些。",2.6)
 	answering_low=false
@@ -98,10 +103,16 @@ func handle(g,e:InputEvent)->bool:
 		if e.pressed and not e.echo:start_breath(g,pitch,false)
 		elif not e.pressed and held==pitch and not by_mouse:end_breath(g)
 		return true
+	if e is InputEventMouseMotion and by_mouse:
+		var at: Vector2 = g.renderer.make_input_local(e).position
+		if held==0 and breath>=.065 and at.distance_to(HIGH)<18:
+			end_breath(g)
+			start_breath(g,1,true)
+		return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if not e.pressed and by_mouse:end_breath(g);return true
 		var at:Vector2=g.renderer.make_input_local(e).position
-		if not Rect2(LOW-Vector2(20,16),Vector2(HIGH.x-LOW.x+41,51)).has_point(at):return false
+		if not Rect2(50,382,131,65).has_point(at):return false
 		if e.pressed:start_breath(g,0 if at.x<(LOW.x+HIGH.x)*.5 else 1,true)
 		return true
 	return false
@@ -122,6 +133,9 @@ func tick(g,dt:float)->void:
 			var pitch:int=sequence.pop_front()
 			tone(g,pitch,listener,1.35)
 			delay=.53;fading=.42
+			if sequence.is_empty() and pitch==0 and listener=="mother":
+				g.mother_walk.whistle_path.start(g,heard_at)
+				heard_at = Vector2.INF
 			if sequence.is_empty() and pitch==0 and listener=="father" and g.room=="mill" and not g.notes.has("whistle_father"):
 				g.fact("whistle_father");g.persist()
 	if fading>0:
@@ -135,18 +149,36 @@ func tick(g,dt:float)->void:
 
 func draw(v,g)->void:
 	if not available(g):return
-	# A dark cloth tab separates the held instrument from similarly colored scenery.
-	var tab:=PackedVector2Array([Vector2(0,396),Vector2(194,396),Vector2(205,421),Vector2(194,448),Vector2(0,448)])
-	v.draw_colored_polygon(tab,Color("#1c302cf1"))
-	v.draw_line(Vector2(0,398),Vector2(193,398),Color("#887c53"),1,true)
-	v.draw_line(Vector2(0,446),Vector2(193,446),Color("#887c53"),1,true)
+	var path = g.mother_walk.whistle_path
+	path.mark(v,g)
+	Light.wash(v,Vector2(88,411),Vector2(294,108),0,Color("#071e21fb"))
+	var words := ""
+	if path.target.is_finite(): words = "娘正寻声过来"
+	elif not sequence.is_empty(): words = "听，一声高，一声低" if sequence[-1]==0 else "娘在教我吹"
+	elif held==0: words = "吹长些，再滑到高音" if by_mouse else "松开，再按 X"
+	elif held==1 and answering_low: words = "松开，听回声"
+	elif low_time>=0: words = "再吹一声高的"
+	elif path.waiting(g): words = "一低一高，唤娘过来"
+	if words!="":
+		Light.wash(v,Vector2(114,368),Vector2(218,47),0,Color("#081f21ef"))
+		v.center(Vector2(112,373),words,16,Color("#f9e8bc"),true)
 	v.draw_texture_rect(WOOD,INSTRUMENT,false)
+	var linking := held==0 or answering_low or low_time>=0
+	if linking:
+		v.draw_line(LOW+Vector2(11,0),HIGH-Vector2(11,0),Color("#66401a"),3.5,true)
+		v.draw_line(LOW+Vector2(11,0),HIGH-Vector2(11,0),TINT[0],1.6,true)
 	for i in 2:
-		var at:Vector2=[LOW,HIGH][i]
-		if i==held:v.draw_arc(at,10+2*sin(g.age*8),0,TAU,25,TINT[i],2,true)
-		var label_at:=at+Vector2(0,29)
-		v.draw_line(label_at-Vector2(0,14),at+Vector2(0,7),Color("#d9c8a7"),1,true)
-		v.center(label_at,["Z 低","X 高"][i],13,Color("#fff0c9"))
+		var at: Vector2 = LOW if i==0 else HIGH
+		var active := held==i
+		var waiting := i==1 and not active and linking
+		v.draw_circle(at,7,Color("#2d1a11"),true,-1,true)
+		v.draw_arc(at,7,0,TAU,24,TINT[i],1.35,true)
+		if active or waiting:
+			Light.wash(v,at,Vector2(24,24),0,Color(TINT[i],.54))
+			var amount := clampf(breath/1.35,.03,1.) if active else clampf(1.-maxf(0,low_time)/2.5,.05,1.)
+			v.draw_arc(at,13,-PI*.5,TAU*amount-PI*.5,40,Color("#171d15"),4,true)
+			v.draw_arc(at,13,-PI*.5,TAU*amount-PI*.5,40,TINT[i],2.5,true)
+		v.center(at+Vector2(0,38),["Z 低","X 高"][i],15,TINT[i] if active or waiting else Color("#fff3d4"),true)
 	for pulse in pulses:
 		var body:Vector2=g.drawn_hero if pulse.who=="" else g.local_spots.get(pulse.who,{}).get("p",pulse.at)
 		var origin:Vector2=(body-g.cam)*g.zoom_factor+Vector2(14,-78 if g.room in g.Map.OUTDOORS else -95)

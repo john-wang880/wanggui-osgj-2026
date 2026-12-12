@@ -337,8 +337,9 @@ func hud()->void:
 		label_text(Vector2(58,513),"听声",15,CREAM)
 	if g.knocking.listening:
 		var sound_words:String="木片压住了，只剩流水。" if g.hold else ("笃　·　"+g.knocking.direction(g.hero) if g.knocking.pulse>0 else "水声……")
-		rect(22,411,190,35,Color("#192d42e8"));rect(22,411,3,35,MINT)
-		label_text(Vector2(36,434),sound_words,15,CREAM)
+		var y := 293 if g.whistle.available(g) else 411
+		rect(22,y,190,35,Color("#192d42e8"));rect(22,y,3,35,MINT)
+		label_text(Vector2(36,y+23),sound_words,15,CREAM)
 	g.prompts.paint(self,g)
 	passing_words()
 	g.mother_walk.prompt(self,g)

@@ -41,11 +41,15 @@ func take(g)->void:
 	var trip=g.mother_walk
 	if joined(g):
 		trip.mode="waiting";trip.moving=false;trip.capture_state(g);g.refresh_sketch_spots();g.persist()
-		g.alert("娘松开手，留在这儿等我。",1.7);return
+		if g.world.get("family_whistle",false):
+			g.alert("娘松开手。“走远了，就吹一低一高，娘来找你。”",3.4)
+		else: g.alert("娘松开手，留在这儿等我。",1.7)
+		return
 	configure(g)
 	if not links.clear(g,g.local_spots.mother.p,g.hero,people):
 		g.alert("隔着东西，够不着娘的手。",1.7);return
 	g.hoop.volley.end(g)
+	trip.whistle_path.cancel()
 	if trip.location=="":
 		trip.location=g.room;trip.foot=g.local_spots.mother.p;trip.previous=trip.foot
 		trip.leg=1;trip.facing=0;trip.age=1;trip.travel=0;trip.from=trip.BERTH

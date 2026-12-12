@@ -11,6 +11,7 @@ const BERTH:=Vector2(598,663)
 const PERIOD:=11.5
 const ACTION:=Rect2(737,447,205,35)
 
+var whistle_path := preload("res://whistle_path.gd").new()
 var hand:=preload("res://mothers_hand.gd").new()
 var location:=""
 var foot:=Vector2.ZERO
@@ -32,8 +33,10 @@ func capture_state(g)->void:
 	if location!=g.room or location=="":return
 	g.world["mother_walk"]={"room":location,"at":foot,"leg":leg,"mode":mode,"facing":facing,"age":age,"from":from,"travel":travel}
 	if mode in ["hand","waiting"]:g.world.mother_walk["side"]=hand.side
+	if whistle_path.target.is_finite() and whistle_path.waiting(g): g.world.mother_walk["call"]=whistle_path.target
 
 func enter(g)->void:
+	whistle_path.cancel()
 	var save:Dictionary=g.world.get("mother_walk",{})
 	location="";moving=false;raised=0;stride=0;hand.home_steps.clear()
 	if save.is_empty():return
@@ -54,6 +57,9 @@ func enter(g)->void:
 	mode=save.get("mode","lead") if same or together else "lead";facing=int(save.get("facing",0))
 	age=fposmod(float(save.get("age",1)),PERIOD*2);from=save.get("from",BERTH);travel=clampf(float(save.get("travel",0)),0,1)
 	if mode in ["hand","waiting"]:hand.restore(g,save,same)
+	var sound = save.get("call")
+	if same and mode=="waiting" and sound is Vector2 and sound.is_finite() and g.Map.on_floor(g.room,sound,g.world):
+		whistle_path.target=sound
 	capture_state(g)
 
 func invite(g)->void:
@@ -78,6 +84,7 @@ func act(g,id:String)->void:
 		"invite":invite(g)
 		"hand":g.screen="walk";hand.take(g)
 		"back":
+			whistle_path.cancel()
 			g.world.erase("shuttle_invited")
 			g.hoop.volley.end(g)
 			if location in ["street","tea"]:
@@ -100,6 +107,7 @@ func act(g,id:String)->void:
 			g.say("阿芸",line)
 
 func clear_walk(g)->void:
+	whistle_path.cancel()
 	location="";moving=false;g.world.erase("mother_walk");g.greeting.clear();g.refresh_sketch_spots();g.persist()
 
 func kind()->int:return floori(age/PERIOD)%2
@@ -119,6 +127,11 @@ func step(g,dt:float)->void:
 	if location=="" or g.screen!="walk":return
 	var span:=minf(dt,.15)
 	previous=foot
+	if whistle_path.target.is_finite():
+		if whistle_path.waiting(g):
+			whistle_path.step(g,span)
+			return
+		whistle_path.cancel()
 	if raised>0:
 		raised=maxf(0,raised-span);g.renderer.queue_redraw()
 	if mode=="waiting" and g.hoop.volley.active(g):g.hoop.volley.step(g,span);return

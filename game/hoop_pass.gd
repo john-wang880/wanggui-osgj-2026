@@ -28,6 +28,7 @@ func invite(g)->void:
 	var toy=g.hoop;var trip=g.mother_walk
 	var sign_x:=1 if toy.foot.x<770 else -1
 	var target:=Vector2(toy.foot.x+190*sign_x,clampf(toy.foot.y,502,529))
+	trip.whistle_path.cancel()
 	trip.mode="waiting";trip.moving=false;trip.hand.home_steps.clear()
 	g.world[GAME]={"phase":"walk","target":target,"across":sign_x,"rally":0}
 	trip.capture_state(g);g.greeting.clear();g.scene_walk.stop();g.refresh_sketch_spots();delay=0
