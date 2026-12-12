@@ -8,6 +8,7 @@ var pin_id := ""
 var folded_visit := ""
 var to_secret := false
 var slip_site := -1
+var slip_return := false
 var slip_door := false
 var destination:=Vector2.INF
 var spot_id:=""
@@ -35,6 +36,7 @@ func stop()->void:
 	to_secret = false
 	through_gate=false
 	slip_site = -1
+	slip_return = false
 	slip_door = false
 	pin_id = ""
 	inspecting_ticket = false

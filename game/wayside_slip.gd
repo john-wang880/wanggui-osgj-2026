@@ -20,6 +20,7 @@ const REACH := 108.
 var carp := preload("res://carp_knot.gd").new()
 var moon := preload("res://tea_moon.gd").new()
 var matching := Match.new()
+var prints:=preload("res://wayside_print.gd").new()
 const CARD:=Rect2(702,131,241,212)
 const TAB:=Rect2(837,145,105,28)
 const PAGE:=[Rect2(704,194,36,55),Rect2(905,194,36,55)]
@@ -107,6 +108,7 @@ func select_detail(g,id:int)->void:
 	g.renderer.queue_redraw()
 
 func compare(g)->void:
+	prints.leaf=-1
 	if not available(g) or not opened(g) or stage(g,route(g))>=3:return
 	g.scene_walk.stop();g.moving=false;words="";g.screen="wayside_look"
 	selected=-1
@@ -124,7 +126,8 @@ func identify(g,i:int)->void:
 		var saved:=state(g).duplicate();saved[name_]=n+1;g.world["wayside_slips"]=saved
 		g.screen="walk";g.play_foley(preload("res://assets/paper_rustle.wav"))
 		if n==2:
-			g.fact(FACTS[name_]);g.alert("三处都认得了，折痕上留下三个朱点。",3)
+			g.fact(FACTS[name_]);g.alert("三枚朱印齐了。点一下印，想起从前走过的路。",3)
+		elif n==0:g.alert("认出了"+NAMES[i]+"。点朱印，或按逗号翻看。",3.5)
 		else:g.alert("认出来了，是"+NAMES[i]+"。",2.4)
 		g.persist()
 	g.renderer.queue_redraw()
@@ -182,6 +185,7 @@ func input(g,e:InputEvent)->bool:
 	if matching.control(self,g,e):return true
 	if g.screen!="wayside_look" and not available(g):return false
 	var comparing:bool=g.screen=="wayside_look"
+	if prints.input(g,e):return true
 	if not comparing and secret(g).card_input(g,e):return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var at:Vector2=g.renderer.make_input_local(e).position
@@ -234,6 +238,9 @@ func vignette(v,id:int,box:Rect2)->void:
 func draw(v,g)->void:
 	var comparing:bool=g.screen=="wayside_look"
 	if not comparing and not available(g):return
+	if comparing and prints.leaf>=0:
+		prints.draw(v,g)
+		return
 	if comparing:Ink.frame(v,g,self)
 	if not matching.dragging:
 		drawn_offset=paper_offset(g)

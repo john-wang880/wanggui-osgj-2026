@@ -57,11 +57,12 @@ func drop(s,g,id:int) -> void:
 	approach(s,g,id)
 
 # All three inputs (drag, tap and key) must cover the same last stretch.
-func approach(s,g,id:int)->void:
+func approach(s,g,id:int,revisit:=false)->void:
 	g.screen="walk"
 	var foot:Vector2=s.GROUND[id]
 	if g.hero.distance_to(foot)<=s.REACH:
-		s.identify(g,id)
+		if revisit:g.alert("就在这儿。"+s.NAMES[id]+"。",1.8)
+		else:s.identify(g,id)
 		return
 	# A doorway or a stove can be behind a counter. Route to a real patch
 	# of ground on this bank, and recheck distance on arrival.
@@ -72,6 +73,7 @@ func approach(s,g,id:int)->void:
 			if not g.can_stand(aim):continue
 			g.scene_walk.stop()
 			g.scene_walk.slip_site=id
+			g.scene_walk.slip_return=revisit
 			g.scene_walk.route_to(g,aim)
 			return
 	g.alert("隔着水，再换个地方看。",2.)
@@ -80,11 +82,14 @@ static func reaching(g,walk) -> bool:
 	var id: int=walk.slip_site
 	var s=g.wayslip
 	if id<0: return false
-	if not s.available(g) or not s.opened(g) or s.current(g)!=id or g.room!=s.ROOMS[id]:
+	var returning:bool=walk.slip_return
+	var valid:bool=s.prints.earned(g,id) if returning else s.current(g)==id
+	if not s.available(g) or not s.opened(g) or not valid or g.room!=s.ROOMS[id]:
 		walk.stop()
 		return true
 	if g.hero.distance_to(s.GROUND[id])>s.REACH:return false
 	walk.stop()
 	walk.turn_towards(g,s.LOOK[id].get_center()-g.hero)
-	s.identify(g,id)
+	if returning:g.alert("走回了"+s.NAMES[id]+"。",2.)
+	else:s.identify(g,id)
 	return true

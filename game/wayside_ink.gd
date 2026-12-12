@@ -9,14 +9,16 @@ static func paper(v,s,box:Rect2) -> void:
 	v.draw_texture_rect(s.PAPER,Rect2(box.position+Vector2(2,5),box.size),false,Color("#08181a73"))
 	v.draw_texture_rect(s.PAPER,box,false)
 
-static func seal(v,point:Vector2,number:int,matched:bool) -> void:
-	var tint:=Color("#9f412d") if matched else Color("#7a694c98")
-	v.draw_arc(point,7.,0.,TAU,24,tint,1.,true)
-	if matched:
-		v.draw_circle(point,5.5,tint,true,-1,true)
-		Ink.drop(v,point,SILK,4.)
-	else:
-		v.center(point+Vector2(0,4),str(number+1),10,tint,true)
+static func marks(v,s,route:String,n:int) -> void:
+	for i in 3:
+		var at:Vector2=s.prints.center(i)
+		if i<n:
+			s.prints.seal(v,at+s.drawn_offset,s.ROUTES[route][i],1.)
+			v.draw_set_transform(s.drawn_offset)
+		else:
+			var tint:=Color("#7a694ca4")
+			v.draw_arc(at,8.,0.,TAU,24,tint,1.,true)
+			v.center(at+Vector2(0,4),str(i+1),11,tint,true)
 
 static func card(v,g,s,comparing:bool) -> void:
 	v.draw_set_transform(s.drawn_offset)
@@ -29,7 +31,7 @@ static func card(v,g,s,comparing:bool) -> void:
 	var n:int=s.stage(g,route)
 	paper(v,s,s.CARD)
 	v.label_text(Vector2(720,160),"娘画的路  ·  "+s.TITLES[route],16,s.PEN,true)
-	for i in 3:seal(v,Vector2(882+20*i,154),i,i<n)
+	marks(v,s,route,n)
 	v.draw_line(Vector2(721,167),Vector2(924,167),Color("#8b705855"),1.)
 	if n==3:
 		var clue=s.secret(g)
@@ -64,7 +66,7 @@ static func card(v,g,s,comparing:bool) -> void:
 					var dx:=4. if j==1 else -4.
 					v.draw_circle(at,12.,DEEP,true,-1,true)
 					v.draw_polyline(PackedVector2Array([at+Vector2(-dx,-6),at+Vector2(dx,0),at+Vector2(-dx,6)]),GOLD,1.8,true)
-		if g.scene_walk.slip_site>=0:text="走近看看…"
+		if g.scene_walk.slip_site>=0:text="往回走…" if g.scene_walk.slip_return else "走近看看…"
 		v.center(s.COMPARE.get_center()+Vector2(0,5),text,15,s.RUST,true)
 	v.draw_line(Vector2(721,303),Vector2(924,303),Color("#97735166"),1.)
 	v.center(s.FOLD.get_center()+Vector2(0,5),"Esc  放下" if comparing else "P  折起",15,s.PEN)
