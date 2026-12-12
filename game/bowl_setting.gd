@@ -13,7 +13,9 @@ const WINDOW := Vector2(94,10)
 const RADIUS := 55.
 const START := Vector2(350,308)
 const CLOSE := Rect2(837,16,104,32)
-const SET := Rect2(773,464,157,42)
+const Sun := preload("res://bowl_sun.gd")
+const SET := Sun.PRESS
+var sun := Sun.new()
 const RACK_ROUTE := "bowl_from_bench"
 const TABLE_ROUTE := "bowl_to_table"
 
@@ -99,8 +101,7 @@ func settle(g)->void:
 		words="那边摆着菜盘，青碗搁不平。椅背前还有一块浅浅的印子。";return
 	if center.distance_to(RING)>33.:
 		words="碗底没盖住旧水印。再往那把空椅跟前挪一点。";return
-	var toward:float=(WINDOW-center).angle()
-	if absf(angle_difference(angle,toward))>.46:
+	if not sun.aligned(self):
 		words="碗稳了。沿着碗沿转一转，把锔钉留给窗边那道光。";return
 	grip="";g.screen="walk"
 	if g.Map.Supper.where(g.world)=="hand":g.Map.Supper.handle(g,"chair")
@@ -119,6 +120,7 @@ func settle(g)->void:
 	g.persist()
 
 func key(g,k:Key)->void:
+	if sun.holding(self) and k not in [KEY_ESCAPE,KEY_Q]:return
 	match k:
 		KEY_ESCAPE,KEY_Q:leave(g)
 		KEY_LEFT,KEY_A:set_center(center+Vector2(-23,0))
@@ -126,9 +128,15 @@ func key(g,k:Key)->void:
 		KEY_UP,KEY_W:set_center(center+Vector2(0,-20))
 		KEY_DOWN,KEY_S:set_center(center+Vector2(0,20))
 		KEY_R:angle=wrapf(angle+PI/8.,-PI,PI)
-		KEY_E,KEY_ENTER,KEY_SPACE:settle(g)
+		KEY_SPACE:sun.begin(self,"space")
+		KEY_E,KEY_ENTER:settle(g)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if sun.holding(self):
+		if grip=="sun" and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and not e.pressed:
+			if SET.grow(18).has_point(p): sun.release(self,g,"sun")
+			else: cancel(g)
+		return
 	if e is InputEventMouseMotion:
 		if grip=="move":set_center(p+offset)
 		elif grip=="turn" and center.distance_to(p)>12.:angle=(p-center).angle()
@@ -141,7 +149,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if grip!="":grip="";g.persist()
 		return
 	if CLOSE.has_point(p):leave(g);return
-	if SET.has_point(p):settle(g);return
+	if SET.has_point(p):sun.begin(self,"sun");return
 	if p.distance_to(nail()) < 22: grip = "turn";return
 	if p.distance_to(center)<RADIUS+4:grip="move";offset=center-p
 
@@ -182,7 +190,9 @@ func draw_table(v)->void:
 
 func draw(v,g)->void:
 	draw_table(v)
-	var lift:=4. if grip=="move" else 0.
+	var on_mark := center.distance_to(RING)<=33.
+	if on_mark: sun.reflection(v,self)
+	var lift:=4. if grip=="move" or (sun.holding(self) and sun.slide>0.) else 0.
 	v.draw_circle(center+Vector2(4+lift,6+lift),RADIUS*.99,Color("#332b2142"),true,-1,true)
 	v.draw_set_transform(center-Vector2(0,lift),angle,Vector2.ONE)
 	v.draw_texture_rect(BOWL,Rect2(-RADIUS,-RADIUS,RADIUS*2,RADIUS*2),false)
@@ -190,29 +200,13 @@ func draw(v,g)->void:
 	v.draw_line(Vector2(repair,-4),Vector2(repair+.5,4),Color("#5c3925"),2.7,true)
 	v.draw_line(Vector2(repair-1,-3),Vector2(repair,1),Color("#f0c78a"),1.4,true)
 	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-	var on_mark := center.distance_to(RING) <= 33.
-	var toward := (WINDOW-center).angle()
-	var ready := on_mark and absf(angle_difference(angle, toward)) <= .46
 	if not on_mark:
 		for i in 4:
 			var a := i * PI / 2.0 + .37
 			v.draw_arc(RING, 56, a, a + .82, 14, Color("#ffdfa3a8"), 1.4, true)
 	else:
-		v.draw_arc(center, RADIUS + 7, toward - .46, toward + .46, 28, Color("#ffdfa3"), 2, true)
-		var pin := nail() - Vector2(0, lift)
-		v.draw_circle(pin, 8, Color("#6b482e7e"), true, -1, true)
-		v.draw_arc(pin, 8, 0, TAU, 20, Color("#ffdda6"), 1.4, true)
-		v.draw_circle(pin, 2.6, Color("#fff2b9"), true, -1, true)
-		if ready:
-			v.draw_line(pin - Vector2(12, 0), pin + Vector2(12, 0), Color("#ffeebecf"), 1.2, true)
-			v.draw_line(pin - Vector2(0, 12), pin + Vector2(0, 12), Color("#ffeebecf"), 1.2, true)
+		sun.glint(v,self)
 	v.draw_rect(CLOSE,Color("#203330df"))
 	v.center(CLOSE.get_center() + Vector2(0, 5), "Esc　起身", 15, v.CREAM)
 	v.draw_texture_rect(WASH, Rect2(0, 411, 960, 129), false)
-	var hint := words
-	if on_mark: hint = "碗底合上了。捏住铜钉，转到窗光照亮的那一边。"
-	if ready: hint = "铜钉亮了。就照爹常放的样子，扣在这儿。"
-	v.label_text(Vector2(33, 483), hint, 19, v.CREAM, true)
-	v.label_text(Vector2(34, 516), "拖碗底或按方向键移动　　捏铜钉、滚轮或 R 转碗", 15, v.MINT)
-	if ready: v.wick_cursor(SET.position + Vector2(13, 21))
-	v.center(SET.get_center() + Vector2(6, 7), "E　轻轻放下", 19, v.GOLD if ready else v.CREAM, true)
+	sun.instructions(v,self,on_mark)

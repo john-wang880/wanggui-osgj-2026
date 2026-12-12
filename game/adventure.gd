@@ -705,6 +705,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
 	cat_pounce.advance(self,dt)
 	sandal.advance(self,dt)
 	tea_sight.advance(self,dt)
@@ -1458,9 +1459,10 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bowl_setting":
 		if e is InputEventMouse:bowl_setting.pointer(self,e,renderer.make_input_local(e).position)
-		elif e is InputEventKey and e.pressed:
+		elif e is InputEventKey:
 			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
-			if not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:bowl_setting.key(self,code)
+			if not e.pressed and code==KEY_SPACE:bowl_setting.sun.release(bowl_setting,self,"space")
+			elif e.pressed and (not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]):bowl_setting.key(self,code)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bag" and e is InputEventMouse:
 		pocket.pointer(self,e,renderer.make_input_local(e).position);renderer.queue_redraw();get_viewport().set_input_as_handled();return
