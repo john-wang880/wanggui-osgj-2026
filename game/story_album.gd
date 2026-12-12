@@ -2,6 +2,7 @@ extends RefCounted
 
 const Ink := preload("res://town_chart_art.gd")
 const Plates := preload("res://painting_cache.gd")
+const Tokens := preload("res://story_tokens.gd")
 const DEEP := Color("#0b2425")
 const SHADE := Color("#071c1d")
 const RICE := Color("#fff2d8")
@@ -19,6 +20,7 @@ static func picture(v, chapter: Array) -> void:
 	var i: int = chapter[3]
 	if i < 0:
 		v.draw_texture_rect(plate, FRAME, false)
+		if chapter.size()>4:Tokens.draw(v,chapter[4])
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)

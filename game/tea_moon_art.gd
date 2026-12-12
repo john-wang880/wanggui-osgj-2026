@@ -36,7 +36,7 @@ static func note_scene(v,g,card:Rect2) -> void:
 	v.draw_texture_rect_region(desk,card,v.photo_crop(Rect2(Vector2.ZERO,desk.get_size()),card),Color("#839e9e"))
 	rabbit(v,card.get_center(),minf(119.,card.size.y))
 
-static func sieve(v,m) -> void:
+static func prepare_weave() -> void:
 	# Crop the woven bowl of the strainer using its own texture coordinates.
 	# Rotation only changes the canvas transform.
 	if disc.is_empty():
@@ -44,6 +44,9 @@ static func sieve(v,m) -> void:
 			var axis:=Vector2.from_angle(i*TAU/96.)
 			disc.append(axis*226.)
 			tex.append((Vector2(171,192)+axis*Vector2(131,126))/WEAVE.get_size())
+
+static func sieve(v,m) -> void:
+	prepare_weave()
 	v.draw_circle(m.HUB+Vector2(5,12),231,Color("#0c1718bd"),true,-1,true)
 	v.draw_circle(m.HUB,230,Color("#6e391d"),true,-1,true)
 	v.draw_circle(m.HUB,227,Color("#df9c56"),true,-1,true)

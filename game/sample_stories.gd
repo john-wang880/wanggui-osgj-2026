@@ -1,13 +1,17 @@
 extends RefCounted
 
-const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","回到标题"]
-const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites"]
+const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","一梭穿网","解网里的小鱼","竹筛抱月","与鹭同归","回到标题"]
+const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites","red_thread","carp_knot","tea_moon","egret_race"]
 const SKIFF:="res://assets/skiff_stories.webp"
 const PLATES:="res://assets/street_stories.webp"
 const RIVER:="res://assets/river_stories.webp"
 const FERRY:="res://assets/ferry_stories.webp"
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
+	"carp_knot":["西岸 · 晾网处","娘说家门口有条鱼，掉进网里却不怕晒。捏住它，绕着红绳解开结。","res://assets/cat_shed_eye.webp",-1,"carp"],
+	"tea_moon":["桥东 · 茶铺","炉边挂着的竹筛里，藏着一粒小月亮。转转筛子，让它从三道竹圈里滚出来。","res://assets/tea_knock_window.webp",-1,"moon"],
+	"egret_race":["西岸 · 乌篷边","白鹭要抄水路，咱们跑柳桥。等青羽亮起来，借一阵风，看谁先到家。","res://assets/tea_sight_bridge.webp",-1,"egret"],
 	"duck_ferrier":["西渡 · 借用台","你放枣木鸭，沈娘放白头鸭。谁能先穿过两道苇门，游到岸边？","res://assets/duck_ferrier_cover.webp",-1],
 	"paper_water":["旧纸坊 · 纸渠","一叶小划子停在碎纸漂来的汊口。按住右键画过浅滩，去晾纸墙下的木梯找爹。",SKIFF,0],
 	"blue_sail":["南市 · 染坊埠头","小满把靛布帆借给了你。升帆，放松帆脚，试试能不能一路借风到白芦花下。",SKIFF,1],
@@ -80,6 +84,20 @@ static func open(g,index:int)->void:
 	if SEEDS[index]=="duck_ferrier" and g.screen=="walk" and g.duck_duet.ferrier.available(g) and (not existing or g.world.has("sample_ferrier_course")):
 		g.duck_course.open(g)
 		g.duck_duet.open(g,int(g.world.get("sample_ferrier_course",g.duck_course.layout.ORIGINAL)),true)
+
+	if g.screen!="walk":return
+	# An unfinished close-up can be resumed here. If the player has
+	# walked away, respect the place they chose to save instead.
+	match SEEDS[index]:
+		"red_thread":
+			if g.room=="marsh" and g.hero.distance_to(Vector2(336,744))<15 and not g.notes.has("mended_net"):
+				g.net_mend.open(g)
+		"carp_knot":g.wayslip.carp.reach(g)
+		"tea_moon":g.wayslip.moon.reach(g)
+		"egret_race":
+			var start:Vector2=g.egret_run.STONES["乌篷"]
+			if g.hero.distance_to(start)<22 and g.wayslip.route(g)=="west" and not g.wayslip.carp.back(g):
+				g.egret_run.open(g)
 
 static func page_at(focus:int)->int:
 	return floori(float(mini(focus,SEEDS.size()-1))/PAGE_SIZE)
