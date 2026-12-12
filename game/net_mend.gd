@@ -10,6 +10,8 @@ const EXIT:=Rect2(828,14,110,37)
 const UNDO:=Rect2(712,485,112,38)
 const TIE:=Rect2(835,485,104,38)
 
+const Sheet := preload("res://mending_sheet.gd")
+var sheet: Sheet
 var stitches:Array[int]=[]
 var tension:=0
 var focus:=0
@@ -28,6 +30,16 @@ func open(g)->void:
 		stitches.append(n)
 	tension=clampi(int(g.world.get("net_pull",0)),0,6)
 	focus=0;by_key=false;held=false;hint=""
+	if DisplayServer.get_name()!="headless" and not is_instance_valid(sheet):
+		sheet=Sheet.new()
+		sheet.attach(g,self)
+
+func sync(g) -> void:
+	if not is_instance_valid(sheet):return
+	if g.screen!="net_mend":
+		sheet.queue_free()
+		sheet=null
+	else:sheet.refresh(g,self)
 
 func keep(g)->void:
 	g.world["net_stitches"]=stitches.duplicate()
@@ -35,7 +47,7 @@ func keep(g)->void:
 	g.persist()
 
 func leave(g)->void:
-	held=false;g.screen="walk";g.scene_view.effects.queue_redraw()
+	held=false;g.screen="walk";sync(g);g.scene_view.effects.queue_redraw()
 
 func undo(g)->void:
 	if stitches.is_empty() or g.notes.has("mended_net"):return
@@ -148,8 +160,11 @@ func mesh(v)->void:
 
 func draw(v,g)->void:
 	var done:bool=g.notes.has("mended_net")
-	v.draw_texture_rect(BOARD,Rect2(0,0,960,540),false)
-	mesh(v)
+	if is_instance_valid(sheet):
+		v.draw_texture_rect(sheet.get_texture(),Sheet.FIELD,false)
+	else:
+		v.draw_texture_rect(BOARD,Sheet.FIELD,false)
+		mesh(v)
 	var path:Array=([0,2,4] if done else stitches)
 	var slack:=5.0 if done else maxf(0,30-tension*7)
 	for i in range(1,path.size()):

@@ -728,6 +728,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	if net_mend.sheet:net_mend.sync(self)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(screen=="title",dt)
 	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
