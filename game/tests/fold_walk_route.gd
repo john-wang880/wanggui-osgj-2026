@@ -88,6 +88,8 @@ func run() -> void:
 	check(g.scene_walk.pin_id.is_empty(), "O can interrupt the walk")
 	g.hush()
 	g.writer.poll(true)
+	# Give the audio thread a chance to release the last walking sound.
+	await create_timer(.25).timeout
 	cleanup()
 	await create_timer(.15).timeout
 	print("FOLD_WALK ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))

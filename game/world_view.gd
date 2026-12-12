@@ -5,6 +5,7 @@ const RiverMotion=preload("res://river_motion.gd")
 const RoomLight = preload("res://room_light.gd")
 const Fixture := preload("res://street_fixture.gd")
 var fixtures := Node2D.new()
+var street_print := preload("res://street_print.gd").new()
 var effects:=RiverMotion.new()
 var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
@@ -51,6 +52,7 @@ func _ready()->void:
 	rain_pools.show_behind_parent = true
 	add_child(rain_pools)
 	add_child(fixtures)
+	add_child(street_print)
 	room_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(room_light)
 	destination.visible=false
@@ -103,6 +105,7 @@ func set_plate() -> void:
 
 func refresh_fixtures() -> void:
 	for layer in fixtures.get_children(): layer.queue_redraw()
+	street_print.refresh()
 
 func set_room()->void:
 	mother_actor=null
@@ -113,6 +116,7 @@ func set_room()->void:
 	set_plate()
 	room_light.switch_to(scene_room)
 	rain_pools.switch_to(scene_room)
+	if scene_room!="street": street_print.release(fixtures)
 	fixtures.visible = scene_room=="street"
 	if fixtures.visible and fixtures.get_child_count()==0:
 		for part in Fixture.Part.values():
@@ -156,9 +160,12 @@ func covered() -> bool:
 		"interact": return g.renderer.inspecting_hand_lamp()
 	return false
 
-func sync()->void:
+func sync(dt:=0.0)->void:
 	visible = g.warming_first_room or not covered()
-	if visible: sync_room()
+	if not visible: return
+	sync_room()
+	if scene_room=="street" and g.screen=="walk":
+		street_print.observe(fixtures,dt)
 
 func sync_room() -> void:
 	if scene_room!=g.room:set_room()
@@ -344,9 +351,7 @@ func _draw()->void:
 			var a:=Vector2(546,524)
 			draw_arc(a,4,0,TAU,14,Color("#d1b68e"),2,true)
 			draw_line(a,a+(Vector2(0,15) if g.world.shortcut else Vector2(-10,3)),Color("#b9aa84"),3,true)
-	if scene_room=="street":g.fog_ferry.prop(self,g);g.fish_pen.prop(self);g.fishing.prop(self);g.skipping.prop(self)
-	g.skiff.shore(self,g)
-	if scene_room=="street":signpost(Vector2(974,408),"内埠")
+	if scene_room!="street": g.skiff.shore(self,g)
 	if scene_room=="tea":
 		signpost(Vector2(678,844),"内埠侧门")
 		var slip:Dictionary=g.rubbing.saved(g.world,"tide_shop_print")

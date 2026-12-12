@@ -2,13 +2,20 @@ extends "res://mill_art.gd"
 
 # Godot can discard each group using its actual canvas bounds. Keep the
 # painting order, including the pair of footprints under the returned boat.
-enum Part { SIGN, NET, BOARD, LANDING, DRAIN, BRANCH, INLET, STEPS, GATE, PRINTS, BOAT, SHED_SIGN, SOUTH_W, SOUTH_E }
+enum Part { BANK, SIGN, NET, BOARD, LANDING, DRAIN, BRANCH, INLET, STEPS, GATE, PRINTS, BOAT, SHED_SIGN, SOUTH_W, SOUTH_E }
 var part: Part
 
 func _draw() -> void:
 	if g == null or g.room != "street": return
 	var w: Dictionary = g.world
 	match part:
+		Part.BANK:
+			g.fog_ferry.prop(self,g)
+			g.fish_pen.prop(self)
+			g.fishing.prop(self)
+			g.skipping.prop(self)
+			g.skiff.shore(self,g)
+			signpost(Vector2(974,408),"内埠")
 		Part.SIGN: g.lost_scoop.prop(self,g)
 		Part.NET: net_shed()
 		Part.BOARD: ferry_board()

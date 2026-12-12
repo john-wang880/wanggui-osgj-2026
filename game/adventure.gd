@@ -839,7 +839,7 @@ func _process(dt:float)->void:
 				knocking.strike(self,beat<past)
 		cam=cam.lerp(camera_target(),1-exp(-dt*10))
 	greeting.update(self,dt)
-	scene_view.sync()
+	scene_view.sync(dt)
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)

@@ -1,6 +1,7 @@
 """Compare local Godot web exports using the same Chromium and canvas size.
 
 Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
+Pass --street to measure the "钩住旧灯" chapter after warmup instead.
 Requires Playwright for Python and Chromium. Does not modify either export.
 """
 
@@ -46,12 +47,54 @@ PROBE = """
 """
 
 
+# Count calls between browser callbacks instead of forcing a GPU readback.
+# A frame here means a requestAnimationFrame interval with at least one draw.
+STREET_PROBE = """
+(() => {
+    let calls = 0;
+    const proto = WebGL2RenderingContext.prototype;
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+        const draw = proto[name];
+        proto[name] = function (...args) {
+            calls++;
+            return draw.apply(this, args);
+        };
+    }
+    window.framesDrawn = [];
+    function frame() {
+        if (calls) window.framesDrawn.push([calls, performance.now()]);
+        calls = 0;
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+})();
+"""
+
+
+def measure_street(page):
+    page.wait_for_timeout(1600)
+    for key in ("s", "Enter", "ArrowRight", "s", "s", "Enter"):
+        page.keyboard.press(key)
+        page.wait_for_timeout(285)
+    page.wait_for_timeout(1500)
+    page.evaluate("window.framesDrawn = []")
+    page.wait_for_function("window.framesDrawn.length >= 56", timeout=60000)
+    rows = page.evaluate("window.framesDrawn.slice(-26)")
+    durations = [b[1] - a[1] for a, b in zip(rows, rows[1:])]
+    return {
+        "medianCalls": statistics.median(row[0] for row in rows),
+        "medianIntervalMs": round(statistics.median(durations), 1),
+        "p90IntervalMs": round(sorted(durations)[22], 1),
+        "fps": round(1000 * len(durations) / sum(durations), 1),
+    }
+
+
 class QuietServer(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
 
-def measure(chromium, executable, folder):
+def measure(chromium, executable, folder, street=False):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -66,11 +109,11 @@ def measure(chromium, executable, folder):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-                page.add_init_script(PROBE)
+                page.add_init_script(STREET_PROBE if street else PROBE)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_selector("#status", state="detached", timeout=130000)
-                result = page.evaluate("bootStats()")
-                if errors or not result["firstDrawMs"]:
+                result = measure_street(page) if street else page.evaluate("bootStats()")
+                if errors or not result["medianCalls" if street else "firstDrawMs"]:
                     raise RuntimeError(errors or "No WebGL drawing calls")
                 return result
             finally:
@@ -84,6 +127,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exports", type=Path, nargs="+")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
     args = parser.parse_args()
     if args.runs < 1:
@@ -95,7 +139,7 @@ def main():
     with sync_playwright() as playwright:
         for run in range(args.runs):
             for folder, rows in results.items():
-                result = measure(playwright.chromium, args.chromium, folder)
+                result = measure(playwright.chromium, args.chromium, folder, args.street)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():

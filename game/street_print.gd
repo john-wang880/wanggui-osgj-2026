@@ -1,0 +1,55 @@
+extends Sprite2D
+
+# Sustained slow frames on the street warrant an extra render target. The
+# world, actors and water stay live. Only dry scenery goes on this sheet.
+const ORIGIN := Vector2(0,216)
+const DENSITY := 4.0/3.0
+const SHEET := Vector2i(2048,960)
+const SAMPLE := 20
+var page: SubViewport
+var slow_frames := 0
+
+func _ready() -> void:
+	visible = false
+	centered = false
+	position = ORIGIN
+	scale = Vector2.ONE / DENSITY
+	texture_filter = TEXTURE_FILTER_LINEAR
+	var ink := CanvasItemMaterial.new()
+	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	material = ink
+
+func observe(fixtures: Node2D, dt: float) -> void:
+	if page or dt <= 0.0 or dt >= .24: return
+	# Ignore single stutters from loading a new room or opening a menu.
+	if dt < 1.0/28.0:
+		slow_frames = maxi(0, slow_frames-2)
+		return
+	slow_frames += 1
+	if slow_frames >= SAMPLE: capture(fixtures)
+
+func capture(fixtures: Node2D) -> void:
+	if page: return
+	page = SubViewport.new()
+	page.disable_3d = true
+	page.transparent_bg = true
+	page.size = SHEET
+	page.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(page)
+	page.canvas_transform = Transform2D(Vector2.RIGHT*DENSITY, Vector2.DOWN*DENSITY, -ORIGIN*DENSITY)
+	fixtures.reparent(page, false)
+	texture = page.get_texture()
+	show()
+
+func refresh() -> void:
+	if page: page.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func release(fixtures: Node2D) -> void:
+	slow_frames = 0
+	if not page: return
+	hide()
+	texture = null
+	fixtures.reparent(get_parent(), false)
+	get_parent().move_child(fixtures, get_index())
+	page.queue_free()
+	page = null
