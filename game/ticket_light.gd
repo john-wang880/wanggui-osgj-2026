@@ -38,8 +38,8 @@ func source_at(g)->String:
 func button(v,g)->void:
 	if source_at(g)!="":g.testimony.button(v,ENTRY,"L  把渡条举到"+("窗前" if source_at(g)=="window" else "灯前"))
 
-func open(g)->void:
-	source=source_at(g)
+func open(g,by_lamp:=false)->void:
+	source="lamp" if by_lamp and g.world.get("home_stub",false) and g.world.lit and g.fit.carried(g.world) else source_at(g)
 	if source=="":return
 	origin=g.screen;g.home_window.grip=false;g.stub.dragging=false
 	var w:Dictionary=g.world.get("ticket_light_"+source,{})

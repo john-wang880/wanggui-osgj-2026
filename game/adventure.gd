@@ -1644,7 +1644,10 @@ func _input(e:InputEvent)->void:
 			elif e.pressed and (not e.echo or code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]):bowl_setting.key(self,code)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bag" and e is InputEventMouse:
-		pocket.pointer(self,e,renderer.make_input_local(e).position);renderer.queue_redraw();get_viewport().set_input_as_handled();return
+		var previous:=focus
+		pocket.pointer(self,e,renderer.make_input_local(e).position)
+		if previous!=focus or pocket.held!="" or not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled();return
 	if screen=="lattice_gate":
 		if e is InputEventMouse:lattice_gate.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:lattice_gate.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
@@ -2013,7 +2016,7 @@ func _input(e:InputEvent)->void:
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif renderer.prop_menu() and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			renderer.Props.move(self,-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1,false)
-		elif screen=="bag" or (screen=="interact" and Conversation.partner(self).is_empty()):
+		elif screen=="interact" and Conversation.partner(self).is_empty():
 			var row:int=renderer.front_row(at)
 			if row<0:return
 			match e.button_index:
@@ -2193,12 +2196,9 @@ func _input(e:InputEvent)->void:
 	if renderer.prop_menu() and renderer.Props.key(self,k):return
 	if screen=="interact" and not Conversation.partner(self).is_empty() and Conversation.key(self,k):renderer.queue_redraw();return
 	if screen=="bag":
-		if k in [KEY_1,KEY_2]:pocket.bind(self,menu_items()[focus],0 if k==KEY_1 else 1);renderer.queue_redraw();return
-		if k==KEY_R:inspect_carried(menu_items()[focus]);return
-		if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
-			focus=posmod(focus+(-1 if k in [KEY_A,KEY_LEFT] else 1),menu_items().size())
-			pocket.words="";renderer.queue_redraw();return
-		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:pocket.words=""
+		pocket.key(self,k)
+		renderer.queue_redraw()
+		return
 	if screen=="samples":
 		sample_error=""
 		if k==KEY_R and Samples.can_replay(self):Samples.open(self,focus,true);return
@@ -2207,7 +2207,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
 	if screen=="pause" and world.has("ford_crossing") and k in [KEY_ESCAPE,KEY_Q]:screen="ford";return
 	if screen=="skiff_pause" and k in [KEY_ESCAPE,KEY_Q]:screen="river_skiff";return
-	if screen in ["interact","bag","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
+	if screen in ["interact","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:
 		screen="title" if screen=="overwrite" else "walk";focus=0;return
 	var n:=menu_items().size()
 	if n==0:return

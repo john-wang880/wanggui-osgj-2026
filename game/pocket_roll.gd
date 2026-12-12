@@ -40,10 +40,14 @@ const NOTES:={
 	"蓝花包袱":"蓝花布包着给爹捎的东西。","小满的染样":"布包口露出一点靛蓝，小满在南市等。",
 	"娘的指路笺":"娘画了沿街瞧得见的几处地方。","扣盖的茶碗":"碗沿还热。等递到人手里再揭盖。"}
 var edge := preload("res://pocket_edge.gd").new()
+const Ink:=preload("res://pocket_ink.gd")
+const LAMP:="木托旧灯"
+const PAIR:=Rect2(404,381,222,43)
+const TAKE:=Rect2(435,485,122,50)
 const KEEPERS:=[Vector2(727,200),Vector2(727,350)]
-const PLACES:=Rect2(52,107,580,302)
+const PLACES:=Rect2(63,112,554,255)
 const EXIT:=Rect2(828,17,112,35)
-const EXAMINE:=Rect2(511,427,105,36)
+const EXAMINE:=Rect2(567,485,121,50)
 const BAG_BUTTON:=Rect2(829,492,70,30)
 const HELP:=Rect2(903,492,39,30)
 var held:=""
@@ -52,10 +56,14 @@ var finger:=Vector2.ZERO
 var from_loop:=-1
 var moved:=false
 var words:=""
+var layout:Array[Rect2]=[]
+var column_x:=-1.
 
 func open(g)->void:
 	edge.close()
+	column_x=-1.
 	cancel();words=""
+	layout.clear()
 	g.release_plank();g.scene_walk.stop();g.moving=false
 	g.screen="bag";g.focus=maxi(0,g.menu_items().find(g.Story.ITEMS.get(g.active,"空手")))
 	g.play_foley(FOLD)
@@ -88,12 +96,19 @@ func pull(g,slot:int)->void:
 	g.scene_walk.stop();g.release_plank();g.use_carried(item)
 
 func grid(count:int)->Vector2i:
-	var columns:=mini(4,count)
+	var columns:=mini(4 if count<=12 else (5 if count<=20 else 6),count)
 	if count==4:columns=2
 	if count in [5,6]:columns=3
 	return Vector2i(columns,ceili(float(count)/columns))
 
 func cell(index:int,count:int)->Rect2:
+	if layout.size()!=count:
+		layout.clear()
+		column_x=-1.
+		for i in count:layout.append(measure(i,count))
+	return layout[index]
+
+func measure(index:int,count:int)->Rect2:
 	var design:=grid(count)
 	var size_:=Vector2(minf(175,PLACES.size.x/design.x),minf(218,PLACES.size.y/design.y))
 	var row:=floori(float(index)/design.x)
@@ -108,23 +123,88 @@ func row_at(at:Vector2,n:int)->int:
 
 func keeper_at(at:Vector2)->int:
 	for j in 2:
-		if Rect2(KEEPERS[j]-Vector2(84,61),Vector2(213,115)).has_point(at):return j
+		if Rect2(KEEPERS[j]-Vector2(84,61),Vector2(286,115)).has_point(at):return j
 	return -1
 
 func has_detail(item:String)->bool:
 	return item in ["木托旧灯","朱线网梭","小铜铃"]
 
-func pointer(g,event:InputEventMouse,at:Vector2)->void:
+func partner(g,item:String,items:Array)->String:
+	if not items.has(LAMP):return ""
+	if item==g.repair_drawer.ITEM:return LAMP
+	if item==g.stub.ITEM and g.world.lit:return LAMP
+	if item==LAMP:
+		if items.has(g.repair_drawer.ITEM):return g.repair_drawer.ITEM
+		if items.has(g.stub.ITEM) and g.world.lit:return g.stub.ITEM
+	return ""
+
+func pair(g,item:String,other:String)->void:
+	if other=="" or item==other:return
+	var paper:String=other if item==LAMP else item
+	if paper==g.repair_drawer.ITEM:g.repair_drawer.compare(g,"bag")
+	elif paper==g.stub.ITEM and g.world.lit:g.ticket_light.open(g,true)
+
+func loose_ticket(g,count:int)->bool:
+	return count==1 and g.room=="home" and g.local_spots.has(g.stub.ID)
+
+func try_together(g,items:Array)->void:
+	if loose_ticket(g,items.size()):
+		cancel()
+		g.screen="walk"
+		g.scene_walk.inspect_ticket(g)
+		return
+	var item:String=items[g.focus]
+	pair(g,item,partner(g,item,items))
+
+func step(index:int,count:int,dir:int)->int:
+	var cols:=grid(count).x
+	if cols==count:return posmod(index+dir,count)
+	var row:=floori(float(index)/cols)
+	var target:=posmod(row+dir,grid(count).y)
+	var first:=target*cols
+	var nearest:=first
+	if column_x<0.:column_x=cell(index,count).get_center().x
+	var x:=column_x
+	for i in range(first+1,mini(count,first+cols)):
+		if absf(cell(i,count).get_center().x-x)<absf(cell(nearest,count).get_center().x-x):nearest=i
+	return nearest
+
+func take(g,items:Array)->void:
+	if loose_ticket(g,items.size()):try_together(g,items)
+	elif items.size()==1:g.screen="walk"
+	else:g.use_carried(items[g.focus])
+
+func key(g,k:Key)->void:
+	if held!="":
+		if k in [KEY_ESCAPE,KEY_Q]:cancel()
+		return
 	var items:Array=g.carried_items()
+	if k not in [KEY_UP,KEY_DOWN]:column_x=-1.
+	words=""
+	match k:
+		KEY_1,KEY_2:bind(g,items[g.focus],0 if k==KEY_1 else 1)
+		KEY_R:g.inspect_carried(items[g.focus])
+		KEY_F:try_together(g,items)
+		KEY_E,KEY_ENTER,KEY_SPACE:take(g,items)
+		KEY_ESCAPE,KEY_Q:g.screen="walk";g.focus=0
+		KEY_UP,KEY_DOWN:g.focus=step(g.focus,items.size(),1 if k==KEY_DOWN else -1)
+		KEY_A,KEY_LEFT,KEY_W:g.focus=posmod(g.focus-1,items.size())
+		KEY_D,KEY_RIGHT,KEY_S:g.focus=posmod(g.focus+1,items.size())
+
+func pointer(g,event:InputEventMouse,at:Vector2)->void:
 	if event is InputEventMouseMotion:
 		if held!="":
 			finger=at
 			if finger.distance_to(start)>7:moved=true
 		else:
-			var row:=row_at(at,items.size())
-			if row>=0 and g.focus!=row:g.focus=row;words=""
+			if not PLACES.has_point(at):return
+			if not layout.is_empty() and g.focus<layout.size() and layout[g.focus].has_point(at):return
+			var row:=row_at(at,g.carried_items().size())
+			if row>=0 and g.focus!=row:g.focus=row;words="";column_x=-1.
 		return
 	if not event is InputEventMouseButton:return
+	column_x=-1.
+	var items:Array=g.carried_items()
 	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
 		cancel();words="";g.focus=posmod(g.focus+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),items.size());return
 	if event.button_index!=MOUSE_BUTTON_LEFT:return
@@ -132,9 +212,13 @@ func pointer(g,event:InputEventMouse,at:Vector2)->void:
 	var row:=row_at(at,items.size())
 	if event.pressed:
 		if EXIT.has_point(at):cancel();g.screen="walk";return
+		if PAIR.has_point(at) and not partner(g,items[g.focus],items).is_empty():try_together(g,items);return
+		if TAKE.has_point(at):take(g,items);return
 		if EXAMINE.has_point(at) and has_detail(items[g.focus]):g.inspect_carried(items[g.focus]);return
 		cancel();words="";start=at;finger=at
-		if row>=0:g.focus=row;held=items[row]
+		if row>=0:
+			if items.size()==1:take(g,items);return
+			g.focus=row;held=items[row]
 		elif loop>=0:
 			from_loop=loop;held=readable(ties(g)[loop],items)
 			if held=="":bind(g,items[g.focus],loop)
@@ -146,8 +230,11 @@ func pointer(g,event:InputEventMouse,at:Vector2)->void:
 	if dragged:
 		if loop>=0:bind(g,item,loop)
 		elif old_loop>=0 and PLACES.has_point(at):bind(g,"",old_loop)
+		elif row>=0 and item!=items[row]:
+			if partner(g,item,items)==items[row] or partner(g,items[row],items)==item:pair(g,item,items[row])
+			elif item!="空手":words="这两件放在一起，瞧不出什么来。"
 	elif old_loop>=0 and old_loop==loop:g.use_carried(item)
-	elif row>=0 and items[row]==item:g.use_carried(item)
+	elif row>=0 and items[row]==item:take(g,items)
 
 func quick_rect(slot:int)->Rect2:return Rect2(736+44*slot,490,42,34)
 
@@ -229,33 +316,4 @@ func hud(v,g)->void:
 		v.label_text(r.position+Vector2(1,13),str(i+1),12,Color("#f2dfb4"),true)
 
 func draw(v,g)->void:
-	v.draw_texture_rect(CLOTH,Rect2(0,0,960,540),false)
-	v.label_text(Vector2(129,91),"随身行囊",27,Color("#453e2e"),true)
-	v.draw_rect(EXIT,Color("#2c3f36ed"));v.center(EXIT.get_center()+Vector2(0,6),"Q  合上",15,v.CREAM)
-	var items:Array=g.carried_items()
-	var selected:String=items[g.focus]
-	for i in items.size():
-		var item:String=items[i]
-		var box:=cell(i,items.size());var middle:=box.get_center()
-		var extent:=Vector2(minf(139,box.size.x*.72),minf(128,box.size.y*.64))
-		var label_at:=middle+Vector2(0,extent.y*.5+15)
-		if g.focus==i:
-			var ink_size:float=v.SANS.get_string_size(item,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+17
-			v.draw_line(label_at+Vector2(-ink_size*.5,6),label_at+Vector2(ink_size*.5,6),Color("#9d533a"),2,true)
-		if not (moved and held==item and from_loop<0):symbol(v,item,middle-Vector2(0,8),extent)
-		v.center(label_at,item,16,Color("#443a2c"),true)
-	var saved:=ties(g)
-	for i in 2:
-		var item:=readable(saved[i],items);var at:Vector2=KEEPERS[i]
-		if item!="" and not (moved and from_loop==i):
-			symbol(v,item,at+Vector2(12,-3),Vector2(83,83))
-			var strap:=Rect2(at+Vector2(-48,5),Vector2(60,8))
-			v.draw_texture_rect_region(CLOTH,strap,Rect2(strap.position*1.5,strap.size*1.5))
-		v.label_text(at+Vector2(57,4),str(i+1)+"  "+("空布耳" if item=="" else item),15,Color("#f9e6ba"),true)
-	v.label_text(Vector2(66,448),words if words!="" else str(NOTES.get(selected,"")),15,Color("#483c2c"))
-	if has_detail(selected):
-		v.draw_rect(EXAMINE,Color("#e4cb9dc9"));v.center(EXAMINE.get_center()+Vector2(0,6),"R  细看",15,Color("#504333"))
-	v.draw_rect(Rect2(0,500,960,40),Color("#273b32f3"))
-	v.label_text(Vector2(20,525),"点物件拿取　·　系到包边，出门可拖给人看",15,v.CREAM)
-	v.label_text(Vector2(595,525),"W / S  选择　　 E  拿取　　 1 / 2  系在包边",14,v.CREAM)
-	if moved and held!="":symbol(v,held,finger,Vector2(94,86))
+	Ink.draw(v,g,self)
