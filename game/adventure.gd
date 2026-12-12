@@ -433,6 +433,7 @@ func _notification(what:int)->void:
 		talk_scroll.cancel()
 		wayslip.matching.cancel()
 		wayslip.carp.dragging=false
+		wayslip.moon.release()
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
 			egret_run.frozen=true
 			renderer.queue_redraw()
@@ -567,6 +568,9 @@ func refresh_sketch_spots()->void:
 func camera_target()->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
 	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
+	# Look up past the stove while searching, so the whole sieve is in reach.
+	if room=="tea" and wayslip.moon.back(self) and not wayslip.moon.found(self):
+		p.y-=minf(113.,maxf(0.,p.y-53.))
 	if screen=="bank_hook":p=bank_hook.CENTRE-visible*.5
 	if screen=="ford":p+=Vector2(70*ford.direction,52)
 	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])
@@ -726,6 +730,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(screen=="title",dt)
 	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
 	cat_pounce.advance(self,dt)
@@ -1436,8 +1441,8 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
-	if screen=="fish_knot":
-		wayslip.carp.control(self,e)
+	if screen in ["fish_knot","tea_moon"]:
+		wayslip.secret(self).control(self,e)
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return

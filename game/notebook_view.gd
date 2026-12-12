@@ -50,6 +50,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id==g.wayslip.moon.NOTE:
+		g.wayslip.moon.Paint.note_scene(self,g,card)
+		return
 	if id==g.wayslip.carp.NOTE:
 		var knots:Texture2D=g.wayslip.carp.Paint.Rope.KNOTS
 		var crop:=Vector2(knots.get_width(),knots.get_width()*card.size.y/card.size.x)

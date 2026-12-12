@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="480" height="440">
+ <defs>
+  <linearGradient id="glaze" x1=".12" y1="0" x2=".82" y2="1">
+   <stop stop-color="#fff9de"/><stop offset=".28" stop-color="#f8f6dc"/>
+   <stop offset=".64" stop-color="#b8dbcb"/><stop offset=".87" stop-color="#77aaa2"/><stop offset="1" stop-color="#397875"/>
+  </linearGradient>
+  <linearGradient id="warm" x1=".4" y1="0" x2=".6" y2="1">
+   <stop stop-color="#fff5c8"/><stop offset=".38" stop-color="#f09968"/><stop offset="1" stop-color="#ae563e"/>
+  </linearGradient>
+  <radialGradient id="moon" cx=".36" cy=".29" r=".72">
+   <stop stop-color="#fffef1"/><stop offset=".48" stop-color="#fff4c7"/><stop offset=".76" stop-color="#eac082"/><stop offset="1" stop-color="#b67646"/>
+  </radialGradient>
+  <g id="flower">
+   <path d="M0 0Q-12-2-8-7Q-4-11 0-1Q-1-13 5-11Q10-8 2-1Q12-6 12 0Q12 6 2 1Q8 10 1 10Q-4 10-1 2Q-10 9-10 4Q-11 0 0 0" fill="#e8a34e" stroke="#ffedac" stroke-width="1"/>
+   <circle r="2.1" fill="#903b2b"/>
+  </g>
+ </defs>
+ <g stroke="#305653" stroke-width="2.8" stroke-linejoin="round">
+  <path d="M143 157C158 125 198 134 183 166C205 151 225 130 223 147C231 168 205 199 163 188Z" fill="#5a9489"/>
+  <path d="M218 147Q201 183 164 184M191 166L211 163M190 167L187 177" fill="none" stroke="#b4cb92" stroke-width="1.8"/>
+  <path d="M157 145Q174 118 194 124C217 129 210 156 193 165Q179 174 161 165Z" fill="url(#glaze)"/>
+  <path d="M119 91C151 89 180 111 185 146Q190 174 165 184Q173 194 152 195L89 195Q66 193 68 169Q71 127 119 91" fill="url(#glaze)"/>
+  <path d="M82 66C72 49 66 20 81 13Q98 9 111 62Z" fill="url(#glaze)"/>
+  <path d="M102 59C106 27 156 3 180 15C187 24 151 56 121 72Z" fill="url(#glaze)"/>
+  <path d="M110 59Q139 21 169 21Q133 56 110 59" fill="url(#warm)" stroke="none"/>
+  <path d="M119 113Q144 96 137 75Q127 47 91 51C72 53 66 65 58 77Q42 90 56 101Q72 114 91 112Q107 116 119 113Z" fill="url(#glaze)"/>
+ </g>
+ <path d="M64 78Q80 47 110 58M112 49Q135 18 162 18M155 108Q174 119 177 139M190 130Q205 130 202 142" fill="none" stroke="#fffce5" stroke-linecap="round" stroke-width="4"/>
+ <path d="M50 87l9-1-4 6Z" fill="#913b2d"/>
+ <path d="M56 93q4 5 12 0" fill="none" stroke="#744137" stroke-width="1.6"/>
+ <ellipse cx="80" cy="76" rx="6.7" ry="7.1" fill="#682f21" stroke="#ddb56f" stroke-width="1.6"/>
+ <circle cx="78.3" cy="73.7" r="2.4" fill="#ffffed"/>
+ <path d="M77 89q7-4 13-2M81 94l8-2" fill="none" stroke="#ed956b" stroke-width="2.9" stroke-linecap="round"/>
+ <path d="M86 112Q113 121 136 91L140 97Q116 128 84 119Z" fill="#b33924" stroke="#8a4b2a" stroke-width="1"/>
+ <circle cx="105" cy="122" r="7" fill="url(#moon)" stroke="#8c552c" stroke-width="1.7"/>
+ <path d="M150 131C131 120 111 133 115 158Q117 174 135 174Q108 177 111 190M124 184L122 191M130 185L129 191" stroke="#40817b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+ <circle cx="62" cy="154" r="41" fill="url(#moon)" stroke="#935c2f" stroke-width="2.5"/>
+ <path d="M30 144Q39 121 59 121" stroke="#fffff6" stroke-linecap="round" stroke-width="5" fill="none"/>
+ <path d="M111 125Q107 136 91 139C69 144 78 166 101 157Q113 153 118 144" fill="url(#glaze)" stroke="#437a72" stroke-width="2.5"/>
+ <path d="M84 145Q88 142 95 142" stroke="#fffce1" stroke-linecap="round" stroke-width="3"/>
+ <path d="M55 168Q78 158 85 137Q84 167 55 168" fill="#f9dda0" opacity=".6"/>
+ <path d="M132 150Q156 146 160 168Q146 163 132 150M143 156Q153 133 166 131Q163 145 143 156" fill="#337977"/>
+ <use xlink:href="#flower" xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(157,149) scale(.75)"/>
+ <use xlink:href="#flower" xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(174,140) scale(.48)"/>
+ <path d="M11 198Q37 174 86 203Q44 207 11 198M41 191Q10 179 15 157Q35 166 41 191" fill="#4d8973" stroke="#244d48" stroke-width="2"/>
+ <use xlink:href="#flower" xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(46,186)"/>
+ <use xlink:href="#flower" xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(32,201) rotate(25) scale(.73)"/>
+ <use xlink:href="#flower" xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(28,177) scale(.59)"/>
+</svg>

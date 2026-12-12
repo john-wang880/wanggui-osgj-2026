@@ -82,6 +82,7 @@ const ENTRIES={
 	"tea_for_mother":["揭开茶盖给娘","亲手送到","home","mother","娘手里的茶碗"],
 	"tea_for_ferrier":["收缆人的茶","亲手送到","west","boatwoman","渡口茶香"],
 	"ran_with_egret":["白鹭落在门前","亲自跑过","home","mother","阿澄家"],
+	"moon_hare":["抱月的小瓷兔","从圆筛里取下","tea","teaman","桥东茶铺"],
 	"wooden_carp":["木头刻的小鱼","从网上解下","west","perch","西岸网棚"],
 	"walked_west_slip":["我认得去西渡的路","实地认过","west","lamp","西渡低阶"],
 	"walked_tea_slip":["我认得去茶铺的路","实地认过","tea","kettle","茶灶"],

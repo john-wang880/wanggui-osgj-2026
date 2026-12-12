@@ -29,9 +29,9 @@ func run() -> void:
 	check(g.screen=="walk" and not g.scene_walk.destination.is_finite(),"search from the wrong place gives a hint only")
 	var net:Vector2=(c.NET.get_center()-g.cam)*g.zoom_factor
 	click_book(net)
-	check(g.scene_walk.to_net and not c.found(g),"walk to the guessed spot")
+	check(g.scene_walk.to_secret and not c.found(g),"walk to the guessed spot")
 	tap(KEY_P)
-	check(not g.scene_walk.to_net and not c.back(g),"fold interrupts the approach")
+	check(not g.scene_walk.to_secret and not c.back(g),"fold interrupts the approach")
 	tap(KEY_P)
 	click_book(net)
 	for i in 300:

@@ -31,12 +31,17 @@ static func card(v,g,s,comparing:bool) -> void:
 	v.label_text(Vector2(720,160),"娘画的路  ·  "+s.TITLES[route],16,s.PEN,true)
 	for i in 3:seal(v,Vector2(882+20*i,154),i,i<n)
 	v.draw_line(Vector2(721,167),Vector2(924,167),Color("#8b705855"),1.)
-	if n==3 and route=="west":
-		s.carp.Paint.riddle(v,g,s)
-	elif n==3:
-		for i in 3:s.vignette(v,s.ROUTES[route][i],Rect2(719+68*i,195,68,51))
-		v.center(Vector2(823,280),"这条路我认得了。" if g.room=="street" else "去水街，跟白鹭跑一趟。",16,s.RUST,true)
-		if g.room=="street":v.center(s.COMPARE.get_center()+Vector2(0,5),"L  追白鹭",15,s.RUST,true)
+	if n==3:
+		var clue=s.secret(g)
+		if clue.back(g):clue.Paint.riddle(v,g,s)
+		else:
+			for i in 3:s.vignette(v,s.ROUTES[route][i],Rect2(719+68*i,190,68,51))
+			var caption:="翻面看小鱼" if route=="west" else "翻面看瓷兔"
+			v.center(Vector2(823,278),"PgUp   "+(caption if clue.found(g) else "背面有字"),16,s.RUST,true)
+			v.center(s.COMPARE.get_center()+Vector2(0,5),"L  追白鹭" if g.room=="street" else "去水街赛跑",15,s.PEN,true)
+		var a:=Vector2(926,296)
+		v.draw_colored_polygon(PackedVector2Array([a,a-Vector2(18,0),a-Vector2(0,18)]),Color("#c18c51"))
+		v.draw_line(a-Vector2(18,0),a-Vector2(0,18),Color("#8b653e"),1,true)
 	else:
 		var id:int=s.current(g)
 		s.vignette(v,id,s.Match.PICTURE)

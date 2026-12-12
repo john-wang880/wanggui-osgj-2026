@@ -5,7 +5,7 @@ const FOLLOW := Rect2(115, 14, 102, 32)
 var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
 var folded_visit := ""
-var to_net := false
+var to_secret := false
 var slip_site := -1
 var destination:=Vector2.INF
 var spot_id:=""
@@ -29,7 +29,7 @@ var next:=0
 func stop()->void:
 	folded_visit = ""
 	lamp_trip.reset()
-	to_net = false
+	to_secret = false
 	slip_site = -1
 	pin_id = ""
 	inspecting_ticket = false
@@ -346,12 +346,13 @@ func act_if_close(g)->bool:
 
 func step(g,travel:float)->Vector2:
 	if not destination.is_finite():return Vector2.ZERO
-	if to_net:
-		if not g.wayslip.carp.back(g) or g.wayslip.carp.found(g) or g.room!="street":
+	if to_secret:
+		var clue=g.wayslip.secret(g)
+		if not clue.back(g) or clue.found(g) or g.room!=clue.room:
 			stop()
 			return Vector2.ZERO
-		if g.wayslip.carp.near(g):
-			g.wayslip.carp.try_net(g)
+		if clue.near(g):
+			clue.reach(g)
 			return Vector2.ZERO
 	if slip_site>=0 and g.wayslip.Match.reaching(g,self):return Vector2.ZERO
 	if carried!="":

@@ -40,24 +40,16 @@ static func bookmark(v,g,hot:bool) -> void:
 
 static func riddle(v,g,s) -> void:
 	var c=s.carp
-	if c.back(g):
-		if c.found(g):
-			v.center(Vector2(823,206),"那条鱼，夹进了手记。",16,s.PEN,true)
-			v.draw_texture_rect(FISH,Rect2(784,217,79,47),false)
-		else:
-			v.center(Vector2(823,197),"三颗浮子吊半空，",17,s.PEN,true)
-			v.center(Vector2(823,224),"网眼底下没水声。",17,s.PEN,true)
-			v.center(Vector2(823,251),"哪条鱼，猫也咬不动？",16,s.RUST,true)
-		v.center(Vector2(823,286),"PgUp   翻回正面",14,s.PEN)
-		var action:="L  看书签" if c.found(g) else ("L  摸摸网结" if c.near(g) else "L  找找看")
-		v.center(s.COMPARE.get_center()+Vector2(0,5),action,15,s.RUST,true)
+	if c.found(g):
+		v.center(Vector2(823,206),"那条鱼，夹进了手记。",16,s.PEN,true)
+		v.draw_texture_rect(FISH,Rect2(784,217,79,47),false)
 	else:
-		for i in 3:s.vignette(v,i,Rect2(719+68*i,190,68,51))
-		v.center(Vector2(823,278),"PgUp   翻面看小鱼" if c.found(g) else "PgUp   背面有字",16,s.RUST,true)
-		v.center(s.COMPARE.get_center()+Vector2(0,5),"L  追白鹭" if g.room=="street" else "去水街赛跑",15,s.PEN,true)
-	var a:=Vector2(926,296)
-	v.draw_colored_polygon(PackedVector2Array([a,a-Vector2(18,0),a-Vector2(0,18)]),Color("#c18c51"))
-	v.draw_line(a-Vector2(18,0),a-Vector2(0,18),Color("#8b653e"),1,true)
+		v.center(Vector2(823,197),"三颗浮子吊半空，",17,s.PEN,true)
+		v.center(Vector2(823,224),"网眼底下没水声。",17,s.PEN,true)
+		v.center(Vector2(823,251),"哪条鱼，猫也咬不动？",16,s.RUST,true)
+	v.center(Vector2(823,286),"PgUp   翻回正面",14,s.PEN)
+	var action:="L  看书签" if c.found(g) else ("L  摸摸网结" if c.near(g) else "L  找找看")
+	v.center(s.COMPARE.get_center()+Vector2(0,5),action,15,s.RUST,true)
 
 static func reward(v,g,c) -> void:
 	v.draw_rect(Rect2(0,0,960,540),Color("#10262ac0"))
