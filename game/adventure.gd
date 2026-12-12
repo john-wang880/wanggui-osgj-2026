@@ -679,7 +679,7 @@ func _physics_process(dt:float)->void:
 	umbrella.step(self,dt)
 	bell_cat.step(self,dt)
 	mother_walk.step(self,dt)
-	var v:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
+	var v:=greeting.reply.movement(Input.get_vector("walk_w","walk_e","walk_n","walk_s"))
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
 	if egret_run.active():travel=egret_run.speed()*dt

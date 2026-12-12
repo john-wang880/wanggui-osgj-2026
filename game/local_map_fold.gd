@@ -56,6 +56,7 @@ func covers(map, local: Vector2) -> bool:
 	return (Rect2(Vector2.ZERO, map.SIZE) if map.cached_open else TAB).has_point(local)
 
 func open(map) -> void:
+	map.g.greeting.reply.close()
 	map.g.scene_walk.stop()
 	map.g.scene_walk.hover_id=""
 	map.g.prompts.reset()

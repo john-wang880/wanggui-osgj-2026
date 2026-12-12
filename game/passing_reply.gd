@@ -7,10 +7,27 @@ const HOOK_LINE := "上头差一截。底下那级还露着。"
 const LABELS := {"bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
 const SPOTS := {"bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 var opened := false
-var hovered := -1
+var selected := 0
+var choosing_key:Key = KEY_NONE
 
 func close()->void:
-	opened=false;hovered=-1
+	opened=false;selected=0
+
+func toggle(g)->void:
+	if opened:
+		close()
+		return
+	opened=true
+	selected=0
+	g.scene_walk.stop()
+	g.scene_walk.hover_id=""
+	g.prompts.reset()
+
+# Releasing the same key that chose an answer must not cancel the first step.
+func movement(v:Vector2)->Vector2:
+	if is_zero_approx(v.y):choosing_key=KEY_NONE
+	if is_zero_approx(v.x) and choosing_key!=KEY_NONE:return Vector2.ZERO
+	return Vector2.ZERO if opened else v
 
 func actions(g)->Array:
 	var talk=g.greeting
@@ -30,14 +47,67 @@ func say_box(v,g)->Rect2:
 	if g.show_minimap and x+w>756 and y<129:x=maxf(15,745-w)
 	return Rect2(x,y,w,38)
 
+func focus_at(g,action:String)->Vector2:
+	var id:String=SPOTS[action]
+	if not g.local_spots.has(id):return Vector2.INF
+	var spot:Dictionary=g.local_spots[id]
+	var at:Vector2=(g.renderer.focus_point(spot)-g.cam)*g.zoom_factor
+	if spot.person:at.y-=50.
+	return at
+
+func stamp(g,action:String)->Vector2:
+	var at:=focus_at(g,action)
+	if not at.is_finite():return at
+	if action in ["ask","net"]:at.x+=-36 if (action=="ask" and at.x>65) or at.x>=820 else 36
+	else:at+=Vector2(0,-31)
+	if not Rect2(17,22,926,486).has_point(at):return Vector2.INF
+	return at
+
 func answers_box(g)->Rect2:
-	var person:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor
-	var x:float=person.x+33 if person.x<662 else person.x-225
-	return Rect2(clampf(x,15,750),clampf(person.y-65,147,338),193,76)
+	var hero:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor
+	var options:=actions(g)
+	var points:=PackedVector2Array()
+	var glints:=PackedVector2Array()
+	for action in options:
+		points.append(focus_at(g,action))
+		glints.append(stamp(g,action))
+	var best:=Rect2()
+	var cost:=INF
+	# Put the words on the child's free side. Keep the person, the object
+	# and both of their numbered glints available for a direct reply.
+	for side in [1,-1]:
+		var x:float=hero.x+45 if side==1 else hero.x-239
+		if x<26 or x>740:continue
+		for offset in [-76.,-131.,12.]:
+			var b:=Rect2(x,clampf(hero.y+offset,150,340),194,82)
+			var score:=absf(offset+76.)
+			for i in options.size():
+				if b.grow(26).has_point(glints[i]):score+=1100
+				if b.grow(36).has_point(points[i]):score+=600
+			if score<cost:
+				best=b;cost=score
+	return best
+
+func pick_at(g,options:Array,p:Vector2)->int:
+	var box:=answers_box(g)
+	for i in options.size():
+		if line_box(box,i).has_point(p):return i
+	for i in options.size():
+		var action:String=options[i]
+		var at:=stamp(g,action)
+		if not at.is_finite():continue
+		if p.distance_to(at)<=20.:return i
+		var d:=p-focus_at(g,action)
+		if action in ["ask","net"]:
+			if absf(d.x)<24 and absf(d.y)<43:return i
+		elif d.length()<24:return i
+	return -1
 
 func row(g,i:int)->Rect2:
-	var b:=answers_box(g)
-	return Rect2(b.position+Vector2(0,i*40),Vector2(b.size.x,36))
+	return line_box(answers_box(g),i)
+
+func line_box(b:Rect2,i:int)->Rect2:
+	return Rect2(b.position+Vector2(0,i*43),Vector2(b.size.x,39))
 
 func draw(v,g,options:Array)->void:
 	var balloon:=say_box(v,g)
@@ -48,17 +118,27 @@ func draw(v,g,options:Array)->void:
 	v.draw_line(button.position + Vector2(-3,4), button.position + Vector2(-3,22), v.Voice.FINE_LINE, 1)
 	v.center(button.get_center() + Vector2(0,5), "收起" if opened else "Y  回话", 15, v.GOLD)
 	if not opened:return
+	var box:=answers_box(g)
+	v.Hud.Ink.wash(v,box.get_center()+Vector2(0,7),Vector2(148,92),.98)
 	for i in options.size():
-		var b:=row(g,i)
-		var ink:=Color("#47695e") if hovered==i else Color("#304b43f2")
-		if i==0:
-			var left:bool=b.get_center().x>(g.drawn_hero.x-g.cam.x)*g.zoom_factor
-			var side:=Vector2(b.position.x if left else b.end.x,b.get_center().y)
-			var dx:=1. if left else -1.
-			v.draw_colored_polygon(PackedVector2Array([side+Vector2(dx,-5),side+Vector2(-8*dx,2),side+Vector2(dx,7)]),ink)
-		v.draw_rect(b,ink);v.draw_line(b.position+Vector2(28,8),b.position+Vector2(28,28),Color("#afbe9d"),1.,true)
-		v.center(b.position+Vector2(15,23),str(i+1),14,Color("#e1cfa2"))
-		v.label_text(b.position+Vector2(39,24),LABELS[options[i]],16,Color("#fcf0d7"))
+		var hot:=i==selected
+		var ink:Color=v.Hud.GOLD if hot else Color("#c6dad0")
+		var point:=stamp(g,options[i])
+		if point.is_finite():
+			var focus:=focus_at(g,options[i])
+			if hot:v.Hud.Ink.Light.wash(v,focus,Vector2(41,35),0.,Color("#ffda704d"))
+			var from:=point.move_toward(focus,11)
+			v.draw_line(from,from.move_toward(focus,9),ink,1.4,true)
+			v.draw_circle(point,11.,ink if hot else Color("#102b2a"),true,-1,true)
+			v.draw_arc(point,11.,0.,TAU,28,Color("#0b2120") if hot else ink,1.2,true)
+			v.center(point+Vector2(0,5),str(i+1),15,Color("#15312b") if hot else ink,true)
+		var at:=line_box(box,i).position+Vector2(21,19)
+		if hot:
+			v.Hud.Ink.drop(v,at-Vector2(18,0),ink,5.)
+			v.Hud.underline(v,at+Vector2(13,16),151)
+		v.center(at+Vector2(0,5),str(i+1),16,ink,true)
+		v.label_text(at+Vector2(19,6),LABELS[options[i]],17,ink,true)
+	v.center(box.get_center()+Vector2(0,58),"↑ ↓  选话    E  回答",14,v.MINT,true)
 
 func choose(g,action:String)->void:
 	var target:String=SPOTS[action]
@@ -83,30 +163,37 @@ func reach(g,action:String)->void:
 			if not g.world.lamp:g.landing.unfold(g)
 
 func input(g,e:InputEvent)->bool:
+	if e is InputEventKey and not e.pressed and choosing_key in [e.keycode,e.physical_keycode]:choosing_key=KEY_NONE
 	if g.screen!="walk":close();return false
 	if e is InputEventKey and e.pressed and not e.echo and KEY_Y in [e.keycode,e.physical_keycode]:g.greeting.recall(g)
 	var options:=actions(g)
 	if options.is_empty():close();return false
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
-		if k==KEY_Y:opened=not opened;hovered=-1;return true
+		if k==KEY_Y:toggle(g);return true
 		if not opened:return false
+		if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
+			choosing_key=k
+			selected=posmod(selected+(-1 if k in [KEY_UP,KEY_W] else 1),options.size())
+			return true
 		if k in [KEY_1,KEY_2,KEY_ENTER,KEY_E]:
-			choose(g,options[1 if k==KEY_2 else 0]);return true
+			choose(g,options[0 if k==KEY_1 else (1 if k==KEY_2 else selected)]);return true
 		close();return k in [KEY_ESCAPE,KEY_Q,KEY_SPACE]
 	if not e is InputEventMouse:return false
 	var p:Vector2=g.renderer.make_input_local(e).position
 	if e is InputEventMouseMotion:
-		if opened:
-			var before:=hovered
-			hovered=0 if row(g,0).has_point(p) else (1 if row(g,1).has_point(p) else -1)
-			if hovered!=before:g.renderer.queue_redraw()
-			if hovered>=0:return true
-		return false
+		if not opened:return false
+		var index:=pick_at(g,options,p)
+		if index>=0 and index!=selected:
+			selected=index
+			g.renderer.queue_redraw()
+		return true
 	if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return false
-	if opened:
-		for i in options.size():
-			if row(g,i).has_point(p):choose(g,options[i]);return true
 	if say_box(g.renderer,g).has_point(p):
-		opened=not opened;hovered=-1;return true
-	close();return false
+		toggle(g);return true
+	if opened:
+		var index:=pick_at(g,options,p)
+		if index>=0:choose(g,options[index])
+		else:close()
+		return true
+	return false
