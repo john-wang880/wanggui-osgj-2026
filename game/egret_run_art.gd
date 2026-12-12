@@ -95,7 +95,11 @@ static func scoreboard(v,g,r) -> void:
 	v.center(Vector2(509,214),"我先到了，给你留半边屋檐。" if wins else "檐下的白鹭已等了我一会儿。",18,pen,true)
 	v.center(Vector2(506,255),"阿澄  %.2f 秒      白鹭  %.2f 秒" % [r.time,r.limit()],18,RUST,true)
 	var line:String=r.stops()[0]+"出发    ·    最快 %.2f 秒" % r.best(g)
-	if r.record:line+="    新纪录"
+	if r.shadow.best>0.:
+		var gap:float=r.time-r.shadow.best
+		if absf(gap)<.005:line+="    追平纪录"
+		else:line+=("    快了 %.2f 秒" if gap<0. else "    慢了 %.2f 秒")%absf(gap)
+	elif r.record:line+="    新纪录"
 	v.center(Vector2(480,305),line,16,pen,true)
 	v.draw_line(Vector2(297,329),Vector2(663,329),Color("#92704077"),1.)
 	v.center(r.AGAIN.get_center()+Vector2(0,6),"R  再跑一回",18,RUST,true)
@@ -108,6 +112,7 @@ static func draw(v,g,r) -> void:
 	bird(v,g,r)
 	stone(v,g,r)
 	progress(v,g,r)
+	if r.mode!=r.APPROACH:r.shadow.hud(v)
 	var words:="按住空格或这里连跑    ·    青羽亮起时松手借风"
 	if r.mode==r.APPROACH:words="先到"+str(r.stops()[0])+"旁   ·   按住空格跟上"
 	if r.mode==r.RUN:

@@ -31,6 +31,7 @@ var record := false
 const HOLD_TIME := .12
 var held_code := 0
 var held_for := 0.
+var shadow:=preload("res://egret_shadow.gd").new()
 var lengths := PackedFloat32Array()
 
 func drop_hold() -> void:
@@ -85,6 +86,7 @@ func again(g) -> void:
 
 func ready(g) -> void:
 	mode=READY
+	shadow.start(g,self)
 	goal=1
 	g.scene_walk.stop()
 	g.moving=false
@@ -106,6 +108,7 @@ func finish(g) -> void:
 	g.moving=false
 	record=best(g)<=0. or time<best(g)
 	if record:g.world["egret_run_"+course]=time
+	shadow.finish(g,self)
 	if time<=limit():g.fact("ran_with_egret")
 	g.play_foley(BELL)
 	g.persist()
@@ -156,6 +159,9 @@ func control(g,e:InputEvent) -> void:
 		if k==KEY_R or AGAIN.has_point(p):again(g)
 		elif k in [KEY_E,KEY_ENTER] or LEAVE.has_point(p):close(g)
 		return
+	if mode!=APPROACH and shadow.available() and (k==KEY_G or shadow.SWITCH.has_point(p)):
+		shadow.toggle(g)
+		return
 	if k in [KEY_SPACE,KEY_ENTER] or ACTION.has_point(p):
 		held_code=code
 		held_for=0.
@@ -189,6 +195,7 @@ func tick(g,dt:float) -> void:
 		if not g.moving:return
 		mode=RUN
 	time+=dt
+	shadow.sample(g,time,dt)
 	breathing=maxf(0.,breathing-dt)
 	tailwind=maxf(0.,tailwind-dt)
 	if g.hero.distance_to(place(goal))>43.:return

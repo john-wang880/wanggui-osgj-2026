@@ -4,6 +4,8 @@ extends Node2D
 # passers-by can cross the mark without a ring being painted over their faces.
 const Paint := preload("res://egret_run_art.gd")
 var ready_now := false
+var shadow:RefCounted
+var hero:Vector2
 var beat := 0.
 var breeze := PackedVector2Array()
 
@@ -16,6 +18,8 @@ func sync(g) -> void:
 	position=r.place(r.goal)
 	ready_now=r.rising(g)
 	beat=r.time
+	shadow=r.shadow if r.mode==r.RUN else null
+	hero=g.hero
 	if r.tailwind>0 and g.moving and not r.frozen:
 		if breeze.is_empty() or breeze[-1].distance_to(g.hero)>7:
 			breeze.append(g.hero)
@@ -24,6 +28,7 @@ func sync(g) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if shadow:shadow.draw(self,hero,beat)
 	var tint:=Paint.JADE if ready_now else Paint.WARM
 	for i in range(1,breeze.size()):
 		var u:=float(i)/breeze.size()
