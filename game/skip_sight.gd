@@ -16,6 +16,9 @@ static func bank(v,g,s)->void:
 	if s.boat.active:
 		Ink.drop(v,Vector2(28,33),GOLD,7.)
 		v.label_text(Vector2(45,41),"水漂送纸船",21,CREAM,true)
+		var count:="掷了 %d 片"%s.boat.throws
+		if g.world.has("skip_paper_best"):count+="   ·   最少 %d 片"%int(g.world.skip_paper_best)
+		v.label_text(Vector2(29,66),count,16,MIST,true)
 		return
 	if not s.flying:
 		Ink.action(v,s.boat.INVITE,"G","用水漂送纸船",false,GOLD)

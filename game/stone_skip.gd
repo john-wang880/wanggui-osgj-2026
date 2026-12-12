@@ -43,6 +43,7 @@ func open(g)->void:
 	flying=false;ripples.clear();words=""
 
 func rest()->void:
+	boat.drop()
 	grip=false;from_shelf=false;show_aim=false
 
 func close(g)->void:
@@ -139,6 +140,19 @@ func travel(g,dt:float)->void:
 	speed*=[.85,.72,.54][selected]
 	if dt>step:travel(g,dt-step)
 
+# Refresh the slow flag and the moored boat less often than active water.
+func advance(g,dt:float)->void:
+	if paused:return
+	if not flying and ripples.is_empty():
+		if not boat.active:return
+		if boat.speed.length_squared()<.01:
+			var frame:=floori(boat.age*12.)
+			boat.age+=minf(dt,.3)
+			if floori(boat.age*12.)!=frame:g.renderer.queue_redraw()
+			return
+	tick(g,dt)
+	g.renderer.queue_redraw()
+
 func tick(g,dt:float)->void:
 	if paused:return
 	var left:=minf(dt,.3)
@@ -161,14 +175,23 @@ func aim_at(at:Vector2)->void:
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if paused:return
 	if e is InputEventMouseMotion:
-		if grip and (not from_shelf or at.y<457):aim_at(at)
+		if boat.steering:boat.steer(at)
+		elif grip and (not from_shelf or at.y<457):aim_at(at)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed and BACK.has_point(at):close(g);return
 	if boat.active and boat.arrived:
 		if e.pressed and boat.AGAIN.has_point(at):boat.launch(g,self,true)
+		elif e.pressed and boat.Wake.PAGE.has_point(at):boat.read(g,self)
 		return
 	if flying:return
+	if boat.active:
+		if e.pressed and boat.take(at):return
+		if boat.steering:
+			if not e.pressed:
+				if boat.steer(at):cast(g)
+				else:rest()
+			return
 	if e.pressed and bells.won() and bells.PAGE.has_point(at):bells.read(g,self);return
 	if e.pressed and bells.available(g,self) and bells.BUTTON.has_point(at):
 		bells.start(g,self);return
@@ -188,8 +211,10 @@ func key(g,k:Key,echo:bool)->void:
 	if paused:return
 	if boat.active and boat.arrived:
 		if k==KEY_R and not echo:boat.launch(g,self,true)
+		elif k==KEY_TAB and not echo:boat.read(g,self)
 		return
 	if flying:return
+	if boat.steering:return
 	if not echo and bells.won() and k==KEY_TAB:bells.read(g,self);return
 	if not echo and bells.available(g,self) and (k==KEY_B or (bells.cleared() and k in [KEY_E,KEY_ENTER,KEY_SPACE])):
 		bells.start(g,self);return

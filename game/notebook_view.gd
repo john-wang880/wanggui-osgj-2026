@@ -123,6 +123,13 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect(g.rice.TABLE,card,false);draw_texture_rect(g.rice.PACKET,Rect2(card.position+card.size*Vector2(.19,.26),card.size*Vector2(.62,.51)),false);return
 	if id=="kite_span":
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
+	if id=="skip_paper_gate":
+		draw_texture_rect(g.skipping.BANK,card,false)
+		var paper:Vector2=card.position+card.size*Vector2(.58,.71)
+		draw_set_transform(paper,-.08,Vector2.ONE*card.size.x*.004)
+		g.skipping.boat.FOLD.folded_hull(self)
+		draw_set_transform(Vector2.ZERO)
+		return
 	if id=="skip_three":
 		draw_texture_rect(g.skipping.BANK,card,false)
 		for i in 3:

@@ -774,7 +774,7 @@ func _process(dt:float)->void:
 	if screen=="reed_hide":reed_hide.advance(dt);renderer.queue_redraw()
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
-	if screen=="stone_skip" and (skipping.boat.active or skipping.flying or not skipping.ripples.is_empty()):skipping.tick(self,dt);renderer.queue_redraw()
+	if screen=="stone_skip":skipping.advance(self,dt)
 	if screen=="door_wedge":door_wedge.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_duet":duck_duet.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()

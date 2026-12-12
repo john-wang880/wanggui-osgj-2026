@@ -16,6 +16,41 @@ var cursor:=START-Vector2(31,-4)
 var throws:=0
 var age:=0.
 var save_after:=0.
+var steering:=false
+var grab:=Vector2.ZERO
+var destination:=Vector2.ZERO
+var saved_cursor:=Vector2.ZERO
+const Wake:=preload("res://paper_wake.gd")
+const PUSH:=Vector2(120.,47.)
+const ASPECT:=Vector2(1.,.24)
+
+func take(at:Vector2)->bool:
+	if ((at-pos)/Vector2(24,13)).length_squared()>1.:return false
+	steering=true
+	grab=at
+	destination=at
+	saved_cursor=cursor
+	return true
+
+func drop()->void:
+	if steering:
+		steering=false
+		cursor=saved_cursor
+
+func steer(at:Vector2)->bool:
+	destination=at
+	if grab.distance_squared_to(at)<16*16 or pos.distance_squared_to(at)<10*10:
+		cursor=saved_cursor
+		return false
+	# Solve backward for a splash behind the hull. Only a real ripple adds momentum.
+	var away:=((at-pos)/PUSH).normalized()
+	target(pos-away*26.*ASPECT)
+	return true
+
+func push_direction()->Vector2:
+	var offset:=(pos-cursor)/ASPECT
+	if offset.length_squared()>57.*57.:return Vector2.ZERO
+	return (offset*PUSH).normalized()
 
 func launch(g,stones,new_round:=false)->void:
 	var saved:Dictionary={} if new_round else g.world.get("skip_paper_run",{})
@@ -28,9 +63,17 @@ func launch(g,stones,new_round:=false)->void:
 	g.persist()
 
 func save(g,stones)->void:
-	g.world["skip_paper_run"]={"arrived":arrived,"pos":pos,"speed":speed,"cursor":cursor,"throws":throws,"age":fmod(age,TAU),
+	g.world["skip_paper_run"]={"arrived":arrived,"pos":pos,"speed":speed,"cursor":saved_cursor if steering else cursor,"throws":throws,"age":fmod(age,TAU),
 		"waves":stones.ripples.duplicate(true),"stone":stones.selected,"flying":stones.flying,"depth":stones.depth,"height":stones.height,
 		"forward":stones.speed,"rise":stones.rise,"bearing":stones.bearing,"skips":stones.skips}
+
+func read(g,stones)->void:
+	if not arrived or not g.notes.has("skip_paper_gate"):return
+	leave(g,stones)
+	stones.close(g)
+	g.play_foley(g.repair_drawer.RUSTLE)
+	g.open_book()
+	g.note_scroll=g.notes.size()-1-g.notes.find("skip_paper_gate")
 
 func leave(g,stones)->void:
 	save(g,stones);stones.open(g);g.persist()
@@ -54,20 +97,25 @@ func cast(stones)->void:
 
 func advance(g,stones,dt:float)->void:
 	age+=dt
-	if arrived:return
+	if arrived:
+		# The current carries the paper clear of the near flag after a valid crossing.
+		pos.x+=speed.x*dt
+		speed.x*=exp(-1.8*dt)
+		return
 	for wave in stones.ripples:
 		if wave.get("pushed",false):continue
-		var across:Vector2=(pos-wave.p)/Vector2(1,.24)
+		var across:Vector2=(pos-wave.p)/ASPECT
 		var radius:float=(6.+wave.age*48.)*wave.size
 		if absf(across.length()-radius)>8.:continue
 		wave["pushed"]=true
 		var away:=across.normalized()
-		speed+=away*Vector2(120.,47.)*clampf(float(wave.size),.5,1.35)
+		speed+=away*PUSH*clampf(float(wave.size),.5,1.35)
 	var old:=pos
 	pos=(pos+speed*dt).clamp(WATER.position+Vector2(36,11),WATER.end-Vector2(36,11));speed*=exp(-1.51*dt)
+	if steering:steer(destination)
 	if old.x<FAR_REED.x and pos.x>=FAR_REED.x:
 		if pos.y>=FAR_REED.y+5 and pos.y<=NEAR_REED.y-5:
-			arrived=true;speed=Vector2.ZERO
+			stones.rest();arrived=true;speed=Vector2(clampf(speed.x,91.,122.),0)
 			g.world["skip_paper_best"]=mini(throws,int(g.world.get("skip_paper_best",throws)));g.fact("skip_paper_gate");g.play_foley(stones.ECHO);g.persist()
 		else:stones.words="错过苇门了。从船头那边落石，把船送回门前再进。"
 	save_after+=dt
@@ -97,20 +145,12 @@ func hull(v)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func field(v,stones)->void:
+	Wake.gate(v,self)
 	reed(v,FAR_REED,false);hull(v);reed(v,NEAR_REED,true)
 	if not arrived and not stones.flying:
+		Wake.bow(v,self)
 		stones.ring(v,cursor,11,.88)
 		v.draw_circle(cursor,1.7,Color("#ffedba"),true,-1,true)
 
 func footer(v,g,stones)->void:
-	var slip:=Rect2(328,460,618,73)
-	v.draw_texture_rect(preload("res://assets/piling_paper.webp"),slip,false)
-	var first:="把石片落在船后侧，让水纹把它往两面红旗之间推。"
-	if arrived:first="纸船穿过苇门了！这趟用了 %d 片石头。"%throws
-	elif stones.words.begins_with("错过苇门"):first=stones.words
-	elif throws>0:first="水纹推开碰到的船舷。想往右走，就把石片落在它左边。"
-	v.label_text(Vector2(344,485),first,16,Color("#392e22"),true)
-	v.label_text(Vector2(345,513),"水面落点　·　方向键移动　空格抛石" if not arrived else "西渡石阶　·　最少 %d 投"%int(g.world.get("skip_paper_best",throws)),14,Color("#4b4734"))
-	if arrived:
-		v.draw_rect(AGAIN,Color("#3b594e"));v.center(AGAIN.get_center()+Vector2(0,6),"R　再放一只",17,v.CREAM)
-	elif throws>0:v.label_text(Vector2(805,520),"已投 %d 片"%throws,15,Color("#634a36"))
+	Wake.footer(v,self,stones)
