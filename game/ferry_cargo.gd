@@ -1,7 +1,9 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/mill_riverfront.webp")
-const HULL:=preload("res://assets/newboat.png")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_riverfront.webp")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
 const PARCEL:=preload("res://assets/ferry_clothes.webp")
 const BOAT:=Rect2(19,170,916,277)
 const RAIL:=Rect2(105,67,725,11)

@@ -4,7 +4,8 @@ const WATCH:=preload("res://assets/cat_close_watch.webp")
 const SNIFF:=preload("res://assets/cat_close_sniff.webp")
 const CHEEK:=preload("res://assets/cat_close_cheek.webp")
 const HAND:=preload("res://assets/cat_outstretched_hand.webp")
-const SHED:=preload("res://assets/cat_shed_eye.webp")
+static var SHED: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_shed_eye.webp")
 static var COURT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_dyer_eye.webp")
 const PURR:=preload("res://assets/cat_purr.wav")

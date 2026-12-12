@@ -2,7 +2,6 @@ extends Node2D
 
 const Court = preload("res://drying_court.gd")
 const CLOTH = preload("res://assets/swallow_cloth.png")
-const MARKET = preload("res://assets/market.png")
 const WICKER = [Vector2(201,432),Vector2(203,427),Vector2(210,424),Vector2(220,422),Vector2(232,424),Vector2(239,428),Vector2(241,433),Vector2(239,452),Vector2(237,457),Vector2(229,461),Vector2(218,462),Vector2(208,460),Vector2(203,457)]
 var role := ""
 var side := -1
@@ -32,12 +31,13 @@ func hamper(at:Vector2,factor:float)->void:
 	draw_hamper(self,at,factor)
 
 static func draw_hamper(canvas:CanvasItem,at:Vector2,factor:float)->void:
+	var market := preload("res://room_paintings.gd").fetch("market")
 	var verts:=PackedVector2Array()
 	var uv:=PackedVector2Array()
 	for point:Vector2 in WICKER:
 		verts.append(at+(point-Vector2(220,461))*factor)
-		uv.append(point/MARKET.get_size())
-	canvas.draw_polygon(verts,PackedColorArray([Color.WHITE]),uv,MARKET)
+		uv.append(point/market.get_size())
+	canvas.draw_polygon(verts,PackedColorArray([Color.WHITE]),uv,market)
 
 func _draw()->void:
 	if role=="basket":

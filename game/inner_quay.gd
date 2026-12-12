@@ -1,7 +1,7 @@
 extends RefCounted
 
-const ART=preload("res://assets/inner_quay.png")
-const BOAT=preload("res://assets/newboat.png")
+static var BOAT: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
 const FLOOR=[
 	Rect2(9,320,1516,87), Rect2(18,193,58,145), Rect2(1212,295,87,37),
 	Rect2(1394,204,68,128), Rect2(335,401,105,247), Rect2(1208,401,101,244),

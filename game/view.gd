@@ -413,7 +413,7 @@ func loft_window()->void:
 	var sample:=Rect2(119,144,626,248) if g.loft_look==0 else Rect2(26,579,626,248)
 	var magnification:=inside.size/sample.size
 	rect(0,0,960,540,Color("#1a2628ed"))
-	draw_texture_rect_region(preload("res://assets/market.png"),inside,sample)
+	draw_texture_rect_region(Scenery.fetch("market"),inside,sample)
 	if g.loft_look==0:
 		draw_rack(Rect2(inside.position+(Vector2(304,215)-sample.position)*magnification,Vector2(85,61)*magnification),g.world.get("dyeturn",false),g.Dye.veil(g))
 		if g.Dye.veil(g)=="table":gauze(Rect2(inside.position+(Vector2(286,365)-sample.position)*magnification,Vector2(32,17)*magnification))
@@ -512,7 +512,7 @@ func sightline()->void:
 	var view_rect:=Rect2(0,0,960,440)
 	if child:
 		var region:=Rect2(0,104,1536,704) if made else Rect2(222,70,1110,509)
-		draw_texture_rect_region(preload("res://assets/landing_view.png"),view_rect,region)
+		draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/landing_view.png"),view_rect,region)
 		draw_rect(view_rect,Color(.035,.07,.09,.18 if seat=="low" else .43))
 		if seat=="low":
 			var lamp_at:Vector2=(Vector2(1208,409)-region.position)*view_rect.size/region.size
@@ -527,13 +527,13 @@ func sightline()->void:
 					draw_circle(Vector2.ZERO,104-i*6,light,true,-1,true)
 				draw_set_transform(Vector2.ZERO)
 	else:
-		draw_texture_rect_region(preload("res://assets/mill.png"),view_rect,Rect2(822,496,684,314))
+		draw_texture_rect_region(Scenery.fetch("mill"),view_rect,Rect2(822,496,684,314))
 		draw_rect(view_rect,Color(.035,.07,.09,.36))
 		var light_pos:=Vector2(608,176) if seat=="low" else Vector2(579,61)
 		timber(Vector2(604,232),Vector2(607,173),5);timber(Vector2(576,224),Vector2(578,61),5)
 		if seat!="bag":
 			glow(light_pos,54);draw_texture_rect(LAMP,Rect2(light_pos-Vector2(11,0),Vector2(22,30)),false)
-		draw_texture_rect_region(preload("res://assets/newboat.png"),Rect2(-76,353,419,95),Rect2(0,270,1000,260))
+		draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/newboat.png"),Rect2(-76,353,419,95),Rect2(0,270,1000,260))
 	rect(0,435,960,105,Color("#142b2c"))
 	rect(30,32,153,32,Color("#102829ed"))
 	label_text(Vector2(41,55),"豆子眼里的台阶" if child else "从船头望向岸边",17,CREAM,true)
@@ -545,7 +545,7 @@ func sightline()->void:
 	label_text(Vector2(809,513),"E / R　起身",15,MINT)
 
 func supper_scene()->void:
-	draw_texture_rect_region(preload("res://assets/meal.png"),Rect2(0,0,960,540),Rect2(0,55,1536,864))
+	draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/meal.png"),Rect2(0,0,960,540),Rect2(0,55,1536,864))
 	for i in 45:
 		rect(i*9,0,9,540,Color(.035,.08,.08,.78*(1.0-smoothstep(150,403,i*9))))
 	label_text(Vector2(41,116),"饭还热着",40,GOLD,true)

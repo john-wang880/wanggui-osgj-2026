@@ -53,7 +53,7 @@ func note_scene(id:String,card:Rect2)->void:
 	if id=="shed_patch":
 		draw_texture_rect_region(g.Map.Shed.KNOTS,card,photo_crop(Rect2(1080,314,450,410),card));return
 	if id=="shed_line":
-		draw_texture_rect_region(g.Map.Shed.FLOOR_ART,card,photo_crop(Rect2(350,498,825,360),card));return
+		draw_texture_rect_region(Scenery.fetch("shed"),card,photo_crop(Rect2(350,498,825,360),card));return
 	if not g.Sketch.FACTS.has(id):
 		super.note_scene(id,card);return
 	draw_rect(card.grow(2),PEN)
@@ -135,7 +135,7 @@ func sketch_look()->void:
 			var shift:=smoothstep(0,1,g.sketch_reveal)
 			src=Rect2(Vector2(765,446).lerp(Vector2(190,446),shift),Vector2(864,264).lerp(Vector2(1560,438),shift))
 		"fish_high":tex=STREET;src=Rect2(486,407,540,185)
-		_:tex=SCENERY.mill;src=Rect2(1047,532,432,159)
+		_:tex=Scenery.fetch("mill");src=Rect2(1047,532,432,159)
 	rect(0,0,960,540,Color("#19302f"))
 	label_text(Vector2(32,54),g.Sketch.LOOKOUTS[id][2],24,CREAM,true)
 	var crop:=photo_crop(src,card)

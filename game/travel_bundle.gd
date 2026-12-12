@@ -3,7 +3,8 @@ extends RefCounted
 const CLOTH:=preload("res://assets/bundle_cloth.webp")
 const KNOT:=preload("res://assets/bundle_knot.webp")
 const HAND:=preload("res://assets/bundle_open_hand.webp")
-const DESK:=preload("res://assets/letter_desk.webp")
+static var DESK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/letter_desk.webp")
 const PROPS:=[preload("res://assets/bundle_flask.webp"),preload("res://assets/bundle_cake.webp"),preload("res://assets/bundle_linen.webp")]
 const NAMES:=["竹水筒","葱油饼","干净布巾"]
 const SIZES:=[Vector2(157,52),Vector2(92,74),Vector2(121,65)]

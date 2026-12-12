@@ -2,7 +2,8 @@ extends RefCounted
 
 const Art := preload("res://tide_rubbing_art.gd")
 const Rubbing := preload("res://tide_rubbing.gd")
-const RIVER := preload("res://assets/quay_window.png")
+static var RIVER: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_window.png")
 const ENTER := Rect2(66,478,218,40)
 const PIN := Rect2(713,452,184,46)
 const BACK := Rect2(52,454,135,44)

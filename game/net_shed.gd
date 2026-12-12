@@ -15,7 +15,6 @@ static var gathered:=PackedVector2Array([Vector2(694,626),Vector2(733,626),Vecto
 const JOINTS=[Vector2(228,495),Vector2(768,486),Vector2(1301,486)]
 static var KNOTS: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/net_knots.png")
-const FLOOR_ART=preload("res://assets/net_shed.png")
 
 static func obstruction(world:Dictionary)->PackedVector2Array:
 	return gathered if world.get("shed_net_up",false) else spread

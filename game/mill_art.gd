@@ -1,7 +1,9 @@
 extends "res://southern_art.gd"
 
-const MILL=preload("res://assets/mill.png")
-const SKIFF=preload("res://assets/newboat.png")
+static var MILL: Texture2D:
+	get: return Scenery.fetch("mill")
+static var SKIFF: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
 
 func boat_at(p:Vector2)->void:
 	draw_texture_rect(SKIFF,Rect2(p-Vector2(132,40),Vector2(264,91)),false)

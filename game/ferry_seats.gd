@@ -1,7 +1,9 @@
 extends RefCounted
 
-const BANK:=preload("res://assets/mill_riverfront.webp")
-const HULL:=preload("res://assets/newboat.png")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_riverfront.webp")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
 const FIGURES:={
 	"father":preload("res://assets/ferry_seat_father.webp"),
 	"chengsu":preload("res://assets/ferry_seat_chengsu.webp"),

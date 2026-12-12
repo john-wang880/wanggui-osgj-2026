@@ -5,7 +5,6 @@ const FIT_AREA:=Rect2(0,0,960,400)
 const LOW_SEAT:=Vector2(268,284)
 const HIGH_PEG:=Vector2(714,78)
 const BROKEN_HOOK:=Vector2(485,174)
-const MILL_BOARDS:=preload("res://assets/mill.png")
 const FIT_FLOAT:=preload("res://assets/lamp_float.png")
 const FLOAT_SIZE:=Vector2(242,116)
 const IRON_DARK:=Color("#302f29")
@@ -32,13 +31,14 @@ func fit_glow_patch(at:Vector2,radius:Vector2,angle:float,strength:float)->void:
 		PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]),fit_light)
 
 func fit_footprint()->void:
+	var mill_boards := Scenery.fetch("mill")
 	# A water-darkened oak sill sits flush in the granite. Two nails stay behind when the float lifts.
 	var face:=PackedVector2Array([Vector2(145,288),Vector2(366,265),Vector2(393,278),Vector2(176,313)])
 	var grain:=Rect2(1058,586,319,40)
 	var board_uv:=PackedVector2Array()
 	for corner:Vector2 in [grain.position,Vector2(grain.end.x,grain.position.y),grain.end,Vector2(grain.position.x,grain.end.y)]:
-		board_uv.append(corner/MILL_BOARDS.get_size())
-	draw_polygon(face,PackedColorArray([Color("#aeb7ae")]),board_uv,MILL_BOARDS)
+		board_uv.append(corner/mill_boards.get_size())
+	draw_polygon(face,PackedColorArray([Color("#aeb7ae")]),board_uv,mill_boards)
 	draw_polyline(PackedVector2Array([face[2],face[3],face[0]]),Color("#493d32ce"),2.4,true)
 	for nail:Vector2 in [Vector2(166,291),Vector2(376,276)]:
 		pin_ellipse(nail,Vector2(2.5,1.5),Color("#493f36"))

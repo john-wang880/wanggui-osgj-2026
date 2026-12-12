@@ -1,7 +1,8 @@
 extends RefCounted
 
 const BASKET:=preload("res://assets/sieve_lift.webp")
-const BANK:=preload("res://assets/listening_bridge_rail.webp")
+static var BANK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/listening_bridge_rail.webp")
 const HOME:=Vector2(663,411)
 const FIELD:=Rect2(109,192,550,168)
 const INVITE:=Rect2(640,15,151,34)

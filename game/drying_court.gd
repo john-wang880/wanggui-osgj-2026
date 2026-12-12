@@ -1,6 +1,5 @@
 extends RefCounted
 
-const PLATE = preload("res://assets/drying_court.webp")
 const FLOOR = Rect2(54,341,1428,447)
 const VAT = Rect2(383,440,795,196)
 const CLOTH = Rect2(727,334,32,115)

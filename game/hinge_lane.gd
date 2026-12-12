@@ -1,6 +1,5 @@
 extends RefCounted
 
-const ART=preload("res://assets/hinge_lane.webp")
 const WEST=678.0
 const EAST=883.0
 const DECK=Rect2(669,486,223,52)

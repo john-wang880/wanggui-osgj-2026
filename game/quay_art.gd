@@ -1,8 +1,10 @@
 extends "res://dye_rack_art.gd"
 
 const QUAY=preload("res://inner_quay.gd")
-const FITTINGS=preload("res://assets/quay_lamp_seat.png")
-const QUAY_WINDOW=preload("res://assets/quay_window.png")
+static var FITTINGS: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_lamp_seat.png")
+static var QUAY_WINDOW: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_window.png")
 const BRASS=Color("#b69560")
 const BLUE_EDGE=Color("#3b656c")
 
@@ -63,7 +65,7 @@ func quay_page()->void:
 				draw_texture_rect_region(ROOMS,Rect2(x,level,240,410-level),Rect2(826,922,190,82))
 			draw_rect(Rect2(0,level,960,410-level),Color("#2719106d"))
 			draw_texture_rect_region(FITTINGS,Rect2(0,level,960,27),Rect2(21,718,745,62))
-			for x in [0,919]:draw_texture_rect_region(QUAY.ART,Rect2(x,0,41,level),Rect2(688,108,41,159))
+			for x in [0,919]:draw_texture_rect_region(Scenery.fetch("quay"),Rect2(x,0,41,level),Rect2(688,108,41,159))
 			if words.is_empty():words="脚跟提起来，仍要越过这道厚窗沿。" if action.raised else "后窗有股水气。阿澄把手搁在茶伯平日倚着的窗沿上。"
 			controls="W　踮脚　　S　站定　　R　瞧一眼"
 		"quay_tag":

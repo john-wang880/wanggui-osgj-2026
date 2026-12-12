@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BENCH:=preload("res://assets/quay_lamp_seat.png")
+static var BENCH: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_lamp_seat.png")
 const CHIP:=preload("res://assets/river_splinter.webp")
 const BOARD:=Rect2(151,160,610,87)
 const BIND:=Vector2(348,208)

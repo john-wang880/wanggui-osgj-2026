@@ -3,7 +3,8 @@ extends RefCounted
 static var PANELS: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/water_journey_panels.webp")
 const PAPER:=preload("res://assets/piling_paper.webp")
-const DESK:=preload("res://assets/letter_desk.webp")
+static var DESK: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/letter_desk.webp")
 const NAMES:=["北渠木沿","墙根石嘴","柳桥竹筛","西渡拦枝"]
 const LINES:=["松手时，红布还湿着。","结先出石嘴，木片才翻身。","提起竹筛，在筛底认出了结。","柳枝勾住了红布的尾巴。"]
 const POS:=[Vector2(.39,.72),Vector2(.51,.80),Vector2(.73,.66),Vector2(.63,.70)]

@@ -198,10 +198,7 @@ static func preview(v, g, id: String) -> void:
 		spot = g.map_mark.p if id == g.Mark.ID else g.hero
 		spot.y -= 45
 		if area == "tea": spot.x += 768
-	var tex: Texture2D
-	if hub == "shed": tex = g.Map.Shed.FLOOR_ART
-	elif hub == "east": tex = v.STREET
-	else: tex = v.SCENERY[hub]
+	var tex := preload("res://room_paintings.gd").fetch(hub)
 	var sample := Vector2(636, 318)
 	var origin := (spot - sample*.5).clamp(Vector2.ZERO, tex.get_size() - sample)
 	if area in ["tea", "home"]:

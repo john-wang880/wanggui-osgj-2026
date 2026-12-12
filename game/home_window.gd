@@ -5,7 +5,8 @@ static var VIEW: Texture2D:
 const LAMP:=preload("res://assets/lamp_float.png")
 const KERCHIEF:=preload("res://assets/window_wave.webp")
 const WAVE:=Rect2(613,479,151,39)
-const TIMBER:=preload("res://assets/rooms.png")
+static var TIMBER: Texture2D:
+	get: return preload("res://room_paintings.gd").fetch("home")
 const WOOD_GRAIN:=Rect2(205,18,142,15)
 const WINDOW:=Rect2(218,77,246,159)
 const CORD:=Rect2(328,227,26,166)

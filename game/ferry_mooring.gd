@@ -2,7 +2,8 @@ extends RefCounted
 
 static var QUAY: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/west_mooring.webp")
-const HULL:=preload("res://assets/newboat.png")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
 const COIL:=preload("res://assets/acheng_moor_coil.webp")
 const CAST:=preload("res://assets/acheng_moor_cast.webp")
 const PULLER:=preload("res://assets/acheng_moor_pull.webp")

@@ -186,7 +186,7 @@ static func rig(v,at:Vector2,scale_:float,angle:float,sway:float,bag:Dictionary)
 
 func draw(v,g)->void:
 	var bag:=record(g.world)
-	v.draw_texture_rect(BENCH if g.room=="home" else preload("res://assets/cat_shed_eye.webp"),Rect2(0,0,960,540),false)
+	v.draw_texture_rect(BENCH if g.room=="home" else preload("res://painting_cache.gd").fetch("res://assets/cat_shed_eye.webp"),Rect2(0,0,960,540),false)
 	var points:=[side_center(0),side_center(1)]
 	var stand:=preload("res://assets/yoke_stand.webp")
 	v.draw_texture_rect(SHADOW,Rect2(407,382,150,25),false)

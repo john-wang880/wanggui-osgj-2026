@@ -4,17 +4,6 @@ const PAPER=Color("#eee3c9")
 const PEN=Color("#1e394e")
 const FADED=Color("#4c6370")
 const RULE=Color("#adb4aa")
-const SCENERY={
-	"shed":preload("res://assets/net_shed.png"),
-	"court":preload("res://assets/drying_court.webp"),
-	"hinge":preload("res://assets/hinge_lane.webp"),
-	"loft":preload("res://assets/dye_loft.png"),
-	"quay":preload("res://assets/inner_quay.png"),"home":preload("res://assets/rooms.png"),"tea":preload("res://assets/rooms.png"),
-	"west":STREET,"bridge":STREET,"alley":preload("res://assets/alley.png"),
-	"market":preload("res://assets/market.png"),"gauge":preload("res://assets/market.png"),
-	"marsh":preload("res://assets/marsh.png"),"hide":preload("res://assets/marsh.png"),
-	"mill":preload("res://assets/mill.png")
-}
 const SCENE_CENTER={
 	"shed":Vector2(770,522),
 	"court":Vector2(758,469),
@@ -167,10 +156,10 @@ func note_scene(id:String,card:Rect2)->void:
 	var info:Array=g.Notebook.entry(g,id)
 	var hub:String=info[2]
 	var where:Vector2=SCENE_CENTER[hub]
-	var texture:Texture2D=SCENERY[hub]
+	var texture:Texture2D=Scenery.fetch(hub)
 	var span:=410.0
 	if id in ["rice_saved","night","departure"]:where=Vector2(551,441);span=175
-	elif id in ["supper","first_bites","returned_bite"]:texture=preload("res://assets/meal.png");where=Vector2(881,589)
+	elif id in ["supper","first_bites","returned_bite"]:texture=preload("res://painting_cache.gd").fetch("res://assets/meal.png");where=Vector2(881,589)
 	elif id=="plank":where=Vector2(935,559);span=120
 	elif id=="sieve_mark" or (id=="water" and g.world.get("float_proof_site","")=="rail"):where=g.rail_sieve.PROP.get_center();span=105
 	elif id=="float_west" or (id=="water" and hub=="west"):where=g.Channel.WEST;span=125

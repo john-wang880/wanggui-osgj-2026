@@ -1,5 +1,4 @@
 extends "res://hinge_art.gd"
-const ALLEY=preload("res://assets/alley.png")
 const Resident=preload("res://resident.gd")
 const RiverMotion=preload("res://river_motion.gd")
 const RoomLight = preload("res://room_light.gd")
@@ -7,6 +6,7 @@ const Fixture := preload("res://street_fixture.gd")
 var fixtures := Node2D.new()
 var street_print := preload("res://street_print.gd").new()
 var effects:=RiverMotion.new()
+var approach := Scenery.new()
 var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
 var rain_pools := preload("res://rain_pools.gd").new()
@@ -95,11 +95,7 @@ func _ready()->void:
 	yard_cloth.role="cloth";yard_baskets.role="basket";yard_group.add_child(yard_cloth);yard_group.add_child(yard_baskets)
 
 func set_plate() -> void:
-	var plates := {"home":ROOMS, "tea":ROOMS, "street":STREET, "alley":ALLEY,
-		"market":MARKET, "marsh":MARSH, "mill":MILL, "court":g.Map.Court.PLATE,
-		"loft":preload("res://assets/dye_loft.png"), "shed":g.Map.Shed.FLOOR_ART,
-		"quay":QUAY.ART, "hinge":g.board.ART}
-	var tex: Texture2D = plates[scene_room]
+	var tex := Scenery.fetch(scene_room)
 	var region := Rect2(Vector2.ZERO,tex.get_size())
 	if scene_room in ["home","tea"]:
 		region.size.x *= 0.5
@@ -166,7 +162,11 @@ func covered() -> bool:
 		"interact": return g.renderer.inspecting_hand_lamp()
 	return false
 
+func _exit_tree() -> void:
+	Scenery.Cache.finish(true)
+
 func sync(dt:=0.0)->void:
+	approach.advance(g, dt)
 	visible = g.warming_first_room or not covered()
 	if not visible: return
 	sync_room()

@@ -1,6 +1,9 @@
 extends Node2D
-const STREET=preload("res://assets/street.png")
-const ROOMS=preload("res://assets/rooms.png")
+const Scenery := preload("res://room_paintings.gd")
+static var STREET: Texture2D:
+	get: return Scenery.fetch("street")
+static var ROOMS: Texture2D:
+	get: return Scenery.fetch("home")
 const LAMP=preload("res://assets/lamp.png")
 const SANS=preload("res://assets/NotoSansSC-Regular.otf")
 const SERIF=preload("res://assets/NotoSerifSC-SemiBold.otf")
@@ -14,7 +17,8 @@ const MINT=Color("#c8d8c9")
 const DARK=Color("#1b332ff5")
 var g
 
-const RETURN_VIEWS=preload("res://assets/return_views.png")
+static var RETURN_VIEWS: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/return_views.png")
 static var drawing_ink:=make_drawing_ink()
 
 static func make_drawing_ink()->CanvasTexture:

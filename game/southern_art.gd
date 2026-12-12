@@ -1,6 +1,6 @@
 extends "res://waterside.gd"
-const MARKET=preload("res://assets/market.png")
-const MARSH=preload("res://assets/marsh.png")
+static var MARSH: Texture2D:
+	get: return Scenery.fetch("marsh")
 
 func signpost(at:Vector2,words:String)->void:
 	var foot := at - Vector2(0,36)

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const MEAL=preload("res://assets/meal.png")
+static var MEAL: Texture2D:
+	get: return preload("res://painting_cache.gd").fetch("res://assets/meal.png")
 const CROP:=Rect2(286,83,1250,600)
 const PHOTO:=Rect2(0,0,960,461)
 const BACK:=Rect2(813,15,124,37)
