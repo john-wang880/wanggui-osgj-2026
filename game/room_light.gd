@@ -26,12 +26,14 @@ static func wash_texture() -> GradientTexture2D:
 	brush.gradient = stops
 	return brush
 
-static func wash(canvas: CanvasItem, at: Vector2, radii: Vector2, radians: float, tint: Color) -> void:
+static func corners(at: Vector2, radii: Vector2, radians: float) -> PackedVector2Array:
 	var axis := Vector2.from_angle(radians)
 	var across := axis * radii.x
 	var down := axis.orthogonal() * radii.y
-	var corners := PackedVector2Array([at-across-down, at+across-down, at+across+down, at-across+down])
-	canvas.draw_polygon(corners, PackedColorArray([tint]), PackedVector2Array(UV_CORNERS), wash_texture())
+	return PackedVector2Array([at-across-down, at+across-down, at+across+down, at-across+down])
+
+static func wash(canvas: CanvasItem, at: Vector2, radii: Vector2, radians: float, tint: Color) -> void:
+	canvas.draw_polygon(corners(at,radii,radians), PackedColorArray([tint]), PackedVector2Array(UV_CORNERS), wash_texture())
 
 static func lantern(canvas: CanvasItem, at: Vector2, radius: float) -> void:
 	wash(canvas, at, Vector2(radius, radius * 0.86), 0, Color(1.0,0.65,0.30,0.20))
@@ -47,29 +49,44 @@ func set_landing(seat: String) -> void:
 		landing_seat = seat
 		queue_redraw()
 
+# A plate's washes share a brush. Keep their original order and diagonal
+# so overlapping strokes blend just as they did as individual quads.
+var vertices := PackedVector2Array()
+var coords := PackedVector2Array()
+var colors := PackedColorArray()
+var indices := PackedInt32Array()
+
+func pool(at: Vector2, radii: Vector2, radians: float, tint: Color) -> void:
+	var offset := vertices.size()
+	vertices.append_array(corners(at,radii,radians))
+	for i in [3,0,1,1,2,3]: indices.append(offset+i)
+	for uv in UV_CORNERS:
+		coords.append(uv)
+		colors.append(tint)
+
 func window_pool(at: Vector2, span: float, slant: float, hue: Color) -> void:
-	wash(self, at + Vector2(0,8), Vector2(span,span*0.67), slant, Color(hue,0.19))
+	pool(at + Vector2(0,8), Vector2(span,span*0.67), slant, Color(hue,0.19))
 	var axis := Vector2.from_angle(slant)
 	for n in range(-1,2):
 		var strip := at + axis * float(n) * span * 0.29
-		wash(self, strip, Vector2(span*0.114,span*0.53), slant+0.07, Color(hue,0.19))
+		pool(strip, Vector2(span*0.114,span*0.53), slant+0.07, Color(hue,0.19))
 
 func wet_stone(at: Vector2, reach: float, hue: Color) -> void:
-	wash(self, at, Vector2(reach,reach*0.47), -0.035, Color(hue,0.13))
+	pool(at, Vector2(reach,reach*0.47), -0.035, Color(hue,0.13))
 	# Short discontinuous strokes follow the flattened image of the lamp on the stone.
 	for i in 5:
 		var dx := [-0.18,0.07,-0.28,0.20,-0.04]
 		var length := [0.23,0.15,0.31,0.19,0.10]
 		var mark := at + Vector2(reach * dx[i], (i-2) * reach * 0.1)
-		wash(self, mark, Vector2(reach * length[i],1.5 + i * 0.24), -0.028, Color(hue,0.30))
+		pool(mark, Vector2(reach * length[i],1.5 + i * 0.24), -0.028, Color(hue,0.30))
 
 func ripple_light(at: Vector2, size_factor: float, hue: Color) -> void:
-	wash(self, at, Vector2(21,75)*size_factor, 0.04, Color(hue,0.10))
+	pool(at, Vector2(21,75)*size_factor, 0.04, Color(hue,0.10))
 	var drift := [0.0,-6.0,3.0,7.0,-3.0,2.0,9.0]
 	var width := [7.0,11.0,5.0,13.0,8.0,16.0,6.0]
 	for i in 7:
 		var center := at + Vector2(drift[i], (i-3)*10.5) * size_factor
-		wash(self, center, Vector2(width[i],1.8+i*0.12)*size_factor, -0.035, Color(hue,0.34))
+		pool(center, Vector2(width[i],1.8+i*0.12)*size_factor, -0.035, Color(hue,0.34))
 
 func _draw() -> void:
 	if hand_pool:
@@ -78,10 +95,10 @@ func _draw() -> void:
 	match room:
 		"home":
 			window_pool(Vector2(335,449),105,0.31,SKY)
-			wash(self, Vector2(452,451), Vector2(78,61), 0.12, Color(AMBER,0.18))
+			pool(Vector2(452,451), Vector2(78,61), 0.12, Color(AMBER,0.18))
 		"tea":
 			window_pool(Vector2(259,442),98,0.31,SKY)
-			wash(self, Vector2(211,446), Vector2(75,56), 0.15, Color(AMBER,0.18))
+			pool(Vector2(211,446), Vector2(75,56), 0.15, Color(AMBER,0.18))
 		"street":
 			wet_stone(Vector2(324,434),90,AMBER)
 			wet_stone(Vector2(1225,441),83,AMBER)
@@ -104,10 +121,10 @@ func _draw() -> void:
 			wet_stone(Vector2(945,457),58,AMBER)
 			ripple_light(Vector2(382,840),0.68,CELADON)
 			if landing_seat == "low":
-				wash(self, Vector2(1197,704), Vector2(65,13), 0.075, Color(AMBER,0.40))
+				pool(Vector2(1197,704), Vector2(65,13), 0.075, Color(AMBER,0.40))
 				ripple_light(Vector2(1223,753),0.48,AMBER)
 			elif landing_seat == "high":
-				wash(self, Vector2(1168,582), Vector2(48,26), -0.12, Color(AMBER,0.30))
+				pool(Vector2(1168,582), Vector2(48,26), -0.12, Color(AMBER,0.30))
 		"shed":
 			window_pool(Vector2(938,315),91,0.05,AMBER)
 			wet_stone(Vector2(929,380),73,AMBER)
@@ -128,3 +145,10 @@ func _draw() -> void:
 			window_pool(Vector2(1385,435),111,-0.21,SKY)
 			wet_stone(Vector2(190,552),91,SKY)
 			wet_stone(Vector2(808,810),76,AMBER)
+	if not vertices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),indices,vertices,colors,coords,
+			PackedInt32Array(),PackedFloat32Array(),wash_texture().get_rid())
+		vertices.clear()
+		coords.clear()
+		colors.clear()
+		indices.clear()

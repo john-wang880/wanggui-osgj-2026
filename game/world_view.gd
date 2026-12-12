@@ -3,6 +3,8 @@ const ALLEY=preload("res://assets/alley.png")
 const Resident=preload("res://resident.gd")
 const RiverMotion=preload("res://river_motion.gd")
 const RoomLight = preload("res://room_light.gd")
+const Fixture := preload("res://street_fixture.gd")
+var fixtures := Node2D.new()
 var effects:=RiverMotion.new()
 var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
@@ -48,6 +50,7 @@ func _ready()->void:
 	add_child(painted_plate)
 	rain_pools.show_behind_parent = true
 	add_child(rain_pools)
+	add_child(fixtures)
 	room_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(room_light)
 	destination.visible=false
@@ -98,6 +101,9 @@ func set_plate() -> void:
 	painted_plate.region_rect = region
 	painted_plate.scale = Vector2(g.Map.SIZE[scene_room]) / region.size
 
+func refresh_fixtures() -> void:
+	for layer in fixtures.get_children(): layer.queue_redraw()
+
 func set_room()->void:
 	mother_actor=null
 	for actor in crowd.get_children():
@@ -107,6 +113,13 @@ func set_room()->void:
 	set_plate()
 	room_light.switch_to(scene_room)
 	rain_pools.switch_to(scene_room)
+	fixtures.visible = scene_room=="street"
+	if fixtures.visible and fixtures.get_child_count()==0:
+		for part in Fixture.Part.values():
+			var layer := Fixture.new()
+			layer.g = g
+			layer.part = part
+			fixtures.add_child(layer)
 	kitchen.visible=scene_room=="home"
 	carried_bowl.visible=false
 	yard_group.visible=scene_room=="court"
@@ -236,6 +249,7 @@ func sync_room() -> void:
 	else:joined_sleeves.visible=false
 	if state!=static_state:
 		static_state=state;queue_redraw()
+		if fixtures.visible: refresh_fixtures()
 	destination.visible=g.screen=="walk" and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room
 	if destination.visible:destination.position=g.map_mark.p
 	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
@@ -302,15 +316,6 @@ func _draw()->void:
 			if g.world.has("tofu_fried"):g.fry.draw_plate(self,g.tofu.HOME_BOX,g.world.tofu_fried)
 			elif g.world.has("tofu_frying"):g.fry.draw_saved_wok(self,g.tofu.HOME_BOX,g.world.tofu_frying)
 			elif g.world.get("tofu_home",false):draw_texture_rect(g.tofu.PARCEL,g.tofu.HOME_BOX,false)
-		"street":
-			street_fixtures()
-			g.heel_walk.ground(self,g)
-			if g.world.get("rescued",false):
-				board_between(Vector2(521,708),Vector2(556,696),15)
-				if g.screen!="arriving":boat_at(quay_boat(1))
-			signpost(Vector2(48,558),"修网角")
-			if g.world.get("cat_home",false):signpost(Vector2(40,491),"去染坊")
-			signpost(Vector2(496,804),"南市西埠");signpost(Vector2(1036,826),"南市东埠")
 		"court":
 			hinge_metal(Vector2(665,270),Vector2(681,268),4)
 			draw_arc(Vector2(681,268),4.5,0,TAU,14,Color("#b3a986"),2,true)

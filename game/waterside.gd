@@ -137,45 +137,6 @@ func ferry_board()->void:
 	timber(foot+Vector2(-9,-16),foot+Vector2(17,-16),12)
 	center(foot+Vector2(4,-13),"西渡",9,Color("#f2dfb0"))
 
-func street_fixtures()->void:
-	g.lost_scoop.prop(self,g)
-	net_shed()
-	ferry_board()
-	var w:Dictionary=g.world
-	# West landing. The light and the hook move independently of the backdrop.
-	for i in 3:timber(Vector2(498,703+i*9),Vector2(541+i*3,699+i*9),7)
-	timber(Vector2(446,626),Vector2(483,624),8)
-	timber(Vector2(451,626),Vector2(452,639),4);timber(Vector2(478,625),Vector2(479,637),4)
-	if not w.hook:hook_icon(Vector2(454,620),.52)
-	g.duck_course.duck(self,g.duck_course.world_box(g))
-	draw_rect(Rect2(467,616,10,5),Color("#d9cbb0"))
-	draw_arc(Vector2(971,657),17,PI,TAU,16,Color("#766f57"),8,true)
-	draw_arc(Vector2(971,657),12,PI,TAU,16,Color("#263d3e"),7,true)
-	for stone in [Vector2(1050,470),Vector2(1029,511),Vector2(1007,548),Vector2(997,592),Vector2(982,628)]:
-		draw_colored_polygon(PackedVector2Array([stone+Vector2(-8,1),stone+Vector2(8,-3),stone+Vector2(11,1),stone+Vector2(-6,4)]),Color("#706e5e"))
-		draw_line(stone+Vector2(-8,1),stone+Vector2(8,-3),Color("#aaa68a"),1.4,true)
-	timber(Vector2(530,680),Vector2(564,672),3.5)
-	timber(Vector2(546,676),Vector2(558,665),2)
-	timber(Vector2(548,676),Vector2(564,679),2)
-	var inlet:=Vector2(1047,429)
-	timber(inlet-Vector2(25,2),inlet+Vector2(22,1),10)
-	draw_rect(Rect2(1064,416,13,6),Color("#b24e40"))
-	# A short descent from the existing wooden dock keeps the two southern flows in view.
-	draw_rect(Rect2(975,780,29,28),Color("#857e68"))
-	for row in 3:draw_line(Vector2(976,782+row*9),Vector2(1004,781+row*9),Color("#aaa384"),1.6,true)
-	draw_rect(Rect2(945,782,34,81),Color("#444b43"))
-	for j in 7:
-		var top:=783+j*11
-		var stone:=PackedVector2Array([Vector2(946,top),Vector2(978,top-2),Vector2(978,top+7),Vector2(946,top+9)])
-		draw_colored_polygon(stone,Color("#a29e81").darkened(.032*j))
-		draw_line(stone[0],stone[1],Color("#c2b99c"),1.1,true)
-		draw_line(stone[3],stone[2],Color("#676957"),1.6,true)
-	timber(Vector2(978,783),Vector2(978,803),3)
-	timber(Vector2(978,821),Vector2(978,840),3)
-	timber(Vector2(978,782),Vector2(978,821),2)
-	var gutter:=Vector2(1005,786)
-	for i in 2:draw_line(gutter+Vector2(7,i*4),gutter+Vector2(-26,6+i*4),Color("#768d80"),2,true)
-	gate_prop(Vector2(1453,435),w.gate_open)
 func street_motion()->void:
 	wharf_cat()
 	var w:Dictionary=g.world

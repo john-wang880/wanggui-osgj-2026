@@ -98,7 +98,7 @@ func land(g)->void:
 	g.fact("duck_gates");g.play_foley(WOOD);g.persist()
 
 func leave(g,visit:bool=false)->void:
-	hand="";charge=0.;g.persist();g.screen="walk";g.chosen_spot="";g.scene_view.queue_redraw()
+	hand="";charge=0.;g.persist();g.screen="walk";g.chosen_spot="";g.scene_view.refresh_fixtures()
 	if visit and not g.world.lamp:
 		g.scene_walk.stop();g.scene_walk.spot_id="lamp";g.scene_walk.route_to(g,g.local_spots.lamp.p)
 

@@ -1086,7 +1086,7 @@ func interact()->void:
 		if raised:world.erase("ferry_board_up")
 		else:world["ferry_board_up"]=true
 		play_foley(landing.WOOD)
-		scene_view.queue_redraw()
+		scene_view.refresh_fixtures()
 		alert("招船板落回桩边，白布面收起来了。" if raised else "木销落进槽里。白布面竖过了石栏。")
 		persist()
 		return
