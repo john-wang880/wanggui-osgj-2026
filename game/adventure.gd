@@ -1833,12 +1833,13 @@ func _input(e:InputEvent)->void:
 			return
 		if k in [KEY_TAB,KEY_ESCAPE,KEY_G]:screen=came_from;focus=0
 		elif journal_page==1 and k==KEY_F:Mark.leave(self)
-		elif journal_page==1 and k==KEY_X and Guide.choices(self)[chart_index]==Mark.ID:Mark.erase(self)
+		elif journal_page==1 and k==KEY_X:Chart.clear_selection(self)
 		elif journal_page==1 and k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
 			var dir:Vector2={KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN}[k]
 			Chart.select_in_direction(self,dir)
 		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
 		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
+		elif journal_page==1 and k==KEY_O:Chart.depart(self)
 		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
 		elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")

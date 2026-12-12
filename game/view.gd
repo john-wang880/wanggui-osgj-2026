@@ -491,102 +491,20 @@ func dialog()->void:
 	if not g.lines.is_empty():wrapped_text(Vector2(244,437),g.lines[0],650,20,CREAM,31)
 	var offer:String=g.present_label(g.source)
 	label_text(Vector2(575,493),("R "+offer+"　　" if offer!="" else "")+"Esc 收起　 E 或点击继续",14,MINT)
-func chart_flag(at:Vector2,col:Color)->void:
-	draw_line(at+Vector2(0,-15),at,col,1.8,true)
-	draw_colored_polygon(PackedVector2Array([at+Vector2(0,-16),at+Vector2(10,-13),at+Vector2(0,-9)]),col)
-
-func chart_preview(id:String)->void:
-	var hub:String=g.Chart.physical_node(g,id)
-	var area:String=g.Guide.PLACES[hub][1]
-	var spot:Vector2=g.Chart.VIEWS[hub]
-	if id==g.Mark.ID or id=="":
-		spot=g.map_mark.p if id==g.Mark.ID else g.hero
-		spot.y-=45
-		if area=="tea":spot.x+=768
-	var tex:Texture2D
-	if hub=="shed":tex=g.Map.Shed.FLOOR_ART
-	elif hub=="east":tex=STREET
-	else:tex=SCENERY[hub]
-	var card:=Rect2(644,153,223,88)
-	var sample:=Vector2(550,217)
-	var origin:Vector2=(spot-sample*.5).clamp(Vector2.ZERO,tex.get_size()-sample)
-	draw_rect(card.grow(2),Color("#739087"));draw_texture_rect_region(tex,card,Rect2(origin,sample))
-
 func chart_button(box:Rect2,title:String,active:=false)->void:
 	draw_rect(box,Color("#d9c391") if active else Color("#233e3d"))
 	label_text(box.position+Vector2(10,box.size.y*.5+5),title,14,INK if active else CREAM)
 
-func map_page()->void:
-	var chart=g.Chart
-	var coords:Dictionary=g.Guide.CHART
-	var options:Array=g.Guide.choices(g)
-	var selected:String=options[clampi(g.chart_index,0,options.size()-1)]
-	var current:String=g.Mark.chart_node(g.room,g.hero)
-	var focus:String=chart.physical_node(g,selected)
-	var pinned:String=chart.physical_node(g,g.guide_target) if not g.guide_target.is_empty() else ""
-	draw_rect(chart.SHEET.grow(2),Color("#9c9d83"))
-	draw_texture_rect(chart.IMAGE,chart.SHEET,false)
-	var road:=Color("#686953c9")
-	for link in g.Guide.LINKS:
-		if link[0] not in options or link[1] not in options:continue
-		draw_line(coords[link[0]],coords[link[1]],road,1.45,true)
-	var opened:=Color("#346d66")
-	if g.board.locked(g.world):draw_line(coords.hinge,coords.market,opened,2.4,true)
-	if g.world.get("quay_unlatched",false):draw_line(coords.quay,coords.alley,opened,2.4,true)
-	if g.world.shortcut:draw_line(coords.tea,coords.alley,opened,2.4,true)
-	if g.world.get("towpath",false):draw_polyline(PackedVector2Array([coords.hide,Vector2(589,352),coords.alley]),opened,2.4,true)
-	var leg:Array=chart.first_road(g,selected)
-	for i in range(1,leg.size()):
-		if leg[i-1] not in options or leg[i] not in options:continue
-		var a:Vector2=coords[leg[i-1]]
-		var b:Vector2=coords[leg[i]]
-		var along:=a.direction_to(b)
-		var mid:=a.lerp(b,.56)
-		draw_line(a,b,Color("#e7e5c9"),5,true)
-		draw_line(a,b,Color("#17665b"),2.8,true)
-		draw_colored_polygon(PackedVector2Array([mid+along*5,mid-along*4+along.orthogonal()*4,mid-along*4-along.orthogonal()*4]),Color("#17665b"))
-	for id in coords:
-		if id not in options:continue
-		var at:Vector2=coords[id]
-		draw_circle(at,5,Color("#374a42"),true,-1,true)
-		draw_circle(at,2.5,Color("#efe6c9"),true,-1,true)
-		var label:=str(g.Guide.PLACES[id][0])
-		var width:=SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
-		var line:=at+Vector2(-width/2,20)
-		var paper:=Rect2(line-Vector2(3,13),Vector2(width+6,17))
-		draw_rect(paper,Color("#f7efd9ec") if id!=focus else Color("#304d46"))
-		label_text(line,label,13,PEN if id!=focus else Color("#fff3d4"))
-	var foot:Vector2=coords[current]
-	draw_circle(foot,5.4,Color("#9e4d37"),true,-1,true)
-	draw_circle(foot,2.1,Color("#fff3db"),true,-1,true)
-	if not g.map_mark.is_empty():
-		var mark_at:Vector2=coords[g.Mark.chart_node(g.map_mark.room,g.map_mark.p)]
-		draw_line(mark_at+Vector2(-11,-5),mark_at+Vector2(-5,-11),PEN,2,true)
-		draw_line(mark_at+Vector2(-11,-11),mark_at+Vector2(-5,-5),PEN,2,true)
-	if pinned!="":chart_flag(coords[pinned]+Vector2(6,-3),Color("#765423"))
-	var sel:Vector2=coords[focus]
-	draw_arc(sel,9.2,0,TAU,28,Color("#173e39"),2.2,true)
-	label_text(Vector2(70,432),"红心 · 脚下　 圆环 · 选中　 青线 · 先走这段　 小旗 · 路签",14,MINT)
-	label_text(Vector2(646,137),chart.name_of(g,selected),23,GOLD,true)
-	chart_preview(selected)
-	var desc:String=g.Mark.detail(g) if selected==g.Mark.ID else ("收起路签，随处走走。" if selected=="" else str(g.Guide.PLACES[selected][3]))
-	wrapped_text(Vector2(646,260),desc,219,15,CREAM,20)
-	var step:String=chart.opening_step(g,selected,leg) if selected!="" else ""
-	if step!="" and step!=desc:wrapped_text(Vector2(646,326),step,219,14,MINT,16)
-	var confirm := "自由行走" if selected=="" else "设为路签"
-	if selected == g.Mark.ID:
-		confirm = "前往落脚处" if g.map_mark.get("from_map",false) else "回到记号"
-	chart_button(chart.CONFIRM,"E　"+confirm,true)
-	chart_button(chart.MARK_BUTTON,"F　把记号留在脚下")
-	chart_button(chart.CLEAR_BUTTON,"X　擦去我的记号" if selected==g.Mark.ID else "自由探索")
-	label_text(Vector2(70,473),"方向键或点图选地点　·　W / S 翻选",15,MINT)
+const ChartArt := preload("res://town_chart_art.gd")
+
 func book()->void:
+	if g.journal_page == 1:
+		ChartArt.draw(self, g)
+		return
 	panel(Rect2(48,32,864,476))
-	journal_label(Vector2(79,80),"柳桥堡水街图" if g.journal_page==1 else "阿澄的手记",29,CREAM,true)
+	journal_label(Vector2(79,80),"阿澄的手记",29,CREAM,true)
 	if g.pair_index<0:journal_label(Vector2(657,76),"A / D　见闻  ·  水街图",16,MINT)
 	draw_line(Vector2(78,98),Vector2(881,98),Color("#6f8273"),1)
-	if g.journal_page==1:
-		map_page();label_text(Vector2(740,470),"G / Esc 合上",15,MINT);return
 	if g.pair_index>=0:facing_pages();return
 	if not g.reading_hint:journal_label(Vector2(308,77),g.question(),15,MINT)
 	if not g.reading_hint:note_list();return

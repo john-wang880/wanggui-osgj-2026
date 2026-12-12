@@ -18,7 +18,14 @@ const PLACES={
 	"hinge":["后渠北廊","hinge","board_rim","茶铺后廊的尽头隔水望着染坊，墙上挂着雨后收起的检修踏板。"],
 	"east":["东岸水街","street","plank","柳桥东头的潮桩旁，是茶铺、北渠与南市三边的路口。"]
 }
-const CHART={"home":Vector2(185,144),"west":Vector2(211,194),"bridge":Vector2(318,176),"east":Vector2(442,216),"tea":Vector2(500,152),"hinge":Vector2(267,135),"quay":Vector2(386,130),"alley":Vector2(575,124),"mill":Vector2(557,239),"shed":Vector2(127,228),"market":Vector2(226,285),"gauge":Vector2(444,292),"loft":Vector2(126,316),"court":Vector2(108,369),"marsh":Vector2(241,365),"hide":Vector2(473,362)}
+const CHART = {
+	"home":Vector2(134,103), "west":Vector2(180,188), "bridge":Vector2(339,129),
+	"east":Vector2(468,203), "tea":Vector2(540,127), "hinge":Vector2(245,91),
+	"quay":Vector2(423,90), "alley":Vector2(607,78), "mill":Vector2(586,236),
+	"shed":Vector2(66,215), "market":Vector2(191,310), "gauge":Vector2(471,317),
+	"loft":Vector2(75,340), "court":Vector2(70,414), "marsh":Vector2(215,413),
+	"hide":Vector2(505,411),
+}
 const LINKS=[["market","court"],["loft","court"],["quay","hinge"],["east","quay"],["tea","quay"],["west","shed"],["shed","market"],["market","loft"],["alley","mill"],["home","west"],["west","bridge"],["bridge","east"],["east","tea"],["east","alley"],["west","market"],["market","gauge"],["gauge","east"],["market","marsh"],["gauge","hide"],["marsh","hide"]]
 
 static func room_for(g,id:String)->String:
