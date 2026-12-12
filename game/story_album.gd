@@ -84,6 +84,11 @@ static func draw(v, g) -> void:
 	var lines: PackedStringArray = v.Voice.spoken_rows(v, g.sample_error if problem else chapter[1], "", 354.,17)
 	for i in lines.size():
 		v.label_text(Vector2(357,456+i*26), lines[i],17, Color("#ffb79b") if problem else RICE)
+	if book.can_replay(g):
+		var box:Rect2=book.REPLAY
+		var center:=box.get_center()
+		v.draw_line(Vector2(741,446),Vector2(914,446),RULE,1.,true)
+		v.center(center+Vector2(0,6),"R   从头重玩  ·  不存档",16,AMBER,true)
 	var button: Rect2 = book.START
 	v.draw_texture_rect(g.piling.PAPER,button,false,Color("#efd49d"))
 	v.center(button.get_center()+Vector2(0,7),"E   接着上次玩  ›" if g.sample_saves[g.focus] else "E   进入片段  ›",19,DEEP,true)

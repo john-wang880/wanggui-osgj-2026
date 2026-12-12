@@ -29,9 +29,9 @@ func front_menu_box()->Rect2:
 	if prop_menu(): return Props.row_box(g)
 	match g.screen:
 		"title":return Dusk.TITLE
-		"pause":return Dusk.PAUSE
+		"pause":return Dusk.CHAPTER if g.sample_index>=0 else Dusk.PAUSE
 		"overwrite":return Dusk.KEEP
-		"ending":return Rect2(43,334,207,40)
+		"ending":return Rect2(43,294 if g.sample_index>=0 else 334,207,40)
 		"samples":return Rect2(28,110,254,53)
 	var height:int=mini(9,g.menu_items().size())*40+120
 	return Rect2(283,int((540-height)/2)+54,393,40)

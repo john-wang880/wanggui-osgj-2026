@@ -168,6 +168,8 @@ var active:="hands"
 var known_save:Dictionary={}
 var save_path:="user://short_v3.cfg"
 var main_save_path:=""
+var sample_index:=-1
+var sample_replay:=false
 var sample_error:=""
 var sample_saves: Array[bool] = []
 const Samples=preload("res://sample_stories.gd")
@@ -335,6 +337,7 @@ func return_to_title()->void:
 	if writer.poll(true)!=OK:
 		retry_save=true;screen="walk";alert("存档写入失败，稍后再回标题。");return
 	if save_path!=main_save_path:
+		sample_index=-1;sample_replay=false
 		save_path=main_save_path;writer.path=ProjectSettings.globalize_path(save_path)
 		known_save={};writer.preserve_backup=false
 		muted=false;muted_on_disk=false;sync_to_display=DEFAULT_DISPLAY_SYNC
@@ -363,7 +366,9 @@ func persist()->void:
 	if not retry_save and known_save==data and muted_on_disk==muted:return
 	retry_save=false
 	known_save=data;muted_on_disk=muted
-	writer.submit({"data":data,"muted":muted})
+	# Replays keep their in-memory state for room changes, but queue
+	# no disk writes. This also protects the backup on focus loss or exit.
+	if not sample_replay:writer.submit({"data":data,"muted":muted})
 
 func _exit_tree()->void:
 	if writer.poll(true)!=OK:push_error("未能完成写档")
@@ -1261,13 +1266,13 @@ func inspect_carried(item:String)->void:
 func menu_items()->Array:
 	match screen:
 		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
-		"skiff_pause":return ["继续划船","存档并回标题"]
+		"skiff_pause":return Samples.pause_options(self,["继续划船","存档并回标题"])
 		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":
-			if world.has("ford_crossing"):return ["继续过汀步","回到出发的岸边","存档并回标题"]
-			return ["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL]
-		"ending":return ["再沿河走走","坐下夹一筷菜","保存并回标题"]
+			if world.has("ford_crossing"):return Samples.pause_options(self,["继续过汀步","回到出发的岸边","存档并回标题"])
+			return Samples.pause_options(self,["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL])
+		"ending":return Samples.pause_options(self,["再沿河走走","坐下夹一筷菜","保存并回标题"])
 		"interact":return options.map(func(x):return x[0])+["收手"]
 		"bag":return carried_items()
 	return []
@@ -1298,6 +1303,7 @@ func select()->void:
 				again.begin(self,who,action,choice)
 		"ending","pause","skiff_pause":
 			match items[focus]:
+				Samples.ALBUM,Samples.CLOSE_REPLAY:Samples.return_to_album(self)
 				"继续过汀步":screen="ford"
 				"回到出发的岸边":ford.leave(self,ford.origin)
 				"继续划船":screen="river_skiff"
@@ -2117,6 +2123,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:pocket.words=""
 	if screen=="samples":
 		sample_error=""
+		if k==KEY_R and Samples.can_replay(self):Samples.open(self,focus,true);return
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return

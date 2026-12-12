@@ -30,6 +30,9 @@ const CHAPTERS:={
 const PAGE_SIZE:=6
 const PREVIOUS := Rect2(32,439,91,38)
 const NEXT := Rect2(193,439,91,38)
+const REPLAY := Rect2(725,405,205,42)
+const ALBUM := "存档并回画册"
+const CLOSE_REPLAY := "结束重玩，回画册"
 const START := Rect2(725,458,205,51)
 const IMAGE := Rect2(320,0,640,432)
 const BACK := Rect2(22,484,157,43)
@@ -59,13 +62,33 @@ static func seed_path(index:int)->String:
 		return project.path_join(file)
 	return bundled
 
-static func open(g,index:int)->void:
+static func pause_options(g,options:Array) -> Array:
+	if g.sample_index<0:return options
+	if g.sample_replay:
+		for i in options.size():
+			if options[i] in ["存档并回标题","保存并回标题"]:options[i]="结束重玩，回标题"
+	options.insert(1,CLOSE_REPLAY if g.sample_replay else ALBUM)
+	return options
+
+static func return_to_album(g) -> void:
+	var index:int=g.sample_index
+	if index<0:return
+	g.return_to_title()
+	if g.screen!="title":return
+	browse(g)
+	g.focus=index
+	g.renderer.queue_redraw()
+
+static func can_replay(g) -> bool:
+	return g.focus>=0 and g.focus<g.sample_saves.size() and g.sample_saves[g.focus]
+
+static func open(g,index:int,replay:=false)->void:
 	if index>=SEEDS.size():
 		g.screen="title";g.focus=0;return
 	var path:=slot(g.main_save_path,index)
 	if g.writer.poll(true)!=OK:
 		g.sample_error="上次的存档还没写好。请先回标题。";return
-	var existing := has_slot(path)
+	var existing := not replay and has_slot(path)
 	var muted_before:bool=g.muted
 	var sync_before:bool=g.sync_to_display
 	if not g.load_slot(path if existing else seed_path(index)):
@@ -74,6 +97,8 @@ static func open(g,index:int)->void:
 	if not existing:
 		g.muted=muted_before
 		g.sync_to_display=sync_before
+	g.sample_index=index
+	g.sample_replay=replay
 	g.save_path=path
 	g.writer.path=ProjectSettings.globalize_path(path)
 	# The shipped seed is read-only. Even an unchanged first save needs its own file.
@@ -112,6 +137,7 @@ static func turn(g,direction:int)->void:
 static func flip_click(g,at:Vector2,button:int)->bool:
 	if button==MOUSE_BUTTON_WHEEL_DOWN:turn(g,1)
 	elif button==MOUSE_BUTTON_WHEEL_UP:turn(g,-1)
+	elif button==MOUSE_BUTTON_LEFT and REPLAY.has_point(at) and can_replay(g):open(g,g.focus,true)
 	elif button==MOUSE_BUTTON_LEFT and BACK.has_point(at):open(g,SEEDS.size())
 	elif button==MOUSE_BUTTON_LEFT and NEXT.has_point(at):turn(g,1)
 	elif button==MOUSE_BUTTON_LEFT and PREVIOUS.has_point(at):turn(g,-1)
@@ -119,6 +145,7 @@ static func flip_click(g,at:Vector2,button:int)->bool:
 	return true
 
 static func row_at(g,at:Vector2,box:Rect2)->int:
+	if REPLAY.has_point(at) and can_replay(g):return -1
 	if g.focus<SEEDS.size() and (START.has_point(at) or IMAGE.has_point(at)):return g.focus
 	var first:=page_at(g.focus)*PAGE_SIZE
 	for i in range(first,mini(first+PAGE_SIZE,SEEDS.size())):

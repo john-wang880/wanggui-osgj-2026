@@ -294,8 +294,8 @@ func draw(v)->void:
 	if paused:
 		v.draw_rect(Rect2(285,165,390,163),Color("#30463df7"))
 		v.center(Vector2(480,207),"在水闸边歇脚",23,v.CREAM)
-		v.center(Vector2(480,242),"留在这里，下回可以接着开闸。",16,v.DIM)
-		button(v,TITLE,"存档回标题  T");button(v,BACK,"随船回西渡  B");button(v,HAND,"继续  E",true)
+		v.center(Vector2(480,242),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "留在这里，下回可以接着开闸。",16,v.DIM)
+		button(v,TITLE,"回标题  T" if v.g.sample_replay else "存档回标题  T");button(v,BACK,"随船回西渡  B");button(v,HAND,"继续  E",true)
 	elif hand_label()!="":button(v,HAND,hand_label(),true)
 
 func quay_boat(v)->void:

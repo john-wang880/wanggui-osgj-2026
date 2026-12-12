@@ -235,7 +235,7 @@ func draw(v,g)->void:
 	if stopped:
 		v.draw_rect(Rect2(287,166,385,162),Color("#30453cf4"))
 		v.center(Vector2(480,207),"把船稳在水上",24,v.CREAM)
-		v.center(Vector2(480,239),"下回掌舵，还从这段河湾出发。",15,v.DIM)
+		v.center(Vector2(480,239),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "下回掌舵，还从这段河湾出发。",15,v.DIM)
 		button(v,SAVE,"回标题  T");button(v,SHEN,"交给沈娘  G")
 	v.rect(0,WATER_HEIGHT,960,89,Color("#2c4038"))
 	v.label_text(Vector2(27,482),caption(),17,v.CREAM)

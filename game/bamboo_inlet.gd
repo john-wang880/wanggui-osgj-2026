@@ -273,7 +273,7 @@ func draw(v,g)->void:
 	if paused:
 		v.draw_rect(Rect2(273,173,414,164),Color("#253d33f8"))
 		v.center(Vector2(480,216),"把篙搁在船边",23,v.CREAM,true)
-		v.center(Vector2(480,252),"下回可以从这段水路接着走。",16,v.MINT)
+		v.center(Vector2(480,252),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "下回可以从这段水路接着走。",16,v.MINT)
 		for item in [[RESUME,"E　继续"],[TITLE,"T　回标题"],[HOME,"B　回西渡"]]:g.testimony.button(v,item[0],item[1])
 
 func quay_boat(v)->void:

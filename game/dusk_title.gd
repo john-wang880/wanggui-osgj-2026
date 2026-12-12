@@ -8,6 +8,7 @@ const GOLD := Color("#ffda91")
 const JADE := Color("#bbd4c9")
 const FRAME := Rect2(0,0,960,540)
 const TITLE := Rect2(48,319,294,42)
+const CHAPTER := Rect2(58,188,292,37)
 const PAUSE := Rect2(58,204,292,40)
 const KEEP := Rect2(332,232,296,46)
 
@@ -74,10 +75,14 @@ static func title(v,g) -> void:
 static func pause(v,g) -> void:
 	v.draw_rect(FRAME,Color("#0c212795"))
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,620,540),false)
-	v.center(Vector2(204,77),v.place_title(),18,JADE,true)
+	var place:String=v.place_title()
+	if g.sample_index>=0:
+		place="重玩中  ·  不存档" if g.sample_replay else "水街片段"
+		place+="  /  "+g.Samples.TITLES[g.sample_index]
+	v.center(Vector2(204,77),place,17 if g.sample_index>=0 else 18,GOLD if g.sample_replay else JADE,true)
 	script(v,Vector2(91,168),"歇一歇",76,PAPER)
 	choices(v,g)
-	if g.focus==5:
+	if g.focus==(6 if g.sample_index>=0 else 5):
 		v.center(Vector2(204,465),"以 960 × 540 绘制，按 E 恢复清晰" if g.picture.lighter else "大窗口卡顿时，按 E 切到流畅",14,GOLD)
 	v.center(Vector2(204,507),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
 
