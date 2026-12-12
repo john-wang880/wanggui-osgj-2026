@@ -256,6 +256,7 @@ func hud()->void:
 	var needs_title:bool=not g.show_minimap or place!=g.Map.NAMES[g.room]
 	var can_glance: bool = g.glance.available(g)
 	var direction: String = g.Guide.cue(g)
+	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
 	if g.greeting.reply.opened and g.guide_target.is_empty():

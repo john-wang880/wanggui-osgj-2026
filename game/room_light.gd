@@ -71,6 +71,18 @@ func window_pool(at: Vector2, span: float, slant: float, hue: Color) -> void:
 		var strip := at + axis * float(n) * span * 0.29
 		pool(strip, Vector2(span*0.114,span*0.53), slant+0.07, Color(hue,0.19))
 
+# All the foot shadows share the floor brush, behind both people and props.
+func dining_shadows() -> void:
+	var dark := Color("#1d2225")
+	var table:Vector2=preload("res://supper_place.gd").TABLE
+	var bench:Vector2=preload("res://supper_place.gd").BENCH
+	pool(table+Vector2(5,-9),Vector2(94,32),.06,Color(dark,.41))
+	pool(bench+Vector2(2,-3),Vector2(42,13),.06,Color(dark,.39))
+	for foot in [table+Vector2(-53,0),table+Vector2(11,0),table+Vector2(40,0),table+Vector2(54,0),bench+Vector2(-24,0),bench+Vector2(24,0)]:
+		pool(foot,Vector2(11,3),.03,Color(dark,.66))
+		pool(foot+Vector2(8,4),Vector2(17,4),.42,Color(dark,.26))
+	pool(bench-Vector2(17,24),Vector2(78,46),.27,Color(AMBER,.12))
+
 func wet_stone(at: Vector2, reach: float, hue: Color) -> void:
 	pool(at, Vector2(reach,reach*0.47), -0.035, Color(hue,0.13))
 	# Short discontinuous strokes follow the flattened image of the lamp on the stone.
@@ -96,6 +108,7 @@ func _draw() -> void:
 		"home":
 			window_pool(Vector2(335,449),105,0.31,SKY)
 			pool(Vector2(452,451), Vector2(78,61), 0.12, Color(AMBER,0.18))
+			dining_shadows()
 		"tea":
 			window_pool(Vector2(259,442),98,0.31,SKY)
 			pool(Vector2(211,446), Vector2(75,56), 0.15, Color(AMBER,0.18))

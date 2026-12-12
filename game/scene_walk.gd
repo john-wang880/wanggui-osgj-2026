@@ -168,7 +168,7 @@ func hover(g,at:Vector2)->void:
 	var id:=""
 	var over_map:bool=g.minimap.fold.covers(g.minimap,at-g.minimap.position)
 	if not over_map and not (FOLLOW.has_point(at) and can_follow(g)) and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
-		id=target_at(g,g.cam+at/g.zoom_factor)
+		id="rice_bench" if g.bowl_setting.First.at_tag(g,at) else target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
 	var over_duck:bool=id=="rack" and g.duck_course.at_duck(g,g.cam+at/g.zoom_factor)
 	var wedge:bool=id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(g.cam+at/g.zoom_factor)
@@ -357,6 +357,7 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if hover_id=="rice_bench" and g.bowl_setting.First.offered(g):return
 	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
 		var b:Dictionary=g.local_spots[hover_id]
 		var anchor:Vector2=(view.focus_point(b)-g.cam)*g.zoom_factor

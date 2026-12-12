@@ -55,6 +55,7 @@ const LOCAL_NAMES={
 var g
 var expanded:=false
 var cached_expanded:=false
+var first_fold:=false
 var map_key_down:=false
 var map_key_time:=0.0
 var room:=""
@@ -192,7 +193,14 @@ func sync(delta:=0.0)->void:
 	if room!=g.room:
 		aiming=false;pencil.visible=false;fold.dragging=false
 		picker.rejected=false;picker.feedback=""
-	var open:bool=g.show_minimap or expanded or fold.on_trip(g)
+	# At the first meal, leave the invitation and the table unobstructed.
+	# Opening the map, setting a course or walking restores the full sheet.
+	var first:bool=g.show_first_steps and g.room=="home" and g.guide_target.is_empty()
+	var open:bool=(g.show_minimap and not first) or expanded or fold.on_trip(g)
+	var folded:bool=first and g.show_minimap and not open
+	if folded!=first_fold:
+		first_fold=folded
+		queue_redraw()
 	var state:=int(g.world.get("frame_dry",false)) | (int(g.world.get("span",true))<<1) | (int(g.world.get("slope",true))<<2) | (int(g.world.get("clipped",false))<<3) | (int(g.world.get("cat_home",false))<<4) | (int(g.world.get("measure_parked",false))<<5) | (int(g.world.get("shed_net_up",false))<<6) | (int(g.world.get("quay_unlatched",false))<<7) | (int(Places.Hinge.locked(g.world))<<8) | (Places.Court.layout(g.world)<<9 if g.room=="court" else 0)
 	if expanded!=cached_expanded or room!=g.room or mill_state!=state or gate_open!=g.world.gate_open or shortcut!=g.world.shortcut or cached_open!=open or ramp_open!=bool(g.world.get("gangway",false)) or tow_open!=bool(g.world.get("towpath",false)):
 		mill_state=state
@@ -229,9 +237,9 @@ func sync(delta:=0.0)->void:
 	if pin.visible:pin.position=map_point(target.p)
 	mark_sprite.visible=open and g.guide_target!=g.Mark.ID and g.map_mark.get("room","")==room
 	if mark_sprite.visible:mark_sprite.position=map_point(g.map_mark.p)
-	pointer.visible=open
-	if open:
-		pointer.position=map_point(g.drawn_hero)
+	pointer.visible=open or first_fold
+	if pointer.visible:
+		pointer.position=fold.COMPASS if first_fold else map_point(g.drawn_hero)
 		pointer.rotation=[PI,-PI/2,PI/2,0.0][g.facing]
 
 func caption(at:Vector2,s:String,size:int,color:Color)->void:

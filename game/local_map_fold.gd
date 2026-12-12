@@ -4,6 +4,8 @@ extends RefCounted
 # momentary behaviour, including allowing the player to walk as they read.
 const CLOSE := Rect2(379,2,119,38)
 const GO := Rect2(327,254,171,46)
+const FIRST := Rect2(0,0,168,37)
+const COMPASS := Vector2(26,18)
 const TAB := Rect2(95,0,73,27)
 var latched := false
 var dragging := false
@@ -15,6 +17,7 @@ func reset() -> void:
 	hover = Vector2.INF
 
 func covers(map, local: Vector2) -> bool:
+	if map.first_fold:return FIRST.has_point(local)
 	if map.cached_expanded: return Rect2(Vector2.ZERO, map.OPEN_SIZE).has_point(local)
 	return (Rect2(Vector2.ZERO, map.SIZE) if map.cached_open else TAB).has_point(local)
 

@@ -19,6 +19,8 @@ var sun := Sun.new()
 const RACK_ROUTE := "bowl_from_bench"
 const TABLE_ROUTE := "bowl_to_table"
 
+const First := preload("res://first_bowl.gd")
+var from_tag := false
 var drag_from_room:=false
 var room_origin:=Vector2.ZERO
 var room_finger:=Vector2.ZERO
@@ -35,7 +37,7 @@ static func may_open(g)->bool:
 	return visible(g) and g.Map.Supper.where(g.world) in ["hand","table"]
 
 static func may_point(g,p:Vector2)->bool:
-	return not g.minimap.expanded and not (g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(p))
+	return not g.minimap.expanded and not g.minimap.fold.covers(g.minimap,p-g.minimap.position)
 
 func dragging_bowl() -> bool:
 	return drag_from_room and room_origin.distance_squared_to(room_finger) > 64.0
@@ -57,13 +59,16 @@ func world_input(g,e:InputEventMouse,p:Vector2)->bool:
 	var place:Vector2=g.cam+p/g.zoom_factor
 	if e.pressed:
 		if not visible(g) or not may_point(g,p) or g.hold:return false
-		if not BENCH_FACE.has_point(place) or g.Map.Supper.where(g.world)!="bench":return false
+		from_tag=First.at_tag(g,p)
+		if not from_tag and (not BENCH_FACE.has_point(place) or g.Map.Supper.where(g.world)!="bench"):return false
 		g.scene_walk.stop();g.notice_time=0;drag_from_room=true;room_origin=p;room_finger=p;return true
 	if not drag_from_room:return false
 	drag_from_room=false
 	if not visible(g) or not may_point(g,p) or g.Map.Supper.where(g.world)!="bench":return true
 	if p.distance_to(room_origin)<=8.:
-		g.scene_walk.click(g,p);return true
+		if from_tag:begin_trip(g)
+		else:g.scene_walk.click(g,p)
+		return true
 	if not PLACE_DROP.has_point(place):
 		g.alert("那只青碗还在矮凳上。空椅前，筷子旁留了个位。",2.7);return true
 	begin_trip(g);return true
@@ -154,31 +159,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if p.distance_to(center)<RADIUS+4:grip="move";offset=center-p
 
 func room_hint(v,g)->void:
-	if not dragging_bowl():
-		if first_offer(g) and g.scene_walk.hover_id == "" and g.guide_target.is_empty():
-			var at: Vector2 = (BENCH_FACE.get_center() - g.cam) * g.zoom_factor
-			var label_at := at + Vector2(42, -20)
-			v.draw_line(at + Vector2(19, 0), label_at, Color("#f0d29b"), 1.3, true)
-			v.draw_texture_rect(v.TITLE_SHADE, Rect2(label_at - Vector2(0, 15), Vector2(151, 31)), false)
-			v.wick_cursor(label_at + Vector2(13, 0))
-			v.label_text(label_at + Vector2(28, 6), "拖动青碗", 16, v.CREAM, true)
-		return
-	var seat: Vector2 = (PLACE_FACE.get_center() - g.cam) * g.zoom_factor
-	var ready := PLACE_DROP.has_point(g.cam + room_finger / g.zoom_factor)
-	var at := seat if ready else room_finger
-	var text := "松手，端到桌前" if ready else "放到筷子旁"
-	var label_x := clampf(seat.x, 84, 876)
-	var label_y := seat.y - 49 if seat.y > 76 else seat.y + 55
-	v.draw_rect(Rect2(0,0,960,540), Color("#1027222e"))
-	if not ready:
-		v.draw_circle(seat, 22, Color("#1e312985"), true, -1, true)
-		for i in 4:
-			var a := i * PI / 2.0 + .14
-			v.draw_arc(seat, 21, a, a + 1.29, 12, Color("#ffeba8"), 1.8, true)
-	v.draw_texture_rect(preload("res://assets/foot_shadow.tres"), Rect2(at - Vector2(24, -4), Vector2(49, 20)), false)
-	v.draw_texture_rect(BOWL, Rect2(at - Vector2(22, 16), Vector2(44, 31)), false)
-	v.draw_rect(Rect2(label_x - 69, label_y - 17, 138, 34), Color("#162c2bf2"))
-	v.center(Vector2(label_x, label_y + 6), text, 16, v.GOLD, true)
+	if drag_from_room or g.show_first_steps:First.paint(v,g,self)
 
 func draw_table(v)->void:
 	v.draw_texture_rect(TABLE,Rect2(0,0,960,540),false)

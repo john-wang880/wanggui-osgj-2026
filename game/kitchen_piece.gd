@@ -38,7 +38,7 @@ static func paint_table(canvas:CanvasItem,at:Vector2,state:String,crop:=Rect2())
 		if not visible.has_area():return
 		var pixels:=TABLE.get_size()/whole.size
 		canvas.draw_texture_rect_region(TABLE,visible,Rect2((visible.position-whole.position)*pixels,visible.size*pixels))
-	else:canvas.draw_texture_rect(TABLE,whole,false)
+	else:canvas.draw_texture_rect(TABLE,whole,false,Color("#fff1dd"))
 	if state=="table" or state=="served":
 		bowl(canvas,at+Vector2(32,-77),state=="table",state=="served")
 	for dx in [0,3]:canvas.draw_line(at+Vector2(46+dx,-84),at+Vector2(43+dx,-65),Color("#cd9a60"),1.6,true)
@@ -58,7 +58,7 @@ func _draw()->void:
 				var stub:=preload("res://ferry_ticket.gd")
 				draw_texture_rect_region(stub.HOME,Rect2(stub.PROP.position-Vector2(552,511),stub.PROP.size),Rect2(0,0,340,255))
 		"bench":
-			draw_texture_rect(preload("res://assets/rice_bench.webp"),Rect2(-28,-42,56,43),false)
+			draw_texture_rect(preload("res://assets/rice_bench.webp"),Rect2(-28,-42,56,43),false,Color("#ffeed9"))
 			if bowl_state == "bench":
 				oval(self, Vector2(1, -28), 17, 6, Color("#29282180"))
 				draw_texture_rect(preload("res://assets/mended_rice_bowl.webp"), Rect2(-17, -45, 34, 23), false)

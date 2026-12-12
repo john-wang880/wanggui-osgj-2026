@@ -11,6 +11,10 @@ var factor:=1.0
 var last_weight:=-1
 var on_stand := false
 
+func _init()->void:
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	self_modulate=Color("#fff3dc")
+
 func sync(game,fruit:bool)->void:
 	g=game;loose=fruit;bag=Yoke.record(g.world)
 	if loose:

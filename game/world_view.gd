@@ -70,6 +70,9 @@ func _ready()->void:
 	add_child(effects);shed_net.position=Vector2(766,764);shed_net.visible=false;add_child(shed_net);add_child(crowd)
 	crowd.y_sort_enabled=true
 	mail_swatch.texture=preload("res://assets/mail_egret.webp");mail_swatch.position=Vector2(403,242);mail_swatch.scale=Vector2.ONE*.121;mail_swatch.visible=false;crowd.add_child(mail_swatch)
+	bedside_whistle.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	parcel.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kitchen.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	bedside_whistle.texture=g.whistle.WOOD;bedside_whistle.centered=false;bedside_whistle.position=g.whistle.BED.position
 	bedside_whistle.scale=g.whistle.BED.size/bedside_whistle.texture.get_size();bedside_whistle.visible=false;crowd.add_child(bedside_whistle)
 	parcel.texture=preload("res://assets/bundle_knot.webp");parcel.visible=false;crowd.add_child(parcel)
