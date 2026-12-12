@@ -9,7 +9,16 @@ static func float_box(g)->Rect2:
 
 static var WATER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_eddy.png")
-const FLOAT=preload("res://assets/lamp_float.png")
+static var FLOAT := tray_ink()
+
+# One painting appears both as a few pixels on the street and as a
+# full-size inspection. Keep the filtering local to the transparent tray.
+static func tray_ink() -> CanvasTexture:
+	var ink := CanvasTexture.new()
+	ink.diffuse_texture = preload("res://assets/lamp_float.png")
+	ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return ink
+
 const SPLASH=preload("res://assets/water_dip.wav")
 const GLASS=preload("res://assets/lamp_glass.wav")
 const WOOD=preload("res://assets/wood_slide.wav")

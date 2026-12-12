@@ -560,7 +560,7 @@ func refresh_sketch_spots()->void:
 func camera_target()->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
 	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
-	if screen=="bank_hook":p=Vector2(526,685)-visible*.5
+	if screen=="bank_hook":p=bank_hook.CENTRE-visible*.5
 	if screen=="ford":p+=Vector2(70*ford.direction,52)
 	for i in 2:p[i]=(size[i]-visible[i])*.5 if visible[i]>=size[i] else clampf(p[i],0,size[i]-visible[i])
 	return p

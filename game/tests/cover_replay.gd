@@ -76,6 +76,9 @@ func run() -> void:
 	await sample("stone_skip")
 	g.duck_course.open(g)
 	await sample("duck_course")
+	g.bank_hook.enter(g)
+	await sample("bank_hook")
+	g.bank_hook.leave(g)
 	g.landing.open(g,"look")
 	await sample("landing_lamp")
 	g.world["landing_in_net"]=true

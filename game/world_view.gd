@@ -156,7 +156,7 @@ func covered() -> bool:
 			return true
 		"ferry_tickets", "witness_chart", "piling_rubbing", "stone_skip", "duck_course":
 			return true
-		"landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench":
+		"bank_hook", "landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench":
 			return true
 		"journal": return g.journal_page == 1
 		"interact": return g.renderer.inspecting_hand_lamp()

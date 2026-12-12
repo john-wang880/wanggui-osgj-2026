@@ -1,8 +1,11 @@
 extends RefCounted
 
+const Water := preload("res://low_water.gd")
+const CENTRE := Vector2(549,696)
+const MAGNIFICATION := 8.
 const ROD := preload("res://assets/roll_hook.webp")
 const GRIP := Vector2(16,343)
-const POINT := Vector2(311,27)
+const POINT := Vector2(313,36)
 const TWIG := Vector2(545,705)
 const LEVER := Vector2(-12,-23)
 const SHORE := Vector2(539,715)
@@ -18,10 +21,11 @@ func available(g)->bool:
 	return g.screen=="walk" and g.room=="street" and g.Map.WEST_STEPS.has_point(g.hero) and g.world.hook and g.active=="hook" and not g.world.lamp and not g.world.get("landing_in_net",false) and not g.minimap.expanded and not g.handoff.dragging
 
 func hand(g)->Vector2:
+	if g.screen=="bank_hook":return Vector2(506,711)
 	return g.hero+Vector2(1,-32)
 
 func rest(g)->Vector2:
-	return hand(g)+Vector2(34,-12)
+	return hand(g)+(Vector2(20,-17) if g.screen=="bank_hook" else Vector2(34,-12))
 
 func ring(g)->Vector2:
 	var box:Rect2=g.landing.float_box(g)
@@ -38,7 +42,10 @@ func tray_shift(g)->Vector2:
 func enter(g)->void:
 	g.scene_walk.stop();g.greeting.clear();g.moving=false;g.facing=2
 	latch="";sliding="";held=false;pull=0.;message=""
-	tip=rest(g);g.screen="bank_hook"
+	g.screen="bank_hook"
+	g.zoom_factor=MAGNIFICATION
+	g.cam=g.camera_target()
+	tip=rest(g)
 
 func leave(g)->void:
 	latch="";sliding="";held=false;pull=0.;message=""
@@ -52,24 +59,26 @@ func loosen(g)->void:
 	latch="";held=false;tip=rest(g)
 
 func tick(g,dt:float)->void:
-	var old:float=g.zoom_factor
-	g.zoom_factor=lerpf(old,2.20,1.-exp(-dt*8.))
-	g.cam+=Vector2(480,270)*(1./old-1./g.zoom_factor)
+	if latch=="ring":
+		# The point of contact follows the swell even with a still pointer.
+		tip=ring(g).lerp(SHORE,pull)
 	if sliding!="":
 		pull=move_toward(pull,0.,dt*1.9)
 		if pull<=0.:sliding=""
 
 func reach(g,point:Vector2)->void:
 	var grip:=hand(g)
+	var camera: Vector2 = g.cam
+	point=point.clamp(camera+Vector2(16,16)/MAGNIFICATION,camera+Vector2(944,472)/MAGNIFICATION)
 	tip=grip+(point-grip).limit_length(121)
 	if sliding!="":return
 	if latch=="":
-		if not g.world.get("landing_branch_free",false) and tip.distance_to(TWIG)<8.5:
-			latch="twig";tip=TWIG;message="枝叉搭住了。往左上方的桩脚拨。"
+		if not g.world.get("landing_branch_free",false) and tip.distance_to(TWIG)<5.8:
+			latch="twig";tip=TWIG;message="挂住了，往左上拨。"
 			g.play_foley(g.landing.WOOD)
-		elif tip.distance_to(ring(g))<8.:
+		elif tip.distance_to(ring(g))<5.:
 			if g.world.get("landing_branch_free",false):
-				latch="ring";tip=ring(g);message="钩住了。把木托慢慢拖回木阶。";g.play_foley(g.landing.METAL)
+				latch="ring";tip=ring(g);message="钩住了，向左拉回木阶。";g.play_foley(g.landing.METAL)
 			else:message="木托动不了。左边的枝叉还卡着。"
 		elif tip.distance_to(g.landing.float_box(g).get_center())<7. and message!="碰着玻璃了。侧面还有一只铁环。":
 			message="碰着玻璃了。侧面还有一只铁环。";g.play_foley(g.landing.GLASS)
@@ -81,7 +90,7 @@ func reach(g,point:Vector2)->void:
 	if pull<.90:return
 	if latch=="twig":
 		g.landing.free_twig(g);latch="";pull=0.;held=false;tip=rest(g)
-		message="浮枝贴岸了。木托右边的铁环露了出来。"
+		message="枝子松了。再钩住右边的铁环。"
 	else:
 		leave(g);g.landing.method="hook";g.landing.land(g)
 		g.landing.movement="";g.choices("lamp_detail")
@@ -92,12 +101,12 @@ func canvas(g,world_point:Vector2)->Vector2:
 func butt(g,end:Vector2)->Vector2:
 	var direction:=hand(g).direction_to(end)
 	if direction.is_zero_approx():direction=Vector2.RIGHT
-	return end-direction*(104. if g.screen=="bank_hook" else 68.)
+	return end-direction*(maxf(end.distance_to(hand(g))+20.,65.) if g.screen=="bank_hook" else 68.)
 
 func on_rod(g,at:Vector2)->bool:
 	var point:Vector2=at/g.zoom_factor+g.cam
 	var end:Vector2=tip if g.screen=="bank_hook" else rest(g)
-	return Geometry2D.get_closest_point_to_segment(point,butt(g,end),end).distance_to(point)<maxf(7.,11./g.zoom_factor)
+	return Geometry2D.get_closest_point_to_segment(point,butt(g,end),end).distance_to(point)<(3.5 if g.screen=="bank_hook" else maxf(7.,11./g.zoom_factor))
 
 func control(g,e:InputEvent)->bool:
 	if g.screen!="bank_hook" and not available(g):return false
@@ -111,7 +120,7 @@ func control(g,e:InputEvent)->bool:
 		if k==KEY_SPACE and not e.echo:loosen(g);return true
 		var dir:Vector2={KEY_A:Vector2.LEFT,KEY_LEFT:Vector2.LEFT,KEY_D:Vector2.RIGHT,KEY_RIGHT:Vector2.RIGHT,KEY_W:Vector2.UP,KEY_UP:Vector2.UP,KEY_S:Vector2.DOWN,KEY_DOWN:Vector2.DOWN}.get(k,Vector2.ZERO)
 		if dir!=Vector2.ZERO:
-			held=true;reach(g,tip+dir*5.0)
+			held=true;reach(g,tip+dir*3.0)
 		return true
 	if not e is InputEventMouse:return g.screen=="bank_hook"
 	var at:Vector2=g.renderer.make_input_local(e).position
@@ -123,7 +132,12 @@ func control(g,e:InputEvent)->bool:
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			if BACK.has_point(at):leave(g)
-			elif on_rod(g,at) and sliding=="":held=true
+			elif sliding=="":
+				held=true
+				# Pressing the visible fork or ring reaches it directly.
+				# A press along the shaft keeps the old grip for dragging.
+				var p:Vector2=at/g.zoom_factor+g.cam
+				if p.distance_to(TWIG)<5.8 or p.distance_to(ring(g))<5. or not on_rod(g,at):reach(g,p)
 		elif held:
 			reach(g,at/g.zoom_factor+g.cam)
 			if g.screen=="bank_hook" and held:loosen(g)
@@ -140,21 +154,7 @@ func paint(v,a:Vector2,b:Vector2)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func draw(v,g)->void:
-	var working:bool=g.screen=="bank_hook"
-	if working and latch!="":
-		var at:=canvas(g,tip)
-		var phase:=fmod(float(g.age)*1.4,1.)
-		v.draw_set_transform(at,0,Vector2(1,.30))
-		v.draw_arc(Vector2.ZERO,6.+phase*10.,.17,2.95,24,Color(.88,.92,.76,.70*(1.-phase)),1.6,true)
-		v.draw_set_transform(Vector2.ZERO)
-	rod(v,g,tip if working else rest(g))
-	if not working:return
-	v.draw_rect(BACK,Color("#263e36ed"))
-	v.center(BACK.get_center()+Vector2(0,5),"Esc  收钩",15,Color("#fff1d5"))
-	var words:=message
-	if words=="":words="挂住木托右边的铁环。" if g.world.get("landing_branch_free",false) else "水里的横枝把木托卡住了。"
-	var width:float=maxf(321.,v.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+36.)
-	var b:=Rect2(22,451,width,67)
-	v.draw_rect(b,Color("#203b34eb"))
-	v.center(Vector2(b.get_center().x,477),words,17,Color("#fff0cd"))
-	v.center(Vector2(b.get_center().x,504),"拖动手里的长钩　·　方向键也能伸钩",14,Color("#d6d8bc"))
+	if g.screen=="bank_hook":
+		Water.draw(v,g,self)
+	else:
+		rod(v,g,rest(g))
