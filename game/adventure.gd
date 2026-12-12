@@ -207,6 +207,7 @@ var after:=""
 var note_scroll:=0
 var folded_note:=""
 var pair_index:=-1
+var journal_leaf := preload("res://journal_leaf.gd").new()
 var journal_page:=0
 var hint_level:=0
 var hint_topic:=""
@@ -1285,7 +1286,40 @@ func select()->void:
 					apply_frame_pacing()
 					persist()
 				_:return_to_title()
+func journal_key(k: Key) -> void:
+	if pair_index>=0:
+		var linked:=Notebook.related(notes,current_note())
+		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN] and linked.size()>1:pair_index=posmod(pair_index+(-1 if k in [KEY_W,KEY_UP] else 1),linked.size())
+		elif k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:pair_index=-1
+		elif k==KEY_TAB:screen=came_from;focus=0
+		return
+	if k in [KEY_TAB,KEY_ESCAPE,KEY_G]:screen=came_from;focus=0
+	elif journal_page==1 and k==KEY_F:Mark.leave(self)
+	elif journal_page==1 and k==KEY_X:Chart.clear_selection(self)
+	elif journal_page==1 and k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+		var dir:Vector2={KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN}[k]
+		Chart.select_in_direction(self,dir)
+	elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
+	elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
+	elif journal_page==1 and k==KEY_O:Chart.depart(self)
+	elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
+	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
+	elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
+	elif reading_hint and k==KEY_R:reading_hint=false
+	elif journal_page==0 and not reading_hint and k==KEY_B and piling.entry(self):piling.open(self,"journal")
+	elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
+	elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
+	elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()
+	elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0
+	elif not reading_hint and k in [KEY_E,KEY_ENTER]:revisit_note()
+	elif k in [KEY_W,KEY_UP]:note_scroll=maxi(0,note_scroll-1)
+	elif k in [KEY_S,KEY_DOWN]:note_scroll=mini(maxi(0,notes.size()-1),note_scroll+1)
+	elif k==KEY_H:show_hint(journal_page==0)
+	return
+
 func open_book()->void:
+	journal_leaf.hover=Rect2()
 	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
 func current_note()->String:
 	return str(notes[notes.size()-1-note_scroll]) if note_scroll<notes.size() else ""
@@ -1389,6 +1423,11 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if minimap.fold.control(minimap,e):
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="journal" and journal_page==0 and e is InputEventMouse:
+		if journal_leaf.pointer(self,e,renderer.make_input_local(e).position):
+			renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_page==1 and pair_index<0 and chart_thread.handle(self,e):
@@ -1862,13 +1901,6 @@ func _input(e:InputEvent)->void:
 			elif rubbing.Art.CLOSE_COMPARISON.has_point(at):screen="walk"
 			else:return
 		elif screen=="journal" and journal_page==1 and pair_index<0 and e.button_index==MOUSE_BUTTON_LEFT:Chart.click(self,at)
-		elif screen=="journal" and journal_page==0 and pair_index<0 and not reading_hint:
-			if e.button_index==MOUSE_BUTTON_LEFT and piling.entry(self) and testimony.BOOK.has_point(at):piling.open(self,"journal")
-			elif e.button_index==MOUSE_BUTTON_LEFT and testimony.entry(self) and testimony.BOOK.has_point(at):testimony.open(self,"journal")
-			elif e.button_index==MOUSE_BUTTON_LEFT and float_sketchbook.journal(self) and fieldbook.ALBUM_BUTTON.has_point(at):float_sketchbook.open(self,"journal")
-			elif e.button_index==MOUSE_BUTTON_LEFT and family_letter.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):family_letter.open(self,"journal")
-			elif e.button_index==MOUSE_BUTTON_LEFT and fieldbook.journal_entry(self) and fieldbook.ALBUM_BUTTON.has_point(at):fieldbook.album(self,"journal")
-			elif not Notebook.click_page(self,at,e.button_index):return
 		elif screen=="interact" and Conversation.click(self,at,e.button_index):pass
 		elif renderer.prop_menu() and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			renderer.Props.move(self,-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1,false)
@@ -1994,35 +2026,8 @@ func _input(e:InputEvent)->void:
 		dialogue_key(k)
 		return
 	if screen=="journal":
-		if pair_index>=0:
-			var linked:=Notebook.related(notes,current_note())
-			if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN] and linked.size()>1:pair_index=posmod(pair_index+(-1 if k in [KEY_W,KEY_UP] else 1),linked.size())
-			elif k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:pair_index=-1
-			elif k==KEY_TAB:screen=came_from;focus=0
-			return
-		if k in [KEY_TAB,KEY_ESCAPE,KEY_G]:screen=came_from;focus=0
-		elif journal_page==1 and k==KEY_F:Mark.leave(self)
-		elif journal_page==1 and k==KEY_X:Chart.clear_selection(self)
-		elif journal_page==1 and k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
-			var dir:Vector2={KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN}[k]
-			Chart.select_in_direction(self,dir)
-		elif journal_page==1 and k in [KEY_W,KEY_S]:chart_index=posmod(chart_index+(-1 if k==KEY_W else 1),Guide.choices(self).size())
-		elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
-		elif journal_page==1 and k==KEY_O:Chart.depart(self)
-		elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
-		elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
-		elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
-		elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
-		elif reading_hint and k==KEY_R:reading_hint=false
-		elif journal_page==0 and not reading_hint and k==KEY_B and piling.entry(self):piling.open(self,"journal")
-		elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
-		elif journal_page==0 and not reading_hint and k==KEY_F:fold_page()
-		elif journal_page==0 and not reading_hint and k==KEY_J:turn_to_fold()
-		elif not reading_hint and k==KEY_R and not Notebook.related(notes,current_note()).is_empty():pair_index=0
-		elif not reading_hint and k in [KEY_E,KEY_ENTER]:revisit_note()
-		elif k in [KEY_W,KEY_UP]:note_scroll=maxi(0,note_scroll-1)
-		elif k in [KEY_S,KEY_DOWN]:note_scroll=mini(maxi(0,notes.size()-1),note_scroll+1)
-		elif k==KEY_H:show_hint(journal_page==0)
+		journal_leaf.hover = Rect2()
+		journal_key(k)
 		return
 	if screen=="walk":
 		if punt.aboard(self) and k not in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_G,KEY_Q]:

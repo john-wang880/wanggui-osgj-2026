@@ -192,50 +192,6 @@ func note_scene(id:String,card:Rect2)->void:
 	elif id=="float_out":channel_piece(g.Channel.OUT_POINTS[-1],32,g.world.get("float_out_mark",0))
 	draw_set_transform(Vector2.ZERO)
 
-func note_list()->void:
-	var id:String=g.current_note()
-	if id=="":return
-	var info:Array=g.Notebook.entry(g,id)
-	var count:int=g.notes.size()
-	var first:int=g.Notebook.first_row(g)
-	journal_label(Vector2(80,131),"见闻",18,MINT,true)
-	journal_label(Vector2(228,130),"%d / %d"%[g.note_scroll+1,count],14,MINT)
-	for i in range(first,mini(first+7,count)):
-		var key:String=g.notes[count-1-i]
-		var row_y:=146+(i-first)*38
-		var title:String=g.Notebook.ENTRIES.get(key,[key])[0]
-		if i==g.note_scroll:
-			rect(77,row_y,220,34,Color("#385650"));rect(77,row_y,3,34,GOLD)
-		journal_label(Vector2(90,row_y+23),title,16,CREAM if i==g.note_scroll else MINT)
-		if key==g.folded_note:
-			draw_colored_polygon(PackedVector2Array([Vector2(280,row_y+3),Vector2(293,row_y+3),Vector2(293,row_y+16)]),GOLD)
-	if g.folded_note!="":
-		journal_label(g.Notebook.BACK_TO_FOLD.position+Vector2(9,21),"J  翻到折角",15,GOLD)
-	var card:=Rect2(314,115,565,313)
-	draw_rect(card,PAPER)
-	journal_label(Vector2(340,153),g.Notebook.source_for(g,id),16,FADED)
-	journal_label(Vector2(340,197),str(info[0]),28,PEN,true)
-	if g.Notebook.ENTRIES.has(id):
-		note_scene(id,Rect2(662,130,197,78))
-	draw_line(Vector2(340,224),Vector2(854,224),RULE,1)
-	journal_body(Vector2(341,265),g.Notebook.text_for(g,id),510,20,PEN,33)
-	if info[4]!="":journal_label(Vector2(340,399),"重访处  ·  "+str(info[4]),16,FADED)
-	if g.piling.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  展开缆痕拓片")
-	elif g.testimony.entry(g):g.testimony.button(self,g.testimony.BOOK,"B  摊开见闻图")
-	var recipient:String=g.Conversation.fold_recipient(id)
-	if recipient!="":journal_label(Vector2(341,365),("这页折好了，带去问" if id==g.folded_note else "折起这页，可以问")+recipient,15,Color("#79523f"))
-	var button:Rect2=g.Notebook.FOLD_BUTTON
-	draw_rect(button,Color("#d4c8ae"))
-	journal_label(button.position+Vector2(13,25),"F  展平这一页" if id==g.folded_note else ("F  把折角移来" if g.folded_note!="" else "F  折起这一页"),16,PEN)
-	journal_label(Vector2(79,469),"W / S 翻页",15,MINT)
-	if info[4]!="":journal_label(Vector2(234,469),"E 标记重访处",15,GOLD)
-	if g.float_sketchbook.journal(g):journal_label(g.fieldbook.ALBUM_BUTTON.position+Vector2(4,25),"V 摊开行水画",15,GOLD)
-	elif g.family_letter.journal_entry(g):journal_label(g.fieldbook.ALBUM_BUTTON.position+Vector2(4,25),"V 展开平安家书",15,GOLD)
-	elif g.fieldbook.journal_entry(g):journal_label(g.fieldbook.ALBUM_BUTTON.position+Vector2(4,25),"V 翻看白鹭小像",15,GOLD)
-	elif not g.Notebook.related(g.notes,id).is_empty():journal_label(Vector2(405,469),"R 对照两页",15,GOLD)
-	journal_label(Vector2(603,469),"H 想一想",15,MINT)
-	journal_label(Vector2(749,469),"Tab / Esc 合上",15,MINT)
-
 # Use the two-times glyphs prepared at import. Keeping this atlas independent
 # of the window scale prevents rasterizing another copy when the journal opens.
 func journal_label(at:Vector2,words:String,size:int,col:Color,serif:=false)->void:
@@ -252,21 +208,3 @@ func journal_body(at:Vector2,words:String,width:float,size:int,col:Color,pitch:f
 	for row in page_rows(words,width*2,size*2):
 		journal_label(at,row,size,col)
 		at.y+=pitch
-
-func facing_pages()->void:
-	var pairs:Array=g.Notebook.related(g.notes,g.current_note())
-	if pairs.is_empty():return
-	var pair:Array=pairs[g.pair_index]
-	for i in 2:
-		var x:=80+i*408
-		var key:String=pair[i]
-		var info:Array=g.Notebook.entry(g,key)
-		draw_rect(Rect2(x,119,393,209),PAPER)
-		journal_label(Vector2(x+18,149),g.Notebook.source_for(g,key),15,FADED)
-		journal_label(Vector2(x+18,184),str(info[0]),23,PEN,true)
-		draw_line(Vector2(x+18,200),Vector2(x+373,200),RULE,1)
-		journal_body(Vector2(x+19,229),g.Notebook.text_for(g,key),354,17,PEN,26)
-	journal_label(Vector2(82,366),"放在一处看",19,GOLD,true)
-	journal_body(Vector2(82,399),pair[2],790,18,CREAM,26)
-	if pairs.size()>1:journal_label(Vector2(82,470),"W / S 换一组   %d / %d"%[g.pair_index+1,pairs.size()],15,MINT)
-	journal_label(Vector2(625,470),"R / Esc 回到这一页　 Tab 合上",15,MINT)

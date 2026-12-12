@@ -229,22 +229,6 @@ const NOTE_ROWS:=Rect2(77,146,220,266)
 static func first_row(g)->int:
 	return clampi(g.note_scroll-3,0,maxi(0,g.notes.size()-7))
 
-static func click_page(g,at:Vector2,button:MouseButton)->bool:
-	if button==MOUSE_BUTTON_LEFT:
-		if FOLD_BUTTON.has_point(at):
-			g.fold_page()
-		elif BACK_TO_FOLD.has_point(at) and g.folded_note!="":
-			g.turn_to_fold()
-		elif NOTE_ROWS.has_point(at):
-			var index:=first_row(g)+floori((at.y-NOTE_ROWS.position.y)/38)
-			if index>=g.notes.size():return false
-			g.note_scroll=index
-		else:return false
-	elif NOTE_ROWS.has_point(at) and button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		g.note_scroll=clampi(g.note_scroll+(-1 if button==MOUSE_BUTTON_WHEEL_UP else 1),0,maxi(0,g.notes.size()-1))
-	else:return false
-	return true
-
 const WEST_PROOF=["认出自己系的红布","亲手试过","west","drift_west","西渡拦枝"]
 static func entry(g,id:String)->Array:
 	if id=="bundle_gift" and g.world.get("bundle_gift_home",false):return [ENTRIES[id][0],ENTRIES[id][1],"home","father","家中的爹"]

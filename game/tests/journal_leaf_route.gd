@@ -1,0 +1,68 @@
+extends "res://tests/prop_actions_route.gd"
+
+func run() -> void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0]
+	graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("bound-%d.cfg"%Time.get_ticks_usec())
+	spawn()
+	tap(KEY_ENTER)
+	tap(KEY_TAB)
+	var leaf=g.journal_leaf
+	await capture("first")
+	click_book(leaf.HINT.get_center())
+	check(g.reading_hint and g.hint_level==1,"one hint before the solution")
+	click_book(leaf.HINT.get_center())
+	click_book(leaf.HINT.get_center())
+	check(g.reading_hint and g.hint_level==3,"the last layer is clickable")
+	await capture("hint")
+	click_book(leaf.RETURN.get_center())
+	check(not g.reading_hint and g.current_note()=="night","keep the selected leaf")
+	click_book(leaf.ATLAS.get_center())
+	check(g.journal_page==1 and g.screen=="journal","turn over to the street map")
+	click_book(g.Chart.JOURNAL.get_center())
+	check(g.journal_page==0 and not g.scene_view.visible,"the book covers the street")
+	click_book(leaf.CLOSE.get_center())
+	check(g.screen=="walk","put the book away with a click")
+	choose_at("mother","问爹几时离的家")
+	use("exit")
+	choose_at("boatwoman","问起西渡的木托")
+	use("bridge")
+	use("plank")
+	select_note("plank")
+	click_book(leaf.CORNER.get_center())
+	glide(g.fieldbook.ALBUM_BUTTON.get_center())
+	check(g.folded_note=="plank" and leaf.hover==g.fieldbook.ALBUM_BUTTON,"hover the comparison and keep a fold")
+	await capture("folded")
+	click_book(g.fieldbook.ALBUM_BUTTON.get_center())
+	check(g.pair_index==0,"place two witnesses side by side")
+	await capture("pair")
+	wheel(leaf.RETURN.get_center(),MOUSE_BUTTON_RIGHT)
+	check(g.pair_index==-1 and g.current_note()=="plank","right click returns to the same leaf")
+	click_book(leaf.NEXT.get_center())
+	check(g.current_note()!="plank","read the older leaf")
+	wheel(leaf.HINT.get_center(),MOUSE_BUTTON_WHEEL_UP)
+	check(g.current_note()=="plank","wheel over the right leaf")
+	click_book(g.Notebook.NOTE_ROWS.position+Vector2(20,191))
+	click_book(g.Notebook.BACK_TO_FOLD.get_center())
+	check(g.current_note()=="plank","the cloth bookmark takes the player back")
+	click_book(leaf.REVISIT.get_center())
+	check(g.guide_note=="plank" and g.screen=="walk","pin the actual subject, not just its district")
+	var entries: Dictionary = g.Notebook.ENTRIES
+	for id in entries:
+		var words: String = g.Notebook.text_for(g,id)
+		check(g.renderer.page_rows(words,964,30).size()<=4,"fits the page: "+id)
+	for pair in g.Notebook.PAIRS:
+		for i in 2:
+			check(g.renderer.page_rows(g.Notebook.text_for(g,pair[i]),676,34).size()<=5,"fits facing pages: "+pair[i])
+		check(g.renderer.page_rows(pair[2],1460,34).size()<=2,"fits the joined inscription: "+pair[0])
+	for hints in g.Hints.CLUES.values():
+		for i in range(1,4):check(g.renderer.page_rows(hints[i],966,40).size()<=6,"fits the hint page")
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.2).timeout
+	cleanup()
+	await create_timer(.25).timeout
+	print("JOURNAL_LEAF ",JSON.stringify({"passed":failures.is_empty(),"entries":entries.size(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

@@ -63,7 +63,7 @@ func run() -> void:
 	await sample("interact",false)
 	g.screen="walk"
 	g.open_book()
-	await sample("journal",false)
+	await sample("journal")
 	g.open_chart()
 	await sample("journal")
 	g.testimony.open(g,"journal")

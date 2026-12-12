@@ -407,27 +407,7 @@ func book()->void:
 	if g.journal_page == 1:
 		ChartArt.draw(self, g)
 		return
-	panel(Rect2(48,32,864,476))
-	journal_label(Vector2(79,80),"阿澄的手记",29,CREAM,true)
-	if g.pair_index<0:journal_label(Vector2(657,76),"A / D　见闻  ·  水街图",16,MINT)
-	draw_line(Vector2(78,98),Vector2(881,98),Color("#6f8273"),1)
-	if g.pair_index>=0:facing_pages();return
-	if not g.reading_hint:journal_label(Vector2(308,77),g.question(),15,MINT)
-	if not g.reading_hint:note_list();return
-	var key:String=g.Hints.topic(g)
-	var level:int=g.hint_level if key==g.hint_topic else 1
-	label_text(Vector2(80,140),g.Hints.hint(g,key,0),25,GOLD,true)
-	wrapped_text(Vector2(80,185),g.Hints.hint(g,key,level),785,19,CREAM,28)
-	var next_hint:String=["","H　再想一层","H　看具体按法",""][level]
-	label_text(Vector2(80,245),next_hint,15,MINT)
-	draw_line(Vector2(80,265),Vector2(880,265),Color("#546860"),1)
-	var first:=mini(g.note_scroll,maxi(0,g.notes.size()-5))
-	for i in mini(5,g.notes.size()):
-		var y:=305+i*30
-		var id:String=g.notes[g.notes.size()-1-first-i]
-		rect(82,y-8,5,5,GOLD);label_text(Vector2(99,y),g.Notebook.text_for(g,id),16,CREAM)
-	label_text(Vector2(80,470),"R 回到见闻",15,MINT)
-	label_text(Vector2(745,470),"Tab / Esc 合上",15,MINT)
+	g.journal_leaf.draw(self,g)
 func loft_window()->void:
 	var inside:=Rect2(97,82,766,303)
 	var sample:=Rect2(119,144,626,248) if g.loft_look==0 else Rect2(26,579,626,248)
