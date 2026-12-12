@@ -50,6 +50,12 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id==g.wayslip.carp.NOTE:
+		var knots:Texture2D=g.wayslip.carp.Paint.Rope.KNOTS
+		var crop:=Vector2(knots.get_width(),knots.get_width()*card.size.y/card.size.x)
+		draw_texture_rect_region(knots,card,Rect2((knots.get_size()-crop)*.5,crop),Color("#acc9c8"))
+		g.wayslip.carp.Paint.fish(self,card.get_center(),106.,-.10)
+		return
 	if id=="owner":
 		g.lamp_marks.crescent.note(self,g,card)
 		return

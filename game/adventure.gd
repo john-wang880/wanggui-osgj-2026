@@ -429,6 +429,7 @@ func _notification(what:int)->void:
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		wayslip.matching.cancel()
+		wayslip.carp.dragging=false
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
 			egret_run.frozen=true
 			renderer.queue_redraw()
@@ -1414,6 +1415,11 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="fish_knot":
+		wayslip.carp.control(self,e)
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if scene_walk.lamp_trip.drag(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()

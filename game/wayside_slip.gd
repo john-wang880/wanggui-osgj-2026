@@ -17,6 +17,7 @@ const HINTS:=["先出门，回头看门楣。","贴着西岸，往白花下走�
 const Ink := preload("res://wayside_ink.gd")
 const Match := preload("res://wayside_match.gd")
 const REACH := 108.
+var carp := preload("res://carp_knot.gd").new()
 var matching := Match.new()
 const CARD:=Rect2(702,131,241,212)
 const TAB:=Rect2(837,145,105,28)
@@ -51,7 +52,7 @@ func take(g,name_:String)->void:
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist();g.renderer.queue_redraw()
 
 func fold(g)->void:
-	if g.scene_walk.slip_site>=0:g.scene_walk.stop()
+	if g.scene_walk.slip_site>=0 or g.scene_walk.to_net:g.scene_walk.stop()
 	var saved:=state(g).duplicate();saved["open"]=not opened(g);g.world["wayside_slips"]=saved
 	g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist();g.renderer.queue_redraw()
 
@@ -109,6 +110,7 @@ func input(g,e:InputEvent)->bool:
 	if matching.control(self,g,e):return true
 	if g.screen!="wayside_look" and not available(g):return false
 	var comparing:bool=g.screen=="wayside_look"
+	if not comparing and carp.card_input(g,e):return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var at:Vector2=g.renderer.make_input_local(e).position
 		var paper_at:=at-paper_offset(g)

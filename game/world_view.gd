@@ -152,7 +152,7 @@ func covered() -> bool:
 	match g.screen:
 		"title", "overwrite", "samples", "ending", "bag":
 			return true
-		"ticket_corner", "ticket_light", "home_window", "bowl_setting", "repair_drawer", "tea_sight":
+		"fish_knot", "ticket_corner", "ticket_light", "home_window", "bowl_setting", "repair_drawer", "tea_sight":
 			return true
 		"ferry_tickets", "witness_chart", "piling_rubbing", "stone_skip", "duck_course":
 			return true

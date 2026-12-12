@@ -624,6 +624,7 @@ func overlay()->void:
 		"caltrop_yoke":g.chestnuts.draw(self,g)
 		"travel_bundle":g.travel_bundle.draw(self,g)
 		"family_map":g.family_map.draw(self,g)
+		"fish_knot":g.wayslip.carp.Paint.play(self,g,g.wayslip.carp)
 		"wayside_look":g.wayslip.draw(self,g)
 		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)

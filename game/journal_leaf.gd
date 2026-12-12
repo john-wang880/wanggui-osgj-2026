@@ -83,6 +83,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 	if not g.reading_hint and g.pair_index<0 and CORNER.has_point(at):
 		code=KEY_F
 		box=CORNER
+	if not g.reading_hint and g.pair_index<0 and g.wayslip.carp.found(g) and g.wayslip.carp.MARK.has_point(at):
+		code=KEY_F if g.folded_note=="" else KEY_J
+		box=g.wayslip.carp.MARK
 	var index := -1
 	if code==KEY_NONE and g.pair_index<0 and g.Notebook.NOTE_ROWS.has_point(at):
 		index=g.Notebook.first_row(g)+floori((at.y-g.Notebook.NOTE_ROWS.position.y)/38.)
@@ -233,7 +236,9 @@ func draw(v,g) -> void:
 	else:
 		index_page(v,g)
 		if g.reading_hint: hint(v,g)
-		else: record(v,g)
+		else:
+			record(v,g)
+			if g.wayslip.carp.found(g):g.wayslip.carp.Paint.bookmark(v,g,hover==g.wayslip.carp.MARK)
 	for item in actions(g):
 		var box: Rect2 = item.box
 		var hot: bool = box==hover or (hover==CORNER and item.key==KEY_F)
