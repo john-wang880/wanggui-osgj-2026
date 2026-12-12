@@ -11,15 +11,20 @@ func menu(x:int,y:int,width:int,pitch:=40,limit:=10)->void:
 		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#29453cee"))
 		if hot:rect(pos.x,pos.y,4,pitch-4,GOLD)
 		label_text(pos+Vector2(13,pitch*.60),("›  " if hot else "   ")+str(choices[i]),17,INK if hot else CREAM)
+const Props := preload("res://prop_actions.gd")
 const Study := preload("res://lantern_study.gd")
 
 func inspecting_hand_lamp()->bool:
 	return g.screen=="interact" and g.source=="lamp_detail" and g.world.get("lamp_seat","bag")=="bag"
 
+func prop_menu() -> bool:
+	return g.screen == "interact" and not inspecting_hand_lamp() and g.Conversation.partner(g).is_empty()
+
 func front_limit()->int:
 	return 9 if g.screen in ["interact","bag","pause","overwrite"] and not inspecting_hand_lamp() else 10
 
 func front_menu_box()->Rect2:
+	if prop_menu(): return Props.row_box(g)
 	match g.screen:
 		"title":return Rect2(52,319,254,42)
 		"pause":return Rect2(58,208,292,46)
@@ -34,6 +39,7 @@ func front_menu()->void:
 
 func front_row(at:Vector2)->int:
 	if inspecting_hand_lamp():return Study.row_at(at,g.focus)
+	if prop_menu(): return Props.row_at(g,at)
 	if g.screen=="bag":return g.pocket.row_at(at,g.menu_items().size())
 	if g.screen=="samples":return g.Samples.row_at(g,at,front_menu_box())
 	var box:=front_menu_box()
@@ -709,26 +715,18 @@ func overlay()->void:
 			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
 		"bag":g.pocket.draw(self,g)
 		"pause":pause_page()
-		"interact","overwrite":
-			if g.screen=="interact":
-				var person:Dictionary=g.Conversation.partner(g)
-				if not person.is_empty():g.Conversation.paint(self,g,person);return
-			if inspecting_hand_lamp():
-				Study.draw(self,g);return
+		"interact":
+			var person: Dictionary = g.Conversation.partner(g)
+			if not person.is_empty(): g.Conversation.paint(self,g,person)
+			elif inspecting_hand_lamp(): Study.draw(self,g)
+			else: Props.draw(self,g)
+		"overwrite":
 			rect(0,0,960,540,Color(.025,.07,.075,.49))
 			var h:=mini(9,g.menu_items().size())*40+120;var y:=int((540-h)/2)
 			panel(Rect2(260,y,440,h))
-			var caption:=""
-			match g.screen:
-				"overwrite":caption="重新开始会替换这份脚印"
-				"interact":
-					caption="木托旧灯" if g.source=="lamp_detail" else str(g.closest().get("label","察看"))
-			label_text(Vector2(284,y+39),caption,24,GOLD,true)
+			label_text(Vector2(284,y+39),"重新开始会替换这份脚印",24,GOLD,true)
 			front_menu()
-			if g.menu_items().size()>9:label_text(Vector2(630,y+37),"%d / %d"%[g.focus+1,g.menu_items().size()],14,MINT)
-			var tip:="W / S 选择　 E 确认"
-			if g.screen=="interact":tip+="　 Esc 收手"
-			label_text(Vector2(284,y+h-20),tip,14,MINT)
+			label_text(Vector2(284,y+h-20),"W / S 选择　 E 确认",14,MINT)
 func _draw()->void:
 	if g==null:return
 	if g.screen in ["title","overwrite"]:
