@@ -189,6 +189,14 @@ func use_mark_path(id:String,path:PackedVector2Array,is_short:bool)->void:
 # The two front doors share a straight lane across Willow Bridge. Try
 # actual foot-level links while the more expensive grid is still filling.
 func early_path(g, b: Dictionary) -> PackedVector2Array:
+	# Nearby people have a clear approach on the same bank surprisingly
+	# often. Check both the footpath and the remaining reach before offering it.
+	if b.get("person", false) and g.hero.distance_squared_to(b.p) < 480 * 480:
+		# Stand beside the speaker when possible so the two faces stay visible.
+		var side: Vector2 = b.p + Vector2(-48 if g.hero.x < b.p.x else 48, 0)
+		for foot: Vector2 in [side, b.p.move_toward(g.hero, 32)]:
+			if not can_use_here(g, foot, b.p, b.id) or not clear_line(g, foot, b.p.move_toward(foot, 23)): continue
+			if clear_line(g, g.hero, foot): return PackedVector2Array([g.hero, foot])
 	if g.room in ["home", "tea"]:
 		var foot: Vector2 = b.p.move_toward(g.hero, 46)
 		if can_use_here(g, foot, b.p, b.id) and clear_line(g, g.hero, foot):

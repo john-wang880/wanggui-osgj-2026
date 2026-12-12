@@ -97,7 +97,7 @@ func input(g,e:InputEvent)->bool:
 		if not opened:return false
 		if k in [KEY_1,KEY_2,KEY_ENTER,KEY_E]:
 			choose(g,options[1 if k==KEY_2 else 0]);return true
-		close();return k in [KEY_ESCAPE,KEY_Q]
+		close();return k in [KEY_ESCAPE,KEY_Q,KEY_SPACE]
 	if not e is InputEventMouse:return false
 	var p:Vector2=g.renderer.make_input_local(e).position
 	if e is InputEventMouseMotion:

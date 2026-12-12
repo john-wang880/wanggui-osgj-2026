@@ -38,6 +38,7 @@ var static_state:=-1
 var last_screen:=""
 var board_in_motion:=false
 var last_greeting:=""
+var listener_at := Vector2.INF
 
 func _ready()->void:
 	painted_plate.centered = false
@@ -229,13 +230,15 @@ func sync()->void:
 		travel_tea.show_behind_parent=g.facing==3
 	hero_actor.place_on_surface(scene_room)
 	hero_actor.pose(g.facing,floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0,g.active=="lamp" and g.world.lit)
-	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker) and g.screen not in ["crossing","arriving"]:
+	var approached: bool = g.greeting.speaker != "" and g.hero.distance_squared_to(listener_at) > 12 * 12
+	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker or approached) and g.screen not in ["crossing","arriving"]:
+		listener_at = g.hero
 		for actor in crowd.get_children():
 			if actor==hero_actor or not actor is Resident:continue
 			var d:Vector2=g.hero-actor.position
 			var dir:=0
 			if (g.screen=="talk" and d.length_squared()<96*96) or actor.kind==g.greeting.speaker:
-				dir=3 if d.y < -17 else (1 if d.x < -21 else (2 if d.x>21 else 0))
+				dir = (1 if d.x < 0 else 2) if absf(d.x) > maxf(16, absf(d.y)) else (3 if d.y < -17 else 0)
 			if actor.kind=="xiaoman" and (g.screen=="talk" or actor.kind==g.greeting.speaker):actor.scale.x=-1 if d.x<0 else 1
 			actor.pose(dir,0,false)
 	last_greeting=g.greeting.speaker

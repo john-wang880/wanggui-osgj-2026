@@ -14,6 +14,13 @@ const ACTIONS:={
 	"红布木浮":["teafloat"],"爹削的竹哨":["whistle:teach","whistle:father"],
 	"小满的染样":["riverpost:deliver"],"盛银鲫的鱼篓":["steam_carp"],
 	"蓝花包袱":["bundle:give","bundle:fill"]}
+const OFFER := Rect2(362, 474, 236, 46)
+const VERBS := {
+	"爹留下的渡条":"递渡条给", "给茶伯的字条":"递字条给",
+	"荷叶包的八两豆腐":"递豆腐给", "纸包桂花":"递桂花给"
+}
+var hover_slot := -1
+var over_offer := false
 var slot:=-1
 var item:=""
 var origin:=Vector2.ZERO
@@ -22,6 +29,8 @@ var dragging:=false
 
 func cancel()->void:
 	slot=-1;item="";dragging=false
+	hover_slot = -1
+	over_offer = false
 
 func bound(g,i:int)->String:
 	return g.pocket.readable(g.pocket.ties(g)[i],g.carried_items())
@@ -31,14 +40,51 @@ func target(g,at:Vector2)->String:
 	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return ""
 	return g.scene_walk.person_at(g,g.cam+at/g.zoom_factor)
 
+# Invitations are contextual. Conversation actions remain the authority for
+# which items can actually change hands, including when a walk is interrupted.
+func suggestion(g) -> String:
+	if g.screen != "walk" or g.minimap.expanded or g.hold or slot >= 0 or g.greeting.reply.opened \
+			or g.scene_walk.destination.is_finite() or g.punt.aboard(g): return ""
+	var person: Dictionary = g.closest()
+	if not person.get("person", false): return ""
+	var id: String = person.id
+	if g.world.get("home_stub", false):
+		if not g.notes.has("ferry_guest_pair"):
+			if id == "boatwoman" and g.room == "street": return g.stub.ITEM
+		elif id in ["chengsu", "douzi"] and not g.told.get("stub_" + id, false):
+			return g.stub.ITEM
+	if id == "teaman" and g.umbrella.stage(g) == "note": return g.umbrella.NOTE
+	if id == "mother":
+		if g.umbrella.stage(g) == "packet": return g.umbrella.PACKET
+		if g.room == "home" and g.tofu.carrying(g): return g.tofu.ITEM
+	return ""
+
+func offer(g) -> bool:
+	var selected := suggestion(g)
+	if selected.is_empty(): return false
+	var who: String = g.closest().id
+	cancel()
+	g.scene_walk.hover_id = ""
+	g.scene_walk.carry_to(g, who, selected)
+	return true
+
 func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 	if e is InputEventMouseMotion:
-		if slot<0:return false
+		if slot < 0:
+			var over := OFFER.has_point(at) and not suggestion(g).is_empty()
+			var i: int = g.pocket.walk_slot(g, at)
+			if over != over_offer or i != hover_slot:
+				over_offer = over
+				hover_slot = i
+				g.renderer.queue_redraw()
+			if over: g.scene_walk.hover_id = ""
+			return over
 		finger=at;dragging=dragging or finger.distance_to(origin)>7
 		return true
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return false
 	if e.pressed:
 		if g.minimap.expanded or g.hold or g.punt.aboard(g):return false
+		if OFFER.has_point(at) and offer(g): return true
 		var i:int=g.pocket.walk_slot(g,at)
 		if i<0:return false
 		g.scene_walk.stop();g.scene_walk.hover_id=""
@@ -95,8 +141,26 @@ func pockets(v,g,panel:Rect2)->void:
 		g.pocket.symbol(v,selected,box.position+Vector2(34,18),Vector2(31,28))
 		v.label_text(box.position+Vector2(56,23),"递"+selected,14,Color("#483c30"))
 
+func invitation(v, g, selected: String) -> void:
+	var at := OFFER.get_center()
+	var person: Dictionary = g.closest()
+	var words: String = VERBS[selected] + ("娘" if person.id == "mother" else str(person.label))
+	var light := Color("#fff0b3") if over_offer else Color("#dcb579")
+	v.draw_texture_rect(g.pocket.WASH, OFFER.grow_individual(38, 3, 38, 3), false)
+	for side in [-1, 1]:
+		var pos: Vector2 = at + Vector2(0, side * 23)
+		v.draw_line(pos - Vector2(98, 0), pos + Vector2(98, 0), Color(light, .48), 1)
+		v.draw_colored_polygon(PackedVector2Array([pos - Vector2(6,0), pos - Vector2(0,2), pos + Vector2(6,0), pos + Vector2(0,2)]), light)
+	g.pocket.symbol(v, selected, at - Vector2(89, 0), Vector2(42, 32))
+	var key := "回车" if g.umbrella.open_air(g) or g.kite.held(g) else "空格"
+	v.draw_key(at - Vector2(57, 10), key, 40)
+	v.label_text(at + Vector2(-5, 6), words, 18, light if over_offer else v.CREAM, true)
+
 func draw(v,g)->void:
-	if not dragging:return
+	if not dragging:
+		var selected := suggestion(g)
+		if not selected.is_empty(): invitation(v, g, selected)
+		return
 	var who:=target(g,finger)
 	var label:="松手收回" if who=="" else "递给"+str(g.local_spots[who].label)
 	var size_:Vector2=v.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,15)+Vector2(20,5)

@@ -54,7 +54,10 @@ func toggle_pin(g) -> void:
 # The map computes the route in slices. Wait for that same route, then
 # follow its corners without ever requesting the usual click interaction.
 func follow_step(g, nav) -> bool:
-	if g.guide_target.is_empty() or not g.show_minimap or at_pin(g, pin_id):
+	var arrived := at_pin(g, pin_id)
+	if g.guide_target.is_empty() or not g.show_minimap or arrived:
+		if arrived and g.local_spots.get(pin_id, {}).get("person", false):
+			turn_towards(g, g.local_spots[pin_id].p - g.hero)
 		stop()
 		g.renderer.queue_redraw()
 		return false
@@ -235,6 +238,10 @@ func route_to(g,place:Vector2)->void:
 		points=nav.links.short_path(g,g.hero,foot,nav.people)
 	if not points.is_empty():next=1
 
+func turn_towards(g, gap: Vector2) -> void:
+	if gap.length_squared() > 1:
+		g.facing = (2 if gap.x > 0 else 1) if absf(gap.x) > absf(gap.y) else (0 if gap.y > 0 else 3)
+
 func act_if_close(g)->bool:
 	if spot_id=="" or not g.local_spots.has(spot_id):return false
 	var foot:Vector2=g.local_spots[spot_id].p
@@ -244,8 +251,7 @@ func act_if_close(g)->bool:
 	var approach:Vector2=foot.move_toward(g.hero,23)
 	var nav=g.minimap.walking_route
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
-	if gap.length_squared()>1:
-		g.facing=(2 if gap.x>0 else 1) if absf(gap.x)>absf(gap.y) else (0 if gap.y>0 else 3)
+	turn_towards(g, gap)
 	g.chosen_spot=spot_id
 	if inspecting_ticket:
 		stop()

@@ -80,7 +80,10 @@ func update(g,dt:float)->void:
 	elif id=="mother":
 		cue=reply.BOWL_LINE if not g.notes.has("rice_saved") else reply.SET_LINE
 	elif id=="boatwoman":
-		if g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
+		doorstep_time = 0.0
+		if g.world.get("home_stub", false) and not g.notes.has("ferry_guest_pair"):
+			cue = "这半枚朱印……拿来，我找找存根。"
+		elif g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
 		elif g.world.get("met_father",false):cue="窄阶下不了人？我这船走外河。"
 		elif g.world.lamp:cue="木托边还滴着水呢。"
 		elif g.hero.y<535:return

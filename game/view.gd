@@ -325,7 +325,7 @@ func hud()->void:
 		if needs_title: label_text(Vector2(place_x, 36), place, 18, CREAM, true)
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
-	if g.notice_time>0:
+	if g.notice_time>0 and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
 		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
 		rect(480-sw*.5,422,sw,34,Color("#182e43f2"));center(Vector2(480,445),g.notice,16,CREAM)
 	var carried:String=g.world.get("yard_load","") if g.room=="court" else ""

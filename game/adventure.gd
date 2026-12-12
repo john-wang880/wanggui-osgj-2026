@@ -1343,7 +1343,10 @@ func _input(e:InputEvent)->void:
 	if screen=="walk" and greeting.reply.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:handoff.cancel()
+	if handoff.slot>=0 and e is InputEventKey and e.pressed and not e.echo:
+		handoff.cancel()
+		if e.keycode in [KEY_SPACE,KEY_ENTER] or e.physical_keycode in [KEY_SPACE,KEY_ENTER]:
+			renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if bowl_setting.drag_from_room and (screen!="walk" or e is InputEventKey and e.pressed):bowl_setting.drag_from_room=false
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1874,6 +1877,7 @@ func _input(e:InputEvent)->void:
 		if k == KEY_O and scene_walk.can_follow(self):
 			scene_walk.toggle_pin(self)
 			return
+		if k in [KEY_SPACE, KEY_ENTER] and handoff.offer(self): return
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:

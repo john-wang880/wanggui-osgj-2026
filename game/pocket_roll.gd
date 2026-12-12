@@ -2,6 +2,7 @@ extends RefCounted
 
 static var CLOTH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/travelling_roll.webp")
+const WASH := preload("res://assets/action_wash.tres")
 const PROPS:={
 	"窗前的双面画笺":preload("res://assets/route_paper.webp"),
 	"荷叶包的八两豆腐":preload("res://assets/tofu_leaf_parcel.webp"),
@@ -149,6 +150,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->void:
 func quick_rect(slot:int)->Rect2:return Rect2(736+44*slot,490,42,34)
 
 func walk_slot(g,at:Vector2)->int:
+	if at.y < 490 or at.y >= 524 or at.x < 736 or at.x >= 822: return -1
 	if not g.world.has("pocket_ties"):return -1
 	var items:Array=g.carried_items();var saved:=ties(g)
 	for i in 2:
@@ -161,6 +163,14 @@ func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 	if item==v.g.piling_lines.ITEM:
 		v.g.piling_lines.pocket_symbol(v,center,space);return
 	var sprite:Texture2D=PROPS[item];var dim:=sprite.get_size()
+	if item == v.g.stub.ITEM and not v.g.notes.has("ferry_guest_pair"):
+		# Both halves share a transparent canvas so their torn edges line up.
+		# Outside the puzzle use just the inked half of that canvas.
+		var region := Rect2(0, 0, 340, dim.y)
+		var scale_ := minf(space.x / region.size.x, space.y / region.size.y)
+		var paper := Rect2(center - region.size * scale_ * .5, region.size * scale_)
+		v.draw_texture_rect_region(sprite, paper, region, Color(1, 1, 1, opacity))
+		return
 	var fit:=minf(space.x/dim.x,space.y/dim.y)
 	var box:=Rect2(center-dim*fit*.5,dim*fit)
 	v.draw_texture_rect(sprite,Rect2(box.position+Vector2(2,3),box.size),false,Color(.22,.19,.13,opacity*.18))
@@ -179,17 +189,29 @@ func symbol(v,item:String,center:Vector2,space:Vector2,opacity:=1.0)->void:
 		v.draw_texture_rect_region(ink,Rect2(box.get_center()-box.size*.26,box.size*.52),Rect2(0,0,256,152),Color(1,1,1,opacity))
 
 func hud(v,g)->void:
-	v.draw_rect(BAG_BUTTON,Color("#384c40f0"));v.center(BAG_BUTTON.get_center()+Vector2(0,5),"Q 行囊",14,v.CREAM)
-	v.draw_rect(HELP,Color("#31443af0"));v.center(HELP.get_center()+Vector2(0,5),"F1",14,v.CREAM)
-	if not g.world.has("pocket_ties"):return
-	var saved:=ties(g);var items:Array=g.carried_items()
+	var saved := ties(g)
+	var items: Array = g.carried_items() if g.world.has("pocket_ties") else []
+	var start := 827
+	for i in 2:
+		if not readable(saved[i], items).is_empty():
+			start = int(quick_rect(i).position.x)
+			break
+	v.draw_texture_rect(WASH, Rect2(start - 59, 488, 1061 - start, 38), false)
+	v.center(BAG_BUTTON.get_center()+Vector2(0,5),"Q  行囊",15,v.CREAM)
+	v.draw_line(Vector2(901,498), Vector2(901,517), Color("#ffdf9f88"), 1)
+	v.center(HELP.get_center()+Vector2(0,5),"F1",14,v.MINT)
 	for i in 2:
 		var item:=readable(saved[i],items)
 		if item=="":continue
 		var r:=quick_rect(i)
-		v.draw_rect(r,Color("#433e33eb"))
-		if not (g.handoff.dragging and g.handoff.slot==i):symbol(v,item,r.get_center()+Vector2(4,0),Vector2(24,27))
-		v.label_text(r.position+Vector2(3,13),str(i+1),11,Color("#f2dfb4"),true)
+		var hot: bool = g.handoff.hover_slot == i and not g.handoff.dragging and not g.minimap.expanded
+		if hot:
+			v.draw_texture_rect(WASH, Rect2(616, 441, 384, 38), false)
+			var tip := item + ("　·　可拖给人看" if g.handoff.ACTIONS.has(item) else "　·　点一下取用")
+			v.center(Vector2(803, 465), tip, 15, v.CREAM)
+			v.draw_line(r.position + Vector2(2, 0), r.position + Vector2(40, 0), v.GOLD, 2)
+		if not (g.handoff.dragging and g.handoff.slot==i):symbol(v,item,r.get_center()+Vector2(5,0),Vector2(31,28))
+		v.label_text(r.position+Vector2(1,13),str(i+1),12,Color("#f2dfb4"),true)
 
 func draw(v,g)->void:
 	v.draw_texture_rect(CLOTH,Rect2(0,0,960,540),false)
