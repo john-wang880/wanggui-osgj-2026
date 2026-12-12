@@ -955,6 +955,7 @@ func dialogue_key(k: Key) -> void:
 	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
+	if k==KEY_F and repair_drawer.invited(self):repair_drawer.visit(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 	if k==KEY_F and not stub.phrase(self).is_empty():
@@ -1221,6 +1222,7 @@ func interact()->void:
 	if id=="bridge":Story.run(self,"bridge");return
 	choices(id)
 func present_label(id:String)->String:
+	if screen=="talk" and id=="mother" and last_action=="motherlamp" and speaker=="阿芸":return ""
 	if world.get("rescued",false) or (room=="mill" and id=="boatwoman"):return ""
 	if id=="mother" and world.get("met_father",false):return "" if told.get("firsthand",false) else "给娘报平安"
 	if id=="boatwoman" and world.lamp and world.get("lamp_seat","bag")=="bag":return "给沈娘看灯"
@@ -1540,6 +1542,9 @@ func _input(e:InputEvent)->void:
 	if screen=="walk" and e is InputEventKey and e.pressed and not e.echo and KEY_J in [e.keycode,e.physical_keycode] and hailing_scarf.available(self):
 		hailing_scarf.open(self);get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen in ["repair_drawer","repair_fit","repair_paper"]:
+		if e is InputEventMouseMotion and (repair_drawer.grip<0 or repair_drawer.keyboard):
+			get_viewport().set_input_as_handled()
+			return
 		if e is InputEventMouse:repair_drawer.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:repair_drawer.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
 		get_viewport().set_input_as_handled();renderer.queue_redraw();return

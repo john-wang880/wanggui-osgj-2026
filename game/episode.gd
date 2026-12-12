@@ -406,9 +406,12 @@ static func run(g,a:String)->void:
 			g.say("阿芸",words,"","hearth_cuff" if g.room=="home" else "")
 		"motherlamp":
 			g.told["showed_lamp"]=true
+			var drawer:bool=g.room=="home" and not w.get("lamp_pattern",false) and g.local_spots.has(g.repair_drawer.ID)
+			var last:="他每次出船前都要摸摸这道印子，怕拿错了旁人的灯。"
+			if drawer:last="你爹每回出船都要摸摸它。你当年留下的纸样，还压在红木柜里呢。"
 			if w.has("lamp_tracing"):
-				g.say("阿芸","这么弯一下……跟你手记上画的一样。","他每次出船前都要摸摸这道印子，怕拿错了旁人的灯。")
-			else:g.say("阿芸","这是他的。灯找回来了，人有消息么？","阿澄摇了摇头。娘又往灶里添了一块柴。")
+				g.say("阿芸","这么弯一下……跟你手记上画的一样。",last)
+			else:g.say("阿芸","这是他的。灯找回来了，人有消息么？","还记得你给他补灯那天么？旧纸样还在红木柜里。" if drawer else "阿澄摇了摇头。娘又往灶里添了一块柴。")
 		"tellmother":
 			g.told["mother"]=true;g.say("阿芸","人在干处就好。脚伤了……我把干布和衣裳拿出来。")
 		"motherknows":g.say("阿芸","布和衣裳都搁在手边了。等你们回来就能用。")
