@@ -37,6 +37,7 @@ var kite_winder:=Sprite2D.new()
 var joined_sleeves:=Sprite2D.new()
 var mother_actor:Node2D
 var hero_actor:=Resident.new()
+var stance:=preload("res://conversation_pose.gd").new()
 var scene_room:=""
 var static_state:=-1
 var last_screen:=""
@@ -180,6 +181,7 @@ func _exit_tree() -> void:
 
 func sync(dt:=0.0)->void:
 	approach.advance(g, dt)
+	stance.update(g,dt)
 	visible = g.warming_first_room or not covered()
 	if not visible: return
 	sync_room()
@@ -279,7 +281,8 @@ func sync_room() -> void:
 	egret_stone.sync(g)
 	destination.visible=g.screen=="walk" and not g.egret_run.active() and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room
 	if destination.visible:destination.position=g.map_mark.p
-	if hero_actor.position!=g.drawn_hero:hero_actor.position=g.drawn_hero
+	var here:Vector2=g.drawn_hero+Vector2(stance.offset,0)
+	if hero_actor.position!=here:hero_actor.position=here
 	lamp_pool.visible = g.active=="lamp" and g.world.lit
 	kite_winder.visible=g.kite.held(g) and g.screen in ["walk","talk","interact"]
 	if kite_winder.visible:kite_winder.position=g.kite.hand_offset(g)
@@ -288,7 +291,9 @@ func sync_room() -> void:
 		travel_tea.position=Vector2(-14 if g.facing==1 else 14,-43.5)
 		travel_tea.show_behind_parent=g.facing==3
 	hero_actor.place_on_surface(scene_room)
-	hero_actor.pose(g.facing,floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0,g.active=="lamp" and g.world.lit)
+	var step:int=floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0
+	if stance.offset!=stance.goal:step=1+int(absf(stance.goal-stance.offset)/19.)%3
+	hero_actor.pose(stance.facing(g.facing),step,g.active=="lamp" and g.world.lit)
 	var approached: bool = g.greeting.speaker != "" and g.hero.distance_squared_to(listener_at) > 12 * 12
 	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker or approached) and g.screen not in ["crossing","arriving"]:
 		listener_at = g.hero
@@ -296,7 +301,9 @@ func sync_room() -> void:
 			if actor==hero_actor or not actor is Resident:continue
 			var d:Vector2=g.hero-actor.position
 			var dir:=0
-			if (g.screen=="talk" and d.length_squared()<96*96) or actor.kind==g.greeting.speaker:
+			if actor.position==stance.other and stance.facing(-1)>0:
+				dir=2 if stance.facing(-1)==1 else 1
+			elif (g.screen=="talk" and d.length_squared()<96*96) or actor.kind==g.greeting.speaker:
 				dir = (1 if d.x < 0 else 2) if absf(d.x) > maxf(16, absf(d.y)) else (3 if d.y < -17 else 0)
 			if actor.kind=="xiaoman" and (g.screen=="talk" or actor.kind==g.greeting.speaker):actor.scale.x=-1 if d.x<0 else 1
 			actor.pose(dir,0,false)

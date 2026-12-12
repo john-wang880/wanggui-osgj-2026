@@ -10,7 +10,7 @@ static func partner(g)->Dictionary:
 		return {"id":"market_vendor","label":g.speaker,"p":g.mother_walk.boat_position()+Vector2(38,-6),"person":true}
 	var person:Dictionary=g.local_spots.get(g.source,{})
 	if not person.get("person",false):return {}
-	var foot:Vector2=(person.p-g.cam)*g.zoom_factor
+	var foot:Vector2=(person.p-g.camera_target(g.hero))*g.zoom_factor
 	if not Rect2(0,0,960,540).has_point(foot):return {}
 	return person
 
@@ -144,7 +144,7 @@ static func separate_offer(g)->bool:
 	return g.present_label(g.source)!="" and not g.talk_lists[g.talk_group].has(evidence_row(g))
 
 static func box(g,person:Dictionary)->Rect2:
-	var middle:float=((person.p.x+g.hero.x)*.5-g.cam.x)*g.zoom_factor
+	var middle:float=((person.p.x+g.hero.x)*.5-g.camera_target(g.hero).x)*g.zoom_factor
 	var height:=158+mini(g.talk_lists[g.talk_group].size(),ROWS)*PITCH
 	if separate_offer(g):height+=34
 	if g.talk_fold!="":height+=48

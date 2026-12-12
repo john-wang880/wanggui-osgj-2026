@@ -52,7 +52,10 @@ static func face_id(g, who: Dictionary) -> String:
 
 static func anchor(g, who: Dictionary) -> Vector2:
 	var foot: Vector2 = g.hero if g.speaker == "阿澄" else who.p
-	return (foot - g.cam) * g.zoom_factor
+	return (foot - g.camera_target(g.hero)) * g.zoom_factor
+
+static func baseline(lines: int) -> float:
+	return BASELINE + (10. if lines == 1 else 0.)
 
 static func phrase_boxes(v, card: Rect2, line: String, phrase: String) -> Array[Rect2]:
 	var result: Array[Rect2] = []
@@ -60,8 +63,9 @@ static func phrase_boxes(v, card: Rect2, line: String, phrase: String) -> Array[
 	var first := line.find(phrase)
 	var finish := first + phrase.length()
 	var start := 0
-	var base := card.position + Vector2(FACE + INSET, BASELINE)
-	for row in spoken_rows(v, line, phrase):
+	var rows := spoken_rows(v, line, phrase)
+	var base := card.position + Vector2(FACE + INSET, baseline(rows.size()))
+	for row in rows:
 		var end := start + row.length()
 		var a := maxi(start, first)
 		var b := mini(end, finish)
@@ -108,13 +112,16 @@ static func box(v, g) -> Rect2:
 	var line: String = g.lines[0]
 	var margin := inset(v, g)
 	var rows := spoken_rows(v, line, clue(g))
-	var width := 291.0
+	# A short answer should not flip the whole conversation across the
+	# speaker or move the controls while the camera is catching up.
+	var width := 323.0
 	for row in rows:
 		width = maxf(width, v.SANS.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x)
 	var w := width + margin + 2 * INSET
-	var h := 89.0 + rows.size() * LEADING
-	var here: Vector2 = (g.hero - g.cam) * g.zoom_factor
-	var other: Vector2 = (who.p - g.cam) * g.zoom_factor
+	var h := 89.0 + maxi(2,rows.size()) * LEADING
+	var camera:Vector2 = g.camera_target(g.hero)
+	var here: Vector2 = (g.hero - camera) * g.zoom_factor
+	var other: Vector2 = (who.p - camera) * g.zoom_factor
 	var head: float = minf(here.y, other.y) - (112 if g.room in g.Map.OUTDOORS else 127) * g.zoom_factor
 	var y := clampf(head - h if head - h >= 13 else maxf(here.y, other.y) + 18, 13, 526 - h)
 	return Rect2(roundf(clampf(at.x - w * .55, 16, 944 - w)), roundf(y), w, h)
@@ -193,6 +200,7 @@ static func paint(v, g, card: Rect2) -> void:
 	var margin := inset(v, g)
 	var line: String = g.lines[0]
 	var phrase := clue(g)
+	if g.speaker=="阿澄":at.x+=g.scene_view.stance.goal*g.zoom_factor
 	water(v,card,at)
 	if margin > 0:
 		if g.voice_focus.hot(KEY_TAB):
@@ -205,8 +213,9 @@ static func paint(v, g, card: Rect2) -> void:
 	var end := card.end.x - (157 if g.testimony.speech(g) else 24)
 	v.Hud.Ink.drop(v,rule,v.GOLD,4.)
 	if end>rule.x+9:v.Hud.underline(v,rule+Vector2(7,0),end-rule.x-7.)
-	var base := card.position + Vector2(INSET + margin, BASELINE)
-	for row in spoken_rows(v, line, phrase):
+	var rows := spoken_rows(v, line, phrase)
+	var base := card.position + Vector2(INSET + margin, baseline(rows.size()))
+	for row in rows:
 		v.label_text(base, row, TEXT_SIZE, Color("#fff4de"))
 		base.y += LEADING
 	for r in phrase_boxes(v, card, line, phrase):

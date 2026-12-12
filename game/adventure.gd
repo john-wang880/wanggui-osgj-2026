@@ -573,9 +573,9 @@ func refresh_sketch_spots()->void:
 	scene_view.scene_room=""
 	renderer.queue_redraw()
 
-func camera_target()->Vector2:
+func camera_target(foot:Vector2=drawn_hero)->Vector2:
 	var visible:=Vector2(960,540)/zoom_factor
-	var size:Vector2=Map.SIZE[room];var p:=drawn_hero-visible*.5-Vector2(0,54)
+	var size:Vector2=Map.SIZE[room];var p:=foot-visible*.5-Vector2(0,54)
 	if room=="tea" or room=="street":p=scene_walk.Front.frame(self,p)
 	if screen=="bank_hook":p=bank_hook.CENTRE-visible*.5
 	if screen=="ford":p+=Vector2(70*ford.direction,52)
