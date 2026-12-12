@@ -190,6 +190,8 @@ static func entries(g,id:String)->Array:
 	match id:
 		"rack":
 			var a:Array=[["擦干灯把，借火点灯","light"]] if g.fit.carried(w) and not w.lit else []
+			if w.lit and g.fit.carried(w) and g.world.get("home_stub",false):
+				a.append(["把灯搁下，照一照渡条","bench:read"])
 			if not w.hook:a.append(["拿起借用台上的长钩","borrow"])
 			a.append(["看台上的干布和火种","racklook"])
 			a.append(["接着拨水里的木鸭" if g.world.has("duck_current") else "用长钩拨木鸭过苇门","duck:open"])
@@ -355,6 +357,9 @@ static func run(g,a:String)->void:
 		"skip_echo":g.say("沈娘","你那一下我听到了。石片掠水是噗、噗，进洞又回过来一声。","柳桥下那两响可硬多了。你站到桥心，扶着栏听听。")
 		"showlamp":
 			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
+		"bench:read":
+			g.lamp_bench.open(g)
+			g.lamp_bench.read(g)
 		"light":g.lamp_bench.open(g)
 		"mounted":g.say("阿澄","旧灯还挂在纸坊的灯座上。要拿回来，得回那里。")
 		"reach":g.landing.invite(g,"阿澄","指尖还差半臂。我扶住石栏，木托又在那根横枝上磕了一下。","look")

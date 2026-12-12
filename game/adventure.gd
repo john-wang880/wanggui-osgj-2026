@@ -434,7 +434,9 @@ func _notification(what:int)->void:
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
-		lamp_bench.held=""
+		if screen=="lamp_bench":
+			lamp_bench.cancel()
+			renderer.queue_redraw()
 		if screen=="hail_scarf":hailing_scarf.paused=true;hailing_scarf.rest()
 		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
@@ -716,6 +718,9 @@ func _process(dt:float)->void:
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
 	if screen=="wick_glass" and (wick_glass.key_held or wick_glass.fading>0):
 		wick_glass.tick(self,dt)
+		renderer.queue_redraw()
+	if screen=="lamp_bench" and world.lit and lamp_bench.glow < 1.:
+		lamp_bench.tick(dt)
 		renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)

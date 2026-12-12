@@ -3,7 +3,12 @@ extends RefCounted
 static var BOARD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_bench.webp")
 const FABRIC:=preload("res://assets/swallow_cloth.png")
-const Light:=preload("res://room_light.gd")
+const Art := preload("res://bench_light.gd")
+const POP := preload("res://assets/charcoal_pop.wav")
+const RUSTLE := preload("res://assets/paper_rustle.wav")
+const TICKET := Vector2(172,238)
+const READ := Rect2(557,469,187,50)
+const GLASS := Rect2(364,182,185,175)
 const CLOSE:=Rect2(822,18,115,35)
 const CLOTH:=Vector2(224,327)
 const DROPS:=[Vector2(373,86),Vector2(456,21),Vector2(537,91)]
@@ -13,17 +18,37 @@ const ALL_DRY:=7
 const TAKE:=Rect2(756,473,171,43)
 const NAMES:=["台角的干布","提梁左侧","提梁顶上","提梁右侧","纸包里的火种","灯芯"]
 
+var picked := ""
+var start := Vector2.ZERO
+var glow := 0.
 var held:=""
 var at:=Vector2.ZERO
 var focus:=-1
 var message:=""
 
 func open(g)->void:
-	if not g.fit.carried(g.world) or g.world.lit:return
-	held=""
-	focus=-1
-	message=""
+	if not g.fit.carried(g.world):return
+	cancel()
+	glow = 1. if g.world.lit else 0.
 	g.screen="lamp_bench"
+
+func cancel() -> void:
+	message = ""
+	picked = ""
+	held = ""
+	focus = -1
+
+func has_ticket(g) -> bool:
+	return g.world.lit and g.ticket_light.source_at(g) == "lamp"
+
+func read(g) -> void:
+	if not has_ticket(g): return
+	cancel()
+	g.play_foley(RUSTLE)
+	g.ticket_light.open(g)
+
+func tick(dt: float) -> void:
+	glow = minf(1., glow + dt * 1.25)
 
 func dry(g)->int:
 	return clampi(int(g.world.get("lamp_handle_dry",0)),0,ALL_DRY)
@@ -53,6 +78,7 @@ func rub(g,previous:Vector2,current:Vector2)->void:
 		if nearest.distance_to(DROPS[i])<=20:mask|=1<<i
 	if mask==before:return
 	g.world["lamp_handle_dry"]=mask
+	if mask == ALL_DRY: picked = ""
 	message="提梁干了。右边纸包里的火种还红着。" if mask==ALL_DRY else "布上洇开一小块深色，提梁这头干了。"
 	g.persist()
 
@@ -73,54 +99,96 @@ func light(g)->void:
 	g.world.wick=true
 	g.world.lit=true
 	g.active="lamp"
+	picked = ""
+	glow = 0.
+	g.play_foley(POP)
 	message="灯芯亮了。提起来，光也跟着走。"
 	g.persist()
 
 func leave(g)->void:
-	held=""
+	cancel()
 	if g.world.lit:g.screen="walk"
 	else:g.choices("rack")
 
-func pointer(g,event:InputEventMouse,point:Vector2)->bool:
+func ticket_at(point: Vector2) -> bool:
+	return Rect2(-69,-51,138,102).has_point((point-TICKET).rotated(.16))
+
+func pointer(g, event: InputEventMouse, point: Vector2) -> bool:
 	if event is InputEventMouseMotion:
-		if held=="":
-			var hit:=-1 if g.world.lit else which(point)
-			if focus==hit:return false
-			focus=hit
+		if held == "":
+			var hit := -1 if g.world.lit else which(point)
+			if focus == hit: return false
+			focus = hit
 		else:
-			if held=="cloth":rub(g,at,point)
-			at=point
+			if held == "cloth": rub(g, at, point)
+			at = point
 		return true
-	if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT:return false
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT: return false
 	if event.pressed:
-		if CLOSE.has_point(point) or (g.world.lit and TAKE.has_point(point)):leave(g);return true
-		if g.world.lit:return false
-		focus=which(point)
+		if CLOSE.has_point(point) or (g.world.lit and TAKE.has_point(point)):
+			leave(g)
+			return true
+		start = point
+		if g.world.lit:
+			if not has_ticket(g): return false
+			if READ.has_point(point): read(g)
+			elif ticket_at(point):
+				held = "ticket"
+				at = point
+			else: return false
+			return true
+		focus = which(point)
+		# A second tap applies a tool. Hovering between taps never rubs
+		# the handle or carries a spark across the table.
+		if picked == "cloth" and focus in [1,2,3]:
+			rub(g,point,position_of(focus))
+			return true
+		if picked == "ember" and focus == 5:
+			held = "ember"
+			light(g)
+			return true
+		picked = ""
 		match focus:
 			0:
-				held="cloth"
-				at=point
-				message=""
-			4:lift_ember(g)
-			5:message="灯芯藏在罩里，捻头还是干的。"
-			1,2,3:message="手指沾了水。台角搭着块干布。"
-			_:return false
-	elif held=="cloth":
-		rub(g,at,point)
-		held=""
-	elif held=="ember":
-		if which(point)==5:light(g)
+				held = "cloth"
+				at = point
+				message = ""
+			4: lift_ember(g)
+			5: message = "灯芯藏在罩里，捻头还是干的。"
+			1,2,3: message = "手指沾了水。台角搭着块干布。"
+			_: message = ""
+	elif held == "cloth":
+		rub(g, at, point)
+		held = ""
+		if start.distance_to(point) < 9 and dry(g) != ALL_DRY:
+			picked = "cloth"
+			message = "干布拿好了。挨个擦掉提梁上的水珠。"
+	elif held == "ember":
+		if which(point) == 5: light(g)
 		else:
-			held=""
-			message="纸捻搁回了碟边，火头还在。"
-	else:return false
+			held = ""
+			if start.distance_to(point) < 9:
+				picked = "ember"
+				message = "纸捻着了。点一下罩里的棉芯。"
+			else: message = "纸捻搁回了碟边，火头还在。"
+	elif held == "ticket":
+		held = ""
+		if GLASS.has_point(point) or start.distance_to(point) < 9: read(g)
+		else: message = "挪到灯前，借着光，能看清纸里的纹路。"
+	else: return false
 	return true
 
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if g.world.lit:
-		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:leave(g)
+		if k == KEY_L: read(g)
+		elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:leave(g)
 		return
+	if picked != "" and k in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+		held = picked
+		picked = ""
+		focus = 5 if held == "ember" else next_drop(dry(g))
+		at = position_of(focus)
 	if k in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 		var step:=-1 if k in [KEY_LEFT,KEY_A] else 1
 		focus=posmod(focus+step,6) if focus>=0 else (5 if step<0 else 0)
@@ -157,47 +225,5 @@ func rag(view,center:Vector2)->void:
 	view.draw_polygon(flap,PackedColorArray([Color("#989e92")]),PackedVector2Array([uv[0],uv[1],Vector2(.35,.68),uv[4]]),FABRIC)
 	view.draw_polyline(PackedVector2Array([corners[1],center+Vector2(2,10),corners[4]]),Color("#d1c7a066"),1.4,true)
 
-func droplet(view,p:Vector2)->void:
-	var body:=PackedVector2Array([p+Vector2(0,-8),p+Vector2(4,-1),p+Vector2(4,3),p+Vector2(1,5),p+Vector2(-3,4),p+Vector2(-4,1)])
-	view.draw_colored_polygon(body,Color("#a5d1dce0"))
-	view.draw_line(p+Vector2(-2,-1),p+Vector2(0,-4),Color("#faf5dc"),1.8,true)
-
 func draw(view,g)->void:
-	view.draw_texture_rect(BOARD,Rect2(0,0,960,540),false)
-	var lit:bool=g.world.lit
-	if not lit:
-		var mask:=dry(g)
-		for i in 3:
-			if (mask & (1<<i))==0:droplet(view,DROPS[i])
-	if held!="cloth":rag(view,CLOTH)
-	if lit or held=="ember":
-		var tip:=WICK if lit else at
-		Light.wash(view,tip,Vector2(88,91) if lit else Vector2(18,19),0,Color(1,.58,.14,.45))
-		if lit:
-			view.draw_colored_polygon(PackedVector2Array([tip+Vector2(-4,0),tip+Vector2(-5,-7),tip+Vector2(1,-20),tip+Vector2(2,-11),tip+Vector2(5,-5),tip+Vector2(3,0)]),Color("#ffbd50"))
-			view.draw_line(tip+Vector2(0,-1),tip+Vector2(1,-9),Color("#fff1a3"),3,true)
-		else:
-			view.draw_line(tip+Vector2(24,23),tip,Color("#624b36"),4,true)
-			view.draw_circle(tip,3,Color("#ffb963"),true,-1,true)
-	if held=="cloth":rag(view,at)
-	view.draw_texture_rect(view.TITLE_SHADE,Rect2(0,0,410,73),false)
-	view.label_text(Vector2(30,46),"借用台",27,view.CREAM,true)
-	view.draw_rect(CLOSE,Color("#233732ed"))
-	view.center(CLOSE.get_center()+Vector2(0,6),"起身　Esc",15,view.CREAM)
-	if focus>=0 and not lit:
-		var target:=position_of(focus)
-		var label_pos:=Vector2(target.x+20,maxf(7,target.y-25))
-		view.draw_arc(target,18,2.0,4.8,17,Color("#f4d8a2"),1.5,true)
-		var width:float=view.SANS.get_string_size(NAMES[focus],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+19
-		view.draw_rect(Rect2(label_pos,Vector2(width,26)),Color("#293a33ed"))
-		view.label_text(label_pos+Vector2(9,18),NAMES[focus],15,view.CREAM)
-	view.rect(0,426,960,114,Color("#21342ffa"))
-	var words:=message
-	if words=="":words="提梁干了。纸包里的火种还亮着。" if dry(g)==ALL_DRY else "手一提，水从灯把上滴下来。"
-	view.label_text(Vector2(33,468),words,22,view.CREAM,true)
-	if lit:
-		view.draw_rect(TAKE,Color("#e7d4ac"))
-		view.center(TAKE.get_center()+Vector2(0,7),"提灯起身　E",17,Color("#2d4038"),true)
-	else:
-		var tip:="把火种拖到灯芯" if dry(g)==ALL_DRY else "拖动干布，擦过提梁上的水珠"
-		view.label_text(Vector2(34,511),tip+"　　　← → 选择　 E 动手",16,view.MINT)
+	Art.draw(view,g,self)

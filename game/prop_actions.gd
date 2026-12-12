@@ -73,7 +73,7 @@ static func medallion(v, g, p: Vector2) -> void:
 	v.draw_circle(p, 43, Color("#284643"), true, -1, true)
 	LIGHT.wash(v, p, Vector2(66,66), 0, Color("#f5ce8680"))
 	match action:
-		"light", "mounted": v.draw_texture_rect(LAMP, Rect2(p-Vector2(23,39), Vector2(46,78)), false)
+		"light", "mounted", "bench:read": v.draw_texture_rect(LAMP, Rect2(p-Vector2(23,39), Vector2(46,78)), false)
 		"racklook":
 			v.draw_set_transform(p, -.18, Vector2(.52,.52))
 			g.lamp_bench.rag(v,Vector2.ZERO)
