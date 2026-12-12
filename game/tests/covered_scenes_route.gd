@@ -108,6 +108,12 @@ func run() -> void:
 	await sample("shared_tea")
 	g.screen="walk"
 	g.enter("home",Vector2(391,825),0)
+	g.world["rail_sounds"]=[0,1,2]
+	g.fact("rail_pair")
+	g.fact("rail_song")
+	g.table_echo.open(g)
+	await sample("table_echo")
+	g.table_echo.leave(g)
 	g.rice.open(g)
 	await sample("rice_wrap")
 	g.rice.finish(g)

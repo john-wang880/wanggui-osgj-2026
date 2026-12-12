@@ -648,6 +648,7 @@ func overlay()->void:
 		"ticket_corner":g.stub.corner.draw(self,g)
 		"ferry_tickets":g.stub.draw(self,g)
 		"balsam_sow":g.seeds.draw_sow(self,g)
+		"table_echo":g.table_echo.Art.draw(self,g,g.table_echo)
 		"shared_tea":g.shared_tea.draw(self,g)
 		"tea_counter":g.tea_counter.draw(self,g)
 		"ford":g.ford.hud(self)

@@ -63,6 +63,7 @@ var piling_lines:=preload("res://piling_lines.gd").new()
 var piling:=preload("res://piling_rubbing.gd").new()
 var testimony:=preload("res://witness_chart.gd").new()
 var hoop:=preload("res://bridge_hoop.gd").new()
+var table_echo:=preload("res://table_echo.gd").new()
 var shared_tea:=preload("res://shared_tea.gd").new()
 var tea_counter:=preload("res://tea_counter.gd").new()
 var egret_run := preload("res://egret_run.gd").new()
@@ -421,6 +422,7 @@ func _notification(what:int)->void:
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
 		if screen=="balsam_sow":seeds.picked=false
 		if screen=="lattice_gate":lattice_gate.cancel(self)
+		if screen=="table_echo":table_echo.rest(self)
 		if screen=="shared_tea":shared_tea.rest(self)
 		if screen=="tea_counter":tea_counter.focus_lost(self)
 		if screen=="family_map":family_map.cancel()
@@ -773,6 +775,9 @@ func _process(dt:float)->void:
 		if screen=="eaves_garden":renderer.queue_redraw()
 	if screen=="piling_lines":piling_lines.tick(self,dt)
 	if screen=="piling_rubbing" and (piling.direction!=0 or piling.thread.held):piling.tick(self,dt);renderer.queue_redraw()
+	if screen=="table_echo" and (table_echo.playing>=0 or table_echo.phase>0.):
+		table_echo.tick(self,dt)
+		renderer.queue_redraw()
 	if screen=="shared_tea":shared_tea.tick(self,dt);renderer.queue_redraw()
 	if screen=="tea_counter":tea_counter.tick(self,dt);renderer.queue_redraw()
 	if screen=="walk" and punt.aboard(self):renderer.queue_redraw()
@@ -1709,6 +1714,11 @@ func _input(e:InputEvent)->void:
 	if screen=="witness_chart":
 		if e is InputEventMouse:testimony.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:testimony.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="table_echo":
+		if e is InputEventMouse:table_echo.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:table_echo.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="shared_tea":
