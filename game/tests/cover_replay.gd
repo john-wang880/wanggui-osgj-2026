@@ -95,6 +95,19 @@ func run() -> void:
 	await sample("lamp_marks")
 	g.lamp_bench.open(g)
 	await sample("lamp_bench")
+	g.world["home_stub"]=true
+	g.world.lit=true
+	g.ticket_light.open(g)
+	await sample("ticket_light")
+	g.screen="walk"
+	g.stub.open(g,"walk")
+	g.ticket_light.open(g)
+	await sample("ticket_light")
+	g.enter("home",g.stub.FOOT,1)
+	g.home_window.open(g)
+	g.ticket_light.open(g)
+	await sample("ticket_light")
+	g.enter("street",Vector2(516,720),0)
 	g.pocket.open(g)
 	await sample("bag")
 	g.Samples.browse(g)

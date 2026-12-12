@@ -510,6 +510,7 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	scene_walk.stop();scene_walk.hover_id="";handoff.cancel();prompts.reset()
 	greeting.clear();chosen_spot=""
 	testimony.pending = -1
+	ticket_light.pending = false
 	release_plank();knocking.end_listening();knocking.stop()
 	var family_enters:bool=target=="home" and world.get("rescued",false) and not world.get("father_home",false)
 	if target=="home" and world.get("rescued",false):world["father_home"]=true
@@ -820,6 +821,9 @@ func _process(dt:float)->void:
 				if guest >= 0 and point.id == testimony.PEOPLE[guest]:
 					testimony.pending = guest
 					alert("E  " + testimony.PROMPTS[guest], 3)
+				elif guide_note=="ticket_fibre" and point.id=="boatwoman" and ticket_light.may_ask(self):
+					ticket_light.pending = true
+					alert("E　问沈娘渡条里的鱼尾纹",3)
 				else: alert("已到 · "+route_name(),3)
 				guide_target="";guide_note="";refresh_open_hint();persist()
 		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
@@ -922,7 +926,10 @@ func prepare_options(id:String)->void:
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():
 			options.append(["把两张拓片并排看","compare_rubbings"])
 	if id=="mother" and room=="home" and notes.has("kite_span"):options.append(["问娘窗里有没有看见纸燕","kite_window"])
-	if id=="boatwoman" and room=="street" and notes.has("ticket_fibre"):options.append(["问沈娘渡条里的鱼尾纹","ticket_stock"])
+	if id=="boatwoman" and room=="street" and notes.has("ticket_fibre"):
+		var question := ["问沈娘渡条里的鱼尾纹","ticket_stock"]
+		if ticket_light.pending and ticket_light.may_ask(self): options.push_front(question)
+		else: options.append(question)
 	if id=="boatwoman" and room=="street" and notes.has("skipping_arch"):options.append(["问沈娘听得见桥洞里的水漂吗","skip_echo"])
 	if id=="boatwoman" and room=="street" and (notes.has("heel_quay") or notes.has("heel_walk_west")):
 		options.append(["问沈娘这行鞋印是谁的","heel_witness"])
@@ -950,6 +957,7 @@ func choices(id:String)->void:
 	Conversation.prepare(self)
 	screen="interact";focus=0
 	testimony.focus_topic(self, id)
+	if id=="boatwoman": ticket_light.pending=false
 func travel(id:String)->void:
 	if room=="court" and not str(world.get("yard_load","")).is_empty():
 		alert("手上还托着染坊的东西。我得先安顿好。");return
@@ -1489,6 +1497,7 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="ticket_light":
+		if e is InputEventMouseMotion and ticket_light.grip=="": return
 		if e is InputEventMouse:ticket_light.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:ticket_light.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
