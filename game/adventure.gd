@@ -14,6 +14,7 @@ var window_study:=preload("res://window_study.gd").new()
 var home_window:=preload("res://home_window.gd").new()
 var net_mend:=preload("res://net_mend.gd").new()
 var reed_hide:=preload("res://reed_hide.gd").new()
+var petal_press:=preload("res://petal_press.gd").new()
 var paper_current:=preload("res://paper_current.gd").new()
 var paper_boat:=preload("res://paper_boat.gd").new()
 var steamer:=preload("res://carp_steamer.gd").new()
@@ -436,6 +437,7 @@ func _notification(what:int)->void:
 		if screen=="cat_greeting":cat_greeting.focus_lost()
 		if screen=="cat_stool":cat_stool.dragging=false;cat_stool.restore(self)
 		if screen=="paper_boat":paper_boat.drop_grip(self);renderer.queue_redraw()
+		if screen=="petal_press":petal_press.cancel();renderer.queue_redraw()
 		if screen=="paper_current":paper_current.rest(self);renderer.queue_redraw()
 		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
@@ -829,6 +831,7 @@ func _process(dt:float)->void:
 	if screen=="skiff_fieldbook":fieldbook.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
 	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
+	if screen=="petal_press":petal_press.tick(self,dt)
 	if screen=="paper_current" and paper_current.moving():
 		paper_current.tick(self,dt)
 		renderer.queue_redraw()
@@ -1374,6 +1377,7 @@ func journal_key(k: Key) -> void:
 	elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 	elif journal_page==1 and k==KEY_O:Chart.depart(self)
 	elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+	elif k==KEY_V and petal_press.entry(self):petal_press.open(self)
 	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
@@ -1888,6 +1892,9 @@ func _input(e:InputEvent)->void:
 	if screen=="reed_hide" and e is InputEventMouse:
 		reed_hide.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="petal_press" and e is InputEventMouse:
+		if petal_press.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+		get_viewport().set_input_as_handled();return
 	if screen=="paper_current" and e is InputEventMouse:
 		if e is InputEventMouseButton or paper_current.down.is_finite():
 			paper_current.pointer(self,e,renderer.make_input_local(e).position)
@@ -2077,6 +2084,7 @@ func _input(e:InputEvent)->void:
 	if screen=="home_window":home_window.key(self,k);return
 	if screen=="net_mend":net_mend.key(self,k);return
 	if screen=="reed_hide":reed_hide.key(self,k);return
+	if screen=="petal_press":petal_press.key(self,k);return
 	if screen=="paper_current":paper_current.key(self,k);renderer.queue_redraw();return
 	if screen=="paper_boat":paper_boat.key(self,k);return
 	if screen=="west_catch":west_catch.key(self,k);return

@@ -574,6 +574,7 @@ func overlay()->void:
 		"net_mend":g.net_mend.draw(self,g)
 		"reed_hide":g.reed_hide.draw(self,g)
 		"paper_boat":g.paper_boat.draw(self,g)
+		"petal_press":g.petal_press.draw(self,g)
 		"paper_current":g.paper_current.draw(self,g)
 		"west_catch":g.west_catch.draw(self,g)
 		"bridge_trial":g.bridge_trial.draw(self,g)

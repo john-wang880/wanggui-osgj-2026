@@ -51,7 +51,8 @@ func actions(g) -> Array:
 	if g.piling.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   展开拓片"))
 	elif g.testimony.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   摊开见闻图"))
 	var album: Rect2 = g.fieldbook.ALBUM_BUTTON
-	if g.float_sketchbook.journal(g):out.append(action(album,KEY_V,"V   摊开行水画"))
+	if g.petal_press.entry(g):out.append(action(album,KEY_V,"V   看花瓣鱼" if g.world.get("petal_ink",false) else "V   摆一尾鱼"))
+	elif g.float_sketchbook.journal(g):out.append(action(album,KEY_V,"V   摊开行水画"))
 	elif g.family_letter.journal_entry(g):out.append(action(album,KEY_V,"V   平安家书"))
 	elif g.fieldbook.journal_entry(g):out.append(action(album,KEY_V,"V   白鹭小像"))
 	elif not g.Notebook.related(g.notes,id).is_empty():out.append(action(album,KEY_R,"R   对照两页"))

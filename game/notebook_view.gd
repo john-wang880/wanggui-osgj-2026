@@ -50,6 +50,12 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="petal_boat" and g.world.get("petal_ink",false):
+		var petals:Array=g.petal_press.restore(g)
+		if not petals.has(-1):
+			draw_texture_rect(g.piling.PAPER,card,false,Color("#fffaeb"))
+			g.petal_press.art.fish(self,petals,2.,card.get_center()+Vector2(20,4),.405)
+			return
 	if id in ["petal_boat","caught_paper"]:
 		var pool = g.paper_current
 		var tex:Texture2D=pool.POOL

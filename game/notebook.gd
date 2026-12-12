@@ -276,6 +276,9 @@ static func text_for(g,id:String)->String:
 	if id=="scarf_berth":
 		var who:="菜船阿婆" if int(g.world.get("scarf_boat_kind",0))==0 else "竹行船工"
 		return "我把红手巾挥了一个来回，"+who+"横住桨等着。我把手巾往石阶一带，船头就转向了西渡低阶。"
+	if id=="petal_boat" and g.world.get("petal_ink",false):
+		var body:int=g.petal_press.restore(g)[0]
+		if body>=0:return "豆子说，小鱼也要分一瓣花。我挑了"+["粉红","杏黄","胭脂红"][body]+"的那一瓣做鱼身，把另两瓣摆成翘起来的尾巴。"
 	if id=="paper_boat" and g.world.has("paper_boat_face"):
 		return "我和豆子一人牵着一头，把鱼纹纸撑成了船。小鱼贴在外侧船舷上。" if g.world.paper_boat_face=="outside" else "我和豆子一人牵着一头，把鱼纹纸撑成了船。他低下头，在船肚里找到了那尾鱼。"
 	if id=="egret_drawing":
