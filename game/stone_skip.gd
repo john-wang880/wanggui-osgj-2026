@@ -11,6 +11,9 @@ const FOOT:=Vector2(428,462)
 const PROP:=Rect2(407,447,38,17)
 const HAND:=Vector2(265,449)
 const BRIDGE:=18.0
+const GRAVITY:=9.81
+const LAUNCH_HEIGHT:=.5
+const Sight:=preload("res://skip_sight.gd")
 const SHELF:=[Vector2(75,493),Vector2(179,494),Vector2(273,491)]
 const NAMES:=["薄青片","扁白片","圆黄石"]
 const WIDTH:=[87.,76.,53.]
@@ -53,8 +56,28 @@ func record(g)->void:
 func distance_fraction(z:float)->float:
 	return (z/(z+6.8))/(BRIDGE/(BRIDGE+6.8))
 
+func project(z:float, heading:float)->Vector2:
+	return HAND+Vector2(heading-HAND.x,206-HAND.y)*distance_fraction(z)
+
 func surface(z:float)->Vector2:
-	return HAND+Vector2(bearing-HAND.x,206-HAND.y)*distance_fraction(z)
+	return project(z,bearing)
+
+func under_arch(x:float)->bool:
+	return x>=405. and x<=762.
+
+func first_depth(y:float)->float:
+	var up:=release_rise(y)
+	return release_speed(y)*(up+sqrt(up*up+2.*GRAVITY*LAUNCH_HEIGHT))/GRAVITY
+
+func first_splash()->Vector2:
+	return project(first_depth(aim.y),bearing_at(aim))
+
+func sinks(down:float,forward:float)->bool:
+	return down/forward>[.52,.34,.13][selected] or forward<[5.1,6.1,7.][selected]
+
+func plunges()->bool:
+	var up:=release_rise(aim.y)
+	return sinks(sqrt(up*up+2.*GRAVITY*LAUNCH_HEIGHT),release_speed(aim.y))
 
 func bearing_at(at:Vector2)->float:
 	return clampf(HAND.x+(at.x-HAND.x)*243/maxf(40,HAND.y-at.y),-70,1090)
@@ -65,7 +88,7 @@ func release_rise(y:float)->float:return -.65+clampf((184-y)/72,0,1)*3.8
 func cast(g)->void:
 	if flying or (boat.active and boat.arrived):return
 	if boat.active:boat.cast(self)
-	rest();depth=0;height=.50
+	rest();depth=0;height=LAUNCH_HEIGHT
 	speed=release_speed(aim.y)
 	rise=release_rise(aim.y)
 	bearing=bearing_at(aim) if not boat.active else HAND.x+(aim.x-HAND.x)*243./(HAND.y-aim.y)
@@ -82,29 +105,34 @@ func finish(g)->void:
 	if boat.active:return
 	record(g)
 	if passed:words="越过桥影，石拱里又回了一声。"
-	elif skips>0:words="石片在水上弹了%d下，最后一圈慢慢散了。"%skips
+	elif skips>0:words="还差一点。往远处拖，让它多跳几下。"
 	elif selected==2:words="咕咚。黄石沉得快，摸一片边缘薄的试试。"
 	else:words="只开了一圈水纹。把薄边放平，再往远处掷。"
 
 func travel(g,dt:float)->void:
 	var old:=depth
-	depth+=speed*dt
-	rise-=9.81*dt;height+=rise*dt
+	# Split the step at the actual contact. Aim, wake and bounce share one trajectory.
+	var hit:=height+(rise-.5*GRAVITY*dt)*dt<=0.
+	var step:=dt
+	if hit:step=clampf((rise+sqrt(rise*rise+2.*GRAVITY*height))/GRAVITY,0.,dt)
+	depth+=speed*step
+	height+=(rise-.5*GRAVITY*step)*step
+	rise-=GRAVITY*step
 	if old<BRIDGE and depth>=BRIDGE:
-		if bearing<405 or bearing>762:
+		if not under_arch(bearing):
 			depth=BRIDGE;touch(g,true);finish(g);words="碰上了桥脚。再偏向拱洞里面一点。";return
 		if skips>0:
 			passed=true;g.play_foley(ECHO)
 			if not boat.active and not g.notes.has("skipping_arch"):g.fact("skipping_arch");g.persist()
-	if height>0:return
+	if not hit:return
 	height=0
-	var slope:float=-rise/speed
-	var sink:bool=slope>[.52,.34,.13][selected] or speed<[5.1,6.1,7.][selected]
+	var sink:=sinks(-rise,speed)
 	touch(g,sink)
 	if sink:finish(g);return
 	skips+=1;height=.004
 	rise=minf(-rise*.64+.65,2.9)*[1.,.88,.64][selected]
 	speed*=[.85,.72,.54][selected]
+	if dt>step:travel(g,dt-step)
 
 func tick(g,dt:float)->void:
 	if paused:return
@@ -183,9 +211,7 @@ func ring(v,at:Vector2,rx:float,opacity:float)->void:
 
 func draw(v,g)->void:
 	v.draw_texture_rect(BANK,Rect2(0,0,960,540),false)
-	g.testimony.button(v,BACK,"Esc  收船" if boat.active else "Esc  起身")
-	if not boat.active and not flying:
-		boat.shelf(v);g.testimony.button(v,boat.INVITE,"G　用水漂送纸船")
+	Sight.bank(v,g,self)
 	if boat.active:boat.field(v,self)
 	for r in ripples:
 		var t:float=r.age;var scale_:float=r.size
@@ -206,21 +232,5 @@ func draw(v,g)->void:
 		v.draw_line(old,where,Color("#fff5cb9e"),maxf(1.1,3*scale_),true)
 		stone(v,selected,where,maxf(7,32*scale_),false)
 	elif show_aim and not boat.active:
-		ring(v,aim,13,.92)
-		var along:=HAND.direction_to(aim)
-		for j in 4:
-			var p:=HAND+along*(15+j*11)
-			v.draw_line(p,p+along*4,Color("#f2eac9b0"),2,true)
-	for i in 3:
-		var s:Vector2=SHELF[i]
-		stone(v,i,s+Vector2(-5,4),WIDTH[i]*.8)
-		if not ((grip or flying) and selected==i):stone(v,i,s,WIDTH[i])
-		v.center(s+Vector2(0,34),str(i+1)+"  "+NAMES[i],14,Color("#433c30"),selected==i)
-		if i==selected:v.draw_line(s+Vector2(-24,39),s+Vector2(24,39),Color("#a65535"),2,true)
-	if boat.active:boat.footer(v,g,self);return
-	var tip:=words if words!="" else ("松手，把石片贴着水掷出去。" if grip else "从阶上拣一片，拖向水面松手。")
-	if flying:tip="石片轻轻点了%d下水。"%skips if skips else ""
-	if tip!="":v.label_text(Vector2(365,503),tip,17,Color("#42392e"),true)
-	v.label_text(Vector2(366,526),"方向键瞄准　 空格掷出",14,Color("#554a37"))
-	var best:=int(g.world.get("skip_best",0))
-	if best>0:v.label_text(Vector2(780,525),"最多连弹 %d 下"%best,15,Color("#684f35"))
+		Sight.guide(v,self)
+	Sight.ledge(v,g,self)

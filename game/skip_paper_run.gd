@@ -43,9 +43,7 @@ func cast(stones)->void:
 	var low:=101.;var high:=429.
 	for i in 14:
 		var y:=(low+high)*.5
-		var rise:float=stones.release_rise(y)
-		var time:=(rise+sqrt(rise*rise+9.81))/9.81
-		var z:float=time*stones.release_speed(y)
+		var z:float=stones.first_depth(y)
 		var landing_y:float=lerpf(stones.HAND.y,206.,stones.distance_fraction(z))
 		if landing_y<cursor.y:low=y
 		else:high=y
