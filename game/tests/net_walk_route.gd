@@ -50,6 +50,11 @@ func run()->void:
 	tap(KEY_E)
 	check(g.guided_spot().get("id","")=="scoop_post","go to the correct end of the rope")
 	await reenter()
+	var nav=g.minimap.walking_route
+	nav.configure(g)
+	var fast:PackedVector2Array=nav.early_path(g,g.guided_spot())
+	check(fast.size()>1 and nav.valid_path(g,fast),"a clear walk to the rope before the street grid is ready")
+	print("WEST_ROUTE ",fast)
 	follow("scoop_post")
 	check(g.screen=="walk" and not g.world.lamp,"no automatic haul")
 	await capture("post")

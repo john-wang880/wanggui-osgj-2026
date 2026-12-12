@@ -2,6 +2,7 @@ extends RefCounted
 
 static var QUAY: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/net_haul_quay.webp")
+const Ink:=preload("res://towline_ink.gd")
 const FERRY_HAND:=preload("res://assets/ferrier_grip.webp")
 const NEAR_HAND:=preload("res://assets/acheng_grip.webp")
 const TRAY:=preload("res://assets/netted_lamp.webp")
@@ -21,6 +22,9 @@ var depth:=START
 var angle:=0.0
 var moving_from:=START
 var glide:=1.0
+var foul:=-1
+var hover:=Vector2(-1,-1)
+var grip_side:=1
 var gripping:=false
 var grip_offset:=0.0
 var words:=""
@@ -38,6 +42,13 @@ var creaked:=false
 
 func near_hand()->Vector2:
 	return grab+along*travel if hauling else PALM+Vector2(4,5)*angle/78.
+
+# Work in the tilted plane of the wood so either hand can steer it.
+func end_at(p:Vector2)->int:
+	var local:=frame(shown_depth(),angle).affine_inverse()*p
+	if knot().distance_to(p)<42.:return 1
+	if absf(local.x)<48 or absf(local.x)>166. or absf(local.y)>52.:return 0
+	return -1 if local.x<0 else 1
 
 func line_grip(p:Vector2)->bool:
 	var hand:=near_hand()
@@ -58,7 +69,8 @@ func slide_to(target:float)->bool:
 	target=clampf(target,BANK,START)
 	for i in ceili(absf(target-depth)):
 		var next:=move_toward(depth,target,1.)
-		if blocked(next,angle):return false
+		foul=touching(next,angle)
+		if foul>=0:return false
 		depth=next
 	return true
 
@@ -82,8 +94,11 @@ func draw_line_in(g,distance:float)->void:
 func rest_hand()->void:
 	hauling=false;manual_keys=false;gripping=false;travel=0.
 
+func ready_to_lift()->bool:
+	return hauling and at_start<=BANK+.1 and travel>65. and absf(angle)<=16.
+
 func release_line(g,finish:bool)->void:
-	var lift:=finish and at_start<=BANK+.1 and travel>65. and absf(angle)<=16.
+	var lift:=finish and ready_to_lift()
 	rest_hand()
 	if lift:
 		g.fact("paired_haul");g.landing.land(g);g.landing.advance(g,2)
@@ -96,6 +111,7 @@ func open(g)->void:
 	angle=clampf(float(saved.get("angle",0)),-78,78)
 	if blocked(depth,angle):depth=START
 	moving_from=depth;glide=1;rest_hand();words=""
+	foul=-1;hover=Vector2(-1,-1)
 	g.screen="net_haul";g.moving=false
 
 func keep(g)->void:
@@ -111,20 +127,24 @@ func frame(y:float,degrees:float)->Transform2D:
 func knot()->Vector2:return frame(shown_depth(),angle)*Vector2(146,0)
 
 func blocked(y:float,degrees:float)->bool:
+	return touching(y,degrees)>=0
+
+func touching(y:float,degrees:float)->int:
 	var inverse:=frame(y,degrees).affine_inverse()
-	for p:Vector2 in POSTS:
-		var local:=inverse*p
-		if Geometry2D.is_point_in_polygon(local,PackedVector2Array(OUTLINE)):return true
+	for post in POSTS.size():
+		var local:Vector2=inverse*POSTS[post]
+		if Geometry2D.is_point_in_polygon(local,PackedVector2Array(OUTLINE)):return post
 		for i in OUTLINE.size():
 			var nearest:=Geometry2D.get_closest_point_to_segment(local,OUTLINE[i],OUTLINE[(i+1)%OUTLINE.size()])
-			if local.distance_squared_to(nearest)<24*24:return true
-	return false
+			if local.distance_squared_to(nearest)<24*24:return post
+	return -1
 
 func turn(g,target:float,write:bool)->void:
 	target=clampf(target,-78,78)
 	for i in ceili(absf(target-angle)):
 		var next:=move_toward(angle,target,1)
-		if blocked(depth,next):
+		foul=touching(depth,next)
+		if foul>=0:
 			words="木边已经抵住桩了。让沈娘稍稍回缆，留出掉头的地方。";break
 		angle=next;words=""
 	if write:keep(g)
@@ -164,6 +184,7 @@ func pointer_angle(p:Vector2)->float:
 	return rad_to_deg(atan2(delta.y/FLAT,delta.x))
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	hover=p
 	if hauling:
 		if manual_keys:return
 		if e is InputEventMouseMotion:draw_line_in(g,(p-grab).dot(along))
@@ -171,7 +192,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			draw_line_in(g,(p-grab).dot(along));release_line(g,true)
 		return
 	if gripping and (e is InputEventMouseMotion or e is InputEventMouseButton and not e.pressed):
-		if p.distance_to(Vector2(MIDDLE,shown_depth()))>20:turn(g,pointer_angle(p)+grip_offset,false)
+		if p.distance_to(Vector2(MIDDLE,shown_depth()))>20:turn(g,wrapf(pointer_angle(p)+grip_offset,-180.,180.),false)
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
 		if gripping:gripping=false;keep(g)
@@ -179,7 +200,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if EXIT.has_point(p):key(g,KEY_ESCAPE)
 	elif PULL.has_point(p):stroke(g,true)
 	elif GIVE.has_point(p):stroke(g,false)
-	elif knot().distance_to(p)<42:
+	elif end_at(p)!=0:
+		grip_side=end_at(p)
 		glide=1;grip_offset=angle-pointer_angle(p);gripping=true
 	elif line_grip(p):grasp(p,false)
 
@@ -196,6 +218,7 @@ func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color)->void:
 
 func draw(v,g)->void:
 	v.draw_texture_rect(QUAY,Rect2(0,-35,960,540),false)
+	Ink.waterline(v)
 	var y:=shown_depth()
 	var hull:=frame(y,angle)
 	var left:Vector2=hull*Vector2(-140,3)
@@ -222,18 +245,4 @@ func draw(v,g)->void:
 	v.draw_set_transform(hand,PI,Vector2.ONE)
 	v.draw_texture_rect(NEAR_HAND,Rect2(-100,-77,121,105),false)
 	v.draw_set_transform(Vector2.ZERO)
-	v.draw_arc(right,8,-2.5,2,16,Color("#94c5bc"),2,true)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,335,69),false)
-	v.label_text(Vector2(28,44),"西渡 · 两股网缆",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#253b35ef"));v.center(EXIT.get_center()+Vector2(0,6),"起身  Esc",15,v.CREAM)
-	v.rect(0,427,960,113,Color("#263b33"))
-	var line:=words
-	if line=="":line="这头的缆在我手里。沈娘扶着另一头，两根桩中间刚好能过。"
-	v.label_text(Vector2(29,464),line,18,v.CREAM)
-	if hauling:
-		v.label_text(Vector2(29,507),"W / S 收放，F 松手" if manual_keys else "顺着缆往身边收，松手换一把",16,v.MINT)
-		return
-	v.label_text(Vector2(29,507),"拖绳收放　·　拖蓝结转向　·　F 握缆　← → 转向",15,v.MINT)
-	v.draw_rect(PULL,Color("#dfc093"))
-	v.center(PULL.get_center()+Vector2(0,6),"一起提灯  E" if depth<=BANK+.1 else "唤沈娘收缆  E",16,Color("#29392e"))
-	v.draw_rect(GIVE,Color("#3c5245"));v.center(GIVE.get_center()+Vector2(0,6),"回一段缆  S",15,v.CREAM)
+	Ink.draw(v,self,left,right)

@@ -204,6 +204,14 @@ func early_path(g, b: Dictionary) -> PackedVector2Array:
 			var spot: Vector2 = b.p.move_toward(g.hero,distance)
 			if not can_use_here(g,spot,b.p,b.id) or not foot_ok(g,spot): continue
 			if clear_line(g,g.hero,spot): return PackedVector2Array([g.hero,spot])
+	# The mooring post lies just outside the short straight-line search
+	# from the front door. Try a clear lane past the ferrier first.
+	if g.room=="street" and b.id=="scoop_post" and g.hero.distance_squared_to(b.p)<480*480:
+		for distance in [25.,0.]:
+			var landing:Vector2=b.p.move_toward(g.hero,distance)
+			if not can_use_here(g,landing,b.p,b.id) or not foot_ok(g,landing):continue
+			var fast:=links.short_path(g,g.hero,landing,people)
+			if not fast.is_empty():return fast
 	if g.room in ["home", "tea"]:
 		var foot: Vector2 = b.p.move_toward(g.hero, 46)
 		if can_use_here(g, foot, b.p, b.id) and clear_line(g, g.hero, foot):

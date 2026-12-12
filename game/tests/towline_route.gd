@@ -1,0 +1,67 @@
+extends "res://tests/hand_haul_route.gd"
+
+func tip(n,side:int,degrees:float)->Vector2:
+	return n.frame(n.shown_depth(),degrees)*Vector2(105*side,0.)
+
+func pivot(n,side:int,to:float)->void:
+	mouse(tip(n,side,n.angle),true)
+	check(n.gripping and n.grip_side==side,"take the selected end of the board")
+	lift_at(tip(n,side,to))
+	mouse(tip(n,side,to),false)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0]
+	graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("twin-%d.cfg"%Time.get_ticks_usec())
+	spawn()
+	pick("水街片段")
+	pick("两股缆过桩")
+	use("scoop_post")
+	tap(KEY_E)
+	var n=g.net_haul
+	g._process(.5)
+	check(g.screen=="net_haul" and n.end_at(Vector2(481,350))==0,"the lantern is not a handle")
+	await capture("start")
+	mouse(tip(n,-1,0),true)
+	lift_at(tip(n,-1,6))
+	check(absf(n.angle-6.)<.2,"left tip crosses the angle seam without flipping the board")
+	lift_at(tip(n,-1,-9))
+	check(absf(n.angle+9.)<.2,"cross back")
+	await capture("grip")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	mouse(tip(n,-1,-45),false)
+	check(not n.gripping and absf(n.angle+9.)<.2,"lost pointer cannot turn the board")
+	pivot(n,1,0.)
+	check(absf(n.angle)<.2,"right tip turns too")
+	for i in 3:tap(KEY_E)
+	g._process(.5)
+	check(n.foul>=0 and not n.blocked(n.depth,n.angle),"stop at the post")
+	await capture("post")
+	tap(KEY_S)
+	g._process(.5)
+	check(n.foul==-1,"give a little rope to clear the jam")
+	pivot(n,-1,-70.)
+	check(absf(n.angle+70.)<.2,"turn from the far end")
+	await capture("slant")
+	for i in 6:
+		tap(KEY_E)
+		g._process(.5)
+	check(n.depth==n.BANK and not g.world.lamp,"reach the stone step")
+	pivot(n,1,0.)
+	check(absf(n.angle)<.2,"ease the board flat at the edge")
+	tap(KEY_F)
+	for i in 6:tap(KEY_W)
+	check(n.ready_to_lift() and not g.world.lamp,"both people have a grip")
+	await capture("lift")
+	tap(KEY_F)
+	check(g.world.lamp and g.notes.count("paired_haul")==1 and not FileAccess.file_exists(chapter_file),"finish together in just this chapter")
+	g.hush()
+	g.writer.poll(true)
+	await create_timer(.2).timeout
+	cleanup()
+	await create_timer(.2).timeout
+	print("TOWLINE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
