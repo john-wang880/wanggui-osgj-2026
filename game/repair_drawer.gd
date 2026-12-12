@@ -18,12 +18,22 @@ const CELLS:=[Rect2(65,55,495,394),Rect2(595,56,278,173),Rect2(595,267,278,185)]
 const SAMPLE:=Vector2(294,271)
 const PATCH:=Vector2(291,255)
 const LEAVE:=Rect2(825,15,115,34)
-const TURN:=Rect2(656,461,125,47)
-const PRESS:=Rect2(789,461,146,47)
+const TURN:=Rect2(656,479,125,47)
+const PRESS:=Rect2(789,479,146,47)
 const NAMES:=["擦灯布","旧剪子","一角薄纸"]
-const EDGE:=[Vector2(-83,-14),Vector2(-70,-44),Vector2(-39,-66),Vector2(-13,-75),Vector2(15,-77),Vector2(44,-68),Vector2(65,-51),Vector2(79,-25),Vector2(84,-2),Vector2(78,30),Vector2(64,52),Vector2(34,68),Vector2(3,76),Vector2(-29,72),Vector2(-57,61),Vector2(-75,41),Vector2(-83,15),Vector2(-83,-14)]
+const EDGE:=[
+	Vector2(-86,3),Vector2(-84,-9),Vector2(-79,-23),Vector2(-73,-34),Vector2(-70,-41),
+	Vector2(-59,-49),Vector2(-47,-60),Vector2(-40,-62),Vector2(-32,-63),Vector2(-27,-70),
+	Vector2(-13,-74),Vector2(3,-77),Vector2(19,-78),Vector2(27,-74),Vector2(46,-69),
+	Vector2(56,-62),Vector2(65,-50),Vector2(74,-42),Vector2(79,-33),Vector2(83,-18),
+	Vector2(85,-3),Vector2(82,10),Vector2(78,19),Vector2(76,34),Vector2(66,45),
+	Vector2(56,56),Vector2(47,64),Vector2(34,69),Vector2(19,74),Vector2(2,77),
+	Vector2(-9,76),Vector2(-25,72),Vector2(-46,67),Vector2(-57,63),Vector2(-67,53),
+	Vector2(-73,45),Vector2(-79,39),Vector2(-83,26),Vector2(-84,14),Vector2(-86,3),
+]
 const DENT:=[Vector2(-22,20),Vector2(-9,21),Vector2(6,20),Vector2(23,15),Vector2(37,7),Vector2(47,-8),Vector2(49,-15)]
 static var masks:Array[BitMap]=[]
+var fit:=preload("res://pattern_fit.gd").new()
 var keyboard:=false
 var landed:=Vector2.ZERO
 var pos:Array=[]
@@ -122,30 +132,36 @@ func compare(g,from:String)->void:
 	g.screen="repair_fit"
 
 func snapshot(g)->void:
-	g.world["lamp_pattern_fit"]={"at":landed if grip>=0 else at,"angle":angle}
+	g.world["lamp_pattern_fit"]={"at":landed if grip>=0 else at,"angle":fit.initial if grip>=0 else angle}
 
 func cancel(g)->void:
-	if g.screen=="repair_fit" and grip>=0:at=landed
+	if g.screen=="repair_fit" and grip>=0:at=landed;angle=fit.initial
 	grip=-1
 
 func keep_fit(g)->void:
 	snapshot(g);g.persist()
 
 func leave(g)->void:
-	if g.screen=="repair_fit":keep_fit(g)
+	if g.screen=="repair_fit":cancel(g);keep_fit(g)
 	grip=-1;g.screen="walk" if g.screen=="repair_drawer" else origin
 
 func press(g)->void:
 	grip=-1
-	if at.distance_to(PATCH)>13:
+	if not fit.near_edge(self):
 		words="纸上的轮廓碰不到铜边。托住纸，把两道边线叠到一起。";keep_fit(g);return
-	if absf(wrapf(angle,-PI,PI))>.105:
+	if not fit.near_mark(self):
 		words="铜边快合上了，弯痕还朝着另一头。把纸转过来。";keep_fit(g);return
 	at=PATCH;angle=0.;g.world.identified=true;g.fact("owner");g.fact("lamp_pattern_fit")
 	keep_fit(g);g.play_foley(g.landing.METAL)
-	g.say("阿澄","这儿缺一小角，纸上也缺一小角。连我敲歪的那道印都合上了。","爹的灯回来了。是谁把它落在水上的？" if not g.world.get("met_father",false) else "上回是我扶着灯，爹让我自己落的锤。")
+	g.source="lamp_detail"
+	g.last_action="dent"
+	var memory:bool=g.world.get("met_father",false) or g.told.get("showed_lamp",false)
+	g.say("阿澄","这儿缺一小角，纸上也缺一小角。连我敲歪的那道印都合上了。","爹说，敲歪了也好。往后满河的灯，我一眼就能认出咱家的。" if memory else "爹的灯回来了。是谁把它落在水上的？")
 
 func key(g,k:Key,echo:bool)->void:
+	if g.screen=="repair_fit" and grip>=0:
+		if k in [KEY_ESCAPE,KEY_Q]:cancel(g)
+		return
 	keyboard=true
 	var arrow:=Vector2.ZERO
 	match k:
@@ -160,7 +176,7 @@ func key(g,k:Key,echo:bool)->void:
 	if g.screen=="repair_paper":return
 	if g.screen=="repair_fit":
 		if arrow!=Vector2.ZERO:at=(at+arrow*9.).clamp(Vector2(61,62),Vector2(895,394));words=""
-		elif not echo and k==KEY_R:angle=wrapf(angle+PI/6,-PI,PI);words="";keep_fit(g)
+		elif not echo and k==KEY_R:fit.turn(self);keep_fit(g)
 		elif not echo and k in [KEY_SPACE,KEY_ENTER,KEY_E]:press(g)
 		return
 	if grip>=0 and arrow!=Vector2.ZERO:at=(at+arrow*22.).clamp(Vector2(48,50),Vector2(902,443));return
@@ -176,7 +192,8 @@ func key(g,k:Key,echo:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseMotion:
-		if grip>=0 and not keyboard:at=(p+offset).clamp(Vector2(45,39),Vector2(915,444))
+		if g.screen=="repair_fit" and grip>=0:fit.move(self,p)
+		elif grip>=0 and not keyboard:at=(p+offset).clamp(Vector2(45,39),Vector2(915,444))
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed and LEAVE.has_point(p):leave(g);return
@@ -193,10 +210,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if e.pressed:
 			if TURN.has_point(p):key(g,KEY_R,false)
 			elif PRESS.has_point(p):press(g)
-			elif Rect2(-116,-102,232,204).has_point((p-at).rotated(-angle)):
-				landed=at;grip=2;offset=at-p;words=""
-		elif grip>=0:
-			grip=-1;keep_fit(g)
+			else:fit.start(self,p)
+		elif grip>=0:fit.release(g,self,p)
 		return
 	if e.pressed:
 		if Art.TAKE.has_point(p):key(g,KEY_E,false);return
@@ -236,22 +251,5 @@ func paint_tool(v,i:int,p:Vector2)->void:
 	v.draw_texture_rect(TOOLS[i],box,false)
 
 func draw(v,g)->void:
-	var drawer:bool=g.screen=="repair_drawer"
-	var fitting:bool=g.screen=="repair_fit"
-	if drawer:Art.draw(v,g,self);return
-	if fitting:
-		v.draw_texture_rect_region(g.lamp_marks.BACK,Rect2(0,0,960,540),g.lamp_marks.BACK_CROP)
-		paper(v,at,angle,1.,true)
-	else:
-		v.draw_texture_rect(DRAWER,Rect2(0,0,960,540),false);paper(v,Vector2(459,253),-.065,1.83)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,404,80),false)
-	v.label_text(Vector2(25,46),"拿纸样对灯底" if fitting else ITEM,27,v.CREAM,true)
-	g.testimony.button(v,LEAVE,"Esc  收起")
-	v.draw_rect(Rect2(0,448,960,92),Color("#25382ff3"))
-	var line:=words
-	if line=="" and fitting:line="铜边有个瘪角。纸样上的弯痕也歪向一边。"
-	if line=="":line="这是上回修灯的纸样。找到灯以后，把纸铺在灯底再看看。"
-	v.label_text(Vector2(27,482),line,17,v.CREAM,true)
-	if fitting:
-		v.label_text(Vector2(27,516),"拖着纸样找铜边　·　方向键微调",15,v.MINT)
-		g.testimony.button(v,TURN,"R  转纸");g.testimony.button(v,PRESS,"E  按住看")
+	if g.screen=="repair_drawer":Art.draw(v,g,self)
+	else:fit.draw(v,g,self)
