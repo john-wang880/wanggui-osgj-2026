@@ -215,12 +215,9 @@ func passing_words()->void:
 	var y:=clampf(speak_at.y-139-height,9,361)
 	if g.show_minimap and x+w>736 and y<136:
 		x=maxf(12,731-w)
-	var paper:=Color("#eee5cd")
-	var tip_x:=clampf(speak_at.x,x+12,x+w-12)
-	draw_colored_polygon(PackedVector2Array([Vector2(tip_x-5,y+height-1),Vector2(tip_x+5,y+height-1),Vector2(tip_x+1,y+height+7)]),paper)
-	draw_rect(Rect2(x,y,w,height),paper)
-	label_text(Vector2(x+12,y+22),words,16,INK)
-	if can_talk:label_text(Vector2(x+12,y+42),reply,13,Color("#52635a"))
+	Voice.callout(self, g, Rect2(x, y, w, height), speak_at.x)
+	label_text(Vector2(x+12,y+22),words,16,CREAM)
+	if can_talk:label_text(Vector2(x+12,y+42),reply,13,GOLD)
 
 func prompt_icon(pos:Vector2,person:bool)->void:
 	if person:
@@ -405,74 +402,10 @@ func illustration(id:String)->void:
 		_:
 			var who:String=id if id in PEOPLE or id in GUEST_REGIONS else "acheng"
 			draw_person(who,p+Vector2(0,42),0,0,2.06)
-func speech_foot()->Vector2:
-	var who:Dictionary=g.Conversation.partner(g)
-	if who.is_empty() or g.lines.is_empty():return Vector2.INF
-	if g.speaker=="阿澄":return (g.hero-g.cam)*g.zoom_factor
-	if who.label==g.speaker or (g.source=="board_helper" and g.speaker=="茶伯"):return (who.p-g.cam)*g.zoom_factor
-	return Vector2.INF
+const Voice := preload("res://river_dialogue.gd")
 
-func spoken_clue() -> String:
-	if g.window_knock.original(g): return g.window_knock.PHRASE
-	return g.stub.phrase(g)
-
-func speech_rect()->Rect2:
-	var at:=speech_foot()
-	if not at.is_finite():return Rect2()
-	var line:String=g.lines[0]
-	var offer:String=g.present_label(g.source)
-	var controls:=("R "+offer+"　　" if offer!="" else "")+"E 或点击继续　 Esc 收起"
-	var inset:=100.0 if Portraits.has_face(speaker_face()) else 0.0
-	var text_width:=clampf(maxf(SANS.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x,SANS.get_string_size(controls,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)+38,246,422)
-	var w:=text_width+inset
-	var h:=maxf(119.0 if inset else 0.0,75.0+g.Conversation.spoken_rows(self, line, text_width-32, spoken_clue()).size()*26)
-	var here:Vector2=(g.hero-g.cam)*g.zoom_factor
-	var partner_foot:Vector2=(g.Conversation.partner(g).p-g.cam)*g.zoom_factor
-	var head:float=minf(here.y,partner_foot.y)-(112 if g.room in g.Map.OUTDOORS else 127)*g.zoom_factor
-	var y:=clampf(head-h if head-h>=12 else maxf(here.y,partner_foot.y)+18,12,530-h)
-	var x:=clampf(at.x-w*.55,15,945-w)
-	return Rect2(x,y,w,h)
-
-func speaker_face() -> String:
-	if g.speaker=="阿澄":return "acheng"
-	var person:Dictionary=g.Conversation.partner(g)
-	if not person.is_empty() and (g.speaker==person.label or (person.id=="board_helper" and g.speaker=="茶伯")):
-		return person.id
-	return ""
-
-func speech_card()->bool:
-	var card:=speech_rect()
-	if not card.has_area():return false
-	var at:=speech_foot()
-	var x:=card.position.x;var y:=card.position.y;var w:=card.size.x;var h:=card.size.y
-	var above:bool=card.end.y<at.y
-	var tip:=clampf(at.x,x+21,x+w-21)
-	var line:String=g.lines[0]
-	var offer:String=g.present_label(g.source)
-	var controls:=("R "+offer+"　　" if offer!="" else "")+"E 或点击继续　 Esc 收起"
-	draw_rect(Rect2(x+3,y+4,w,h),Color("#16262655"))
-	draw_texture_rect(g.piling.PAPER,card.grow(2),false)
-	var edge:=y+h if above else y
-	var tail:=12 if above else -12
-	draw_colored_polygon(PackedVector2Array([Vector2(tip-8,edge),Vector2(tip+7,edge),Vector2(tip,edge+tail)]),PAPER)
-	var id:=speaker_face()
-	var inset:=0.0
-	if Portraits.has_face(id):
-		var portrait:=Rect2(x+9,y+9,88,88)
-		draw_rect(portrait.grow(1),Color("#9b8a6c"))
-		Portraits.paint(self,id,portrait)
-		inset=100.0
-	label_text(Vector2(x+16+inset,y+25),g.speaker,16,Color("#73452d"),true)
-	var clue := spoken_clue()
-	var base := Vector2(x + 16 + inset, y + 52)
-	for row in g.Conversation.spoken_rows(self, line, w-32-inset, clue):
-		label_text(base, row, 19, PEN)
-		base.y += 26
-	if not clue.is_empty():
-		g.stub.ink(self,g,card);g.window_knock.ink(self,g)
-		controls = "F 去桌角看看　 E 继续　 Esc 收起" if clue == g.stub.CORNER else "F 追问红线处　 E 继续　 Esc 收起"
-	label_text(Vector2(x+16+inset,y+h-11),controls,14,FADED)
-	return true
+func speech_rect() -> Rect2:
+	return Voice.box(self, g)
 
 const NARRATION_BOX:=Rect2(26,360,908,157)
 
@@ -483,8 +416,9 @@ func dialog_hit_box()->Rect2:
 
 func dialog()->void:
 	if g.source==g.fog_ferry.ID and g.speaker=="周伯":g.fog_ferry.witness(self,g);return
-	if speech_card():
-		if g.testimony.speech(g):g.testimony.button(self,g.testimony.badge(speech_rect()),"B  摊开见闻图")
+	var card := speech_rect()
+	if card.has_area():
+		Voice.paint(self, g, card)
 		return
 	panel(NARRATION_BOX)
 	rect(220,380,1,111,Color("#546860"))

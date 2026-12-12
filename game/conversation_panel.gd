@@ -4,38 +4,6 @@ const ROWS:=6
 const PITCH:=39
 const WIDTH:=342
 
-# The ink line, pointer hit area and voice card must share line breaks.
-# When a clue straddles a wrap, start the next row with the whole phrase.
-static func spoken_rows(v, line: String, width: float, phrase: String) -> PackedStringArray:
-	var rows: PackedStringArray = v.page_rows(line, width, 19)
-	if phrase.is_empty() or rows.size() < 2: return rows
-	var first := line.find(phrase)
-	var end := 0
-	for i in rows.size():
-		var start := end
-		end += rows[i].length()
-		if first > start and first < end and first + phrase.length() > end:
-			var out := rows.slice(0, i)
-			out.append(line.substr(start, first - start))
-			out.append_array(v.page_rows(line.substr(first), width, 19))
-			return out
-	return rows
-
-static func phrase_boxes(v,card:Rect2,line:String,phrase:String)->Array[Rect2]:
-	var result:Array[Rect2]=[]
-	if not card.has_area() or not line.contains(phrase):return result
-	var first:=line.find(phrase);var finish:=first+phrase.length()
-	var start:=0;var y:=card.position.y+52
-	for row in spoken_rows(v, line, card.size.x-132, phrase):
-		var end:int=start+row.length()
-		var a:=maxi(start,first);var b:=mini(end,finish)
-		if a<b:
-			var x:float=card.position.x+116+v.SANS.get_string_size(row.left(a-start),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
-			var width:float=v.SANS.get_string_size(line.substr(a,b-a),HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
-			result.append(Rect2(x,y-19,width,24))
-		start=end;y+=26
-	return result
-
 static func partner(g)->Dictionary:
 	if g.source=="market_vendor" and g.mother_walk.afloat():
 		return {"id":"market_vendor","label":g.speaker,"p":g.mother_walk.boat_position()+Vector2(38,-6),"person":true}

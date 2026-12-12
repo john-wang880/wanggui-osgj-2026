@@ -843,6 +843,17 @@ func say(who:String,first:String,second:="",next:="")->void:
 	speaker=who;lines=[first];after=next
 	if second!="":lines.append(second)
 	screen="talk";focus=0;moving=false
+func dialogue_key(k: Key) -> void:
+	if k==KEY_T and fry.invited(self):fry.open(self);return
+	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
+	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
+	if k==KEY_F and not stub.phrase(self).is_empty():stub.ask(self);return
+	if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
+	if k==KEY_ESCAPE:
+		lines.clear();after="";screen="walk";return
+	if k==KEY_R and present_to(source):return
+	if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance()
+
 func advance()->void:
 	lines.pop_front()
 	if not lines.is_empty():return
@@ -1724,12 +1735,15 @@ func _input(e:InputEvent)->void:
 				MOUSE_BUTTON_WHEEL_UP:focus=maxi(focus-1,0)
 				MOUSE_BUTTON_WHEEL_DOWN:focus=mini(focus+1,menu_items().size()-1)
 				_:return
-		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and window_knock.point(renderer,self,at):pass
-		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and stub.point(renderer,self,at):pass
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and testimony.speech(self) and testimony.badge(renderer.dialog_hit_box()).has_point(at):testimony.open(self,"talk")
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and fry.invited(self) and fry.INVITE.has_point(at):fry.open(self)
 		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and tofu.at_vendor(self) and tofu.OFFER.has_point(at):tofu.open(self)
-		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT and renderer.dialog_hit_box().has_point(at):advance()
+		elif screen=="talk" and e.button_index==MOUSE_BUTTON_LEFT:
+			var card: Rect2 = renderer.speech_rect()
+			if card.has_area() and card.has_point(at):
+				dialogue_key(renderer.Voice.key_at(renderer, self, card, at))
+			elif renderer.dialog_hit_box().has_point(at): advance()
+			else: return
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if not e is InputEventKey:return
@@ -1828,15 +1842,7 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
 		return
 	if screen=="talk":
-		if k==KEY_T and fry.invited(self):fry.open(self);return
-		if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
-		if k==KEY_F and window_knock.original(self):window_knock.open(self);return
-		if k==KEY_F and not stub.phrase(self).is_empty():stub.ask(self);return
-		if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
-		if k==KEY_ESCAPE:
-			lines.clear();after="";screen="walk";return
-		if k==KEY_R and present_to(source):return
-		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance()
+		dialogue_key(k)
 		return
 	if screen=="journal":
 		if pair_index>=0:

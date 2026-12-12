@@ -37,7 +37,7 @@ func phrase(g) -> String:
 func boxes(v,g,card:Rect2)->Array[Rect2]:
 	var clue := phrase(g)
 	if clue.is_empty(): return []
-	return g.Conversation.phrase_boxes(v,card,g.lines[0],clue)
+	return v.Voice.phrase_boxes(v,card,g.lines[0],clue)
 
 func ask(g)->void:
 	if phrase(g) == CORNER:
@@ -56,15 +56,6 @@ func ask(g)->void:
 	else:
 		g.say("阿芸","客人我没见过。你爹昨晚从袖里摸出半张渡条，就放在桌角。","沈娘那里有存根。江上常起雾，他俩记船，一向靠这个。")
 	g.persist()
-
-func point(v,g,at:Vector2)->bool:
-	for r in boxes(v,g,v.speech_rect()):
-		if r.has_point(at):ask(g);return true
-	return false
-
-func ink(v,g,card:Rect2)->void:
-	for r in boxes(v,g,card):
-		v.draw_line(Vector2(r.position.x,r.end.y-2),r.end-Vector2(1,3),Color("#ac6449"),1.6,true)
 
 func collect(g) -> bool:
 	if g.world.get("home_stub",false):return false

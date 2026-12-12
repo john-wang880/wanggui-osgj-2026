@@ -42,15 +42,11 @@ func row(g,i:int)->Rect2:
 func draw(v,g,options:Array)->void:
 	var balloon:=say_box(v,g)
 	var who:Vector2=(g.local_spots[g.greeting.speaker].p-g.cam)*g.zoom_factor
-	var tail:=Vector2(clampf(who.x,balloon.position.x+14,balloon.end.x-14),balloon.end.y)
-	var paper:=Color("#f2e7cc")
-	v.draw_rect(Rect2(balloon.position+Vector2(1,3),balloon.size),Color("#32312567"))
-	v.draw_colored_polygon(PackedVector2Array([tail-Vector2(7,1),tail+Vector2(6,-1),tail+Vector2(1,7)]),paper)
-	v.draw_rect(balloon,paper)
-	v.label_text(balloon.position+Vector2(12,25),g.greeting.words,17,Color("#374137"))
-	var button:=Rect2(balloon.end.x-68,balloon.position.y+6,60,26)
-	v.draw_rect(button,Color("#d5c8a8"))
-	v.center(button.get_center()+Vector2(0,5),"收起" if opened else "Y  回话",14,Color("#3b493b"))
+	v.Voice.callout(v, g, balloon, who.x)
+	v.label_text(balloon.position + Vector2(12,25), g.greeting.words, 17, v.CREAM)
+	var button := Rect2(balloon.end.x - 68, balloon.position.y + 6, 60, 26)
+	v.draw_line(button.position + Vector2(-3,4), button.position + Vector2(-3,22), v.Voice.FINE_LINE, 1)
+	v.center(button.get_center() + Vector2(0,5), "收起" if opened else "Y  回话", 15, v.GOLD)
 	if not opened:return
 	for i in options.size():
 		var b:=row(g,i)

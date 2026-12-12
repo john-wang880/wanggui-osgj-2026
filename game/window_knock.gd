@@ -32,15 +32,7 @@ func original(g)->bool:
 
 func boxes(v,g)->Array[Rect2]:
 	if not original(g):return []
-	return g.Conversation.phrase_boxes(v,v.speech_rect(),g.lines[0],PHRASE)
-
-func ink(v,g)->void:
-	for r in boxes(v,g):v.draw_line(Vector2(r.position.x,r.end.y-2),r.end-Vector2(1,3),Color("#ac6449"),1.6,true)
-
-func point(v,g,at:Vector2)->bool:
-	for r in boxes(v,g):
-		if r.has_point(at):open(g);return true
-	return false
+	return v.Voice.phrase_boxes(v,v.speech_rect(),g.lines[0],PHRASE)
 
 func menu(g,id:String)->void:
 	if id!="teaman" or g.room!="tea" or not g.notes.has("tea"):return
