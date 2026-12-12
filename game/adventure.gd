@@ -230,6 +230,7 @@ var show_first_steps:=false
 var notice_time:=0.0
 var step_distance:=0.0
 var renderer:=View.new()
+var dusk_lamp := preload("res://dusk_lamp.gd").new()
 var music:=AudioStreamPlayer.new()
 var steps:=AudioStreamPlayer.new()
 var sound:=AudioStreamPlayer.new()
@@ -250,6 +251,7 @@ func _ready()->void:
 	scene_view.g=self;add_child(scene_view);scene_view.hide()
 	glance.z_index=2;add_child(glance)
 	renderer.g=self;renderer.z_index=3;add_child(renderer)
+	renderer.add_child(dusk_lamp)
 	minimap.g=self;minimap.z_index=1;add_child(minimap);minimap.hide()
 	for n in [music,steps,sound,knocking,whistle]:add_child(n)
 	music.stream=preload("res://assets/water_night.ogg");music.stream.loop=true;music.volume_db=-18;music.play()
@@ -716,6 +718,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	dusk_lamp.advance(screen=="title",dt)
 	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
 	cat_pounce.advance(self,dt)
 	sandal.advance(self,dt)
@@ -1827,7 +1830,9 @@ func _input(e:InputEvent)->void:
 		if screen=="samples" and Samples.flip_click(self,at,e.button_index):get_viewport().set_input_as_handled();return
 		if screen in ["title","overwrite","pause","ending","samples","skiff_pause"] and e.button_index==MOUSE_BUTTON_LEFT:
 			var row:int=renderer.front_row(at)
-			if row<0:return
+			if row<0:
+				if screen=="title":dusk_lamp.splash(self,at)
+				return
 			focus=row;select()
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT:scene_walk.click(self,at)

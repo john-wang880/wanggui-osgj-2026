@@ -1,0 +1,88 @@
+extends RefCounted
+
+const Lamp := preload("res://dusk_lamp.gd")
+const Brush := preload("res://assets/wg-brush.ttf")
+const Glance := preload("res://glance_ink.gd")
+const PAPER := Color("#fff4d8")
+const GOLD := Color("#ffda91")
+const JADE := Color("#bbd4c9")
+const FRAME := Rect2(0,0,960,540)
+const TITLE := Rect2(48,319,294,42)
+const PAUSE := Rect2(58,208,292,46)
+const KEEP := Rect2(332,232,296,46)
+
+static func script(v,p:Vector2,word:String,size:int,color:Color) -> void:
+	v.draw_string(Brush,p+Vector2(1,4),word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("#071b1c8a"))
+	v.draw_string(Brush,p,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+static func stamp(v,p:Vector2) -> void:
+	v.draw_set_transform(p,-.035)
+	v.draw_rect(Rect2(0,0,36,37),Color("#b7402f"))
+	v.draw_rect(Rect2(2,2,32,33),Color("#ffdeafda"),false,1.1)
+	for i in 4:
+		v.draw_string(Brush,Vector2(3+(i%2)*15,16+(i/2)*15),"柳桥雨歇"[i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,PAPER)
+	v.draw_set_transform(Vector2.ZERO)
+
+static func sprig(v,p:Vector2,side:float,color:Color) -> void:
+	v.draw_set_transform(p,0.,Vector2(side,1.))
+	var branch:=PackedVector2Array([Vector2(1,0),Vector2(9,3),Vector2(19,3),Vector2(31,0),Vector2(48,-1)])
+	v.draw_polyline(branch,color,1.2,true)
+	for i in 3:
+		var b:=branch[i+1]
+		var h:=4. if i==1 else -5.
+		v.draw_colored_polygon(PackedVector2Array([b,b+Vector2(5,h),b+Vector2(13,h*1.4),b+Vector2(7,h*.45)]),color)
+	Glance.drop(v,Vector2(51,-1),color,2.8)
+	v.draw_set_transform(Vector2.ZERO)
+
+static func choices(v,g) -> void:
+	var box:Rect2=v.front_menu_box()
+	var list:Array=g.menu_items()
+	for i in list.size():
+		var selected:bool=g.focus==i
+		var at:=box.get_center()+Vector2(0,box.size.y*i-1)
+		var size:=21 if selected else 18
+		var label:String=list[i]
+		var half:float=v.SERIF.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5
+		if selected:
+			for side in [-1.,1.]:
+				sprig(v,at+Vector2((half+14)*side,0),side,GOLD)
+		v.center(at+Vector2(0,7),label,size,GOLD if selected else Color("#e0e7d9"),true)
+
+static func title(v,g) -> void:
+	var view:Texture2D=Lamp.FerryView.VIEW
+	v.draw_texture_rect(view,FRAME,false,Color("#7fabb7"))
+	v.draw_rect(FRAME,Color("#072e3c35"))
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,700,540),false)
+	# A single warm window across the water echoes the wick in the float.
+	var window:=Vector2(778,132)
+	Lamp.halo(v,window,Vector2(104,115),.43)
+	v.draw_texture_rect_region(view,Rect2(771,118,14,26),Rect2(1156.5,177,21,39))
+	Lamp.halo(v,window,Vector2(31,37),.36)
+	script(v,Vector2(50,187),"望",145,PAPER)
+	script(v,Vector2(185,203),"归",139,PAPER)
+	stamp(v,Vector2(305,65))
+	v.center(Vector2(195,251),"木 托 上 的 灯",23,GOLD,true)
+	for side in [-1,1]:
+		v.draw_line(Vector2(195+side*91,242),Vector2(195+side*137,242),Color("#d2b78096"),1.)
+		Glance.drop(v,Vector2(195+side*91,242),GOLD,3.5)
+	if g.screen=="overwrite":return
+	if not g.known_save.is_empty():
+		v.center(Vector2(195,297),v.last_visit(),14,JADE)
+	choices(v,g)
+	v.center(Vector2(195,512),"↑ ↓ 选择      Enter 确认      或点击",14,JADE)
+
+static func pause(v,g) -> void:
+	v.draw_rect(FRAME,Color("#0c212795"))
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,620,540),false)
+	v.center(Vector2(204,77),v.place_title(),18,JADE,true)
+	script(v,Vector2(91,168),"歇一歇",76,PAPER)
+	choices(v,g)
+	v.center(Vector2(204,492),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
+
+static func overwrite(v,g) -> void:
+	v.draw_rect(FRAME,Color("#061a20a2"))
+	v.draw_texture_rect(g.pocket.WASH,Rect2(191,124,578,280),false)
+	v.center(Vector2(480,181),"从头开始会替换这份存档",24,PAPER,true)
+	v.center(Vector2(480,215),v.last_visit(),16,JADE)
+	choices(v,g)
+	v.center(Vector2(480,365),"↑ ↓ 选择      E 确认      Esc 返回",14,JADE)

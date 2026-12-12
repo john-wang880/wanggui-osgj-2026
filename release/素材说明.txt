@@ -9,7 +9,9 @@ v0.5.1 的橘子、猫叫和铜铃声沿用本项目 0.2.1 素材。网棚、矮
 v0.6.0 新增南市染坊学徒小满与双燕蓝印花布正面，由内置 ImageGen 生成。纱层、缝边、阴影、木夹与杆位随玩家操作实时绘制。
 v0.6.1 的染坊楼廊底图由内置 ImageGen 生成。量布案取自同一场景的木纹，楼窗采用南市实际的布架、样桌和小满。
 手记的地点插图取自游戏底图。柳桥木片使用与场景相同的绘制方法，左右声道共用原有的拍桩采样。
-中文字体为 Noto Sans CJK / Noto Serif CJK，使用 SIL Open Font License 1.1。Godot 使用 MIT 许可。引擎和字体附带声明见 licenses。
+正文使用 Noto Sans CJK 和 Noto Serif CJK。标题、朱印和暂停题字使用 Ma Shan Zheng 的七字子集，均采用 SIL Open Font License 1.1。
+Ma Shan Zheng 来源 https://github.com/google/fonts/tree/main/ofl/mashanzheng 。子集可用 pyftsubset MaShanZheng-Regular.ttf --text="望归柳桥雨歇一" --output-file=wg-brush.ttf --name-IDs="*" 生成。
+Godot 使用 MIT 许可。引擎和字体附带声明见 licenses。
 v0.7.0 的柳桥低阶、纸坊杆座观察图和豆子的三张铅笔彩图使用内置 OpenAI ImageGen 生成。场景按本项目已有地图取景；图卡的位置、换位、题字和展出效果由游戏实时绘制。
 
 v0.7.1 的船娘棚屋底图和修网台网结特写使用内置 OpenAI ImageGen 原创生成。可收放湿网、浮子、脚下通路与水街图均由游戏绘制或计算。

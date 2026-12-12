@@ -11,6 +11,7 @@ func menu(x:int,y:int,width:int,pitch:=40,limit:=10)->void:
 		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#29453cee"))
 		if hot:rect(pos.x,pos.y,4,pitch-4,GOLD)
 		label_text(pos+Vector2(13,pitch*.60),("›  " if hot else "   ")+str(choices[i]),17,INK if hot else CREAM)
+const Dusk := preload("res://dusk_title.gd")
 const Props := preload("res://prop_actions.gd")
 const Study := preload("res://lantern_study.gd")
 
@@ -26,8 +27,9 @@ func front_limit()->int:
 func front_menu_box()->Rect2:
 	if prop_menu(): return Props.row_box(g)
 	match g.screen:
-		"title":return Rect2(52,319,254,42)
-		"pause":return Rect2(58,208,292,46)
+		"title":return Dusk.TITLE
+		"pause":return Dusk.PAUSE
+		"overwrite":return Dusk.KEEP
 		"ending":return Rect2(43,334,207,40)
 		"samples":return Rect2(28,110,254,53)
 	var height:int=mini(9,g.menu_items().size())*40+120
@@ -75,43 +77,6 @@ func wick_cursor(at: Vector2) -> void:
 	]), GOLD, 1.5, true)
 	draw_line(at + Vector2(-4, 7), at + Vector2(3, 7), Color("#9cbeb3"), 1, true)
 
-func river_choices() -> void:
-	var box := front_menu_box()
-	var choices: Array = g.menu_items()
-	for i in choices.size():
-		var row := Rect2(box.position + Vector2(0, i * box.size.y), box.size - Vector2(0, 4))
-		var selected: bool = i == g.focus
-		var baseline := row.position + Vector2(36, 26)
-		if selected:
-			draw_texture_rect(TITLE_SHADE, row, false)
-			wick_cursor(row.position + Vector2(15, 19))
-		label_text(baseline, str(choices[i]), 21 if selected else 18,
-			Color("#ffe4a9") if selected else Color("#d8e1d8"), true)
-
-func pause_page() -> void:
-	draw_rect(Rect2(0, 0, 960, 540), Color("#0c1d2085"))
-	draw_texture_rect(TITLE_SHADE, Rect2(0, 0, 610, 540), false)
-	label_text(Vector2(64, 90), place_title(), 18, Color("#d2c3a0"), true)
-	draw_line(Vector2(64, 103), Vector2(186, 103), Color("#b7a478a8"), 1)
-	label_text(Vector2(60, 176), "歇一歇", 53, CREAM, true)
-	river_choices()
-	label_text(Vector2(64, 497), "↑ ↓ 选择　 E 确认　 Esc 继续", 14, DIM)
-
-func title_page() -> void:
-	draw_texture_rect_region(STREET, Rect2(0,0,960,540), Rect2(0,70,1536,864))
-	draw_texture_rect(TITLE_SHADE,Rect2(0,0,700,540),false)
-	var paper := Color("#fbf4e7")
-	var amber := Color("#ecd19a")
-	label_text(Vector2(54,76), "柳桥堡　·　雨歇", 17, Color("#d0ded3"), true)
-	draw_line(Vector2(56,94),Vector2(259,94),Color("#8aa198"),1)
-	label_text(Vector2(45,212), "望归", 99, paper, true)
-	label_text(Vector2(55,264), "木托上的灯", 30, amber, true)
-	if g.screen == "overwrite":
-		return
-	if not g.known_save.is_empty():
-		label_text(Vector2(58,298),last_visit(),15,Color("#d6d9cc"))
-	river_choices()
-	label_text(Vector2(58,509), "W / S 选择　Enter 确认　或点击", 14, Color("#c8d2cf"))
 const ACTIONS={
 	"tea_paper":"看看柜边的拓片",
 	"loft_window":"推开临街窗","xiaoman":"和小满说话","gauze_clip":"看看前杆夹子","swatch_table":"翻翻同批小样",
@@ -703,24 +668,18 @@ func overlay()->void:
 			label_text(Vector2(43,488),caption,21,CREAM,true)
 			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
 		"bag":g.pocket.draw(self,g)
-		"pause":pause_page()
+		"pause":Dusk.pause(self,g)
 		"interact":
 			var person: Dictionary = g.Conversation.partner(g)
 			if not person.is_empty(): g.Conversation.paint(self,g,person)
 			elif inspecting_hand_lamp(): Study.draw(self,g)
 			else: Props.draw(self,g)
-		"overwrite":
-			rect(0,0,960,540,Color(.025,.07,.075,.49))
-			var h:=mini(9,g.menu_items().size())*40+120;var y:=int((540-h)/2)
-			panel(Rect2(260,y,440,h))
-			label_text(Vector2(284,y+39),"重新开始会替换这份脚印",24,GOLD,true)
-			front_menu()
-			label_text(Vector2(284,y+h-20),"W / S 选择　 E 确认",14,MINT)
+		"overwrite":Dusk.overwrite(self,g)
 func _draw()->void:
 	if g==null:return
 	if g.screen in ["title","overwrite"]:
 		if g.warming_first_room:hud()
-		title_page()
+		Dusk.title(self,g)
 	elif g.screen=="walk" and g.egret_run.active():
 		g.egret_run.draw(self,g)
 		return
