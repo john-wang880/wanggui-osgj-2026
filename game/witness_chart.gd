@@ -11,6 +11,7 @@ const VISIT := "witness:visit"
 const BANKS := ["home", "west", "tea"]
 const TOPICS := ["asktime","askfloat","asksound"]
 const PROMPTS := ["问娘，爹几时出门", "问沈娘，木托从哪儿来", "问茶伯，桥东有什么响声"]
+var pair := preload("res://quote_pair.gd").new()
 var pending := -1
 const PEOPLE:=["mother","boatwoman","teaman"]
 const NAMES:=["阿芸","沈娘","茶伯"]
@@ -33,7 +34,7 @@ const CLOSE:=Rect2(827,10,108,29)
 const CHECK := Rect2(20, 428, 202, 41)
 const WEST:=Rect2(25,488,131,34)
 const EAST:=Rect2(167,488,136,34)
-const ANSWERS:=[Rect2(233,235,500,49),Rect2(233,299,500,49)]
+const ANSWERS:=[Rect2(230,324,500,52),Rect2(230,382,500,52)]
 const FOOT:=Vector2(508,667)
 const PROP:=Rect2(498,629,21,40)
 var source:="journal"
@@ -123,6 +124,7 @@ func check_sheet(g)->void:
 	if not g.notes.has("witness_west"):question="west"
 	elif heard(g,2) and not g.notes.has("witness_east"):question="east"
 	else:words="可以沿路签走一趟，亲眼看看。";return
+	pair.clear()
 	reply=0;words=""
 
 func answers()->Array:
@@ -197,6 +199,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 	if e is InputEventMouseMotion:
 		finger = at
 		if question != "":
+			pair.hover=pair.at(at)
 			for i in 2:
 				if ANSWERS[i].has_point(at): reply = i
 		return
@@ -216,6 +219,9 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		else:g.screen=source
 		return
 	if question!="":
+		if pair.BACK.has_point(at):question="";return
+		var line:=pair.at(at)
+		if line>=0:pair.circle(g,line);return
 		for i in 2:
 			if ANSWERS[i].has_point(at):choose(g,i);return
 		return
@@ -242,7 +248,8 @@ func key(g,k:Key)->void:
 		else:g.screen=source
 		return
 	if question!="":
-		if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:reply=1-reply
+		if k in [KEY_1,KEY_2,KEY_3,KEY_4]:pair.circle(g,k-KEY_1)
+		elif k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:reply=1-reply
 		elif k in [KEY_E,KEY_ENTER]:choose(g,reply)
 		return
 	match k:

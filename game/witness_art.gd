@@ -86,21 +86,6 @@ static func landmarks(v, g, page) -> void:
 		portrait(v, page, i, pos, page.selected == i)
 	if held: portrait(v,page,page.dragging,page.finger-Vector2(0,32),true)
 
-static func decision(v, g, page) -> void:
-	v.draw_rect(Rect2(0,0,960,540), Color("#081c1d99"))
-	v.draw_texture_rect(g.piling.PAPER, Rect2(186,142,594,291), false, Color("#112c31fc"))
-	v.center(Vector2(483,196), "这几句话，能确定哪一件事？", 24, PEARL, true)
-	v.draw_line(Vector2(235,217),Vector2(735,217),EDGES,1)
-	var choices: Array = page.answers()
-	for j in 2:
-		var box: Rect2 = page.ANSWERS[j]
-		var active: bool = page.reply == j
-		if active:
-			v.draw_texture_rect(g.piling.PAPER,box,false,Color("#375959"))
-			v.wick_cursor(box.position + Vector2(28,26))
-		v.label_text(box.position + Vector2(53,32), choices[j], 19, GOLD if active else DIM)
-	v.center(Vector2(483,393), "↑ ↓ 选择　 E 落笔　 Esc 回图上", 14, DIM)
-
 static func draw(v, g, page) -> void:
 	wash(v,page)
 	for i in 3: quote(v,g,page,i)
@@ -120,4 +105,4 @@ static func draw(v, g, page) -> void:
 		if pin >= 0: tip += "　 X 取下"
 		if page.dragging >= 0: tip = "移到地名旁再松手。已放好的头像可以拖回原话，也可以换个地方。"
 	v.label_text(Vector2(317,511),tip,15,PEARL)
-	if page.question != "": decision(v,g,page)
+	if page.question != "": page.pair.draw(v,page)
