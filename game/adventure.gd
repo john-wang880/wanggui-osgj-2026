@@ -498,7 +498,7 @@ func begin(fresh:bool)->void:
 	if guide_target=="street" and notes.has(guide_note) and guide_note in ["gate_fish","caught_mothers_hoop","rolled_bridge","old_ford","cat_hand"]:
 		guide_target=Notebook.entry(self,guide_note)[2]
 	if not Guide.choices(self).has(guide_target):guide_target=""
-	if testimony.visit_index(self) < 0:
+	if testimony.visit_index(self) < 0 and not testimony.Walk.guiding(self):
 		if not notes.has(guide_note) or not Notebook.ENTRIES.has(guide_note) or Notebook.entry(self,guide_note)[2]!=guide_target:guide_note=""
 	hint_level=0;hint_topic="";motion_time=0;beat=0;hold=false;running=false
 	room=v.get("room","home")
@@ -1103,7 +1103,8 @@ func detail(id:String)->void:
 func walk_action(k: Key) -> void:
 	match k:
 		KEY_SPACE:
-			if bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
+			if testimony.Walk.ready(self,closest().get("id","")):testimony.Walk.resume(self)
+			elif bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
 			elif scene_walk.lamp_trip.offered(self) and closest().get("id","")=="rack": scene_walk.lamp_trip.begin(self)
 		KEY_E: interact()
 		KEY_F: cycle_spot()
@@ -1373,6 +1374,7 @@ func turn_to_fold()->void:
 	if index>=0:note_scroll=notes.size()-1-index
 
 func route_name()->String:
+	if testimony.Walk.guiding(self):return testimony.Walk.PLACE[guide_target]
 	var guest := testimony.visit_index(self)
 	if guest >= 0: return testimony.NAMES[guest]
 	if guide_target==Mark.ID:
@@ -1385,6 +1387,7 @@ func route_name()->String:
 	return Guide.PLACES[guide_target][0] if Guide.PLACES.has(guide_target) else ""
 
 func guided_spot()->Dictionary:
+	if room=="street" and testimony.Walk.guiding(self):return local_spots.get(testimony.Walk.SPOT[guide_target],{})
 	var guest := testimony.visit_index(self)
 	if guest >= 0 and Guide.room_for(self,guide_target) == room:
 		return local_spots.get(testimony.PEOPLE[guest], {})

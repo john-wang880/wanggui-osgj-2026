@@ -123,5 +123,6 @@ func draw(v,page) -> void:
 			v.draw_texture_rect(v.g.piling.PAPER,box,false,TEAL)
 			v.wick_cursor(box.position+Vector2(37,26))
 		v.center(box.get_center()+Vector2(0,7),choices[i],20,Color("#ffe1a1") if hot else INK,true)
-	v.label_text(Vector2(156,478),"1 – 4   圈原话　　　 ↑ ↓   选结论　　　 E   落笔",16,MUTED)
+	v.label_text(Vector2(138,478),"1 – 4  圈原话　 ↑ ↓  选结论　 E  落笔",16,MUTED)
+	page.Walk.footer(v,page)
 	v.center(BACK.get_center()+Vector2(0,6),"Esc  回图上",16,TEAL,true)

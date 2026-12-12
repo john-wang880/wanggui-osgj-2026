@@ -11,6 +11,7 @@ const VISIT := "witness:visit"
 const BANKS := ["home", "west", "tea"]
 const TOPICS := ["asktime","askfloat","asksound"]
 const PROMPTS := ["问娘，爹几时出门", "问沈娘，木托从哪儿来", "问茶伯，桥东有什么响声"]
+const Walk := preload("res://witness_walk.gd")
 var pair := preload("res://quote_pair.gd").new()
 var pending := -1
 const PEOPLE:=["mother","boatwoman","teaman"]
@@ -66,7 +67,7 @@ func places(g) -> Array:
 
 func open(g,origin:String)->void:
 	source=origin;question="";dragging=-1;words=""
-	var i:=PEOPLE.find(g.source) if origin=="talk" else IDS.find(g.current_note())
+	var i:=PEOPLE.find(g.source) if origin=="talk" else (IDS.find(g.current_note()) if origin=="journal" else 0)
 	selected=maxi(0,i)
 	if not heard(g,selected):
 		for j in 3:
@@ -134,9 +135,13 @@ func choose(g,n:int)->void:
 	if n!=(1 if question=="west" else 0):
 		words="谁看见他上船了？回头看看两个人的原话。" if question=="west" else "茶伯只听见响声。他看见的，是从水口出来的东西。"
 		question="";return
+	Walk.finish(g,question)
 	var west:=question=="west"
 	g.fact("witness_west" if west else "witness_east")
-	words="把空桩记下了。想去核实，可以在左下角落路签。" if west else "刨花记在水口边。现在可以亲自去看它从哪儿漂来。"
+	if Walk.nearby(g,question):
+		words="桩上留着缆槽，没系着绳。沈娘记得没错。" if west else "茶伯说的刨花，我也在石嘴边看到了。"
+	else:
+		words="把空桩记下了。想去核实，可以在左下角落路签。" if west else "刨花记在水口边。现在可以亲自去看它从哪儿漂来。"
 	question="";g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
 
 func can_visit(g, i: int) -> bool:
@@ -219,6 +224,7 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		else:g.screen=source
 		return
 	if question!="":
+		if Walk.GO.has_point(at):Walk.take(g,self);return
 		if pair.BACK.has_point(at):question="";return
 		var line:=pair.at(at)
 		if line>=0:pair.circle(g,line);return
@@ -248,7 +254,8 @@ func key(g,k:Key)->void:
 		else:g.screen=source
 		return
 	if question!="":
-		if k in [KEY_1,KEY_2,KEY_3,KEY_4]:pair.circle(g,k-KEY_1)
+		if k==KEY_O:Walk.take(g,self)
+		elif k in [KEY_1,KEY_2,KEY_3,KEY_4]:pair.circle(g,k-KEY_1)
 		elif k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:reply=1-reply
 		elif k in [KEY_E,KEY_ENTER]:choose(g,reply)
 		return
