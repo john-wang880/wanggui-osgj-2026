@@ -1890,6 +1890,7 @@ func _input(e:InputEvent)->void:
 			paper_current.pointer(self,renderer.make_input_local(e).position)
 		get_viewport().set_input_as_handled();return
 	if screen=="paper_boat" and e is InputEventMouse:
+		if e is InputEventMouseMotion and paper_boat.side==0 and not paper_boat.held_at.is_finite():return
 		paper_boat.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="paper" and e is InputEventMouse:
