@@ -33,6 +33,11 @@ func _draw() -> void:
 		for side in [-1,1]:
 			var p:Vector2=offset+drift*side
 			draw_line(p,p-forward*6.,Color(Paint.JADE,u*.84),1.+u,true)
+	if ready_now:
+		Paint.Hud.Light.wash(self,Vector2.ZERO,Vector2(72,31),0,Color("#46ffd6c9"))
+		for sign_ in [-1.,1.]:
+			var d:float=sign_*(51.+sin(beat*8.)*4.)
+			Paint.plume(self,Vector2(d,-8.),-.38,Paint.JADE)
 	draw_set_transform(Vector2.ZERO,0.,Vector2(1.,.38))
 	draw_circle(Vector2.ZERO,41.,Color("#15333265"))
 	draw_arc(Vector2.ZERO,40.,0.,TAU,32,Paint.WASH,6.,true)

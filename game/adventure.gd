@@ -440,6 +440,7 @@ func _notification(what:int)->void:
 		wayslip.carp.dragging=false
 		wayslip.moon.release()
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
+			egret_run.drop_hold()
 			egret_run.frozen=true
 			renderer.queue_redraw()
 		stub.corner.release()

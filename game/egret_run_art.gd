@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Hud := preload("res://hud_ink.gd")
 const Bird := preload("res://skiff_egret.gd")
 const Ink := preload("res://glance_ink.gd")
 const WASH := Color("#0a2728ed")
@@ -44,27 +45,41 @@ static func bird(v,g,r) -> void:
 	v.draw_texture_rect_region(Bird.WINGS,Rect2(-42,-44,84,84),src)
 	v.draw_set_transform(Vector2.ZERO)
 
-static func stone(v,g,r) -> void:
+static func name_box(g,r) -> Rect2:
 	var p:=marker(g,r)
 	var at:Vector2=(r.place(r.goal)-g.cam)*g.zoom_factor
-	var ready:bool=r.rising(g)
-	var accent:=JADE if ready else WARM
 	var tag:=p
 	if p.is_equal_approx(at):
 		tag.y-=49
 		var head:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor-Vector2(0,53)
 		if absf(tag.x-head.x)<76 and absf(tag.y-head.y)<59:
 			tag.x+=86 if tag.x<800 else -86
-	else:
+	else:tag-=p.direction_to(at)*17.
+	return Rect2(tag-Vector2(45,18),Vector2(90,36))
+
+static func stone(v,g,r) -> void:
+	var p:=marker(g,r)
+	var at:Vector2=(r.place(r.goal)-g.cam)*g.zoom_factor
+	var ready:bool=r.rising(g)
+	var accent:=JADE if ready else WARM
+	var box:=name_box(g,r)
+	var tag:=box.get_center()
+	if not p.is_equal_approx(at):
 		var dir:=p.direction_to(at)
 		var wing:=dir*10.
 		var arrow:=p+dir*Vector2(43,24)
 		var stroke:=PackedVector2Array([arrow-wing.rotated(.7),arrow,arrow-wing.rotated(-.7)])
 		v.draw_polyline(stroke,WASH,6.,true)
 		v.draw_polyline(stroke,accent,3.,true)
-		tag-=dir*17.
-	v.draw_texture_rect(g.pocket.WASH,Rect2(tag-Vector2(46,17),Vector2(92,34)),false)
-	v.center(tag+Vector2(0,6),r.stops()[r.goal],17,accent,true)
+	elif absf(tag.x-p.x)>60:
+		var end:=tag-Vector2(signf(tag.x-p.x)*36,-10)
+		v.draw_line(p+Vector2(0,-12),end,WASH,2.5,true)
+		v.draw_line(p+Vector2(0,-12),end,accent,1.,true)
+	Ink.wash(v,tag,Vector2(74,32),.93)
+	if ready:
+		Hud.Light.wash(v,tag,Vector2(68,31),0.,Color("#47ffbc42"))
+		plume(v,tag-Vector2(24,0),-.42,JADE)
+	v.center(tag+Vector2(9 if ready else 0,6),r.stops()[r.goal],17,accent,true)
 
 static func scoreboard(v,g,r) -> void:
 	v.draw_rect(Rect2(0,0,960,540),Color("#081e2277"))
@@ -92,29 +107,52 @@ static func draw(v,g,r) -> void:
 		return
 	bird(v,g,r)
 	stone(v,g,r)
-	var x:=33.
-	v.draw_texture_rect(g.pocket.WASH,Rect2(10,11,296,75),false)
-	v.label_text(Vector2(x,42),"与鹭同归",20,SNOW,true)
-	var line: String="去起点" if r.mode==r.APPROACH else ("迈步起跑" if r.mode==r.READY else "%.1f 秒" % r.time)
-	v.label_text(Vector2(204,42),line,16,WARM,true)
+	progress(v,g,r)
+	var words:="按住空格或这里连跑    ·    青羽亮起时松手借风"
+	if r.mode==r.APPROACH:words="先到"+str(r.stops()[0])+"旁   ·   按住空格跟上"
 	if r.mode==r.RUN:
-		v.draw_texture_rect(g.pocket.WASH,Rect2(780,15,164,43),false)
-		v.center(Vector2(862,43),"白鹭  %.1f 秒" % r.limit(),16,SNOW,true)
-	v.draw_line(Vector2(x,63),Vector2(279,63),Color("#fff6d798"),1.)
-	for i in r.stops().size():
-		var p:=Vector2(x+246.*r.lengths[i]/r.lengths[-1],63)
-		Ink.drop(v,p,WARM if i<r.goal else Color("#9aaca2"),5.)
-	plume(v,Vector2(x+246.*minf(1.,r.time/r.limit()),58),-.38,SNOW)
-	var words:="空格或点金圈起跑   ·   变青时借风"
-	if r.mode==r.APPROACH:words="先到"+str(r.stops()[0])+"旁   ·   空格跟上"
-	if r.mode==r.RUN:
-		if r.rising(g):words="空格   借风冲刺"
+		if r.rising(g):words="松手借风" if r.following() else "点青羽或按空格借风"
 		elif r.breathing>0.:words="缓口气，等金圈变青"
 		elif r.tailwind>0. and r.boosted==r.goal:words="顺风！"
+		elif r.following():words="连跑中   ·   等青羽亮起"
 		elif g.scene_walk.destination==r.place(r.goal):words="等金圈变青，再按空格借风"
-		else:words="点金圈或按空格   ·   跑向"+str(r.stops()[r.goal])
+		else:words="按住空格连跑   ·   点金圈跑向"+str(r.stops()[r.goal])
 	if r.frozen:words="暂停中   ·   按空格继续"
-	v.draw_texture_rect(g.pocket.WASH,r.ACTION,false)
-	v.center(r.ACTION.get_center()+Vector2(0,6),words,18,JADE if r.rising(g) else SNOW,true)
-	v.draw_texture_rect(g.pocket.WASH,r.EXIT,false)
-	v.center(r.EXIT.get_center()+Vector2(0,5),"Esc  收起",15,SNOW)
+	var center:Vector2=r.ACTION.get_center()
+	var accent:=JADE if r.rising(g) else SNOW
+	Ink.wash(v,center,Vector2(maxf(175.,words.length()*14.+76.),54),.88)
+	v.center(center+Vector2(0,6),words,18,accent,true)
+	if r.rising(g) and not r.frozen:
+		var half:=words.length()*9.+22.
+		for side in [-1.,1.]:plume(v,center+Vector2(side*half,0),-.41,JADE)
+	Ink.wash(v,Vector2(65,509),Vector2(147,65),.85)
+	Ink.action(v,r.EXIT,"Esc","收起",false,SNOW)
+
+static func progress(v,g,r) -> void:
+	var start:=Vector2(32,66)
+	var full:=244.
+	var length:float=r.lengths[-1]
+	var bird_x:=full*minf(1.,r.time/r.limit())
+	var ratio:=0.
+	if r.goal>0:
+		var b:Vector2=r.place(r.goal)
+		var leg:Vector2=b-r.place(r.goal-1)
+		var along:=clampf(1.+(g.hero-b).dot(leg)/leg.length_squared(),0.,1.)
+		ratio=lerpf(r.lengths[r.goal-1],r.lengths[r.goal],along)/length
+	Ink.wash(v,Vector2(123,31),Vector2(286,98),.9)
+	if r.mode==r.RUN:
+		v.label_text(Vector2(27,35),"阿澄  %.1f 秒"%r.time,17,WARM,true)
+		v.label_text(Vector2(165,35),"白鹭  %.1f 秒"%r.limit(),17,SNOW,true)
+	else:
+		v.label_text(Vector2(27,36),"与鹭同归",21,SNOW,true)
+		v.label_text(Vector2(203,35),"去起点" if r.mode==r.APPROACH else "迈步起跑",16,WARM,true)
+	v.draw_line(start,start+Vector2(full,0),Color("#c4e3dd8c"),1.25,true)
+	v.draw_line(start,start+Vector2(full*ratio,0),WARM,2.,true)
+	for i in r.stops().size():
+		var pin:=start+Vector2(full*r.lengths[i]/length,0)
+		Ink.drop(v,pin,WARM if i<r.goal else Color("#a1c8be"),4.)
+	var player:=start+Vector2(full*ratio,0)
+	Hud.Light.wash(v,player,Vector2(23,23),0,Color("#ffc64a9a"))
+	Ink.drop(v,player,Color("#ffcb73"),8.)
+	Ink.drop(v,player,SNOW,4.)
+	plume(v,start+Vector2(bird_x,-13),-.3,SNOW)

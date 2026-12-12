@@ -28,7 +28,17 @@ var boosted := -1
 var breathing := 0.
 var frozen := false
 var record := false
+const HOLD_TIME := .12
+var held_code := 0
+var held_for := 0.
 var lengths := PackedFloat32Array()
+
+func drop_hold() -> void:
+	held_code=0
+	held_for=0.
+
+func following() -> bool:
+	return held_code!=0 and held_for>=HOLD_TIME
 
 func active() -> bool: return mode!=IDLE
 func stops() -> Array: return COURSES[course]
@@ -56,6 +66,7 @@ func open(g) -> void:
 	again(g)
 
 func again(g) -> void:
+	drop_hold()
 	frozen=false
 	record=false
 	mode=APPROACH
@@ -81,6 +92,7 @@ func ready(g) -> void:
 	g.play_foley(BELL)
 
 func close(g) -> void:
+	drop_hold()
 	mode=IDLE
 	g.running=false
 	g.scene_walk.stop()
@@ -88,6 +100,7 @@ func close(g) -> void:
 	g.renderer.queue_redraw()
 
 func finish(g) -> void:
+	drop_hold()
 	mode=SCORE
 	g.scene_walk.stop()
 	g.moving=false
@@ -120,10 +133,17 @@ func action(g) -> void:
 		aim(g)
 
 func control(g,e:InputEvent) -> void:
-	var click:bool=e is InputEventMouseButton and e.pressed
-	var key:bool=e is InputEventKey and e.pressed and not e.echo
+	var click:bool=e is InputEventMouseButton
+	var key:bool=e is InputEventKey and not e.echo
 	if not key and not click:return
 	var k:Key=(e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode) if key else KEY_NONE
+	var code:int=-e.button_index if click else k
+	if not e.pressed:
+		if code==held_code:
+			var gust:=following() and not frozen and rising(g)
+			drop_hold()
+			if gust:action(g)
+		return
 	var p:Vector2=g.renderer.make_input_local(e).position if click else Vector2.INF
 	if click and e.button_index!=MOUSE_BUTTON_LEFT and e.button_index!=MOUSE_BUTTON_RIGHT:return
 	if k==KEY_ESCAPE or (click and (e.button_index==MOUSE_BUTTON_RIGHT or EXIT.has_point(p))):
@@ -137,22 +157,33 @@ func control(g,e:InputEvent) -> void:
 		elif k in [KEY_E,KEY_ENTER] or LEAVE.has_point(p):close(g)
 		return
 	if k in [KEY_SPACE,KEY_ENTER] or ACTION.has_point(p):
+		held_code=code
+		held_for=0.
 		action(g)
 	elif click:
 		var marker:=Paint.marker(g,self)
 		var foot:Vector2=g.cam+p/g.zoom_factor
-		if p.distance_to(marker)<58 or foot.distance_to(place(goal))<65:
-			aim(g)
+		if p.distance_to(marker)<58 or foot.distance_to(place(goal))<65 or Paint.name_box(g,self).has_point(p):
+			held_code=code
+			held_for=0.
+			if rising(g):action(g)
+			else:aim(g)
 		elif g.can_stand(foot):
+			drop_hold()
 			g.scene_walk.stop()
 			g.scene_walk.route_to(g,foot)
+	elif k in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_LEFT,KEY_RIGHT,KEY_DOWN]:
+		drop_hold()
 
 # Advance on the same fixed ticks that move the child. A slow browser,
 # an unfocused tab or a pause before the first step cannot spend the race.
 func tick(g,dt:float) -> void:
 	if frozen or mode==SCORE:return
+	if held_code!=0:held_for+=dt
 	if mode==APPROACH:
-		if g.hero.distance_to(place(0))<=26.:ready(g)
+		if g.hero.distance_to(place(0))<=26.:
+			ready(g)
+			if following():aim(g)
 		return
 	if mode==READY:
 		if not g.moving:return
@@ -167,6 +198,7 @@ func tick(g,dt:float) -> void:
 		finish(g)
 	else:
 		g.play_foley(BELL)
+		if following():aim(g)
 
 func speed() -> float:
 	if mode==APPROACH:return 244.
