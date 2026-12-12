@@ -78,9 +78,12 @@ static func compass(v) -> void:
 	var brass := Color("#fee4aaac")
 	v.draw_circle(at, 22, Color("#13393f4a"), true, -1, true)
 	v.draw_circle(at, 21, Color("#fee4aa60"), false, .9, true)
+	var ticks := PackedVector2Array()
 	for i in 16:
 		var ray := Vector2.RIGHT.rotated(i*TAU/16)
-		v.draw_line(at + ray * 18, at + ray * (27 if i%4 == 0 else 21), brass, 1, true)
+		ticks.append(at + ray * 18)
+		ticks.append(at + ray * (27 if i%4 == 0 else 21))
+	v.draw_multiline(ticks, brass, 1, true)
 	for sign_ in [-1, 1]:
 		v.draw_colored_polygon(PackedVector2Array([at + Vector2(0, sign_*26),
 			at + Vector2(-5, 0), at + Vector2(5, 0)]), brass if sign_ < 0 else Color("#0a3338b0"))
@@ -88,15 +91,37 @@ static func compass(v) -> void:
 	v.draw_circle(at, 1.7, PEARL, true, -1, true)
 	v.center(at - Vector2(0, 32), "北", 14, PEARL, true)
 
+# A circle with antialiasing submits several individual primitives. All
+# beads on a trail share one feathered stamp, so they can batch together.
+static var bead: GradientTexture2D
+static var ring: GradientTexture2D
+
+static func stamp(stops: PackedFloat32Array, colors: PackedColorArray) -> GradientTexture2D:
+	var ink := Gradient.new()
+	ink.offsets = stops
+	ink.colors = colors
+	var tex := GradientTexture2D.new()
+	tex.gradient = ink
+	tex.width = 48
+	tex.height = 48
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(.5,.5)
+	tex.fill_to = Vector2(1,.5)
+	return tex
+
 static func roads(v, g, coords: Dictionary, options: Array, leg: Array) -> void:
 	compass(v)
+	if bead == null:
+		bead = stamp([0.,.48,.80,1.],[Color.WHITE,Color.WHITE,Color(1,1,1,.49),Color(1,1,1,0)])
+	var beads := PackedVector2Array()
 	for link in g.Guide.LINKS:
 		if link[0] not in options or link[1] not in options: continue
 		if link[1] == "alley" and not g.world.gate_open: continue
 		var line := road(coords, link[0], link[1])
 		v.draw_polyline(line, Color("#0f282975"), 1.3, true)
-		for point in line:
-			v.draw_circle(point, 1.35, Color("#ffedbba8"), true, -1, true)
+		beads.append_array(line)
+	for point in beads:
+		v.draw_texture_rect(bead, Rect2(point-Vector2(2.15,2.15),Vector2(4.3,4.3)), false, Color("#ffedbba8"))
 	var opened := Color("#9cd7c9")
 	if g.board.locked(g.world): v.draw_line(coords.hinge, coords.market, opened, 1.6, true)
 	if g.world.get("quay_unlatched", false): v.draw_line(coords.quay, coords.alley, opened, 1.6, true)
@@ -135,16 +160,18 @@ static func landmarks(v, g, options: Array, id: String) -> void:
 	var coords: Dictionary = g.Guide.CHART
 	var current: String = g.Mark.chart_node(g.room, g.hero)
 	var focus: String = g.Chart.physical_node(g, id)
+	if ring == null:
+		ring = stamp([0.,.21,.36,.50,.65,.79,1.],[INK,INK,PEARL,PEARL,INK,INK,Color(INK,0)])
+	for hub in coords:
+		if hub in options:
+			v.draw_texture_rect(ring,Rect2(coords[hub]-Vector2(7,7),Vector2(14,14)),false)
 	for hub in coords:
 		if hub not in options: continue
 		var at: Vector2 = coords[hub]
-		v.draw_circle(at, 6, INK, true, -1, true)
-		v.draw_circle(at, 4, PEARL, true, -1, true)
-		v.draw_circle(at, 2, INK, true, -1, true)
 		if hub == current: foot(v, at)
 		if hub == focus: selected(v, at)
 		label(v, at, g.Guide.PLACES[hub][0], hub == focus)
-	if not g.guide_target.is_empty():
+	if not g.guide_target.is_empty() and g.chart_thread.target != g.guide_target:
 		flag(v, coords[g.Chart.physical_node(g, g.guide_target)] + Vector2(9, -5))
 	if not g.map_mark.is_empty():
 		var mark: Vector2 = coords[g.Chart.physical_node(g, g.Mark.ID)] - Vector2(8, 8)
@@ -152,7 +179,7 @@ static func landmarks(v, g, options: Array, id: String) -> void:
 		for k in [-1, 1]:
 			v.draw_line(mark - Vector2(3, k*3), mark + Vector2(3, k*3), JADE, 1.8, true)
 
-static func legend(v) -> void:
+static func legend(v, g) -> void:
 	foot(v, Vector2(42, 468))
 	selected(v, Vector2(163, 468))
 	path(v, PackedVector2Array([Vector2(259, 468), Vector2(277, 468), Vector2(294, 468)]))
@@ -160,7 +187,7 @@ static func legend(v) -> void:
 	for item in [[58, "脚下"], [188, "选中"], [305, "先走这段"], [463, "路签"]]:
 		v.label_text(Vector2(item[0], 473), item[1], 14, PAPYRUS)
 	v.draw_line(Vector2(34, 489), Vector2(928, 489), Color("#c7ba8e57"), 1)
-	v.journal_label(Vector2(34, 518), "方向键或点图选地点　　 W / S  逐处翻看", 15, PAPYRUS)
+	v.journal_label(Vector2(34, 518), g.chart_thread.tip(g), 15, GOLD if g.chart_thread.held else PAPYRUS)
 	v.journal_label(Vector2(818, 518), "G / Esc  合上", 15, PAPYRUS)
 
 static func preview(v, g, id: String) -> void:
@@ -197,11 +224,12 @@ static func draw(v, g) -> void:
 	var chart = g.Chart
 	var options: Array = g.Guide.choices(g)
 	var id: String = options[clampi(g.chart_index, 0, options.size() - 1)]
-	var leg: Array = chart.first_road(g, id)
+	var leg: Array = [] if g.chart_thread.held and g.chart_thread.target.is_empty() else chart.first_road(g, id)
 	water(v, chart)
 	roads(v, g, g.Guide.CHART, options, leg)
+	g.chart_thread.draw(v,g)
 	landmarks(v, g, options, id)
-	legend(v)
+	legend(v,g)
 	preview(v, g, id)
 	var desc := "收起路签，随处走走。"
 	if id == g.Mark.ID: desc = g.Mark.detail(g)

@@ -150,6 +150,7 @@ var map_mark:Dictionary={}
 var guide_target:=""
 var guide_note:=""
 var chart_index:=0
+var chart_thread := preload("res://chart_thread.gd").new()
 var bird_time:=0.0
 var bird_just_landed:=false
 const SPEED=198.0
@@ -438,6 +439,7 @@ func _notification(what:int)->void:
 		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
 		wick_glass.release()
+		chart_thread.cancel(self)
 		if screen=="skiff_fieldbook":fieldbook.rest(self)
 		if screen=="skiff_cast_off":cast_off.rest(self)
 		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
@@ -1330,6 +1332,10 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if screen=="journal" and journal_page==1 and pair_index<0 and chart_thread.handle(self,e):
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="returned_bite":
 		if e is InputEventMouse:returned_bite.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed:returned_bite.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
