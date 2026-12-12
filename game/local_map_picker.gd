@@ -2,6 +2,7 @@ extends RefCounted
 
 var feedback := ""
 var pending := false
+var rejected := false
 var pending_point := Vector2.ZERO
 var pending_room := ""
 var previous_target := ""
@@ -11,11 +12,12 @@ var previous_mark: Dictionary = {}
 
 func choose(g, world_point: Vector2) -> void:
 	pending = false
+	rejected = false
 	if not world_point.is_finite() or not Rect2(Vector2.ZERO, g.Map.SIZE[g.room]).has_point(world_point) or not g.Map.on_floor(g.room, world_point, g.world):
-		finish(g, "这里落不了脚。")
+		finish(g, "这里落不了脚。",true)
 		return
 	if not g.can_stand(world_point):
-		finish(g, "这里有人挡着，往旁边挪一点。")
+		finish(g, "这里有人挡着，往旁边挪一点。",true)
 		return
 	pending_room = g.room
 	pending_point = world_point
@@ -55,14 +57,15 @@ func tick(g, expanded: bool) -> void:
 func confirm(g, nav) -> void:
 	var path:PackedVector2Array=nav.find_path(g,{"id":g.Mark.ID,"p":pending_point}) if g.can_stand(pending_point) else PackedVector2Array()
 	if path.is_empty():
-		finish(g, "从这边走不到那里。")
+		finish(g, "从这边走不到那里。",true)
 		return
 	g.Mark.pin_point(g, pending_point)
 	nav.use_mark_path(g.Mark.ID,path,false)
 	finish(g, "已记下落脚处。")
 
 
-func finish(g, words: String) -> void:
+func finish(g, words: String, blocked := false) -> void:
+	rejected = blocked
 	pending = false
 	feedback = words
 	if not g.minimap.expanded:

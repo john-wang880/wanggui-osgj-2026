@@ -1347,6 +1347,9 @@ func keep_sheet()->void:
 		world["kept_paper"]=true;screen="walk";alert("把裁剩的一角鱼纹纸收进袖口。");persist()
 
 func _input(e:InputEvent)->void:
+	if minimap.fold.control(minimap,e):
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="journal" and journal_page==1 and pair_index<0 and chart_thread.handle(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()

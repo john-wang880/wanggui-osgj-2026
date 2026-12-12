@@ -1,11 +1,13 @@
 extends Node2D
+const Ink := preload("res://local_map_ink.gd")
+var fold := preload("res://local_map_fold.gd").new()
 const Places=preload("res://places.gd")
 const FONT=preload("res://assets/NotoSansSC-Regular.otf")
 const PAPER=preload("res://assets/route_paper.webp")
 const SIZE=Vector2(168,97)
 const MAP_AREA=Rect2(9,28,150,60)
-const OPEN_SIZE=Vector2(424,220)
-const OPEN_AREA=Rect2(22,39,380,138)
+const OPEN_SIZE=Vector2(504,300)
+const OPEN_AREA=Rect2(24,53,456,183)
 const HOLD_SECONDS:=0.30
 const INK=Color("#3c453a")
 const WATER=Color("#aab9a1b8")
@@ -67,6 +69,7 @@ var picker:=preload("res://local_map_picker.gd").new()
 var pencil:=preload("res://map_pencil.gd").new()
 var aiming:=false
 var last_feedback:=""
+var last_can_go:=false
 var cached_open:=true
 var mill_state:int=-1
 var ramp_open:=false
@@ -101,7 +104,7 @@ func map_point(world_point:Vector2)->Vector2:
 
 func paper_rect() -> Rect2:
 	if cached_expanded:
-		return Rect2(6,26,OPEN_SIZE.x-12,163)
+		return Rect2(11,41,OPEN_SIZE.x-22,207)
 	return Rect2(Vector2(6,26),SIZE-Vector2(12,32))
 
 func try_place(at:Vector2) -> bool:
@@ -120,19 +123,6 @@ func aim_step(direction:Vector2,amount:float) -> void:
 
 func route_input(event:InputEvent) -> bool:
 	if not (expanded and cached_expanded and g.screen=="walk"):
-		return false
-	if event is InputEventMouseMotion:
-		var at:Vector2=make_input_local(event).position
-		if not aiming:
-			pencil.visible=paper_rect().has_point(at)
-			if pencil.visible:pencil.position=at
-		return false
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
-		var at:Vector2=make_input_local(event).position
-		if paper_rect().has_point(at):
-			aiming=false
-			queue_redraw()
-			return try_place(at)
 		return false
 	if not event is InputEventKey:
 		return false
@@ -168,6 +158,7 @@ func route_input(event:InputEvent) -> bool:
 	return false
 
 func cancel_map_key()->void:
+	fold.reset()
 	aiming=false
 	pencil.visible=false
 	map_key_down=false
@@ -178,6 +169,7 @@ func map_key(pressed:bool)->void:
 	if pressed:
 		if g.screen=="walk" and not map_key_down:
 			map_key_down=true
+			picker.rejected=false
 			picker.feedback=""
 			map_key_time=0.0
 		return
@@ -198,8 +190,9 @@ func sync(delta:=0.0)->void:
 		if picker.pending:picker.tick(g,false)
 		return
 	if room!=g.room:
-		aiming=false;pencil.visible=false
-	var open:bool=g.show_minimap or expanded
+		aiming=false;pencil.visible=false;fold.dragging=false
+		picker.rejected=false;picker.feedback=""
+	var open:bool=g.show_minimap or expanded or fold.on_trip(g)
 	var state:=int(g.world.get("frame_dry",false)) | (int(g.world.get("span",true))<<1) | (int(g.world.get("slope",true))<<2) | (int(g.world.get("clipped",false))<<3) | (int(g.world.get("cat_home",false))<<4) | (int(g.world.get("measure_parked",false))<<5) | (int(g.world.get("shed_net_up",false))<<6) | (int(g.world.get("quay_unlatched",false))<<7) | (int(Places.Hinge.locked(g.world))<<8) | (Places.Court.layout(g.world)<<9 if g.room=="court" else 0)
 	if expanded!=cached_expanded or room!=g.room or mill_state!=state or gate_open!=g.world.gate_open or shortcut!=g.world.shortcut or cached_open!=open or ramp_open!=bool(g.world.get("gangway",false)) or tow_open!=bool(g.world.get("towpath",false)):
 		mill_state=state
@@ -216,8 +209,10 @@ func sync(delta:=0.0)->void:
 		queue_redraw()
 	var target:Dictionary=g.guided_spot() if open and g.guide_target!="" else {}
 	walking_route.update(g,target)
-	picker.tick(g,map_key_down)
-	if last_feedback!=picker.feedback:
+	picker.tick(g,map_key_down or expanded)
+	var can_go:bool=expanded and fold.can_go(self)
+	if last_can_go!=can_go or last_feedback!=picker.feedback:
+		last_can_go=can_go
 		last_feedback=picker.feedback
 		if not aiming and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==room:
 			if pencil.position.distance_squared_to(map_point(g.map_mark.p))<4:pencil.visible=false
@@ -261,22 +256,8 @@ func draw_painted_map(paper:Rect2)->void:
 
 func _draw()->void:
 	if room=="":return
-	if not cached_open:
-		draw_texture_rect(PAPER,Rect2(SIZE.x-69,0,69,25),false,JADE)
-		caption(Vector2(SIZE.x-59,18),"M  地图",13,CREAM);return
-	var size:=OPEN_SIZE if cached_expanded else SIZE
-	if cached_expanded and not picker.feedback.is_empty():size.y+=21
-	draw_texture_rect(PAPER,Rect2(Vector2(1,3),size),false,Color("#302b2468"))
-	draw_texture_rect(PAPER,Rect2(Vector2.ZERO,size),false,Color.WHITE if cached_expanded else JADE)
-	var paper:=paper_rect()
-	draw_rect(paper,WATER)
-	draw_painted_map(paper)
-	caption(Vector2(11,19),Places.NAMES[room],14,TEXT if cached_expanded else CREAM)
-	caption(Vector2(size.x-83,18),"松开 M 收图" if cached_expanded else "长按 M 展开",12,Color("#5a5b49") if cached_expanded else Color("#c1d6c9"))
-	if cached_expanded:
-		var controls:="方向键 / WASD 移笔　 E 落签　 Tab 返回行走" if aiming else "点地面落签　 Tab 用键盘选点"
-		caption(Vector2(12,209),controls,14,TEXT)
-		if not picker.feedback.is_empty():caption(Vector2(12,230),picker.feedback,14,GOLD)
+	Ink.sheet(self)
+	if not cached_open:return
 	if room=="court":
 		map_rect(Places.Court.FLOOR,PATH_COLOR);map_rect(Places.Court.VAT,WATER)
 		var open_lanes:=Places.Court.layout(g.world)
@@ -323,24 +304,24 @@ func _draw()->void:
 		if label.is_empty():continue
 		var mark:Vector2=map_point(b.p)
 		var desc:Array=LEGENDS[room].get(b.id,[label,Vector2(6,-5)])
-		draw_circle(mark,3.2,INK,true,-1,true)
-		draw_circle(mark,1.65,Color("#f4e4bd"),true,-1,true)
+		Ink.spot(self,mark)
 		var at:Vector2=mark+desc[1]
 		if not cached_expanded and room=="street" and b.id not in ["home","bridge","tea","lamp"]:continue
 		at=label_position(mark,at,label,occupied)
 		if at==Vector2.INF:continue
-		draw_string_outline(FONT,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color("#e9ddbd"))
-		caption(at,label,12,TEXT)
+		var font_size := 14 if cached_expanded else 12
+		draw_string_outline(FONT,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color("#122824ed"))
+		caption(at,label,font_size,Color("#fff5d8"))
 
 # Place each name once when the room or the map size changes.
 func label_position(mark:Vector2,preferred:Vector2,label:String,occupied:Array[Rect2])->Vector2:
-	var width:=ceilf(FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)
+	var width:=ceilf(FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14 if cached_expanded else 12).x)
 	var area:=paper_rect().grow(-3)
 	var left:=mark.x-width-5
 	for at:Vector2 in [preferred,mark+Vector2(6,-4),mark+Vector2(6,15),Vector2(left,mark.y-4),Vector2(left,mark.y+15),mark+Vector2(-width*.5,-16),mark+Vector2(-width*.5,29)]:
 		at.x=clampf(at.x,area.position.x+2,area.end.x-width-2)
 		at.y=clampf(at.y,area.position.y+14,area.end.y-3)
-		var box:=Rect2(at-Vector2(2,13),Vector2(width+4,17))
+		var box:=Rect2(at-Vector2(2,14),Vector2(width+4,19))
 		if occupied.any(func(other:Rect2)->bool:return other.intersects(box)):continue
 		occupied.append(box)
 		return at

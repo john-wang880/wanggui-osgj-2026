@@ -57,7 +57,7 @@ func toggle_pin(g) -> void:
 # follow its corners without ever requesting the usual click interaction.
 func follow_step(g, nav) -> bool:
 	var arrived := at_pin(g, pin_id)
-	if g.guide_target.is_empty() or not g.show_minimap or arrived:
+	if g.guide_target.is_empty() or (not g.show_minimap and not g.minimap.fold.on_trip(g)) or arrived:
 		if arrived and g.local_spots.get(pin_id, {}).get("person", false):
 			turn_towards(g, g.local_spots[pin_id].p - g.hero)
 		stop()
@@ -164,7 +164,7 @@ func target_at(g,place:Vector2)->String:
 
 func hover(g,at:Vector2)->void:
 	var id:=""
-	var over_map:bool=g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at)
+	var over_map:bool=g.minimap.fold.covers(g.minimap,at-g.minimap.position)
 	if not over_map and not (FOLLOW.has_point(at) and can_follow(g)) and not g.minimap.expanded and not g.hold and not g.pocket.HELP.has_point(at) and not g.pocket.BAG_BUTTON.has_point(at) and g.pocket.walk_slot(g,at)<0:
 		id=target_at(g,g.cam+at/g.zoom_factor)
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
@@ -179,7 +179,7 @@ func hover(g,at:Vector2)->void:
 
 func click(g,at:Vector2)->void:
 	if g.hold or g.minimap.expanded:return
-	if g.show_minimap and Rect2(g.minimap.position,g.minimap.SIZE).has_point(at):return
+	if g.minimap.fold.covers(g.minimap,at-g.minimap.position):return
 	if g.punt.aboard(g):g.punt.click(g,at);return
 	if FOLLOW.has_point(at) and can_follow(g):
 		toggle_pin(g)

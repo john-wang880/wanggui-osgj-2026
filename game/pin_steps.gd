@@ -9,7 +9,7 @@ var trail := PackedVector2Array()
 
 func sync(g) -> void:
 	var nav = g.minimap.walking_route
-	visible = not g.guide_target.is_empty() and g.show_minimap and g.glance.available(g) \
+	visible = not g.guide_target.is_empty() and (g.show_minimap or g.minimap.fold.on_trip(g)) and g.glance.available(g) \
 			and nav.area == g.room and nav.points.size() > 1 and not g.scene_walk.at_pin(g, nav.target)
 	if not visible or nav.revision == revision: return
 	revision = nav.revision

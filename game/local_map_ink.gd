@@ -1,0 +1,72 @@
+extends RefCounted
+
+const SERIF := preload("res://assets/NotoSerifSC-SemiBold.otf")
+const Chart := preload("res://town_chart_art.gd")
+const Ink := preload("res://glance_ink.gd")
+const MINT := Color("#a5ddcd")
+const BRASS := Color("#f6d299")
+const PAPER := Color("#fff1d3")
+const RED := Color("#ffaf86")
+static var landmark: GradientTexture2D
+
+static func spot(m, at: Vector2) -> void:
+	if not landmark:
+		landmark = Chart.stamp([0.,.27,.48,.66,1.],[PAPER,PAPER,Color("#283936"),Color("#283936"),Color("#28393600")])
+	var size := Vector2(11,11) if m.cached_expanded else Vector2(8.5,8.5)
+	m.draw_texture_rect(landmark,Rect2(at-size*.5,size),false)
+
+static func title(m, at: Vector2, label: String, size: int, tint := PAPER) -> void:
+	m.draw_string(SERIF,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,tint)
+
+static func rim(m, rect: Rect2, tint: Color) -> void:
+	m.draw_rect(rect,tint,false,1.)
+	for x in [rect.position.x,rect.end.x]:
+		for y in [rect.position.y,rect.end.y]:
+			var dx := 1 if x==rect.position.x else -1
+			var dy := 1 if y==rect.position.y else -1
+			m.draw_rect(Rect2(Vector2(x,y)+Vector2(dx*2,dy*2)-Vector2.ONE*1.5,Vector2(3,3)),BRASS)
+
+static func sheet(m) -> void:
+	var large: bool=m.cached_expanded
+	if not m.cached_open:
+		m.draw_texture_rect(m.PAPER,m.fold.TAB,false,m.JADE)
+		title(m,Vector2(104,19),"M  地图",14)
+		return
+	var size: Vector2=m.OPEN_SIZE if large else m.SIZE
+	m.draw_texture_rect(m.PAPER,Rect2(Vector2(2,4),size),false,Color("#211b167b"))
+	m.draw_texture_rect(m.PAPER,Rect2(Vector2.ZERO,size),false,Color("#0b292bfb"))
+	var paper: Rect2=m.paper_rect()
+	m.draw_rect(paper,Color("#35605b"))
+	m.draw_painted_map(paper)
+	rim(m,paper.grow(1),Color("#eecb88b3"))
+	var name: String=m.Places.NAMES[m.room]
+	if not large:
+		title(m,Vector2(9,19),name,14)
+		m.caption(Vector2(size.x-66,18),"点按展开",12,MINT)
+		return
+	Ink.drop(m,Vector2(21,21),BRASS,6.)
+	title(m,Vector2(36,28),name,19,BRASS)
+	var edge := 48.+SERIF.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+	m.draw_line(Vector2(edge,21),Vector2(354,21),Color("#dbbe873f"),1.)
+	title(m,Vector2(390,26),"Esc  收图" if m.fold.latched else "松开 M 收图",15,BRASS if m.fold.CLOSE.has_point(m.fold.hover) else PAPER)
+	var words: String=m.picker.feedback
+	if m.fold.dragging: words="松手落签，移出图外取消"
+	elif m.aiming: words="方向键移笔    E 落签    Tab 返回"
+	elif words=="": words="点按或拖动落签    Tab 用键盘"
+	var tint := RED if m.picker.rejected and not m.fold.dragging and not m.aiming else PAPER
+	if m.fold.can_go(m):
+		if not m.aiming:
+			var near: String=m.g.map_mark.get("near","")
+			words = "落签处  ·  "+near if near!="" else "选好了落脚处。"
+		var hot: bool = m.fold.GO.has_point(m.fold.hover)
+		var place: Vector2 = m.fold.GO.get_center()
+		if hot: preload("res://room_light.gd").wash(m,place,Vector2(106,34),0,Color("#ffd68845"))
+		m.draw_arc(place-Vector2(48,1),12,0,TAU,36,BRASS,1.3,true)
+		title(m,place-Vector2(54,-4),"O",15,BRASS)
+		title(m,place-Vector2(26,-5),"走到这里",17,PAPER if hot else BRASS)
+	elif not m.aiming and not m.fold.dragging:
+		var origin:=Vector2(385,277)
+		m.draw_colored_polygon(PackedVector2Array([origin+Vector2(0,-8),origin+Vector2(6,6),origin+Vector2(0,3),origin+Vector2(-6,6)]),PAPER)
+		m.draw_colored_polygon(PackedVector2Array([origin+Vector2(0,-5),origin+Vector2(4,4),origin+Vector2(0,1),origin+Vector2(-4,4)]),m.GOLD)
+		title(m,Vector2(401,282),"我在这里",14,MINT)
+	title(m,Vector2(19,282),words,16,tint)
