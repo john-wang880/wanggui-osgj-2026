@@ -348,7 +348,7 @@ static func run(g,a:String)->void:
 			take_hook(g);g.landing.invite(g,"阿澄","钩柄都叫人握亮了。下到低木阶，正好能探到那只木托。","lamp")
 		"dent":g.lamp_marks.open(g)
 		"fiber":g.lamp_fiber.open(g)
-		"wick":g.say("阿澄","灯罩扣得紧。里头那截芯摸上去还是干的。")
+		"wick":g.wick_glass.open(g)
 		"ticket_stock":
 			g.fact("ticket_stock");g.say("沈娘","印是我盖的，鱼是帘上带出来的。旧纸坊每回开帘，都替我把边纸留一摞。","你拿这条去迎光照照坊里的纸。整尾鱼比这半截尾巴好认。")
 		"kite_window":g.say("阿芸","先是红尾巴过了窗棂，再是肚上的那朵花。我就猜是你把它放起来了。","以前你爹牵着你跑，你还得用两只手抱着线轴呢。")

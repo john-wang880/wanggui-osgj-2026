@@ -11,6 +11,9 @@ func row(caption:String)->void:
 	var i:int=g.menu_items().find(caption)
 	check(i>=0,"menu contains "+caption)
 	if i<0:return
+	if g.renderer.inspecting_hand_lamp():
+		click_book(g.renderer.Study.TAGS[i].get_center())
+		return
 	var box:Rect2=g.renderer.front_menu_box()
 	click_book(box.get_center()+Vector2.DOWN*i*box.size.y)
 

@@ -11,6 +11,8 @@ func menu(x:int,y:int,width:int,pitch:=40,limit:=10)->void:
 		draw_rect(Rect2(pos,Vector2(width,pitch-4)),Color("#dbc197") if hot else Color("#29453cee"))
 		if hot:rect(pos.x,pos.y,4,pitch-4,GOLD)
 		label_text(pos+Vector2(13,pitch*.60),("›  " if hot else "   ")+str(choices[i]),17,INK if hot else CREAM)
+const Study := preload("res://lantern_study.gd")
+
 func inspecting_hand_lamp()->bool:
 	return g.screen=="interact" and g.source=="lamp_detail" and g.world.get("lamp_seat","bag")=="bag"
 
@@ -18,7 +20,6 @@ func front_limit()->int:
 	return 9 if g.screen in ["interact","bag","pause","overwrite"] and not inspecting_hand_lamp() else 10
 
 func front_menu_box()->Rect2:
-	if inspecting_hand_lamp():return Rect2(55,168,355,40)
 	match g.screen:
 		"title":return Rect2(52,319,254,42)
 		"pause":return Rect2(58,208,292,46)
@@ -32,6 +33,7 @@ func front_menu()->void:
 	menu(int(box.position.x),int(box.position.y),int(box.size.x),int(box.size.y),front_limit())
 
 func front_row(at:Vector2)->int:
+	if inspecting_hand_lamp():return Study.row_at(at,g.focus)
 	if g.screen=="bag":return g.pocket.row_at(at,g.menu_items().size())
 	if g.screen=="samples":return g.Samples.row_at(g,at,front_menu_box())
 	var box:=front_menu_box()
@@ -597,6 +599,7 @@ func overlay()->void:
 		"keyboard":keyboard_page()
 		"scene_glance":g.glance.draw(self,g)
 		"bank_hook":g.bank_hook.draw(self,g)
+		"wick_glass":g.wick_glass.draw(self,g)
 		"lamp_fiber":g.lamp_fiber.draw(self,g)
 		"repair_drawer","repair_fit","repair_paper":g.repair_drawer.draw(self,g)
 		"hail_scarf":g.hailing_scarf.draw(self,g)
@@ -711,7 +714,7 @@ func overlay()->void:
 				var person:Dictionary=g.Conversation.partner(g)
 				if not person.is_empty():g.Conversation.paint(self,g,person);return
 			if inspecting_hand_lamp():
-				lamp_in_hand();front_menu();label_text(Vector2(56,478),"点击或按 E 细看　 Esc 收起",16,MINT);return
+				Study.draw(self,g);return
 			rect(0,0,960,540,Color(.025,.07,.075,.49))
 			var h:=mini(9,g.menu_items().size())*40+120;var y:=int((540-h)/2)
 			panel(Rect2(260,y,440,h))

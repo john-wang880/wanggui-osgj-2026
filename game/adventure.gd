@@ -33,6 +33,7 @@ var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var repair_drawer:=preload("res://repair_drawer.gd").new()
+var wick_glass := preload("res://wick_glass.gd").new()
 var lamp_marks:=preload("res://lamp_marks.gd").new()
 var fieldbook:=preload("res://skiff_fieldbook.gd").new()
 var ford:=preload("res://bridge_ford.gd").new()
@@ -436,6 +437,7 @@ func _notification(what:int)->void:
 		if screen=="hail_scarf":hailing_scarf.paused=true;hailing_scarf.rest()
 		repair_drawer.cancel(self)
 		lamp_marks.release_grip()
+		wick_glass.release()
 		if screen=="skiff_fieldbook":fieldbook.rest(self)
 		if screen=="skiff_cast_off":cast_off.rest(self)
 		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
@@ -710,6 +712,9 @@ func _process(dt:float)->void:
 	if screen=="sill_net":sill_net.tick(self,dt);renderer.queue_redraw()
 	if screen=="lamp_fit" and fit.lifting:fit.settle(dt);renderer.queue_redraw()
 	if screen=="bank_hook":bank_hook.tick(self,dt);renderer.queue_redraw()
+	if screen=="wick_glass" and (wick_glass.key_held or wick_glass.fading>0):
+		wick_glass.tick(self,dt)
+		renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
@@ -1381,6 +1386,12 @@ func _input(e:InputEvent)->void:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if k in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:fit.lifting_key(self,k)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="wick_glass":
+		if e is InputEventMouseMotion and not wick_glass.rubbing:return
+		if e is InputEventMouse:wick_glass.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:wick_glass.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_fiber":
 		if e is InputEventMouse:lamp_fiber.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:lamp_fiber.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
@@ -1742,7 +1753,12 @@ func _input(e:InputEvent)->void:
 		scene_walk.hover(self,renderer.make_input_local(e).position)
 		return
 	if e is InputEventMouseMotion and screen=="interact":
-		if Conversation.hover(self,renderer.make_input_local(e).position):
+		if renderer.inspecting_hand_lamp():
+			var row: int = renderer.front_row(renderer.make_input_local(e).position)
+			if row >= 0 and focus != row:
+				focus = row
+				renderer.queue_redraw()
+		elif Conversation.hover(self,renderer.make_input_local(e).position):
 			renderer.queue_redraw()
 		return
 	if e is InputEventMouseMotion and screen in ["title","overwrite","pause","ending","samples","skiff_pause"]:
@@ -1966,6 +1982,9 @@ func _input(e:InputEvent)->void:
 			KEY_ESCAPE:screen="pause";focus=0;persist()
 		return
 	if screen=="interact" and k in [KEY_1,KEY_2] and not Conversation.partner(self).is_empty():handoff.face_slot(self,k-KEY_1);return
+	if renderer.inspecting_hand_lamp() and k in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+		focus = posmod(focus + (-1 if k in [KEY_A,KEY_LEFT] else 1),options.size())
+		return
 	if screen=="interact" and k==KEY_R and present_to(source):return
 	if screen=="interact" and not Conversation.partner(self).is_empty() and Conversation.key(self,k):renderer.queue_redraw();return
 	if screen=="bag":

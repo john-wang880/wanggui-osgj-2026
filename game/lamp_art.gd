@@ -103,9 +103,3 @@ func note_scene(id:String,card:Rect2)->void:
 	draw_texture_rect_region(g.landing.WATER,card,photo_crop(Rect2(124,259,1151,563),card))
 	var size_:=Vector2(card.size.x*.74,card.size.x*.35)
 	draw_texture_rect(g.landing.FLOAT,Rect2(card.get_center()-size_*.5,size_),false)
-
-func lamp_in_hand()->void:
-	rect(0,0,960,540,Color("#243b38"))
-	label_text(Vector2(55,92),"木托上的旧灯",34,CREAM,true)
-	label_text(Vector2(58,130),"拿近些，才看得清。",17,MINT)
-	draw_texture_rect(g.landing.FLOAT,Rect2(449,116,471,225),false)

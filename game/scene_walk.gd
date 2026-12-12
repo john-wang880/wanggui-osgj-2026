@@ -214,6 +214,13 @@ func click(g,at:Vector2)->void:
 		return
 	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
 
+func visit(g, id: String) -> void:
+	if not g.local_spots.has(id): return
+	g.greeting.clear()
+	stop()
+	spot_id = id
+	route_to(g, g.local_spots[id].p)
+
 func inspect_ticket(g) -> void:
 	stop()
 	spot_id = g.stub.ID

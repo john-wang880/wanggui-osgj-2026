@@ -220,10 +220,7 @@ func walk_to(g, id: String) -> void:
 	g.lines.clear()
 	g.after = ""
 	g.screen = "walk"
-	g.greeting.clear()
-	g.scene_walk.stop()
-	g.scene_walk.spot_id = id
-	g.scene_walk.route_to(g, g.local_spots[id].p)
+	g.scene_walk.visit(g,id)
 
 func on_key(g,k:Key)->void:
 	if (pulling or wave.aiming or wave.flight < 1) and k not in [KEY_ESCAPE,KEY_Q]:return
