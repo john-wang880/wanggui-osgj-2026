@@ -125,6 +125,8 @@
 <details>
 <summary>展开逐版更新记录</summary>
 
+v0.9.367「把水街留在画外」。钓鱼、拓鱼、蒸鱼和看门框时，暂时停画后方的街景。回到水街或家里时继续绘制。
+
 v0.9.366「高出一个阿澄」。摸过四只鱼眼，点一下铜环或按 F。沿着小阿澄的指尖，往左画一道。再按 E 可以收起文字。
 
 v0.9.365「门框上的鱼」。听娘说到「背靠门框」，点这句话或按 F。顺着旧木纹从下往上摸过四只鱼眼。回头想再来，家门边按 R 再按 F。
@@ -890,7 +892,10 @@ godot --headless --path game --quit-after 120
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --crossing
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --door
+python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --fishing
 ```
+
+加上 `--fishing` 会翻到第 4 段的「石阶垂钓」。阿澄坐下后，在抛竿前记录 50 个有绘制调用的浏览器帧。可以对照同一台机器上新旧版的绘制次数中位数和帧间隔。
 
 加上 `--crossing` 会进入第 22 段「放飞纸燕」，记录按下右方向键后 1.6 秒内实际绘制画面的间隔和帧率。
 

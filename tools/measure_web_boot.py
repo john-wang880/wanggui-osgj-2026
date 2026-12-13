@@ -1,6 +1,7 @@
 """Compare local Godot web exports using the same Chromium and canvas size.
 
 Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
+Pass --fishing to time the rod at rest in "石阶垂钓".
 Pass --street to measure the "钩住旧灯" chapter after warmup instead.
 Pass --crossing to time a walk across the bridge in "放飞纸燕".
 Pass --door to trace the lamp texture from the title to the first walk outside.
@@ -163,6 +164,21 @@ def measure_door(page):
     }
 
 
+def measure_fishing(page):
+    # Flip the fourth chapter and sit down. Wait for the water painting
+    # before counting frames so entering the chapter is outside the sample.
+    page.wait_for_timeout(1800)
+    for key in ("s", "Enter", *("ArrowDown",) * 3, "f"):
+        page.keyboard.press(key)
+        page.wait_for_timeout(430)
+    page.wait_for_timeout(800)
+    page.keyboard.press("e")
+    page.wait_for_timeout(2300)
+    page.evaluate("window.framesDrawn = []")
+    page.wait_for_function("window.framesDrawn.length >= 58", timeout=60000)
+    return movement_summary(page.evaluate("window.framesDrawn.slice(8, 58)"))
+
+
 def measure_street(page):
     page.wait_for_timeout(1600)
     for key in ("s", "Enter", "ArrowRight", "s", "s", "Enter"):
@@ -180,7 +196,8 @@ class QuietServer(SimpleHTTPRequestHandler):
         pass
 
 
-def measure(chromium, executable, folder, street=False, crossing=False, compact=False, door=False):
+def measure(chromium, executable, folder, street=False, crossing=False, compact=False, door=False,
+            fishing=False):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -195,7 +212,7 @@ def measure(chromium, executable, folder, street=False, crossing=False, compact=
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-                sampling = street or crossing or door
+                sampling = street or crossing or door or fishing
                 if door:
                     page.add_init_script(PROBE + STREET_PROBE)
                 else:
@@ -208,6 +225,8 @@ def measure(chromium, executable, folder, street=False, crossing=False, compact=
                     result = measure_door(page)
                 elif crossing:
                     result = measure_crossing(page, compact)
+                elif fishing:
+                    result = measure_fishing(page)
                 elif street:
                     result = measure_street(page)
                 else:
@@ -228,6 +247,7 @@ def main():
     parser.add_argument("--runs", type=int, default=3)
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--crossing", action="store_true", help="walk east with the kite")
+    samples.add_argument("--fishing", action="store_true", help="sample WebGL at the rod")
     samples.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
     samples.add_argument("--door", action="store_true", help="start at home and walk outside")
     parser.add_argument("--compact", action="store_true", help="select 704 x 396 for --crossing")
@@ -245,7 +265,7 @@ def main():
         for run in range(args.runs):
             for folder, rows in results.items():
                 result = measure(playwright.chromium, args.chromium, folder, args.street,
-                                 args.crossing, args.compact, args.door)
+                                 args.crossing, args.compact, args.door, args.fishing)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():
