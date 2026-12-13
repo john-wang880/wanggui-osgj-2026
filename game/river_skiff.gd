@@ -153,7 +153,10 @@ func land(g)->void:
 	g.world["skiff_dock"]=i;g.world.erase("skiff_afloat")
 	g.play_foley(preload("res://assets/board_settle.wav"))
 	g.enter(ROOMS[i],FEET[i],0)
-	g.alert("一路没有动桨，风把蓝帆送进了白芦花。下回告诉小满。" if trial else "系在"+str(NAMES[i])+"了。小划子留在这头。",3)
+	if i==3 and g.greeting.reply.can_answer_father(g) or i==0 and g.greeting.reply.can_ask_shen(g):
+		g.alert("",0.)
+	else:
+		g.alert("一路没有动桨，风把蓝帆送进了白芦花。下回告诉小满。" if trial else "系在"+str(NAMES[i])+"了。小划子留在这头。",3)
 
 func stroke(g,power:float)->void:
 	sail.clean_leg=false

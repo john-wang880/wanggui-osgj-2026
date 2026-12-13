@@ -8,6 +8,9 @@ const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
 const LABELS := {"summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
 const SPOTS := {"summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const Ink := preload("res://glance_ink.gd")
+const CHART := Rect2(847,12,94,40)
+static var dusk: GradientTexture2D
 var opened := false
 var selected := 0
 var choosing_key:Key = KEY_NONE
@@ -124,9 +127,40 @@ func row(g,i:int)->Rect2:
 func line_box(b:Rect2,i:int)->Rect2:
 	return Rect2(b.position+Vector2(0,i*43),Vector2(b.size.x,39))
 
+# One transparent pool for both speakers. Its centre follows them, even
+# when the camera is stopped against the edge of a room.
+func hush(v,g,who:Vector2)->void:
+	if not dusk:
+		var ramp:=Gradient.new()
+		ramp.offsets=PackedFloat32Array([0.,.2,.38,.64,.93,1.])
+		ramp.colors=PackedColorArray([Color("#061b2000"),Color("#061b2000"),Color("#05191f46"),Color("#06192098"),Color("#061820ba"),Color("#061820ba")])
+		dusk=GradientTexture2D.new()
+		dusk.gradient=ramp
+		dusk.width=256;dusk.height=144
+		dusk.fill=GradientTexture2D.FILL_RADIAL
+		dusk.fill_from=Vector2(.5,.5)
+		dusk.fill_to=Vector2(1.,.5)
+	var hero:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor
+	var span:=Vector2(621,424)
+	var focus:=((hero+who)*.5-Vector2(0,40)).clamp(Vector2(960,540)-span,span)
+	v.draw_texture_rect(dusk,Rect2(focus-span,span*2.),false)
+
+func compass(v)->void:
+	var at:=CHART.position+Vector2(18,20)
+	var gold:Color=v.Hud.GOLD
+	var tilt:=Vector2(3,-9)
+	var rib:=Vector2(3,1)
+	v.draw_arc(at,11.,0.,TAU,32,Color("#f7dfacb4"),1.,true)
+	for sign_ in [-1,1]:
+		v.draw_colored_polygon(PackedVector2Array([at-rib,at+tilt*sign_,at+rib]),gold if sign_==1 else v.MINT)
+	v.label_text(at+Vector2(20,5),"M  地图",15,v.CREAM,true)
+
 func draw(v,g,options:Array)->void:
 	var balloon:=say_box(v,g)
 	var who:Vector2=(g.local_spots[g.greeting.speaker].p-g.cam)*g.zoom_factor
+	if opened:
+		hush(v,g,who)
+		compass(v)
 	v.Voice.callout(v, g, balloon, who.x)
 	v.label_text(balloon.position + Vector2(12,25), g.greeting.words, 17, v.CREAM)
 	var button := Rect2(balloon.end.x - 68, balloon.position.y + 6, 60, 26)
@@ -134,7 +168,14 @@ func draw(v,g,options:Array)->void:
 	v.center(button.get_center() + Vector2(0,5), "收起" if opened else "Y  回话", 15, v.GOLD)
 	if not opened:return
 	var box:=answers_box(g)
-	v.Hud.Ink.wash(v,box.get_center()+Vector2(0,7),Vector2(148,92),.98)
+	var mid:=box.get_center()
+	Ink.wash(v,mid+Vector2(0,6),Vector2(165,104))
+	Ink.wash(v,mid+Vector2(0,5),Vector2(139,82),.7)
+	for side in [-1.,1.]:
+		var tip:=mid+Vector2(side*87,-47)
+		v.draw_line(mid+Vector2(side*10,-47),tip,Color("#e6cf985f"),1.,true)
+		Ink.drop(v,tip,v.Hud.REED,2.4)
+	Ink.drop(v,mid+Vector2(0,-47),Ink.HONEY,5.5)
 	for i in options.size():
 		var hot:=i==selected
 		var ink:Color=v.Hud.GOLD if hot else Color("#c6dad0")
@@ -149,10 +190,11 @@ func draw(v,g,options:Array)->void:
 			v.center(point+Vector2(0,5),str(i+1),15,Color("#15312b") if hot else ink,true)
 		var at:=line_box(box,i).position+Vector2(21,19)
 		if hot:
-			v.Hud.Ink.drop(v,at-Vector2(18,0),ink,5.)
-			v.Hud.underline(v,at+Vector2(13,16),151)
-		v.center(at+Vector2(0,5),str(i+1),16,ink,true)
-		v.label_text(at+Vector2(19,6),LABELS[options[i]],17,ink,true)
+			v.Hud.underline(v,at+Vector2(19,17),141)
+		v.draw_circle(at,10.,ink if hot else Color("#0c2527"),true,-1,true)
+		if not hot:v.draw_arc(at,10.,0.,TAU,28,Color("#b1d6c487"),1.,true)
+		v.center(at+Vector2(0,5),str(i+1),15,Ink.SHADOW if hot else ink,true)
+		v.label_text(at+Vector2(19,6),LABELS[options[i]],18,ink,true)
 	v.center(box.get_center()+Vector2(0,58),"↑ ↓  选话    E  回答",14,v.MINT,true)
 
 func choose(g,action:String)->void:
@@ -214,6 +256,9 @@ func input(g,e:InputEvent)->bool:
 			g.renderer.queue_redraw()
 		return true
 	if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return false
+	if opened and CHART.has_point(p):
+		g.minimap.fold.open(g.minimap)
+		return true
 	if say_box(g.renderer,g).has_point(p):
 		toggle(g);return true
 	if opened:

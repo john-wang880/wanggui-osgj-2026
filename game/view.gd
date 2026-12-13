@@ -288,7 +288,7 @@ func hud()->void:
 	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0:
 		direction = g.greeting.DOORSTEP_WORDS
-	if g.greeting.reply.opened and g.guide_target.is_empty():
+	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE] and g.guide_target.is_empty():
 		direction = ""
 	var show_steps: bool = can_glance and g.scene_walk.can_follow(g)
 	var place_x := 222 if show_steps else (119 if can_glance else 26)
@@ -674,6 +674,9 @@ func _draw()->void:
 		g.egret_run.draw(self,g)
 		return
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
+	elif g.screen=="walk" and g.greeting.reply.opened:
+		passing_words()
+		return
 	elif g.screen=="walk":
 		if g.scene_walk.lamp_trip.lifted:
 			g.scene_walk.draw(self,g)

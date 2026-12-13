@@ -912,7 +912,7 @@ func _process(dt:float)->void:
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)
-	if egret_run.active():
+	if egret_run.active() or greeting.reply.opened:
 		minimap.visible=false
 		scene_view.pin_steps.visible=false
 	else:
@@ -1518,6 +1518,12 @@ func _input(e:InputEvent)->void:
 	if egret_run.active():
 		egret_run.control(self,e)
 		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	# Hidden corners must not steal a tap from an open answer.
+	if screen=="walk" and greeting.reply.opened and e is InputEventMouse:
+		greeting.reply.input(self,e)
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="walk" and pocket.edge.control(self,e):
