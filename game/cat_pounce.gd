@@ -200,6 +200,3 @@ func draw(v,g)->void:
 	v.rect(0,469,960,71,Color("#293a32f7"))
 	v.label_text(Vector2(26,498),words,17,v.CREAM)
 	v.label_text(Vector2(27,526),"按住并拖动，让草蚱蜢高低摇荡　·　方向键也能移动草梢",14,v.DIM)
-
-func button(v)->void:
-	v.draw_rect(BUTTON,Color("#2b4036ed"));v.center(BUTTON.get_center()+Vector2(0,6),"Y　拿起草蚱蜢",15,v.CREAM)
