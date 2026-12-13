@@ -1,5 +1,6 @@
 extends RefCounted
 
+const HintWalk := preload("res://hint_walk.gd")
 const HintInk := preload("res://hint_ink.gd")
 const Fold := preload("res://fold_walk.gd")
 const PEN := Color("#293a35")
@@ -36,6 +37,8 @@ func actions(g) -> Array:
 		return out
 	out.append(action(ATLAS,KEY_D,"A / D   水街图"))
 	if g.reading_hint:
+		var who:=HintWalk.offer(g)
+		if who!="":out.append(action(HintWalk.ASK,KEY_O,"O   走到"+g.Conversation.NAMES[who]+"身边"))
 		out.append(action(RETURN,KEY_R,"R   回到见闻"))
 		if g.hint_level<3:
 			out.append(action(HINT,KEY_H,"H   再想想" if g.hint_level<=1 else "H   看做法"))
@@ -270,8 +273,8 @@ func draw(v,g) -> void:
 		if hot:
 			v.draw_texture_rect(g.piling.PAPER,box,false,color)
 			color = PAPER
-		if item.key==KEY_T:
-			var who: String=g.Conversation.FOLDS[g.current_note()][0]
+		if item.key in [KEY_T,KEY_O]:
+			var who: String=HintWalk.offer(g) if item.key==KEY_O else g.Conversation.FOLDS[g.current_note()][0]
 			Fold.portrait(v,g,who,box.position+Vector2(25,20))
 			label(v,box.position+Vector2(52,26),item.label,17,box.size.x-55,PAPER if hot else RUST,true)
 		else:

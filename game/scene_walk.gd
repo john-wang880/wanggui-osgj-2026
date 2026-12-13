@@ -7,6 +7,7 @@ var clasp := preload("res://clasp_pull.gd").new()
 var plank := preload("res://plank_lift.gd").new()
 var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
+var hint_visit := ""
 var folded_visit := ""
 var to_secret := false
 var slip_site := -1
@@ -36,6 +37,7 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	hint_visit = ""
 	folded_visit = ""
 	to_gangway=false
 	clasp.cancel()
@@ -332,6 +334,9 @@ func act_if_close(g)->bool:
 		return true
 	if plank.pending!="":
 		plank.place_at_shore(g,self)
+		return true
+	if not hint_visit.is_empty():
+		g.journal_leaf.HintWalk.reach(g,self)
 		return true
 	if not folded_visit.is_empty():
 		g.journal_leaf.Fold.reach(g,self)

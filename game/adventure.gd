@@ -1464,6 +1464,7 @@ func journal_key(k: Key) -> void:
 	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
+	elif reading_hint and k==KEY_O:journal_leaf.HintWalk.begin(self)
 	elif reading_hint and k==KEY_R:reading_hint=false
 	elif journal_page==0 and not reading_hint and k==KEY_B and piling.entry(self):piling.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_B and testimony.entry(self):testimony.open(self,"journal")
