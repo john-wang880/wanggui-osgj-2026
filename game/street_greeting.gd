@@ -115,6 +115,9 @@ func update(g,dt:float)->void:
 			cue = "这半枚朱印……拿来，我找找存根。"
 		elif g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
 		elif reply.can_ask_shen(g):cue=reply.SHEN_LINE
+		elif g.world.lamp and g.world.lit:
+			if g.scene_walk.reply_action=="rail" or not g.fit.carried(g.world):return
+			cue="灯提稳些，桥上的风大。"
 		elif g.world.lamp:cue="木托边还滴着水呢。"
 		elif g.hero.y<535:return
 		elif g.world.get("ferry_board_up",false) and not g.told.has("ferry_answer"):

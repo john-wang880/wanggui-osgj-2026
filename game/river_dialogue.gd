@@ -44,7 +44,8 @@ static func clue(g) -> String:
 	if g.paper_current.invited(g):return g.paper_current.BANK
 	if g.repair_drawer.invited(g):return g.repair_drawer.CABINET
 	if not g.landing.phrase(g).is_empty(): return g.landing.phrase(g)
-	if g.lamp_bench.invited(g):return g.lamp_bench.PLACE
+	var quay:String=g.lamp_bench.next_place(g)
+	if quay!="":return quay
 	if g.Map.Sill.next_stop(g):return g.Map.Sill.SEEK
 	if g.door_wedge.invited(g):return g.door_wedge.REQUEST
 	if g.window_knock.original(g): return g.window_knock.PHRASE
@@ -110,6 +111,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
 		elif phrase == g.paper_current.BANK: words = "一起放船"
 		elif phrase == g.repair_drawer.CABINET: words = "去翻抽屉"
+		elif phrase == g.lamp_bench.BRIDGE: words = "去贴栏听"
 		elif phrase == g.lamp_bench.PLACE: words = "去借火点灯"
 		elif phrase == g.Map.Sill.SEEK: words = "提灯找沈娘"
 		elif phrase == g.door_wedge.REQUEST: words = "去给爹留门"

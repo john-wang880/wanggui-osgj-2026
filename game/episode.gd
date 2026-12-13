@@ -381,7 +381,7 @@ static func run(g,a:String)->void:
 		"skip_chimes":g.say("沈娘","三声。我隔着船篷都听清了。那是你爹教你打水漂那年，拿我补网剩的木浮做的。","起先就一只。你一敲响，他夜里又悄悄往远处添了一只。")
 		"skip_echo":g.say("沈娘","你那一下我听到了。石片掠水是噗、噗，进洞又回过来一声。","柳桥下那两响可硬多了。你站到桥心，扶着栏听听。")
 		"showlamp":
-			w.wick=true;g.say("沈娘","罩子挡住了水，灯芯还干着。你看，把手可湿透了。","借用台上有干布，纸包里有火种。")
+			g.lamp_bench.show(g)
 		"bench:read":
 			g.lamp_bench.open(g)
 			g.lamp_bench.read(g)

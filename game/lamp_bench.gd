@@ -40,15 +40,43 @@ const PLACE := "借用台"
 static func available(g)->bool:
 	return g.room=="street" and g.local_spots.has("rack") and g.fit.carried(g.world) and not g.world.lit
 
+const BRIDGE := "柳桥"
+
+static func can_listen(g)->bool:
+	return g.room=="street" and g.world.lit and g.fit.carried(g.world) and g.local_spots.has("bridge") \
+		and not g.world.get("met_father",false) and not g.world.get("rescued",false) and not g.notes.has("report") \
+		and not g.notes.has("rail_pair") and not g.notes.has("plank") and not g.walking_with_father()
+
+func show(g)->void:
+	g.world.wick=true
+	if g.world.lit:
+		var lamp:="这火苗站得真稳。替你爹把灯提好了。"
+		if can_listen(g):
+			g.say("沈娘",lamp+"听，水上传过来两声。","柳桥的石栏传声。你贴上去听听，哪一段最响？")
+		else:g.say("沈娘",lamp)
+		return
+	var washed:=dry(g)
+	var touch:="你看，把手可湿透了。"
+	if washed==ALL_DRY:touch="把手擦干了，就缺一星火了。"
+	elif washed>0:touch="提梁上还沾着水珠。"
+	g.say("沈娘","罩子挡住了水，灯芯还干着。"+touch,
+		"借用台的纸包里还有火种。" if washed==ALL_DRY else "借用台上有干布，纸包里有火种。")
+
+static func next_place(g)->String:
+	if g.screen!="talk" or g.speaker!="沈娘" or g.source!="boatwoman" or g.last_action!="showlamp" or g.lines.is_empty():return ""
+	if g.lines[0].begins_with(PLACE) and available(g):return PLACE
+	if g.lines[0].begins_with(BRIDGE) and can_listen(g):return BRIDGE
+	return ""
+
 static func invited(g)->bool:
-	return g.screen=="talk" and g.speaker=="沈娘" and g.source=="boatwoman" and g.last_action=="showlamp" \
-		and not g.lines.is_empty() and g.lines[0].begins_with(PLACE) and available(g)
+	return next_place(g)!=""
 
 static func follow(g)->void:
+	var action:="rail" if next_place(g)==BRIDGE else "dry"
 	g.lines.clear();g.after=""
 	g.use_carried(g.Story.ITEMS.lamp)
 	g.alert("",0.)
-	g.greeting.reply.choose(g,"dry")
+	g.greeting.reply.choose(g,action)
 
 func open(g)->void:
 	if not g.fit.carried(g.world):return
