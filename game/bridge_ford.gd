@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Ink:=preload("res://ford_ink.gd")
+enum Touch { DRY, WAVE, SHORT, LONG }
 const BLOCK:=preload("res://assets/ford_block.webp")
 const PEBBLE:=preload("res://assets/ford_pebble.webp")
 const RAFT:=preload("res://assets/ford_raft.webp")
@@ -118,6 +120,15 @@ func footprint()->Vector2:
 	var foot:=stone(node,age)
 	return foot+foot.direction_to(stone(target,age+FLIGHT))*reach()
 
+# Compare the ellipse and the tide at the instant the shoes land.
+# A frame which straddles touchdown can finish with a very different tide.
+func touch(mark:Vector2,when:float)->Touch:
+	var gap:=mark-stone(target,when)
+	if Vector2(gap.x,gap.y*1.55).length()>=WIDTH[target]*.43:
+		var foot:=stone(node,when-FLIGHT)
+		return Touch.SHORT if foot.distance_squared_to(mark)<foot.distance_squared_to(stone(target,when)) else Touch.LONG
+	return Touch.WAVE if swamped(target,when) else Touch.DRY
+
 func press(g,down:bool)->void:
 	if flight>=0 or target==node:return
 	if down:
@@ -141,6 +152,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed:
 		if PAUSE.has_point(p):pause(g);return
+		if Ink.JUMP.has_point(p):press(g,true);return
 		var i:=hit(g.cam+p/g.zoom_factor,age)
 		if i<0 or i==node:return
 		choose(i)
@@ -151,19 +163,21 @@ func tick(g,dt:float)->void:
 	if charge>=0:charge+=dt
 	if flight<0:
 		g.hero=stone(node,age);return
-	flight=minf(1,flight+dt/FLIGHT)
+	var progress:=flight+dt/FLIGHT
+	flight=minf(1.,progress)
 	g.hero=start.lerp(landing,flight);rise=sin(flight*PI)*(11 if returning else 29)
 	if flight<1:return
-	var to:=stone(target,age)
 	if returning:
 		flight=-1;returning=false;rise=0;g.hero=stone(node,age);return
-	var gap:Vector2=g.hero-to
-	var landed:bool=Vector2(gap.x,gap.y*1.55).length()<WIDTH[target]*.43
-	if not landed or swamped(target,age):
-		note="浪还盖着石面，等它退下或改踩高处。" if landed else "鞋尖擦到了水。看落脚的水纹，往石面上送。"
+	var result:=touch(landing,age-(progress-1.)*FLIGHT)
+	if result!=Touch.DRY:
+		match result:
+			Touch.WAVE:note="浪还盖着石面，等它退下或改踩高处。"
+			Touch.SHORT:note="差一点。再蓄会儿力，等水纹合拢。"
+			Touch.LONG:note="鞋尖越过了石面。下回早些松手。"
 		splash=g.hero;ripple=0;returning=true
 		start=g.hero;landing=stone(node,age);flight=0;g.play_foley(preload("res://assets/water_dip.wav"));return
-	node=target;flight=-1;g.hero=to;rise=0
+	node=target;flight=-1;g.hero=stone(node,age);rise=0
 	g.play_foley(preload("res://assets/board_settle.wav") if node==RAFT_ID else preload("res://assets/step_stone.wav"))
 	if node in [WEST,EAST]:leave(g,node);return
 	target=default_target();record(g)
@@ -207,23 +221,9 @@ func draw_world(v,g,view:Rect2)->void:
 				var crest:=foot+Vector2(sin(t*4.+k)*3.,k*4.)
 				v.draw_line(crest-Vector2(17.,0),crest+Vector2(16.,-1.),Color("#e1f0dba0"),1.2,true)
 	if not crossing or g.screen!="ford":return
-	ring(v,stone(target,t),WIDTH[target]*.49,Color("#f6e6b69e"))
-	if charge>=0:
-		var mark:=footprint()
-		ring(v,mark,7,Color("#ffe2a7"))
-		v.draw_circle(mark,2,Color("#fff1c8"))
+	if flight<0:Ink.spot(v,self)
 	if flight>=0:ring(v,g.hero,7,Color("#3b575ca4"))
 	if ripple<1:ring(v,splash,5+17*ripple,Color(.88,.95,.88,1-ripple))
 
 func hud(v)->void:
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,268,64),false)
-	v.label_text(Vector2(26,41),"西渡 · 桥下汀步",24,v.CREAM,true)
-	v.draw_rect(PAUSE,Color("#2d453ce0"));v.center(PAUSE.get_center()+Vector2(0,5),"歇脚  Esc",15,v.CREAM)
-	v.rect(0,461,960,79,Color("#293e36ed"))
-	var words:=note
-	if words=="":
-		if charge>=0:words="看水纹落到哪儿，松手起跳。"
-		elif swamped(target,age):words="低石让浪盖住了。高些的青苔石还露着。"
-		else:words="下一脚 · "+str(NAMES[target])
-	v.label_text(Vector2(29,491),words,18,v.CREAM)
-	v.label_text(Vector2(29,520),"按住要去的石面，松手跳　　← → 选方向　↑ ↓ 选岔路　按住空格起跳",15,v.DIM)
+	Ink.bank(v,self)
