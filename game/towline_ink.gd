@@ -42,10 +42,13 @@ static func reflection(v,hull:Transform2D)->void:
 		var src:=Rect2(Vector2(0,.8-i*.11)*size_,size_*Vector2(1,.092))
 		v.draw_texture_rect_region(LAMP,Rect2(p,Vector2(49,4.6)),src,Color(.32,.51,.49,.50-.058*i))
 
-static func jam(v,post:Vector2) -> void:
+static func jam(v,post:Vector2,brace:bool) -> void:
+	if brace:
+		v.draw_circle(post,28.,Color("#ffc55540"),true,-1,true)
+		for d in [0.,7.]:arrow(v,post+Vector2(0,d),Vector2.DOWN)
 	for i in [0.,PI]:
 		v.draw_arc(post,31,i+.18,i+PI-.18,25,NIGHT,4.4,true)
-		v.draw_arc(post,31,i+.18,i+PI-.18,25,Color("#ffae75"),2.,true)
+		v.draw_arc(post,31,i+.18,i+PI-.18,25,CREAM if brace else Color("#ffae75"),2.5 if brace else 2.,true)
 	Ink.drop(v,post+Vector2(0,-32),GOLD,6.)
 
 const Quay:=preload("res://quay_ink.gd")
@@ -71,12 +74,15 @@ static func line_hint(v,n,flush:bool)->void:
 		words="就现在，跟沈娘一起提！"
 	elif n.depth<=n.BANK+.1:
 		words="木托贴住石阶了。再收一把，一起提。" if flush else "一头还探在外面。把木托转平。"
-	elif n.foul>=0:words="木托抵着桩了。回两把缆，给它留点掉头的地方。"
+	elif n.foul>=0:
+		words="木托抵着桩了。回一把缆，给它留点掉头的地方。"
+		if n.on_post(n.hover):words="撑住这根桩，把木托往回送一截。"
 	elif n.depth<282. and not n.hauling:words="两边都是桩。顺着桩缝慢慢收。"
 	elif not n.hauling and absf(n.angle)>55.:words="窄头朝岸。趁现在收缆。"
 	elif words.is_empty():words="木托横着过不去。握住缆绳，朝旁边带一带。"
 	var tint:=GOLD if n.foul>=0 or n.ready_to_lift() else PAPER
 	var how:="拖绳收放，侧拉转向　　← → 转木托　　F 握缆"
+	if n.foul>=0:how="点亮起的桩或按 S 回缆　　← → 转木托"
 	if n.hauling:
 		how="W / S 收放　　A / D 转向　　F 松手" if n.manual_keys else "顺着绳收放，往旁边带就能转向。松手换一把。"
 		if n.ready_to_lift():how="按 F 提灯" if n.manual_keys else "松手提灯"
@@ -86,12 +92,12 @@ static func line_hint(v,n,flush:bool)->void:
 	Ink.wash(v,Vector2(794,496),Vector2(221,64),.76)
 	var back:bool=n.foul>=0
 	Ink.action(v,n.PULL,"E","合力提灯" if flush else "收缆",n.PULL.has_point(n.hover),PAPER if back else GOLD)
-	Ink.action(v,n.GIVE,"S","回缆",n.GIVE.has_point(n.hover),GOLD if back else PAPER)
+	Ink.action(v,n.GIVE,"S","回缆",n.GIVE.has_point(n.hover) or n.on_post(n.hover),GOLD if back else PAPER)
 
 static func draw(v,n,left:Vector2,right:Vector2) -> void:
 	var side:int=n.grip_side if n.gripping else n.end_at(n.hover)
 	var flush:bool=n.depth<=n.BANK+.1 and absf(n.angle)<=16.
-	if n.foul>=0:jam(v,n.POSTS[n.foul])
+	if n.foul>=0:jam(v,n.POSTS[n.foul],n.on_post(n.hover))
 	if not n.hauling:
 		end_mark(v,left,side==-1,GOLD)
 		end_mark(v,right,side==1,BLUE)

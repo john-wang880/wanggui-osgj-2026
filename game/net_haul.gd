@@ -265,9 +265,13 @@ func pointer_angle(p:Vector2)->float:
 	var delta:=p-Vector2(MIDDLE,shown_depth())
 	return rad_to_deg(atan2(delta.y/FLAT,delta.x))
 
+func on_post(p:Vector2)->bool:
+	return foul>=0 and not gripping and not hauling and POSTS[foul].distance_squared_to(p)<=32.*32.
+
 # Nothing on the resting sheet follows the pointer continuously.
 # Test both points on the same pose so drifting wood cannot leave a stale highlight.
 func hover_target(p:Vector2)->StringName:
+	if on_post(p):return &"piling"
 	if EXIT.has_point(p):return &"exit"
 	if PULL.has_point(p):return &"pull"
 	if GIVE.has_point(p):return &"give"
@@ -299,7 +303,10 @@ func handle(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE)
 	elif PULL.has_point(p):stroke(g,true)
-	elif GIVE.has_point(p):stroke(g,false)
+	elif GIVE.has_point(p) or on_post(p):
+		var brace:=on_post(p)
+		stroke(g,false)
+		if brace and foul<0:words="撑开了。转一转木托，让窄头先过。"
 	elif end_at(p)!=0:
 		grip_side=end_at(p)
 		glide=1;grip_offset=angle-pointer_angle(p);gripping=true
