@@ -233,7 +233,56 @@ static func choice(v,g,action:Dictionary)->void:
 	v.label_text(row.position+Vector2(left,23),action.label,size,Color("#fff8dd") if hot else color,true)
 	if hot:v.Hud.underline(v,row.position+Vector2(7,30),row.size.x-14)
 
+# The two things Shen is looking at are already painted on the quay.
+# Use the same props and camera as walking, even when the tray is in the net.
+static func quay_prop(g,card:Rect2,code:Key)->Rect2:
+	if g.landing.trip not in ["eddy","caught"] or g.landing.phrase(g).is_empty():return Rect2()
+	var prop:Rect2
+	if code==KEY_R:
+		if not g.local_spots.has("witness_post") or not g.journal_leaf.link.spoken(g):return Rect2()
+		prop=g.testimony.PROP
+	else:
+		prop=g.landing.float_box(g)
+	var box:=Rect2((prop.position-g.cam)*g.zoom_factor,prop.size*g.zoom_factor)
+	if card.grow(6).intersects(box) or not Rect2(0,0,960,540).has_point(box.get_center()):return Rect2()
+	return box
+
+static func glint_at(field:Rect2)->Vector2:
+	return Vector2(field.get_center().x,field.position.y-6)
+
+static func quay_key(g,card:Rect2,at:Vector2)->Key:
+	if g.room!="street" or g.source!="boatwoman" or card.has_point(at):return KEY_NONE
+	for code:Key in [KEY_R,KEY_F]:
+		var field:=quay_prop(g,card,code)
+		if field.has_area() and (field.grow(6).has_point(at) or glint_at(field).distance_squared_to(at)<=100.):return code
+	return KEY_NONE
+
+static func glint(v,g,card:Rect2,code:Key)->void:
+	var field:=quay_prop(g,card,code)
+	if not field.has_area():return
+	var hot:bool=g.voice_focus.hot(code)
+	var tide:=CINNABAR if code==KEY_F else Color("#ffdf8d")
+	var mid:=field.get_center()
+	var top:=glint_at(field)
+	v.Hud.Ink.drop(v,top,Color("#13302d"),7.5)
+	v.Hud.Ink.drop(v,top,tide,5.)
+	if not hot:return
+	v.Hud.Ink.Light.wash(v,mid,field.size*.86+Vector2(12,10),0,Color(tide,.34))
+	for side:float in [-1.,1.]:
+		var a:=mid+Vector2(side*(field.size.x*.5+4),0)
+		var points:=PackedVector2Array()
+		for i in range(-6,7):
+			var t:=float(i)/6.
+			points.append(a+Vector2(-side*8.*t*t,t*14.))
+		v.draw_polyline(points,Color("#0a2322bf"),3.7,true)
+		v.draw_polyline(points,tide,1.6,true)
+		v.Hud.Ink.drop(v,a,tide,4.)
+		v.Hud.Ink.drop(v,points[0],tide,2.6)
+
 static func paint(v, g, card: Rect2) -> void:
+	if g.room=="street" and g.source=="boatwoman":
+		glint(v,g,card,KEY_F)
+		glint(v,g,card,KEY_R)
 	var who: Dictionary = g.Conversation.partner(g)
 	var at := anchor(g, who)
 	var margin := inset(v, g)

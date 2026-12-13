@@ -25,7 +25,7 @@ func control(g,e:InputEvent)->bool:
 	if not card.has_area():return false
 	if motion:
 		var at:Vector2=v.make_input_local(e).position
-		var next:Key=v.Voice.key_at(v,g,card,at,KEY_NONE) if card.has_point(at) else KEY_NONE
+		var next:Key=v.Voice.key_at(v,g,card,at,KEY_NONE) if card.has_point(at) else v.Voice.quay_key(g,card,at)
 		if hover!=next or focus!=KEY_NONE:
 			focus=KEY_NONE
 			hover=next

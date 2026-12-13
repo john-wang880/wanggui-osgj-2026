@@ -2289,6 +2289,10 @@ func _input(e:InputEvent)->void:
 			if card.has_area() and card.has_point(at):
 				dialogue_key(renderer.Voice.key_at(renderer, self, card, at))
 			elif renderer.dialog_hit_box().has_point(at): dialogue_key(renderer.Narration.key_at(self,at))
+			elif card.has_area():
+				var quay_action:Key=renderer.Voice.quay_key(self,card,at)
+				if quay_action==KEY_NONE:return
+				dialogue_key(quay_action)
 			else: return
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
