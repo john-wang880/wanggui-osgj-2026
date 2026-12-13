@@ -14,7 +14,8 @@ const PATCHES := [
 	Rect2(248,234,102,90),     # foot of high flag
 	Rect2(438,236,402,326),    # ferry board, western moorings and prints
 	Rect2(426,562,414,266),    # west landing, rail and step
-	Rect2(840,556,252,170),    # bow after the rescue
+	Rect2(840,556,300,170),    # returned bow and back of the reed pen
+	Rect2(960,726,180,60),     # foreground posts and red latch
 	Rect2(1140,164,340,488),   # flag and stones below the tea shop
 	Rect2(1232,716,228,170),   # south bank
 	Rect2(1708,160,148,176),   # east flag

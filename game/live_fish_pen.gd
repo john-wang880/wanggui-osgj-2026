@@ -8,7 +8,10 @@ const Sight:=preload("res://pen_sight.gd")
 const SPLASH := preload("res://assets/water_dip.wav")
 const ID := "west_fish_pen"
 const FOOT := Vector2(495,787)
-const PROP := Rect2(532,779,78,31)
+# The spot stays on the steps. Put the clickable net on open water,
+# clear of the canopy and south of the ford.
+const REEDS:=preload("res://assets/pen_reeds.svg")
+const PROP := Rect2(724,731,128,70)
 const BANK := Rect2(0,339,98,92)
 const DISH := Rect2(0,438,69,48)
 const EXIT := Rect2(851,13,93,32)
@@ -201,14 +204,7 @@ func tick(g,dt:float)->void:
 			if not g.notes.has("west_pen_feed"):g.fact("west_pen_feed");g.persist()
 
 static func prop(v)->void:
-	var pts:=[Vector2(535,787),Vector2(557,780),Vector2(590,785),Vector2(606,799),Vector2(575,806),Vector2(541,800)]
-	for i in pts.size():
-		var a:Vector2=pts[i];var b:Vector2=pts[(i+1)%pts.size()]
-		v.draw_line(a,b,Color("#c3b07c"),1.8,true)
-		for n in 6:
-			var x:=a.lerp(b,n/6.)
-			v.draw_line(x,x+Vector2(3,5),Color("#806f49aa"),.9,true)
-		v.draw_line(a+Vector2(0,5),a-Vector2(1,4),Color("#745b37"),2.6,true)
+	v.draw_texture_rect(REEDS,PROP,false)
 
 func fish_art(v,s:Dictionary,clock:=age,immersion:=0.)->void:
 	var f:Dictionary=s.fish;var length:=float(f.size);var h:=length*FISH.get_height()/FISH.get_width()
