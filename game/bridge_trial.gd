@@ -12,6 +12,11 @@ const BOARD:=1
 const WORLD_WOOD:=Rect2(899,553,52,30)
 const RAIL:=Rect2(623,472,236,18)
 
+const Ink:=preload("res://bridge_waves.gd")
+# Bits 0,1 are audible knocks, 2,3 are waves that passed in silence.
+var paused:=false
+var knocks:=0
+var surge:=0.
 var focus:=-1
 var held:=-1
 var grip_key:=0
@@ -32,6 +37,7 @@ func open(g)->void:
 	clear_grip()
 	focus=-1
 	elapsed=0
+	knocks=0;surge=0.;paused=false
 	wave=0
 	blow=0
 	next_first=true
@@ -84,6 +90,12 @@ func release_hand()->void:
 
 func strike(g,first:bool)->void:
 	wave=1
+	if first:knocks=0
+	var bit:=0 if first else 1
+	if held==BOARD:bit+=2
+	knocks|=1<<bit
+	if held==BOARD and first and g.window_knock.echoes.is_empty() and g.window_knock.taps.is_empty() and g.window_knock.reply_at<0:
+		g.play_foley(g.bridge_listen.TRICKLE)
 	if held!=BOARD:
 		blow=1
 		g.play_foley(KNOCK)
@@ -108,21 +120,24 @@ func strike(g,first:bool)->void:
 	elif held==IRON:caption="环在我手里，那两下还是照样响。"
 
 func tick(g,dt:float)->void:
+	if paused:return
 	elapsed+=dt
 	wave=maxf(0,wave-dt*1.3)
 	blow=maxf(0,blow-dt*3.4)
-	until_hit-=minf(dt,2.1)
+	# Keep the two sounds and the visual pulses separate after a very slow frame.
+	until_hit-=minf(dt,.2)
+	surge=clampf(1.-until_hit/.65,0.,1.)
 	while until_hit<=0:
 		strike(g,next_first)
 		until_hit+=.4 if next_first else 1.7
 		next_first=not next_first
 
 func leave(g)->void:
-	g.window_knock.quiet();clear_grip()
+	g.window_knock.quiet();clear_grip();g.sound.stop()
 	g.screen="walk"
 
 func pointer(g,event:InputEventMouse,at:Vector2)->void:
-	if g.window_knock.pointer(g,event,at):return
+	if paused or g.window_knock.pointer(g,event,at):return
 	if event is InputEventMouseMotion:
 		if held<0:focus=object_at(at)
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -133,6 +148,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->void:
 		elif held>=0 and grip_key==-1:release_hand()
 
 func key(g,k:Key,pressed:bool)->void:
+	if paused and k not in [KEY_ESCAPE,KEY_Q]:return
 	if not pressed:
 		if held>=0 and grip_key==k:release_hand()
 		return
@@ -149,6 +165,7 @@ func key(g,k:Key,pressed:bool)->void:
 func draw(view,g)->void:
 	view.draw_texture_rect(BANK,Rect2(0,0,960,540),false)
 	var center:=wood_center()
+	Ink.incoming(view,self)
 	if wave>0:
 		var spread:=1.0-wave
 		view.draw_set_transform(CONTACT+Vector2(-20,9),-.08,Vector2(1,.26))
@@ -158,15 +175,5 @@ func draw(view,g)->void:
 	view.draw_texture_rect(WOOD,Rect2(-101,-7,207,28),false,Color("#55625370"))
 	view.draw_texture_rect(WOOD,Rect2(-105,-14,210,30),false,Color("#f4f3da"))
 	view.draw_set_transform(Vector2.ZERO)
-	if blow>.16:view.center(CONTACT+Vector2(-6,-27),"笃",19,Color("#fff5d4"),true)
-	if focus>=0:
-		var pos:Vector2=RING+Vector2(47,-3) if focus==IRON else center+Vector2(-45,-45)
-		var label:="压着铜环" if held==IRON else "按着木片" if held==BOARD else "系缆的铜环" if focus==IRON else "水上的木片"
-		view.draw_rect(Rect2(pos,Vector2(108,28)),Color("#24382fe6"))
-		view.center(pos+Vector2(54,20),label,16,view.CREAM)
-	view.draw_rect(CLOSE,Color("#24382feb"))
-	view.center(CLOSE.get_center()+Vector2(0,6),"回桥上　Esc",15,view.CREAM)
-	view.rect(0,432,960,108,Color("#20332ff5"))
-	view.label_text(Vector2(34,473),caption,22,view.CREAM,true)
-	view.label_text(Vector2(35,514),"按住一件东西，听一阵再松手　　← → 选择　按住 E",15,view.MINT)
+	Ink.draw(view,g,self)
 	g.window_knock.draw_bridge(view,g)

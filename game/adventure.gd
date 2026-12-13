@@ -392,6 +392,7 @@ func _exit_tree()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+		bridge_trial.paused=false
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		journal_leaf.echo.stop(self)
@@ -400,6 +401,7 @@ func _notification(what:int)->void:
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
 		window_knock.taps.clear();window_knock.paused=true
+		if screen=="bridge_trial":bridge_trial.paused=true;sound.stop()
 		jianzi.unfocused=true;jianzi.rest()
 		if screen=="shuttlecock":persist()
 		vat.paused=true;vat.drag=""

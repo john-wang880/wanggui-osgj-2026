@@ -178,11 +178,7 @@ func draw(v,g)->void:
 
 func draw_bridge(v,g)->void:
 	if not agreed(g):return
-	v.draw_rect(Rect2(19,16,306,37),Color("#2b4035eb"))
-	v.label_text(Vector2(32,41),"Z　敲桥脚木桩　　C　重听茶铺的约声",15,v.CREAM)
 	if glow>0:waves(v,spot,glow/.3,Color("#fff0be"))
 	if ring>0:
 		waves(v,Vector2(918,137),ring/.92,Color("#f7e7bb"))
 		v.center(Vector2(911,118),"叮",20,v.CREAM,true)
-	if not words.is_empty():
-		v.draw_rect(Rect2(0,432,960,58),Color("#25382ff5"));v.label_text(Vector2(32,470),words,19,v.CREAM,true)

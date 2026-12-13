@@ -1,0 +1,40 @@
+extends "res://tests/rail_journal_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("timber-%d.cfg"%Time.get_ticks_usec())
+	spawn();row("开始行走");use("exit")
+	point_world(Vector2(650,512));point_world(Vector2(742,480));point_world(Vector2(918,575))
+	g.set_process(false)
+	var t=g.bridge_trial
+	check(g.screen=="bridge_trial","below the bridge")
+	beats(t.until_hit + .05)
+	check(t.knocks==1 and not g.notes.has("two_knocks"),"only the first impulse")
+	await still("first")
+	tap(KEY_LEFT);key(KEY_SPACE,true);beats(2.8)
+	check(t.knocks==3 and not g.notes.has("plank"),"the copper ring cannot silence the wood")
+	await still("ring")
+	key(KEY_SPACE,false);tap(KEY_RIGHT);key(KEY_SPACE,true);beats(1.55)
+	check(t.knocks==4 and not t.silenced_pair,"first quiet wave is not proof")
+	await still("press")
+	beats(.8)
+	check(t.knocks==12 and t.silenced_pair and not g.notes.has("plank"),"both quiet waves")
+	await still("quiet")
+	key(KEY_SPACE,false);beats(2.14)
+	check(t.knocks==3 and g.world.get("tested_bridge_wood",false),"two knocks return after release")
+	await still("again")
+	beats(1.24);key(KEY_SPACE,true);beats(.44)
+	check(t.knocks==9 and not t.silenced_pair,"one audible knock and one silent wave")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var left:float=t.until_hit
+	beats(3.);key(KEY_SPACE,false)
+	check(is_equal_approx(left,t.until_hit) and t.held==-1,"do not solve the next pair while unfocused")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	beats(1.6)
+	check(t.knocks==1,"a new pair after resuming")
+	tap(KEY_ESCAPE)
+	g.hush();g.writer.poll(true);await process_frame
+	await create_timer(.24).timeout;cleanup();await create_timer(.24).timeout
+	print("BRIDGE_WAVES ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
