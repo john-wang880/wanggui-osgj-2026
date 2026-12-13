@@ -115,6 +115,7 @@ const ENTRIES={
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
 	"sail_reeds":["满船是雪","随风捎来","marsh","reeds","芦湾北堤"],
+	"skiff_tack":["逆风回南市","亲手试过","market","xiaoman","南市染坊"],
 	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
 	"returned_bite":["爹娘夹来的菜","在桌边接过","home","mother","家中饭桌"],
 	"first_bites":["桌上的第一筷","一家人的晚饭","home","mother","家中饭桌"],
@@ -214,6 +215,7 @@ const ENTRIES={
 
 # Both pages must already be in the player's own journal.
 const PAIRS=[
+	["skiff_swallow","skiff_tack","同一阵风，送我来，也送我回去。小满补的燕子倒比我先懂，翅膀总是斜斜的。"],
 	["quay_witness","quay_sign","茶伯认得陈家的青边。牌子上留的却是借船人的名字。光站在后窗，哪能瞧见篷下坐的是谁。"],
 	["quay_window","quay_witness","我踮了踮脚，也只看得见篷顶。茶伯说的那条青边，正好露在他的窗沿上。"],
 	["quay_compare","fiber","我托着旧灯摸过扎绳。船头的座子连着钉脚，还好好地托着另一盏灯。"],

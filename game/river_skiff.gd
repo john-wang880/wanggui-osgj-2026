@@ -30,6 +30,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var tack:=preload("res://skiff_tack.gd").new()
 var wake:=preload("res://skiff_wake.gd").new()
 var reeds:=preload("res://sail_reeds.gd").new()
 var atlas:=preload("res://skiff_ink.gd").new()
@@ -99,10 +100,13 @@ func open(g,for_shen:=false)->void:
 	post.restore(g)
 	atlas.heading.expanded=1.
 	deck.reset(g.world.get("skiff_close_view",false))
+	tack.restore(state if state is Dictionary else {})
 	sail.reset(state if state is Dictionary else {},g.world.get("skiff_sail",false))
 	aim=Vector2.INF;held.clear();oar_time=0;pulse=1;save_time=0
 	words="靛布下是南市，白芦花后有个听鸟棚。咦，芦花前怎么漂来了几片纸？"
 	if g.world.get("skiff_sail",false):words="帆和桨都在船里。小满想知道，靛布能不能兜着风一直到芦湾。" if not sail.raised else "帆还在桅上。转转船头，或点河面继续走。"
+	if tack.homeward(g,self):
+		words="" if sail.raised else "燕子斜着往南市飞。升起帆，也能借这阵风回去吗？"
 	if inside_reach:words="白纸在墙头晾着，木梯垂到水面。下游的碎纸漂回三岔水。"
 	g.screen="river_skiff";g.moving=false;g.scene_walk.stop()
 	if fetching_shen:atlas.toggle(g,self)
@@ -111,7 +115,9 @@ func open(g,for_shen:=false)->void:
 func keep(g)->void:
 	post.record(g)
 	var state:={"foot":pos,"angle":bearing,"paper_reach":inside_reach}
-	if g.world.get("skiff_sail",false):sail.record(state)
+	if g.world.get("skiff_sail",false):
+		sail.record(state)
+		if tack.leg>0:state["tack"]=tack.leg
 	g.world["skiff_afloat"]=state
 	g.persist()
 
@@ -157,13 +163,16 @@ func land(g)->void:
 		words="这里够不到梯脚。看晾纸架左边，木梯一直垂到水面。" if inside_reach else "离岸还有一段水。红桩、靛布或白芦花下，都有地方系船。";return
 	course.clear();held.clear();aim=Vector2.INF
 	var trial:bool=g.world.get("skiff_sail",false) and dock(g.world)==1 and i==2 and sail.clean_leg and sail.distance>240
+	var returned:bool=tack.land(g,self,i)
 	if trial:g.world["wind_to_reeds"]=true
 	if i==3:g.fact("paper_channel")
 	deck.detail=null
 	g.world["skiff_dock"]=i;g.world.erase("skiff_afloat")
 	g.play_foley(preload("res://assets/board_settle.wav"))
 	g.enter(ROOMS[i],FEET[i],0)
-	if i==3 and g.greeting.reply.can_answer_father(g) or i==0 and g.greeting.reply.can_ask_shen(g):
+	if returned:
+		g.alert("风还往芦湾吹，船却回到南市了。阿澄把这趟记了下来。",4.)
+	elif i==3 and g.greeting.reply.can_answer_father(g) or i==0 and g.greeting.reply.can_ask_shen(g):
 		g.alert("",0.)
 	else:
 		g.alert("一路没有动桨，风把蓝帆送进了白芦花。下回告诉小满。" if trial else "系在"+str(NAMES[i])+"了。小划子留在这头。",3)
@@ -193,6 +202,7 @@ func press(g,k:Key,down:bool)->void:
 	if down and atlas.showing and k==KEY_ESCAPE:atlas.clear();return
 	if down and atlas.navigate(g,self,k):return
 	if down:atlas.clear()
+	if k==KEY_G and down and tack.follow(g,self):return
 	if k==KEY_H and post.on_water(g,self):post.key(g,self,down);return
 	if k==KEY_V and down and not inside_reach:g.fieldbook.open(g);return
 	if down:bird.attentive=true
@@ -239,6 +249,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if atlas.HOLD.has_point(p):brake(g);return
 	if p.y>451 or p.y<55:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
+	if not deck.close and tack.hit(g,self,wet_point):return
 	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
 	var site:=atlas.site_at(self,p)
 	if site==atlas.PASS and at_gate():enter_channel(g);return
@@ -292,6 +303,7 @@ func update(g,dt:float)->void:
 				var previous:=pos
 				pos=next
 				reeds.lift(g,self,previous)
+				if sail.raised:tack.guide(g,self)
 			else:
 				course.clear();velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
 				words="船底轻轻擦了浅滩。朝开阔的水面换个方向，再送一桨。"
@@ -322,6 +334,7 @@ func draw(v,g)->void:
 	wake.draw(v)
 	reeds.draw(v,g,self,frame)
 	Reach.scraps(v,frame,inside_reach,g.age)
+	tack.draw(v,g,self,frame)
 	post.paint(v,g,self,frame);v.draw_set_transform_matrix(frame)
 	course.draw(v,pos)
 	if aim.is_finite():
@@ -356,9 +369,11 @@ func draw(v,g)->void:
 	var post_line:=post.hint(g,self)
 	if not post_line.is_empty():line=post_line
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
+	if line=="":line=tack.hint(g,self)
 	if line=="":line=reeds.caption(g,self)
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
 	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
+	if tack.available(g,self):help="G 跟燕影　点水掌舵　↑ ↓ 收放帆"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
 	if g.screen!="skiff_pause":atlas.draw(v,g,self,line,help)
