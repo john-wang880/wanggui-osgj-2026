@@ -2441,7 +2441,9 @@ func _input(e:InputEvent)->void:
 				if mother_walk.hand.can_offer(self):mother_walk.hand.take(self)
 			KEY_K:hoop.push(self)
 			KEY_Z:heel_walk.walk_key(self)
-			KEY_J:chestnuts.action(self)
+			KEY_J:
+				if mother_walk.can_wait(self):mother_walk.wave_on(self)
+				else:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)
 			KEY_C:

@@ -213,6 +213,20 @@ func move_foot(g,next:Vector2)->void:
 func on_step(g)->bool:
 	return afloat() and g.hero.distance_to(STREET[-1])<90
 
+# A child with the yoke still uses J to put it down. Let the two
+# invitations share a spot, but never show both at the same time.
+func can_wait(g)->bool:
+	return mode=="offer" and g.screen=="walk" and on_step(g) and not g.minimap.expanded and not g.chestnuts.carrying(g)
+
+func wave_on(g)->void:
+	if not can_wait(g):return
+	mode="leaving"
+	travel=0.
+	raised=1.2
+	g.play_foley(preload("res://assets/water_dip.wav"))
+	g.renderer.queue_redraw()
+	g.persist()
+
 func hailed(g)->void:
 	if not on_step(g):
 		g.alert("再往低阶走几步，娘在岸边等我。",2);return
@@ -317,9 +331,12 @@ func prompt(v,g)->void:
 	var close:=within_call(g)
 	var wave:Rect2=g.hailing_scarf.ENTER
 	var ink=v.Hud.Ink
-	if g.hailing_scarf.available(g):
+	var wait_here:=can_wait(g)
+	if wait_here or g.hailing_scarf.available(g):
+		var more:="亲手挥红巾" if mode in ["watch","listens"] else "到船边看看"
+		if wait_here:more="留在岸上等竹船" if kind()==0 else "留在岸上等菜船"
 		ink.wash(v,wave.get_center()+Vector2(22,0),Vector2(158,37),.96)
-		ink.action(v,wave,"J","亲手挥红巾" if mode in ["watch","listens"] else "到船边看看",false,ink.GREEN)
+		ink.action(v,wave,"J",more,false,ink.GREEN)
 	if mode not in ["tied","watch","offer","listens"]:return
 	var key:="T" if mode=="offer" else "C"
 	var label:="扬手巾 · 船还远"

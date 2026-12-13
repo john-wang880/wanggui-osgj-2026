@@ -246,7 +246,9 @@ func click(g,at:Vector2)->void:
 	if g.bamboo_inlet.at_quay(g) and g.mother_walk.ACTION.has_point(at):g.bamboo_inlet.home(g);return
 	if g.market_lock.return_trip(g) and g.mother_walk.ACTION.has_point(at):
 		g.market_lock.home(g);return
-	if g.hailing_scarf.available(g) and g.hailing_scarf.ENTER.has_point(at):g.hailing_scarf.open(g);return
+	if g.hailing_scarf.ENTER.has_point(at):
+		if g.mother_walk.can_wait(g):g.mother_walk.wave_on(g);return
+		if g.hailing_scarf.available(g):g.hailing_scarf.open(g);return
 	if g.mother_walk.on_step(g) and g.mother_walk.ACTION.has_point(at):
 		g.mother_walk.hailed(g);return
 	click_world(g,at)
