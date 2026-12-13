@@ -186,7 +186,7 @@ func plant_pos(g)->Vector2:
 
 func visit(g,i:int)->void:
 	if g.world.get("balsam_sown",[]).has(i):
-		g.say("阿澄","碎瓦还立在这里。底下压着我那一粒凤仙籽。");return
+		g.say("阿澄","碎瓦边的土是湿的。等它自己冒头吧。" if g.notes.has(g.seed_rain.PAGES[i]) else "碎瓦还立在这里。拿一片荷叶，给它浇点雨水吧。");return
 	if stock(g.world)==0:return
 	site=i;picked=false;finger=Vector2.INF;planting.reset();g.scene_walk.stop()
 	g.screen="balsam_sow"

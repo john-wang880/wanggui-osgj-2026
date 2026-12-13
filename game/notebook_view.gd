@@ -175,6 +175,14 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect(g.stub.HOME,Rect2(pos_,size_),false)
 		if id not in ["fold_ferry_word","ferry_guest_stub"]:draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
 		return
+	if id in g.seed_rain.PAGES:
+		draw_texture_rect(g.lost_scoop.STONE,card,false)
+		var w:=card.size.y*1.16
+		var at:=card.get_center()
+		draw_texture_rect(g.rice.LEAF,Rect2(at-Vector2(w*.5,w*.38),Vector2(w,w*.76)),false)
+		g.seed_rain.bead(self,at,w*.079)
+		g.seed_rain.bead(self,at+Vector2(.21,-.14)*w,w*.041)
+		return
 	if id=="balsam_seedcloth":
 		draw_texture_rect(g.seeds.BRANCH,card,false);draw_texture_rect(g.seeds.CLOTH,Rect2(card.position+card.size*Vector2(.34,.54),card.size*Vector2(.55,.37)),false);return
 	if id=="balsam_eaves":

@@ -240,6 +240,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	return spot.p - Vector2(0,9.0/g.zoom_factor)
 
 func secondary_action(b: Dictionary) -> Array:
+	if g.seed_rain.offered(g,b.id):return ["R","用荷叶浇水"]
 	if b.id=="home" and g.threshold.available(g):return ["R","给爹扶门"]
 	if b.id=="home" and g.local_spots.has(g.Map.Sill.ID):return ["R","隔门喊娘"]
 	if g.table_echo.beside(g,b.id):return ["L","敲给娘听"]
@@ -569,6 +570,7 @@ func overlay()->void:
 		"piling_lines":g.piling_lines.draw(self,g)
 		"piling_rubbing":g.piling.draw(self,g)
 		"eaves_garden":g.garden.draw(self,g)
+		"seed_rain":g.seed_rain.draw(self,g)
 		"balsam_pod":g.seeds.draw(self,g)
 		"rice_wrap","rice_parcel":g.rice.draw(self,g)
 		"shuttlecock":g.jianzi.draw(self,g)

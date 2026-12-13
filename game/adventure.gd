@@ -61,6 +61,7 @@ var pocket:=preload("res://pocket_roll.gd").new()
 var lattice_gate:=preload("res://lattice_gate.gd").new()
 var handoff:=preload("res://hand_to_person.gd").new()
 var stub:=preload("res://ferry_ticket.gd").new()
+var seed_rain:=preload("res://seed_rain.gd").new()
 var seeds:=preload("res://balsam_seeds.gd").new()
 var garden:=preload("res://eaves_garden.gd").new()
 var lost_scoop:=preload("res://bridge_lost_scoop.gd").new()
@@ -396,6 +397,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():shutdown()
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		bridge_trial.paused=false
+		if screen=="seed_rain":seed_rain.pause=false
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		journal_leaf.cup.held=false
@@ -444,6 +446,7 @@ func _notification(what:int)->void:
 		if screen=="rice_split":rice_split.frozen=true;rice_split.cancel();persist()
 		if screen=="rice_wrap":rice.cancel();persist()
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
+		if screen=="seed_rain":seed_rain.release();seed_rain.pause=true
 		if screen=="balsam_sow":seeds.picked=false
 		if screen=="lattice_gate":lattice_gate.cancel(self)
 		if screen=="table_echo":table_echo.rest(self)
@@ -805,6 +808,7 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
+	if screen=="seed_rain":seed_rain.tick(self,dt)
 	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
 	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
 		garden.tick(self,dt)
@@ -1197,6 +1201,7 @@ func walk_action(k: Key) -> void:
 			elif bridge_listen.available(self): bridge_listen.open(self)
 		KEY_R:
 			var b:=closest()
+			if seed_rain.offered(self,b.get("id","")):seed_rain.enter(self,b.id);return
 			if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
 				source=b.id;Sketch.see(self,b.id)
 			elif room=="street" and knocking.can_hear(hero) and (b.is_empty() or b.id=="bridge" or (knocking.listening and b.id not in ["plank","drift_west"])):
@@ -1822,6 +1827,9 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:seeds.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="seed_rain":
+		seed_rain.input(self,e)
+		get_viewport().set_input_as_handled();return
 	if screen=="balsam_sow":
 		if e is InputEventMouse:seeds.sow_pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and e.pressed and not e.echo:seeds.sow_key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
