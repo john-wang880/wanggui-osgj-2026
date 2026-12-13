@@ -48,7 +48,7 @@ static func sheet(m,v) -> void:
 	rim(v,paper.grow(1),Color("#eecb88b3"))
 	var name: String=m.Places.NAMES[m.room]
 	if not large:
-		title(v,Vector2(9,19),name,14)
+		title(v,Vector2(9,19),m.bank if not m.bank.is_empty() else name,14)
 		v.draw_string(m.FONT,Vector2(size.x-66,18),"点按展开",HORIZONTAL_ALIGNMENT_LEFT,-1,12,MINT)
 		return
 	Ink.drop(v,Vector2(21,21),BRASS,6.)

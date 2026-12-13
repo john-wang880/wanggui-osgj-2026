@@ -55,6 +55,7 @@ const LOCAL_NAMES={
 }
 var g
 var expanded:=false
+var bank:=""
 var cached_expanded:=false
 var first_fold:=false
 var map_key_down:=false
@@ -242,6 +243,13 @@ func sync(delta:=0.0)->void:
 		legends.clear()
 		if open:legends=Names.layout(self)
 		trail_revision=-1
+		changed=true
+		queue_redraw()
+	# The title belongs to the paper during a stroll. Changing banks
+	# refreshes the same cached print, without redrawing it on each step.
+	var name_:String=g.renderer.place_title() if room=="street" and open and not expanded else ""
+	if bank!=name_:
+		bank=name_
 		changed=true
 		queue_redraw()
 	var stamp:bool=open and not expanded and room=="street" and g.scene_view.street_print.page!=null

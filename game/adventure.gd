@@ -1598,7 +1598,7 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
-	if show_first_steps and screen=="walk" and e is InputEventMouseMotion:
+	if (show_first_steps or room=="street") and screen=="walk" and e is InputEventMouseMotion:
 		prompts.point_corner(self,renderer.make_input_local(e).position)
 	if screen=="keyboard" and e is InputEventMouse:
 		field_guide.pointer(self,e,renderer.make_input_local(e).position)

@@ -291,6 +291,8 @@ func hud()->void:
 	var place:String=g.route_name() if tracking else place_title()
 	if not stop.is_empty():place=g.map_mark.near
 	var needs_title:bool=tracking or not stop.is_empty() or not g.show_minimap or place!=g.Map.NAMES[g.room]
+	if not tracking and stop.is_empty() and place==g.minimap.bank and g.show_minimap and g.minimap.visible:
+		needs_title=false
 	if g.willow_title.showing() and place=="柳桥" and not tracking and stop.is_empty():needs_title=false
 	var can_glance: bool = g.glance.available(g)
 	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
@@ -311,7 +313,8 @@ func hud()->void:
 	if heading_width > 0 or caption_width > 0:
 		var width := maxf(heading_width, caption_width + 26)
 		var has_heading := heading_width > 0
-		if can_glance and g.prompts.quiet(g) and g.prompts.corner!=KEY_X and not needs_title and not show_steps and caption_width==0:
+		if can_glance and g.prompts.quiet(g) and g.prompts.corner!=KEY_X and not needs_title and not show_steps and caption_width==0 \
+				and g.glance.glance_key(g)==KEY_X and g.float_sketchbook.carried(g).is_empty():
 			Hud.heading(self,62,false)
 			Hud.lamp(self,Vector2(30,30))
 			center(Vector2(56,35),"X",14,Hud.RICE,true)

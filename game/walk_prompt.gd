@@ -23,10 +23,11 @@ func sync_song(g)->void:
 	if hover==KEY_SPACE:hover=KEY_NONE
 	g.renderer.queue_redraw()
 
-# Only the very first choice at home uses the shorter corner legends.
-# Keep the actual buttons and shortcuts live from the first frame.
+# Fold only the labels. Keep both hit areas and keyboard actions live.
 func quiet(g)->bool:
-	return g.show_first_steps and g.room=="home" and g.guide_target.is_empty() and g.screen=="walk" and g.active=="hands" and not g.minimap.expanded and not g.world.has("pocket_ties")
+	if g.screen!="walk" or g.minimap.expanded or g.active!="hands" or not g.guide_target.is_empty() or g.world.has("pocket_ties"):return false
+	if g.room=="home":return g.show_first_steps
+	return g.room=="street" and not g.punt.aboard(g) and not g.handoff.dragging and not g.umbrella.dragging
 
 func point_corner(g,at:Vector2)->void:
 	var key:=KEY_NONE
