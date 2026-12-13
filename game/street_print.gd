@@ -1,10 +1,26 @@
-extends Sprite2D
+extends Node2D
 
 # Sustained slow frames on the street warrant an extra render target. The
 # world, actors and water stay live. Only dry scenery goes on this sheet.
 const ORIGIN := Vector2(0,216)
 const DENSITY := 4.0/3.0
 const SHEET := Vector2i(2048,960)
+# Sheet pixels, with transparent gutters for filtering. Cover ordinary
+# traffic, the returned boat, and the five flags used for the race.
+# Keep rectangles disjoint so premultiplied shadows never stack twice.
+const PATCHES := [
+	Rect2(0,234,248,284),      # net, basket and signs
+	Rect2(224,154,126,80),     # high flag
+	Rect2(248,234,102,90),     # foot of high flag
+	Rect2(438,236,402,326),    # ferry board, western moorings and prints
+	Rect2(426,562,414,266),    # west landing, rail and step
+	Rect2(840,556,252,170),    # bow after the rescue
+	Rect2(1140,164,340,488),   # flag and stones below the tea shop
+	Rect2(1232,716,228,170),   # south bank
+	Rect2(1708,160,148,176),   # east flag
+	Rect2(1920,44,122,216)     # alley gate
+]
+var texture: Texture2D
 const SAMPLE := 10
 const RETURN_SAMPLE := 4
 var needed_before := false
@@ -13,7 +29,6 @@ var slow_frames := 0
 
 func _ready() -> void:
 	visible = false
-	centered = false
 	position = ORIGIN
 	scale = Vector2.ONE / DENSITY
 	texture_filter = TEXTURE_FILTER_LINEAR
@@ -44,7 +59,13 @@ func capture(fixtures: Node2D) -> void:
 	page.canvas_transform = Transform2D(Vector2.RIGHT*DENSITY, Vector2.DOWN*DENSITY, -ORIGIN*DENSITY)
 	fixtures.reparent(page, false)
 	texture = page.get_texture()
+	queue_redraw()
 	show()
+
+func _draw() -> void:
+	if texture:
+		for area in PATCHES:
+			draw_texture_rect_region(texture,area,area,Color.WHITE,false,false)
 
 func refresh() -> void:
 	if page: page.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -54,6 +75,7 @@ func release(fixtures: Node2D) -> void:
 	if not page: return
 	hide()
 	texture = null
+	queue_redraw()
 	fixtures.reparent(get_parent(), false)
 	get_parent().move_child(fixtures, get_index())
 	page.queue_free()
