@@ -56,7 +56,7 @@ static func act(g,verb:String)->void:
 				g.fact("cloth_layers")
 			else:words="白线平平整整，两只燕子都在这面。" if g.world.get("dyeturn",false) else "指肚摸到了凸起的缝边。线头都留在这面。"
 		"swatch":
-			g.swatch_face=false;g.swatch_lift=false;g.screen="swatch";g.moving=false
+			g.swatch.clear();g.swatch_face=false;g.swatch_lift=false;g.screen="swatch";g.moving=false
 		"hook":g.say("阿澄","钩尖一动，两只夹子都晃起来了。它们各夹着各的杆。")
 		"lamp":g.say("阿澄","灯挨过去，能看清布上的针脚。前头那一层还在。")
 		"chat":

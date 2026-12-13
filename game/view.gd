@@ -443,20 +443,6 @@ func book()->void:
 		ChartArt.draw(self, g)
 		return
 	g.journal_leaf.draw(self,g)
-func swatch_detail()->void:
-	panel(Rect2(99,50,762,438))
-	label_text(Vector2(130,102),"样桌上的布角",27,CREAM,true)
-	var sample:=Rect2(255,145,410,189)
-	draw_rect(sample.grow(5),Color("#816c51"))
-	fabric_face(sample,g.swatch_face)
-	var has_veil:bool=g.Dye.veil(g)=="table"
-	if has_veil:gauze(Rect2(685 if g.swatch_lift else 410,154,94,196))
-	var words:="针脚都伏在靛蓝面里。" if g.swatch_face else "线头留在浅色这面，沿边有一道凸起的针脚。"
-	label_text(Vector2(132,398),words,17,CREAM)
-	label_text(Vector2(132,449),"E 翻面",16,GOLD)
-	if has_veil:label_text(Vector2(326,449),"R 放回薄纱" if g.swatch_lift else "R 掀起薄纱",16,MINT)
-	label_text(Vector2(710,449),"Esc 放下",15,MINT)
-
 func fish_watermark(ink:Color)->void:
 	draw_arc(Vector2(-6,2),35,.14,2.97,40,ink,2.2,true)
 	draw_arc(Vector2(-6,13),35,3.27,6.12,40,ink,2.2,true)
@@ -578,7 +564,7 @@ func overlay()->void:
 		"supper_serving":g.serving.draw(self,g)
 		"shed_bench":g.shed_trace.draw(self,g)
 		"loft_window":g.loft_pane.draw(self,g)
-		"swatch":swatch_detail()
+		"swatch":g.swatch.draw(self,g)
 		"cloth":g.dye_rails.draw(self,g)
 		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)
 		"sightline":g.sight.draw(self,g)

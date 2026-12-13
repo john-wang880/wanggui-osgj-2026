@@ -112,6 +112,7 @@ const Dye=preload("res://dye_workshop.gd")
 var dye_rails:=preload("res://dye_rails.gd").new()
 var cloth_station:=0
 var cloth_line:=""
+var swatch:=preload("res://swatch_table.gd").new()
 var swatch_face:=false
 var swatch_lift:=false
 const Sketch=preload("res://return_sketch.gd")
@@ -1690,6 +1691,10 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
+	if screen=="swatch" and e is InputEventMouse:
+		swatch.input(self,e,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="cloth" and e is InputEventMouse:
 		dye_rails.input(self,e,renderer.make_input_local(e).position)
 		get_viewport().set_input_as_handled()
@@ -2395,14 +2400,7 @@ func _input(e:InputEvent)->void:
 	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
 	if screen=="sketch":Sketch.on_key(self,k);return
 	if screen=="loft_window":loft_pane.key(self,k);return
-	if screen=="swatch":
-		match k:
-			KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:
-				swatch_face=not swatch_face;fact("cloth_swatch");persist()
-			KEY_R:
-				if Dye.veil(self)=="table":swatch_lift=not swatch_lift
-			KEY_ESCAPE,KEY_Q:screen="walk"
-		return
+	if screen=="swatch":swatch.key(self,k);return
 	if screen=="cloth":dye_rails.key(self,k);return
 	if screen=="paper":
 		light_sheet.key(self,k)
