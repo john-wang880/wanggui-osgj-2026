@@ -171,6 +171,8 @@ func key(g,k:Key,down:bool)->void:
 	if print_page.active:
 		if down:print_page.key(g,k)
 		return
+	if down and k==KEY_B and not resting and phase==Phase.READY:
+		print_page.browse(g);return
 	if down and k==KEY_B and not resting and phase==Phase.LANDED:
 		print_page.open(g);return
 	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:
@@ -205,6 +207,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e.pressed:held=false;on_line=false;return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
+	if phase==Phase.READY and print_page.PRESS.has_point(p):print_page.browse(g);return
 	if phase==Phase.LANDED:
 		if print_page.PRESS.has_point(p):print_page.open(g);return
 		if free_at(p):put_away(g,false)
@@ -338,6 +341,11 @@ func guide(v)->void:
 	var help:="点水面抛竿　　方向键移漂"
 	var tint:=Quay.PAPER
 	var full:bool=phase==Phase.LANDED and v.g.world.get("quay_carp_basket",false)
+	var pressing:=phase==Phase.LANDED and print_page.can_take(v.g)
+	if not resting and (pressing or phase==Phase.READY and v.g.world.has("fish_prints")):
+		var box:=print_page.PRESS
+		Ink.wash(v,box.get_center(),Vector2(122,64),.92)
+		Ink.action(v,box,"B","拓下鱼纹" if pressing else "翻看鱼拓",box.has_point(hover),Quay.GOLD)
 	match phase:
 		Phase.FLIGHT,Phase.WAIT:
 			line="红尖稳稳立在水上。";hand="提竿";help="等红尖整个沉下去再提。"
@@ -368,10 +376,6 @@ func guide(v)->void:
 				line="篓里已经养着一尾。把这条放回水里吧。"
 				hand="鱼篓已满";help="点鱼放回河里　　Esc 暂养在浅水边"
 			if not resting:
-				if print_page.can_take(v.g):
-					var box:=print_page.PRESS
-					Ink.wash(v,box.get_center(),Vector2(122,64),.92)
-					Ink.action(v,box,"B","拓下鱼纹",box.has_point(hover),Quay.GOLD)
 				var release:=free_at(hover)
 				var basket:=keep_at(hover)
 				var fish:=shallows().get_center()-Vector2(0,29)

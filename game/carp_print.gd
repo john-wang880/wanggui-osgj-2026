@@ -11,6 +11,14 @@ const NEXT:=Rect2(336,410,274,58)
 const INK:=Color("#2b3c39")
 const SEAL:=Color("#ad4127")
 const STRIPS:=36
+const VERSES:=[
+	"一甩尾，夕阳也跟着碎了。",
+	"柳影底下，藏着一小段春天。",
+	"它转过身，水里多了一弯月亮。"
+]
+const LEFT:=Rect2(142,405,128,55)
+const RIGHT:=Rect2(655,405,128,55)
+var leaves:Dictionary={}
 var active:=false
 var tracking:=false
 var fish:Dictionary={}
@@ -28,6 +36,38 @@ func paper_box()->Rect2:
 	var size_:=Vector2(width,width*.5)
 	return Rect2(Vector2(461,251)-size_*.5,size_)
 
+func table(g)->Dictionary:
+	var papers:Dictionary={}
+	var found=g.world.get("fish_prints",{})
+	if found is Dictionary:
+		for i in NAMES.size():
+			var entry=found.get(str(i))
+			if entry is Dictionary and entry.get("kind",-1)==i and entry.has("id") and entry.has("size"):
+				papers[i]=entry
+	return papers
+
+func browse(g)->void:
+	leaves=table(g)
+	if leaves.is_empty():return
+	var latest:int=leaves.keys()[0]
+	for i in leaves:
+		if leaves[i].id>leaves[latest].id:latest=i
+	active=true;tracking=false;at=Vector2.INF
+	marks.resize(STRIPS);marks.fill(1);count=STRIPS
+	unfold(g,latest)
+
+func unfold(g,i:int)->void:
+	fish=leaves[i]
+	g.play_foley(Rustle)
+
+func flip(g,step:int)->void:
+	if leaves.size()<2:return
+	var ids:=leaves.keys()
+	unfold(g,ids[posmod(ids.find(fish.kind)+step,ids.size())])
+
+func tab(i:int)->Rect2:
+	return Rect2(786,143+i*78,66,58)
+
 func open(g)->void:
 	if not can_take(g):return
 	active=true;tracking=false;at=Vector2.INF
@@ -41,6 +81,9 @@ func open(g)->void:
 
 func close()->void:
 	active=false;tracking=false
+	if not leaves.is_empty():
+		leaves.clear()
+		fish={};marks.clear();count=0
 
 func reset()->void:
 	close()
@@ -78,6 +121,8 @@ func next_patch(g)->void:
 
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q,KEY_B]:close()
+	elif not leaves.is_empty() and k in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+		flip(g,-1 if k in [KEY_LEFT,KEY_A] else 1)
 	elif k in [KEY_SPACE,KEY_E,KEY_ENTER]:next_patch(g)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
@@ -92,6 +137,12 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	at=p
 	if BACK.has_point(p):close()
+	elif not leaves.is_empty():
+		if LEFT.has_point(p):flip(g,-1)
+		elif RIGHT.has_point(p):flip(g,1)
+		else:
+			for i in leaves:
+				if tab(i).has_point(p) and fish.kind!=i:unfold(g,i)
 	elif NEXT.has_point(p):next_patch(g)
 	elif paper_box().grow(25).has_point(p) and count<STRIPS:
 		tracking=true;rub(g,p,p)
@@ -115,6 +166,33 @@ func impression(source:Texture2D)->Texture2D:
 	image.set_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,pixels)
 	copy=ImageTexture.create_from_image(image)
 	return copy
+
+func tabs(v,tex:Texture2D)->void:
+	for i in NAMES.size():
+		var box:=tab(i)
+		var selected:bool=fish.kind==i
+		if selected:box.size.x+=12
+		var a:=box.position
+		var b:=box.end
+		var mark:Color=PIGMENT[i]
+		var hot:=leaves.has(i) and box.has_point(at)
+		var shape:=PackedVector2Array([a,Vector2(b.x,a.y),Vector2(b.x-7.,box.get_center().y),b,Vector2(a.x,b.y)])
+		v.draw_set_transform(Vector2(2,3))
+		v.draw_colored_polygon(shape,Color("#30190a55"))
+		v.draw_set_transform(Vector2.ZERO)
+		v.draw_colored_polygon(shape,mark if selected else Color("#f6e7c9") if hot else Color("#ddbd8e"))
+		var tint:=Color("#ffecc2") if selected else mark
+		var at_:=box.get_center()-Vector2(4,0)
+		if leaves.has(i):
+			v.draw_texture_rect(tex,Rect2(at_-Vector2(23,12),Vector2(46,24)),false,tint)
+		else:
+			Ink.drop(v,at_,Color("#977448"),3.5)
+		v.draw_line(a+Vector2(4,4),Vector2(a.x+4,b.y-4),Color(tint,.5),1.,true)
+	v.center(Vector2(463,439),VERSES[fish.kind],18,INK,true)
+	if leaves.size()>1:
+		for side in [LEFT,RIGHT]:
+			var title:="A  上一页" if side==LEFT else "下一页  D"
+			v.center(side.get_center()+Vector2(0,6),title,16,SEAL if side.has_point(at) else INK,true)
 
 func draw(v,f)->void:
 	v.draw_texture_rect(Paper.DESK,Rect2(0,0,960,540),false)
@@ -151,6 +229,7 @@ func draw(v,f)->void:
 			v.draw_circle(at,23.,Color(ink,.14),true,-1.,true)
 			v.draw_arc(at,23.,.4,TAU-.4,36,Color(ink,.76),1.5,true)
 	v.draw_line(Vector2(165,403),Vector2(759,403),Color(INK,.37),1.,true)
-	v.center(Vector2(463,439),"鱼纹印好了。按 E 合上，回到水边。" if done else "贴着鱼身横着擦过去　·　E 拓一段",18,INK,true)
+	if not leaves.is_empty():tabs(v,tex)
+	else:v.center(Vector2(463,439),"鱼纹印好了。按 E 合上，回到水边。" if done else "贴着鱼身横着擦过去　·　E 拓一段",18,INK,true)
 	Ink.wash(v,BACK.get_center(),Vector2(99,58),.95)
 	Ink.action(v,BACK,"B","合上",BACK.has_point(at),Color("#ffebc3"))
