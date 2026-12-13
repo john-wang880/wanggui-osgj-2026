@@ -1,0 +1,51 @@
+extends "res://tests/wayside_seal_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("reflections-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);tap(KEY_ENTER)
+	choose_at("mother","请娘画一张去茶铺的路笺")
+	use("exit");settle()
+	var s=g.wayslip
+	walk(Vector2(720,516));settle()
+	drop_on(3);walk_time(1.3);tap(KEY_COMMA);settle()
+	var b=s.prints.bridge
+	var feet:Vector2=g.hero
+	check(s.prints.leaf==0 and s.prints.memory(g)==b,"the bridge owns its print")
+	await frame("print")
+	click_book(Vector2(415,227));walk_time(.62)
+	check(b.active and not s.prints.fish.active and not g.scene_view.visible,"the memory covers the street")
+	await frame("water")
+	click_book(b.mirror(b.PAIR))
+	check(b.lit==0 and not b.called,"the arch alone does not finish the memory")
+	mouse(b.STONES[1],true);mouse(b.mirror(b.STONES[1]),false);walk_time(.29)
+	check(b.lit==2,"draw a line to the matching reflection")
+	await frame("first")
+	click_book(b.mirror(b.STONES[1]))
+	check(b.lit==2,"cannot count twice")
+	mouse(b.STONES[0],true);g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	mouse(b.mirror(b.STONES[0]),false);g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(b.lit==2,"release a held stone on focus loss")
+	for i in [2,0,3]:
+		click_book(b.mirror(b.STONES[i]));walk_time(.32)
+	walk_time(1.)
+	check(b.lit==15 and not b.called,"count four lights in any order")
+	await frame("two")
+	click_book(b.mirror(b.PAIR));walk_time(1.8)
+	check(b.called and s.stage(g,"east")==1 and g.hero==feet,"remember without completing the other drawings")
+	await frame("father")
+	tap(KEY_R);tap(KEY_RIGHT)
+	for i in 4:tap(KEY_SPACE)
+	check(b.lit==15 and b.selected==4,"keyboard can follow the reflections")
+	tap(KEY_ENTER);check(b.called,"find the fifth light")
+	tap(KEY_ESCAPE);walk_time(.12)
+	check(not b.active and g.scene_view.visible and g.screen=="wayside_look","step back onto the page")
+	tap(KEY_F);walk_time(.13);check(b.active and b.lit==0,"return from paper")
+	tap(KEY_ESCAPE);tap(KEY_ESCAPE);settle()
+	check(g.screen=="walk" and g.hero==feet and not b.active,"return to the actual bridge")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("BRIDGE_MIRROR ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

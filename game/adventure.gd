@@ -478,6 +478,7 @@ func _notification(what:int)->void:
 		wayslip.matching.cancel()
 		wayslip.canopy.reset()
 		if wayslip.prints.fish.active:wayslip.prints.fish.rest();renderer.queue_redraw()
+		if wayslip.prints.bridge.active:wayslip.prints.bridge.rest()
 		wayslip.carp.dragging=false
 		wayslip.moon.release()
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
@@ -788,6 +789,7 @@ func _process(dt:float)->void:
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
 	if wayslip.canopy.beat>0:wayslip.canopy.tick(self,wayslip,dt)
 	if wayslip.prints.fish.active:wayslip.prints.fish.tick(self,dt)
+	if wayslip.prints.bridge.active:wayslip.prints.bridge.tick(self,dt)
 	if wayslip.impression.id>=0:wayslip.impression.tick(self,wayslip,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)
