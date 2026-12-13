@@ -51,12 +51,15 @@ func next_room(g) -> String:
 			nearest = to
 	return nearest
 
-func prepare(room: String) -> void:
+func prepare(room: String,need_lamp:=false) -> void:
 	if room.is_empty() or not Cache.pending.is_empty(): return
 	var path: String = PATHS[SHARED.get(room, room)]
 	# Some rooms have a second large illustration visible as soon as we enter.
 	if Cache.plates.has(path):
 		match room:
+			"street":
+				if not need_lamp:return
+				path = Cache.FLOATING_LAMP
 			"quay": path = "res://assets/newboat.png"
 			"court": path = PATHS.market
 			_: return
@@ -72,4 +75,4 @@ func advance(g, dt: float) -> void:
 	delay -= dt
 	if delay > 0 or not Cache.pending.is_empty(): return
 	delay = .3
-	prepare(next_room(g))
+	prepare(next_room(g),not g.world.lamp)

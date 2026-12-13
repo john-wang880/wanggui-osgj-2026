@@ -5,7 +5,10 @@ const FIT_AREA:=Rect2(0,0,960,400)
 const LOW_SEAT:=Vector2(268,284)
 const HIGH_PEG:=Vector2(714,78)
 const BROKEN_HOOK:=Vector2(485,174)
-const FIT_FLOAT:=preload("res://assets/lamp_float.png")
+static var FIT_FLOAT:Texture2D:
+	get:
+		const Cache=preload("res://painting_cache.gd")
+		return Cache.fetch(Cache.FLOATING_LAMP)
 const FLOAT_SIZE:=Vector2(242,116)
 const IRON_DARK:=Color("#302f29")
 const IRON_EDGE:=Color("#a99981")

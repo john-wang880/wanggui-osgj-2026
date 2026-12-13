@@ -39,13 +39,17 @@ static func street_tray(v,g,box:Rect2)->void:
 
 static var WATER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_eddy.png")
-static var FLOAT := tray_ink()
+static var FLOAT:CanvasTexture:
+	get:
+		if not FLOAT:FLOAT=tray_ink()
+		return FLOAT
 
 # One painting appears both as a few pixels on the street and as a
 # full-size inspection. Keep the filtering local to the transparent tray.
 static func tray_ink() -> CanvasTexture:
 	var ink := CanvasTexture.new()
-	ink.diffuse_texture = preload("res://assets/lamp_float.png")
+	const Cache=preload("res://painting_cache.gd")
+	ink.diffuse_texture=Cache.fetch(Cache.FLOATING_LAMP)
 	ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return ink
 

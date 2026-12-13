@@ -98,6 +98,8 @@
 <details>
 <summary>展开逐版更新记录</summary>
 
+v0.9.359「等出门再看灯」。打开标题画面时先不读水里的旧灯。街景就绪后，趁脚步停下来准备木托，窗边、兜网和修灯共用原图。
+
 v0.9.358「穿桩时少算几步」。快速转木托时，先排除碰不到桩的部分，再细查木边。桩的位置和可通行的宽度不变。
 
 v0.9.357「西渡的两面」。「水街片段」第 4 段按 F，翻到「石阶垂钓」。按 E 就能坐下看漂。两面共用西渡的出发点，分别存档，重玩互不影响。
@@ -846,8 +848,11 @@ godot --headless --path game --quit-after 120
 ```sh
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --crossing
+python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --door
 ```
 
 加上 `--crossing` 会进入第 22 段「放飞纸燕」，记录按下右方向键后 1.6 秒内实际绘制画面的间隔和帧率。
+
+加上 `--door` 会从标题进入家里，等街景预读，再往下走 2.9 秒。`titlePx` 统计标题阶段 WebGL 分配过的纹理像素总数，`titleLamp`、`homeLamp` 和 `streetLamp` 分别记录到标题、屋内和出门后为止分配过几次 1815 × 867 的大图。可以用 `godot --headless --path game --script ../tools/bake_title_lamp.gd` 从导入好的原图重新生成标题小图。
 
 脚本在同一台电脑上轮流启动两份本地构建，使用 960 × 540 画面和 SwiftShader，打印每轮数据和中位数。`firstDrawMs` 从页面开始加载计到首次 WebGL 绘制调用。`large` 是启动阶段至少 50 万像素的二维纹理分配次数。结果受机器负载影响，不能用来推算玩家网速、实际显存占用或游戏帧率。

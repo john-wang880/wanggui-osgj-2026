@@ -3,6 +3,7 @@
 Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 Pass --street to measure the "钩住旧灯" chapter after warmup instead.
 Pass --crossing to time a walk across the bridge in "放飞纸燕".
+Pass --door to trace the lamp texture from the title to the first walk outside.
 Add --compact to the walk to measure the optional 704 x 396 mode.
 Requires Playwright for Python and Chromium. Does not modify either export.
 """
@@ -24,7 +25,7 @@ from playwright.sync_api import sync_playwright
 PROBE = """
 (() => {
     const proto = WebGL2RenderingContext.prototype;
-    const stats = {firstDrawMs: 0, large: 0, textures: 0, pixels: 0};
+    const stats = {firstDrawMs: 0, large: 0, textures: 0, pixels: 0, lamp: 0};
     for (const name of ['drawElements', 'drawArrays']) {
         const draw = proto[name];
         proto[name] = function (...args) {
@@ -39,6 +40,8 @@ PROBE = """
             if (pixels > 0 && (name === 'texStorage2D' || (args.length >= 9 && args[1] === 0))) {
                 stats.textures++;
                 stats.pixels += pixels;
+                // Dimensions of the full-resolution lamp_float.png in this export.
+                if (args[3] === 1815 && args[4] === 867) stats.lamp++;
                 if (pixels >= 500000) stats.large++;
             }
             return allocate.apply(this, args);
@@ -114,6 +117,10 @@ def measure_crossing(page, compact=False):
             page.wait_for_timeout(350)
         page.wait_for_function("window.sawSmallViewport === true", timeout=10000)
         page.wait_for_timeout(1200)
+    return movement_summary(walk_frames(page, "ArrowRight", 1600))
+
+
+def walk_frames(page, key, duration_ms):
     # Timestamp the input in the browser, so launching the driver or
     # reading back a screenshot cannot count as part of a frame.
     page.evaluate("""() => {
@@ -123,14 +130,37 @@ def measure_crossing(page, compact=False):
             window.framesDrawn = [];
         }, {capture: true, once: true});
     }""")
-    page.keyboard.down("ArrowRight")
+    page.keyboard.down(key)
     try:
         page.wait_for_function(
-            "startWalk !== null && performance.now() - startWalk >= 1600", timeout=10000)
+            "ms => startWalk !== null && performance.now() - startWalk >= ms",
+            arg=duration_ms, timeout=25000)
     finally:
-        page.keyboard.up("ArrowRight")
-    rows = page.evaluate("framesDrawn.filter(row => row[1] <= startWalk + 1600)")
-    return movement_summary(rows)
+        page.keyboard.up(key)
+    return page.evaluate(
+        "ms => framesDrawn.filter(row => row[1] <= startWalk + ms)", duration_ms)
+
+
+def measure_door(page):
+    page.wait_for_function("window.framesDrawn.length >= 16", timeout=60000)
+    title = page.evaluate("bootStats()")
+    page.keyboard.press("Enter")
+    # Give idle prefetch time for the street painting and the moving tray.
+    page.wait_for_timeout(3100)
+    home = page.evaluate("bootStats()")
+    rows = walk_frames(page, "ArrowDown", 2900)
+    result = movement_summary(rows)
+    page.wait_for_timeout(850)
+    street = page.evaluate("bootStats()")
+    return {
+        "firstDrawMs": title["firstDrawMs"],
+        "titlePx": title["pixels"],
+        "titleLamp": title["lamp"],
+        "homeLamp": home["lamp"],
+        "streetLamp": street["lamp"],
+        "peakMs": round(max(b[1] - a[1] for a, b in zip(rows, rows[1:])), 1),
+        **result,
+    }
 
 
 def measure_street(page):
@@ -150,7 +180,7 @@ class QuietServer(SimpleHTTPRequestHandler):
         pass
 
 
-def measure(chromium, executable, folder, street=False, crossing=False, compact=False):
+def measure(chromium, executable, folder, street=False, crossing=False, compact=False, door=False):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -165,13 +195,18 @@ def measure(chromium, executable, folder, street=False, crossing=False, compact=
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-                sampling = street or crossing
-                page.add_init_script(STREET_PROBE if sampling else PROBE)
+                sampling = street or crossing or door
+                if door:
+                    page.add_init_script(PROBE + STREET_PROBE)
+                else:
+                    page.add_init_script(STREET_PROBE if sampling else PROBE)
                 if compact:
                     page.add_init_script(COMPACT_PROBE)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_selector("#status", state="detached", timeout=130000)
-                if crossing:
+                if door:
+                    result = measure_door(page)
+                elif crossing:
                     result = measure_crossing(page, compact)
                 elif street:
                     result = measure_street(page)
@@ -194,6 +229,7 @@ def main():
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--crossing", action="store_true", help="walk east with the kite")
     samples.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
+    samples.add_argument("--door", action="store_true", help="start at home and walk outside")
     parser.add_argument("--compact", action="store_true", help="select 704 x 396 for --crossing")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
     args = parser.parse_args()
@@ -208,7 +244,8 @@ def main():
     with sync_playwright() as playwright:
         for run in range(args.runs):
             for folder, rows in results.items():
-                result = measure(playwright.chromium, args.chromium, folder, args.street, args.crossing, args.compact)
+                result = measure(playwright.chromium, args.chromium, folder, args.street,
+                                 args.crossing, args.compact, args.door)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():

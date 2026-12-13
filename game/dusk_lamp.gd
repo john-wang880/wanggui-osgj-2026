@@ -1,6 +1,7 @@
 extends Node2D
 
 const EMBER := preload("res://assets/ember.tres")
+const TITLE_LAMP := preload("res://assets/lamp_title.webp")
 const FerryView := preload("res://home_window.gd")
 const AMBER := Color("#ffdc8b")
 const COLD := Color("#b2e8d8")
@@ -70,12 +71,13 @@ func _draw() -> void:
 			if t>0:ring(touch,6+80.*sqrt(t),(1.-t)*.87,COLD)
 	# Follow the lamp with a broken, inverted reflection. Only the narrow
 	# strip beneath the raft moves, the rest of the painted water is static.
+	var size_:=TITLE_LAMP.get_size()
 	for i in 11:
 		var t:=float(i)/11.
 		var drift:=sin(age*2.+i*.75)*(2.+9.*t)
-		var source:=Rect2(0,800.-70.*i,1815,70)
+		var source:=Rect2(0,(800.-70.*i)*size_.y/867.,size_.x,70.*size_.y/867.)
 		var band:=Rect2(point+Vector2(-74.+drift,4.+i*4.4),Vector2(148,-4.))
-		draw_texture_rect_region(FerryView.LAMP,band,source,Color(.56,.61,.64,.65-.48*t))
+		draw_texture_rect_region(TITLE_LAMP,band,source,Color(.56,.61,.64,.65-.48*t))
 	halo(self,point+Vector2(-6,39),Vector2(111,158),glow*.47)
 	var glints:=PackedVector2Array()
 	for i in 32:
@@ -88,7 +90,7 @@ func _draw() -> void:
 			draw_multiline(glints,Color(AMBER,glow*(.89-.8*u)),1.15,true)
 			glints.clear()
 	draw_set_transform(point,sin(age*1.63)*.025)
-	draw_texture_rect(FerryView.LAMP,Rect2(-74,-65,148,71),false,Color("#dad6c6"))
+	draw_texture_rect(TITLE_LAMP,Rect2(-74,-65,148,71),false,Color("#dad6c6"))
 	halo(self,Vector2(-7,-35),Vector2(157,147),glow*.57)
 	halo(self,Vector2(-7,-35),Vector2(47,56),glow)
 	halo(self,Vector2(-7,-34),Vector2(17,35),1.)

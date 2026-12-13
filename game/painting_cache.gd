@@ -33,6 +33,7 @@ class TextureLRU:
 		order.append(path)
 		return texture
 
+const FLOATING_LAMP:="res://assets/lamp_float.png"
 const LIMIT:=10
 static var rooms:=TextureLRU.new(LIMIT)
 static var props:=TextureLRU.new(16)
