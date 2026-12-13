@@ -46,6 +46,9 @@ var aim:=INF
 var station:=""
 var held:Dictionary={}
 var turning:=false
+var rope_from:=INF
+var stroke:=-1.
+var line_offset:=0.
 var paused:=false
 var clock:=0.0
 var words:=""
@@ -76,7 +79,7 @@ func open(g)->void:
 	g.scene_walk.stop();g.screen="market_lock";g.moving=false;keep(g)
 
 func release()->void:
-	held.clear();aim=INF;station="";turning=false;walking=false
+	held.clear();aim=INF;station="";let_go();walking=false
 
 func keep(g)->void:
 	g.world["market_passage"]={"foot":foot,"level":level,"lift":lift,"crossing":crossing,"admission":admission,"facing":facing}
@@ -122,6 +125,35 @@ func operate(g,site:String,drain:=false)->void:
 			else:tell("阿婆还在闸那边。等她把菜船撑过来。")
 		_:tell("沿着石岸走。石壁下有水口，木闸旁垂着拉绳。")
 
+func let_go()->void:
+	turning=false
+	rope_from=INF
+	stroke=-1.
+	line_offset=0.
+
+func hoist(g,by:float)->void:
+	lift=minf(1.,lift+by)
+	if lift==1.:
+		admission=1
+		let_go()
+		g.play_foley(SPLASH)
+
+# A still press uses the ordinary paced lift. Pulling the loose end
+# takes over the ratchet until release. A return stroke only takes slack.
+func haul(g,p:Vector2)->void:
+	if not turning or not is_finite(rope_from) or paused:return
+	if level<.94 or nearby()!="hoist":
+		let_go()
+		return
+	var length:=clampf(p.y-rope_from,0.,102.)
+	if stroke<0.:
+		if length<8.:return
+		stroke=0.
+	line_offset=clampf(p.x-ROPE_X,-26.,26.)
+	var by:=length-stroke
+	stroke=length
+	if by>0.:hoist(g,by/232.)
+
 func step(g,dt:float)->void:
 	if paused:return
 	var span:=minf(dt,.12)
@@ -139,17 +171,14 @@ func step(g,dt:float)->void:
 	walking=before!=foot
 	if walking:
 		gait+=absf(foot-before);facing=2 if foot>before else 1
-		if nearby()!="hoist":turning=false
+		if nearby()!="hoist":let_go()
 	var old_level:=level
 	var old_lift:=lift
 	var old_cross:=crossing
 	if crossing==0:level=clampf(level+span*admission*.24,0,1)
 	if turning:
-		if level<.94 or nearby()!="hoist":turning=false
-		else:
-			lift=move_toward(lift,1,.37*span)
-			if lift==1:
-				admission=1;turning=false;g.play_foley(SPLASH)
+		if level<.94 or nearby()!="hoist":let_go()
+		elif stroke<0.:hoist(g,.37*span)
 	if lift==1 and level>=.94:
 		crossing=move_toward(crossing,1,span*.15)
 		level=move_toward(level,1,span*.15)
@@ -187,14 +216,19 @@ func key(g,k:Key,down:bool)->void:
 		else:held.erase(k)
 	elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:
 		if down:operate(g,nearby())
-		else:turning=false
+		else:let_go()
 	elif down and k==KEY_R and nearby()=="inlet":operate(g,"inlet",true)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if e is InputEventMouseMotion:
+		if e.button_mask&MOUSE_BUTTON_MASK_LEFT:haul(g,p)
+		return
 	if not e is InputEventMouseButton or e.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
 	if not e.pressed:
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			turning=false
+			var by_hand:=is_finite(rope_from)
+			let_go()
+			if by_hand:keep(g)
 			if station=="hoist":station=""
 		return
 	if PAUSE.has_point(p):key(g,KEY_ESCAPE,true);return
@@ -216,8 +250,12 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e.button_index==MOUSE_BUTTON_RIGHT:
 		if id=="inlet" and nearby()=="inlet":operate(g,id,true)
 		return
-	held.clear();turning=false
-	if id!="" and id==nearby():aim=INF;station="";operate(g,id);return
+	held.clear();let_go()
+	if id!="" and id==nearby():
+		aim=INF;station=""
+		operate(g,id)
+		if turning and id=="hoist" and absf(p.x-ROPE_X)<=28.:rope_from=p.y
+		return
 	aim=clampf(at,112,917);station=id
 
 func water(v,start:float,finish:float,y:float)->void:
@@ -263,9 +301,11 @@ func draw(v)->void:
 	v.draw_texture_rect(FRAME,Rect2(DIVIDE-77,115,154,251),false)
 	# Show where the player can take the free end of the tackle.
 	var pull:=sin(clock*8)*5.0 if turning else 0.0
+	if stroke>=0.:pull=stroke*.1
 	var grip:=Vector2(foot+10,TOWPATH-30+pull*.43) if turning else Vector2(ROPE_X,232)
-	v.draw_polyline(PackedVector2Array([Vector2(DIVIDE,141),Vector2(ROPE_X,146),grip,grip+Vector2(-1,7)]),Color("#795737"),2.5,true)
-	v.draw_circle(grip+Vector2(-1,7),3.2,Color("#a66143"),true,-1,true)
+	var end:=grip+Vector2(-1,7)
+	if stroke>=0.:end=Vector2(ROPE_X+line_offset,239+stroke)
+	Trim.rope(v,self,grip,end)
 	var boat_x:=lerpf(461,867,smoothstep(0,1,crossing))
 	var hull_y:=y+8+sin(clock*1.6)*1.1
 	var size:=Vector2(181,181.0*BOAT.get_height()/BOAT.get_width())

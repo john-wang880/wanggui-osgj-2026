@@ -34,8 +34,8 @@ static func draw(v,f)->void:
 			if f.lift>=1.:status="闸板已挂稳"
 			elif f.level<.94:guide="等水面涨到白痕，再收绳"
 			else:
-				guide="按住绳结收绳　·　松手歇一歇，闸板不会落下"
-				label="按住收闸绳"
+				guide="往下拽绳结，再抬手　·　也可以一直按住 E"
+				label="按住收闸绳" if f.stroke<0. else ""
 		"stairs":
 			if f.crossing>=1.:
 				label="进纸坊"
@@ -48,3 +48,20 @@ static func draw(v,f)->void:
 		Ink.action(v,f.HAND,"E",label,f.turning,Quay.GOLD)
 	elif not status.is_empty():
 		v.center(f.HAND.get_center()+Vector2(-15,6),status,17,Ink.GREEN,true)
+
+static func rope(v,f,grip:Vector2,knot:Vector2)->void:
+	var cord:=PackedVector2Array([Vector2(f.DIVIDE,141),Vector2(f.ROPE_X,146),grip,knot])
+	v.draw_polyline(cord,Color("#603e24"),3.7,true)
+	v.draw_polyline(cord,Color("#ce9655"),1.5,true)
+	if f.level>=.94 and f.lift<1. and not f.paused:
+		var gold:=Quay.GOLD
+		Ink.Light.wash(v,knot,Vector2(20,22),0.,Color(gold,.66))
+		v.draw_arc(knot,9,0,TAU,24,Quay.NIGHT,2.7,true)
+		v.draw_arc(knot,9,0,TAU,24,gold,1.6,true)
+		var sign_:=1. if f.stroke<84. else -1.
+		var at:=knot+Vector2(0,sign_*(18+sin(f.clock*4)*2))
+		var barb:=PackedVector2Array([at+Vector2(-5,0),at+Vector2(0,5*sign_),at+Vector2(5,0)])
+		v.draw_polyline(barb,Quay.NIGHT,4,true)
+		v.draw_polyline(barb,gold,2,true)
+	Ink.drop(v,knot,Color("#6b241c"),6.2)
+	Ink.drop(v,knot,Color("#ed6837"),4.)
