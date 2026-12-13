@@ -139,8 +139,7 @@ func paint_choice(v, item: Dictionary) -> void:
 		v.Hud.underline(v,Vector2(box.position.x+icon+20,point.y+13),box.size.x-icon-15)
 		text = AMBER
 	if item.name.length() == 1:
-		v.draw_circle(point,icon*.5, gold if hot else INK,true,-1,true)
-		v.draw_arc(point,icon*.5,0,TAU,36,gold,1.4,true)
+		v.Hud.token(v,(2 if small else 0)+(1 if hot else 0),point,icon*40./28.)
 		v.center(point+Vector2(0,5),item.name,14 if small else 15,INK if hot else gold,true)
 	else:
 		var key := Rect2(point-Vector2(icon*.5,13),Vector2(icon,26))

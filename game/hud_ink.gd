@@ -28,38 +28,24 @@ static func bag(v, start: float, quiet:=false) -> void:
 	var width := 960.-start
 	Ink.wash(v,Vector2(960.-width*.37,515),Vector2(width*.90+30,50),.85)
 	var at := Vector2(868 if quiet else 841,507)
-	# Knot, gathered neck and cord of a travelling purse.
-	var tie := PackedVector2Array([at+Vector2(-6,-14),at+Vector2(-3,-10),at+Vector2(3,-10),at+Vector2(6,-14)])
-	v.draw_polyline(tie,GOLD,1.4,true)
-	var edge := PackedVector2Array([at+Vector2(-3,-10),at+Vector2(-9,-4),at+Vector2(-11,4),at+Vector2(-8,9),at+Vector2(0,11),at+Vector2(8,9),at+Vector2(11,4),at+Vector2(9,-4),at+Vector2(3,-10)])
-	v.draw_polyline(edge,GOLD,1.3,true)
+	token(v,5,at)
 	v.center(at+Vector2(0,5),"Q",13,RICE,true)
-	if not quiet:v.label_text(at+Vector2(17,6),"行囊",16,RICE,true)
+	if not quiet:v.label_text(at+Vector2(21,6),"行囊",16,RICE,true)
 
 static func lamp(v, at: Vector2) -> void:
 	Light.wash(v,at-Vector2(0,3),Vector2(24,24),0,Color("#ffbe6345"))
-	var points := PackedVector2Array()
-	for p in [Vector2(1,-14),Vector2(1,-10),Vector2(4,-5),Vector2(3,-2),Vector2(0,0),Vector2(-3,-1),Vector2(-4,-5)]:
-		points.append(at+p)
-	v.draw_colored_polygon(points,Color("#ffd68a"))
-	Ink.drop(v,at-Vector2(0,4),Color("#fffada"),3.6)
-	var hull := PackedVector2Array([at+Vector2(-12,-2),at+Vector2(-6,3),at+Vector2(6,3),at+Vector2(12,-2)])
-	v.draw_polyline(hull,GOLD,1.6,true)
-	v.draw_multiline(PackedVector2Array([at+Vector2(-14,6),at+Vector2(10,6),at+Vector2(-6,9),at+Vector2(4,9),at+Vector2(7,9),at+Vector2(13,9)]),REED,1.15,true)
+	token(v,4,at)
 
-# A single open lozenge marks the focus. Keep the centre small so
-# that the object under the cursor remains legible.
+# Each mark has a clear margin, including the little tassel on the
+# purse. The labels stay as text so a binding can change independently.
+const TOKENS:=preload("res://assets/walk_tokens.svg")
+const CELL:=120.
+static func token(v,index:int,at:Vector2,span:=40.)->void:
+	var extent:=Vector2(span,span)
+	v.draw_texture_rect_region(TOKENS,Rect2(at-extent*.5,extent),Rect2(CELL*index,0,CELL,CELL))
+
 static func focus(v, at: Vector2) -> void:
-	var points := PackedVector2Array()
-	for side in [-1.,1.]:
-		for end in [-1.,1.]:
-			var tip := at+Vector2(side*12,0)
-			points.append(tip)
-			points.append(tip+Vector2(-side*7,end*6))
-	v.draw_multiline(points,Color("#102323d9"),3.8,true)
-	v.draw_multiline(points,GOLD,1.7,true)
-	Ink.drop(v,at,Color("#102323da"),6)
-	Ink.drop(v,at,Color("#fff1bd"),4)
+	token(v,6,at)
 
 static func underline(v, left: Vector2, width: float) -> void:
 	var end := left+Vector2(width,0)

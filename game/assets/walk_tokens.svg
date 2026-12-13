@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="120" viewBox="0 0 280 40">
+  <defs>
+    <linearGradient id="gold" x2="0%" y2="100%">
+      <stop stop-color="#ffffcf"/><stop offset="0.55" stop-color="#ffda8c"/><stop offset="1" stop-color="#cd8442"/>
+    </linearGradient>
+    <linearGradient id="moss" x2="0%" y2="100%">
+      <stop stop-color="#29504a"/><stop offset="1" stop-color="#071e21"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(20 20)" stroke-linejoin="round">
+    <path d="M0-14 C8-14 14-9 14 0 C14 8 9 14 0 14 C-8 14-14 9-14 0 C-14-8-8-14 0-14Z" fill="url(#moss)" stroke="#0b2122" stroke-width="3.4"/>
+    <path d="M-4-13.4 C-10-11.8-13.8-7-13.8 0 S-9 13.7 0 13.7 S13.8 7.5 13.8 0 C13.8-7 10-11.8 4-13.4" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M-3.2-13.6 L0-16.1 L3.2-13.6 L0-11.4Z M-4 11.1 Q0 12.9 4 11.1 Q0 11.6-4 11.1Z" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(60 20)" stroke-linejoin="round">
+    <path d="M0-14 C8-14 14-9 14 0 C14 8 9 14 0 14 C-8 14-14 9-14 0 C-14-8-8-14 0-14Z" fill="#ffdc9c" stroke="#0b2122" stroke-width="3.4"/>
+    <path d="M-4-13.4 C-10-11.8-13.8-7-13.8 0 S-9 13.7 0 13.7 S13.8 7.5 13.8 0 C13.8-7 10-11.8 4-13.4" fill="none" stroke="#ffefbb" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M-3.2-13.6 L0-16.1 L3.2-13.6 L0-11.4Z M-4 11.1 Q0 12.9 4 11.1 Q0 11.6-4 11.1Z" fill="#694625"/>
+  </g>
+  <g transform="translate(100 20)" stroke-linejoin="round">
+    <path d="M0-14 C8-14 14-9 14 0 C14 8 9 14 0 14 C-8 14-14 9-14 0 C-14-8-8-14 0-14Z" fill="url(#moss)" stroke="#0b2122" stroke-width="3.4"/>
+    <path d="M-4-13.4 C-10-11.8-13.8-7-13.8 0 S-9 13.7 0 13.7 S13.8 7.5 13.8 0 C13.8-7 10-11.8 4-13.4" fill="none" stroke="#bfe6db" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M-3.2-13.6 L0-16.1 L3.2-13.6 L0-11.4Z M-4 11.1 Q0 12.9 4 11.1 Q0 11.6-4 11.1Z" fill="#bfe6db"/>
+  </g>
+  <g transform="translate(140 20)" stroke-linejoin="round">
+    <path d="M0-14 C8-14 14-9 14 0 C14 8 9 14 0 14 C-8 14-14 9-14 0 C-14-8-8-14 0-14Z" fill="#bedaD3" stroke="#0b2122" stroke-width="3.4"/>
+    <path d="M-4-13.4 C-10-11.8-13.8-7-13.8 0 S-9 13.7 0 13.7 S13.8 7.5 13.8 0 C13.8-7 10-11.8 4-13.4" fill="none" stroke="#e2ffec" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M-3.2-13.6 L0-16.1 L3.2-13.6 L0-11.4Z M-4 11.1 Q0 12.9 4 11.1 Q0 11.6-4 11.1Z" fill="#694625"/>
+  </g>
+  <!-- A lamp floating in a wooden tray. -->
+  <g transform="translate(180 20)">
+    <path d="M-15-3 Q-10-1 0-1 Q10-1 15-3 L9 5 Q0 7-9 5Z" fill="#14292b" stroke="#102827" stroke-width="2"/>
+    <path d="M-15-3 L-8 4 L8 4 L15-3 Q8 0-15-3" fill="url(#gold)"/>
+    <path d="M-9 0 L-5 3 H6 L10 0 Q0 2-9 0" fill="#a44021"/>
+    <path d="M-1-2 C-9-5-1-11 1-17 C1-12 8-10 4-5 C3-3 0-2-1-2" fill="#ffb458"/>
+    <path d="M0-12 C0-9 5-6 0-3 C-4-4-2-8 0-12" fill="#ffffe3"/>
+    <path d="M-16 7 Q-6 6 6 7 L-16 8 M10 7 L15 7 L9 8 M-8 11 Q4 9 11 10 L-8 12" fill="#abe5d6"/>
+  </g>
+  <!-- Drawstring purse with a vermilion knot. -->
+  <g transform="translate(220 20)" stroke-linejoin="round">
+    <path d="M-4-8 Q-18 4-8 11 Q0 15 8 11 Q18 4 4-8 L7-13 Q2-12 0-15 Q-3-12-7-13Z" fill="url(#moss)" stroke="url(#gold)" stroke-width="1.5"/>
+    <path d="M-5-9 H6 M3-9 Q11-14 11-10 Q11-6 3-9 Q12-7 14 1" stroke="#ed7246" stroke-width="1.7" fill="none"/>
+    <path d="M14-1 L17 5 L13 6Z M-7 8 Q0 12 7 8 Q0 14-7 8" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(260 20)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-5-6 L-12 0 L-5 6 M5-6 L12 0 L5 6" stroke="#102323" stroke-width="4"/>
+    <path d="M-5-6 L-12 0 L-5 6 M5-6 L12 0 L5 6" stroke="#ffe4a4" stroke-width="1.6"/>
+    <path d="M0-5 L4 0 L0 5 L-4 0Z" stroke="#102323" stroke-width="2" fill="#fff6c7"/>
+  </g>
+</svg>
