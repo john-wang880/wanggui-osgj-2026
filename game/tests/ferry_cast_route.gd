@@ -1,0 +1,37 @@
+extends "res://tests/mill_walk_back_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("coil-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit");choose_at("boatwoman","跟沈娘学抛头缆")
+	var m=g.mooring
+	var start:Vector2=m.aim
+	await capture("here")
+	mouse(m.hand(),true);steer(m.POST)
+	check(m.catches(m.aim) and m.phase=="aim","full throw lands on the post first seen")
+	await capture("aim")
+	tap(KEY_ESCAPE);mouse(m.POST,false)
+	check(m.phase=="aim" and m.aim==start and g.screen=="ferry_mooring","escape restores the previous aim")
+	mouse(m.hand(),true);steer(m.hand()+(m.POST-m.hand())/1.45)
+	check(m.catches(m.aim),"the original short toss reaches the same post")
+	steer(m.POST+Vector2(25,77))
+	check(not m.catches(m.aim),"the loop still needs the right direction")
+	mouse(Vector2(286,462),false)
+	check(not m.dragging and m.phase=="aim","dropping onto the caption puts the coil back")
+	mouse(m.hand()+Vector2(-28,13),true);mouse(m.POST,false)
+	check(m.phase=="cast" and m.landing.distance_to(m.POST)<1,"release directly over the post, even with an off-centre grip")
+	glide(.8)
+	check(m.phase=="tied","the actual flight secures the line")
+	await capture("loop")
+	var rope:Vector2=m.bight(m.rope_hand(),m.NECK+Vector2(24,2),46.,.5)
+	mouse(rope+Vector2(0,-56),true)
+	check(not m.pulling,"water behind the slack is not rope")
+	mouse(rope,true);glide(.85);mouse(rope,false)
+	check(m.progress>.2 and not m.pulling and g.world.practice_mooring.progress==m.progress,"grabbing the middle of the rope hauls the boat and saves each stroke")
+	await capture("haul")
+	g.hush();g.writer.poll(true);cleanup()
+	await create_timer(.4).timeout
+	print("FERRY_CAST ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

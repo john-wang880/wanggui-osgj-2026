@@ -10,6 +10,7 @@ static var CAST:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_cast.webp")
 static var PULLER:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_moor_pull.webp")
+const Water:=preload("res://mooring_ink.gd")
 const CORK:=preload("res://assets/water_dip.wav")
 const POST:=Vector2(232,138)
 const NECK:=Vector2(232,160)
@@ -28,6 +29,7 @@ var flight:=0.0
 var anchor:=Vector2.ZERO
 var landing:=Vector2.ZERO
 var drag_start:=Vector2.ZERO
+var before_drag:=Vector2.ZERO
 var caption:=""
 
 func open(g,returning:bool)->void:
@@ -60,6 +62,7 @@ func rope_hand()->Vector2:
 
 func cancel_grip(g)->void:
 	if pulling:keep(g)
+	if dragging:aim=before_drag
 	dragging=false;pulling=false
 
 func leave(g)->void:
@@ -81,12 +84,13 @@ func finish(g)->void:
 
 func cast_loop()->void:
 	if phase!="aim":return
-	dragging=false;flight=0;phase="cast";anchor=shoe()+Vector2(-95,-117);landing=aim;caption=""
+	dragging=false;flight=0;phase="cast";anchor=hand();landing=aim;caption=""
 
 func offset_aim(delta:Vector2)->void:
 	aim=(aim+delta).clamp(Vector2(35,66),Vector2(720,388))
 
 func handle(g,k:Key,down:bool)->void:
+	if dragging and down and k in [KEY_ESCAPE,KEY_Q]:cancel_grip(g);return
 	if k in [KEY_E,KEY_ENTER,KEY_SPACE]:
 		if phase=="aim" and down:cast_loop()
 		elif phase=="tied":
@@ -102,29 +106,61 @@ func handle(g,k:Key,down:bool)->void:
 		KEY_UP,KEY_W:offset_aim(Vector2.UP*18)
 		KEY_DOWN,KEY_S:offset_aim(Vector2.DOWN*18)
 
+func catches(p:Vector2)->bool:
+	return ((p-POST)/Vector2(35,23)).length()<=1
+
+# A flick reaches farther than the hand. Once the loop reaches the post's
+# radius, use the rest of the stroke to steer it, up to the post itself.
+func reach(p:Vector2)->Vector2:
+	var grip:=hand()
+	var offset:=p-drag_start
+	var radius:=grip.distance_to(POST)
+	var direct:=smoothstep(.71,.97,grip.distance_to(p)/radius)
+	offset=offset.lerp(p-grip,direct)
+	var length:=offset.length()
+	var distance:=minf(length*1.45,maxf(radius,length))
+	return (grip+offset.normalized()*distance).clamp(Vector2(35,65),Vector2(840,407))
+
+func course(t:float)->Vector2:
+	var a:=anchor if phase=="cast" else hand()
+	var b:=landing if phase=="cast" else aim
+	return a.lerp(b,t)-Vector2(0,115*sin(t*PI))
+
+# Test the same sagging line the player sees, even as the bow comes in.
+func touches_rope(p:Vector2)->bool:
+	var a:=rope_hand()
+	var b:=NECK+Vector2(24,2)
+	var t:=clampf(inverse_lerp(a.x,b.x,p.x),0.,1.)
+	return p.distance_to(bight(a,b,(1.-strain)*46,t))<17.
+
+static func bight(a:Vector2,b:Vector2,sag:float,t:float)->Vector2:
+	return a.lerp(b,t)+Vector2(0,sag*sin(t*PI))
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if dragging:
-		aim=(hand()+(p-drag_start)*1.45).clamp(Vector2(35,65),Vector2(840,407))
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and e.pressed:
+			cancel_grip(g);return
+		aim=reach(p)
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
 		if dragging:
-			if p.distance_to(drag_start)>=16:cast_loop()
-			else:dragging=false
+			if p.distance_to(drag_start)>=16 and Rect2(0,0,960,433).has_point(p):cast_loop()
+			else:cancel_grip(g)
 		elif pulling:pulling=false;keep(g)
 		return
 	if EXIT.has_point(p):leave(g);return
 	if phase=="aim":
 		if hand().distance_to(p)<65:
-			drag_start=p;dragging=true;aim=hand()
+			before_drag=aim;drag_start=p;dragging=true;aim=hand()
 		elif HAND.has_point(p):cast_loop()
-	elif phase=="tied" and (HAND.has_point(p) or rope_hand().distance_to(p)<75):pulling=true
+	elif phase=="tied" and (HAND.has_point(p) or rope_hand().distance_to(p)<75 or touches_rope(p)):pulling=true
 
 func update(g,dt:float)->void:
 	clock+=dt
 	if phase=="cast":
 		flight=minf(1,flight+dt/.7)
 		if flight>=1:
-			if ((landing-POST)/Vector2(35,23)).length()<=1:
+			if catches(landing):
 				phase="tied";strain=0;caption="缆圈落在红布下了。握住缆收船，看它绷直就松手。";keep(g)
 			else:
 				phase="miss";flight=0;g.play_foley(CORK)
@@ -150,7 +186,7 @@ func line(v,a:Vector2,b:Vector2,sag:float,c:Color)->void:
 	var poly:=PackedVector2Array()
 	for i in 29:
 		var t:=i/28.0
-		poly.append(a.lerp(b,t)+Vector2(0,sag*sin(t*PI)))
+		poly.append(bight(a,b,sag,t))
 	v.draw_polyline(poly,Color("#614b36"),4.3,true)
 	v.draw_polyline(poly,c,2.3,true)
 	for i in range(2,28,2):v.draw_line(poly[i]-Vector2(.5,1),poly[i]+Vector2(.5,1),c.lightened(.32),1,true)
@@ -188,11 +224,9 @@ func draw(v,g)->void:
 	var grip:=rope_hand()
 	match phase:
 		"aim":
-			if not dragging or aim.distance_to(grip)>24:
-				v.draw_arc(aim,12,-2.84,-.36,12,Color("#faf1c7"),2,true)
-				v.draw_arc(aim,12,.30,2.80,12,Color("#faf1c7"),2,true)
+			Water.cast_hint(v,self)
 		"cast","miss":
-			var p:=anchor.lerp(landing,flight)-Vector2(0,115*sin(flight*PI)) if phase=="cast" else landing.lerp(grip,flight)
+			var p:=course(flight) if phase=="cast" else landing.lerp(grip,flight)
 			line(v,grip,p,12,rope);loop(v,p,Vector2(27,12),rope)
 		"tied":
 			var c:=rope.lerp(Color("#e89455"),clampf((strain-.55)*2.4,0,1))
@@ -200,13 +234,4 @@ func draw(v,g)->void:
 			var curve:=PackedVector2Array()
 			for i in 25:curve.append(NECK+Vector2(27*cos(i*PI/24),7*sin(i*PI/24)))
 			v.draw_polyline(curve,Color("#6a4f34"),5,true);v.draw_polyline(curve,c,3,true)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,340,69),false)
-	v.label_text(Vector2(27,44),"西渡 · 归船头缆" if homecoming else "西渡 · 学抛头缆",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#2d4238ee"));v.center(EXIT.get_center()+Vector2(0,6),"交给沈娘  Esc" if homecoming else "回石阶  Esc",15,v.CREAM)
-	v.rect(0,433,960,107,Color("#2a3c35"))
-	var words:=caption
-	if phase=="tied" and pulling and strain>.62:words="绳股绷直了。松松手，让船自己荡过来。"
-	if words=="":words="绳圈离手，朝石阶飞过去。"
-	v.label_text(Vector2(28,468),words,18,v.CREAM)
-	v.label_text(Vector2(29,506),"按住缆绳收船，松手歇力" if phase=="tied" else "从手中绳圈向桩拖出再松手　·　方向键挪落点",15,v.DIM)
-	v.draw_rect(HAND,Color("#dfc697"));v.center(HAND.get_center()+Vector2(0,6),"按住收缆  E" if phase=="tied" else "抛出缆圈  E",16,Color("#303b30"))
+	Water.draw(v,self)
