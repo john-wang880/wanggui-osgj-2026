@@ -1,0 +1,36 @@
+extends "res://tests/quay_creel_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("tip-%d.cfg"%Time.get_ticks_usec())
+	sit()
+	var f=g.fishing
+	tap_mark(f.school());walk_time(2.03)
+	check(f.phase==f.Phase.NIBBLE and g.sound.stream!=f.PLUNGE,"no cue for the first nibble")
+	await frame("first")
+	tap(KEY_E)
+	check(f.phase==f.Phase.READY and g.sound.stream!=f.PLUNGE,"lifting too early does not signal a bite")
+	tap_mark(f.school());walk_time(2.78)
+	check(f.phase==f.Phase.BITE and g.sound.stream==f.PLUNGE and f.PLUNGE.get_length()>.3,"hear the real bite")
+	await frame("splash")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.play_foley(f.SPLASH)
+	walk_time(.8)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	tap(KEY_E);walk_time(.48)
+	check(f.phase==f.Phase.BITE and g.sound.stream==f.SPLASH,"resuming the bite does not replay the sound")
+	await frame("rings")
+	walk_time(1.5)
+	check(f.phase==f.Phase.READY and g.sound.stream==f.SPLASH,"a missed bite is quiet")
+	g.picture.switch(g,true)
+	tap_mark(f.school());walk_time(2.8)
+	check(g.sound.stream==f.PLUNGE,"the next fish has its own cue")
+	await frame("small")
+	tap(KEY_E)
+	check(f.phase==f.Phase.PLAYING,"a real hook-up")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("FLOAT_PLOP ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

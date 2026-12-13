@@ -3,6 +3,7 @@ extends RefCounted
 static var PLATE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_fishing.webp")
 const CARP:=preload("res://assets/quay_carp.webp")
+const PLUNGE:=preload("res://assets/float_plop.wav")
 const SPLASH:=preload("res://assets/water_dip.wav")
 const FOOT:=Vector2(508,761)
 const PROP:=Rect2(499,735,42,40)
@@ -61,7 +62,7 @@ func float_at()->Vector2:
 		return cast_at.lerp(GRASP+Vector2(-42,57),progress)+Vector2(sin(age*4.3)*(14 if running() else 4),sin(age*3)*2.8)
 	var p:=cast_at+Vector2(sin(elapsed*1.8)*2,cos(elapsed*2.2)*2)
 	if phase==Phase.NIBBLE:p.y+=3+3*sin(age*17)
-	if phase==Phase.BITE:p.y+=14
+	if phase==Phase.BITE:p.y+=8.+5.*smoothstep(0.,.18,age)
 	return p
 
 func land(g)->void:
@@ -99,7 +100,9 @@ func tick(g,dt:float)->void:
 				elif age>=1.25+cast_at.distance_to(school())*.014:
 					phase=Phase.NIBBLE;age=0
 			Phase.NIBBLE:
-				if age>=.85:phase=Phase.BITE;age=0
+				if age>=.85:
+					phase=Phase.BITE;age=0
+					g.play_foley(PLUNGE)
 			Phase.BITE:
 				if age>=1.8:retry("浮漂又慢慢立直了。鱼已松口，再抛一次吧。")
 			Phase.PLAYING:
@@ -194,12 +197,42 @@ func rings(v,p:Vector2,r:float,alpha:float)->void:
 	v.draw_arc(Vector2.ZERO,r,0,TAU,42,Color(.92,.90,.67,alpha),1.6,true)
 	v.draw_set_transform(Vector2.ZERO)
 
+func red_tip(v,p:Vector2)->void:
+	var tilt:float=.2*sin(age*17) if phase==Phase.NIBBLE else .045*sin(elapsed*5.)
+	v.draw_set_transform(p,tilt)
+	v.draw_line(Vector2(0,3),Vector2(0,10),Color("#9c482979"),3.3,true)
+	v.draw_line(Vector2(0,2),Vector2(0,-19),Color("#183639c9"),5.4,true)
+	v.draw_line(Vector2(0,1),Vector2(0,-18),Color("#ffe3a2"),3.5,true)
+	v.draw_line(Vector2(0,-10),Vector2(0,-19),Color("#c43417"),4.1,true)
+	v.draw_line(Vector2(-.9,-11),Vector2(-.9,-17),Color("#ff9860"),1.1,true)
+	v.draw_circle(Vector2(0,-6),3.4,Color("#683e20"),true,-1.,true)
+	v.draw_circle(Vector2(-.4,-6.8),2.7,Color("#ffdf94"),true,-1.,true)
+	v.draw_set_transform(Vector2.ZERO)
+
+func plunge(v,p:Vector2)->void:
+	for i in 3:
+		var t:float=(age-i*.16)/1.4
+		if t<0. or t>=1.:continue
+		var radius:=10.+74.*sqrt(t)
+		var shine:=(1.-t)*(1.-t)
+		rings(v,p,radius,shine*.93)
+		v.draw_set_transform(p,0,Vector2(1,.34))
+		v.draw_arc(Vector2.ZERO,radius+3,.28,2.46,32,Color("#fffdec")*Color(1.,1.,1.,shine),2.6,true)
+		v.draw_set_transform(Vector2.ZERO)
+	if age>.53:return
+	for i in 9:
+		var t:=age/(.32+.07*(i%4))
+		if t>=1.:continue
+		var offset:=Vector2(cos(i*2.4)*(8.+23.*t),sin(i*2.4)*8.-(21.+i%3*8.)*4.*t*(1.-t))
+		var at:=p+offset
+		v.draw_line(at,at+Vector2(-offset.x*.067,3.-5.*t),Color("#fffae4"),1.85,true)
+
 func draw(v)->void:
 	var water:=PLATE
 	v.draw_texture_rect_region(water,Rect2(0,-40,960,450),Rect2(0,0,1440,675))
 	v.draw_texture_rect_region(water,Rect2(0,410,960,130),Rect2(0,675,1440,135))
 	if phase!=Phase.LANDED:rod(v)
-	if phase in [Phase.READY,Phase.FLIGHT,Phase.WAIT,Phase.NIBBLE,Phase.BITE]:
+	if phase in [Phase.READY,Phase.FLIGHT,Phase.WAIT]:
 		var eddy:=school()
 		for i in 2:
 			var t:=fmod(elapsed*.52+i*.5,1)
@@ -219,10 +252,10 @@ func draw(v)->void:
 		var slack:=0.0 if held else 14.0
 		var middle:=(tip+p)*.5+Vector2(0,slack)
 		v.draw_polyline(PackedVector2Array([tip,tip.lerp(middle,.57),middle,middle.lerp(p,.58),p]),Color("#efe5c6c9"),1.15,true)
-		if phase!=Phase.BITE:
-			v.draw_line(p+Vector2(0,2),p-Vector2(0,10),Color("#f4e6b6"),3.5,true)
-			v.draw_line(p-Vector2(0,8),p-Vector2(0,15),Color("#a14932"),3.7,true)
-		rings(v,p,6+fmod(elapsed*19,17),.65 if phase in [Phase.BITE,Phase.NIBBLE,Phase.PLAYING] else .28)
+		if phase==Phase.BITE:plunge(v,p)
+		else:
+			red_tip(v,p)
+			rings(v,p,6+fmod(elapsed*19,17),.65 if phase in [Phase.NIBBLE,Phase.PLAYING] else .28)
 		if running():
 			for i in 3:rings(v,p+Vector2(-8-i*13,3+i*2),6+i*2,.61-i*.14)
 	Quay.mist(v)
