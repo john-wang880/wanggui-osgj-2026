@@ -24,6 +24,25 @@ static func end_mark(v,at:Vector2,active:bool,tint:Color) -> void:
 	Ink.drop(v,at,NIGHT,8.)
 	Ink.drop(v,at,tint,5.5)
 
+const LAMP:=preload("res://assets/lamp_body.tres")
+const FOOT:=Vector2(-9,-1)
+
+# Only the foot belongs to the river plane. The handle stays above the
+# plate as the player turns the narrow end toward the bank.
+static func lantern(v,hull:Transform2D)->void:
+	var seat:=hull*FOOT
+	var wash:=Ink.Light.wash_texture()
+	v.draw_texture_rect(wash,Rect2(seat-Vector2(33,12),Vector2(68,25)),false,Color("#151819e3"))
+	v.draw_texture_rect(LAMP,Rect2(seat+Vector2(-24,-72),Vector2(49,81)),false,Color("#e7e3ce"))
+
+static func reflection(v,hull:Transform2D)->void:
+	var foot:Vector2=hull*FOOT
+	var size_:Vector2=LAMP.get_size()
+	for i in 8:
+		var p:=foot+Vector2(-23.+3.*sin(foot.y*.21+float(i)*2.6),14.+i*5.5)
+		var src:=Rect2(Vector2(0,.8-i*.11)*size_,size_*Vector2(1,.092))
+		v.draw_texture_rect_region(LAMP,Rect2(p,Vector2(49,4.6)),src,Color(.32,.51,.49,.50-.058*i))
+
 static func jam(v,post:Vector2) -> void:
 	for i in [0.,PI]:
 		v.draw_arc(post,31,i+.18,i+PI-.18,25,NIGHT,4.4,true)
