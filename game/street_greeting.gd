@@ -24,6 +24,9 @@ func after_gift(g)->void:
 
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	if g.mother_walk.hand.Boards.together(g) and g.chosen_spot in ["","mother"] and g.scene_walk.pin_id.is_empty():
+		hand_words(g,g.mother_walk.hand.Boards.FOURTH)
+		return
 	if reply.at_quay(g) and heard.has(reply.QUAY_LINE) and g.hero.distance_to(g.local_spots.father.p)<135:
 		speaker="father";words=reply.QUAY_LINE;left=6.
 		return

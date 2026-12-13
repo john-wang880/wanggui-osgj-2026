@@ -4,6 +4,7 @@ const Heel:=preload("res://heel_trail.gd")
 const Light:=preload("res://room_light.gd")
 const Ink:=preload("res://glance_ink.gd")
 const KEY:="steps_with_ma"
+const FOURTH:="四。以前数到这儿，你就肯松手了。"
 const NOTE:="four_slabs"
 const EAST:=[Vector2(739,502),Vector2(792,532),Vector2(838,502),Vector2(890,532)]
 const WEST:=[Vector2(789,502),Vector2(740,532),Vector2(690,502),Vector2(638,532)]
@@ -38,6 +39,10 @@ static func can_pace(g)->bool:
 	if g.greeting.reply.opened or g.pocket.edge.opened() or g.handoff.dragging:return false
 	if g.StoneSong.cue(g)!=g.StoneSong.OFF or g.testimony.Walk.ready(g,g.closest().get("id","")):return false
 	return g.handoff.suggestion(g).is_empty()
+
+static func together(g)->bool:
+	return on_bridge(g) and g.notes.has(NOTE) and g.mother_walk.hand.joined(g) \
+		and g.local_spots.has("mother") and g.local_spots.has("bridge")
 
 static func lead(g)->bool:
 	return g.chosen_spot.is_empty() and g.guide_target.is_empty() and can_pace(g)
@@ -94,7 +99,8 @@ static func step(g)->void:
 	g.step_distance=0.
 	if n+1==EAST.size():
 		g.fact(NOTE)
-		g.greeting.hand_words(g,"四。以前数到这儿，你就肯松手了。")
+		g.greeting.hand_words(g,FOURTH)
+		g.greeting.left=6.
 	g.renderer.queue_redraw()
 	g.persist()
 

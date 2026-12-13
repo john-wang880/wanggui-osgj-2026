@@ -9,8 +9,8 @@ const HOOK_LINE := "上头差一截。底下那级还露着。"
 const QUAY_LINE := "阿澄，能陪爹走一段吗？"
 const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
-const LABELS := {"stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const LABELS := {"closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 const Ink := preload("res://glance_ink.gd")
 const CHART := Rect2(847,12,94,40)
 static var dusk: GradientTexture2D
@@ -50,6 +50,8 @@ func actions(g)->Array:
 	var talk=g.greeting
 	if g.screen!="walk" or g.minimap.expanded or g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room:return []
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
+	if talk.speaker=="mother" and talk.words==g.mother_walk.hand.Boards.FOURTH and g.mother_walk.hand.Boards.together(g):
+		return ["closer","knock"]
 	if talk.speaker=="boatwoman" and talk.words==SHEN_LINE and can_ask_shen(g):
 		return ["summon","how"]
 	if talk.speaker=="father" and talk.words==QUAY_LINE and at_quay(g):
@@ -69,7 +71,7 @@ func say_box(v,g)->Rect2:
 	var y:=clampf(person.y-153,14,365)
 	# The delivery route leaves the child a step above Shen.
 	# Keep the question above both faces and clear of the answer wash.
-	if g.greeting.words==LEAF_LINE:
+	if g.greeting.words in [LEAF_LINE,g.mother_walk.hand.Boards.FOURTH]:
 		var child:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor
 		y=clampf(minf(child.y,person.y)-181,14,365)
 	if g.show_minimap and x+w>756 and y<129:x=maxf(15,745-w)
@@ -88,7 +90,7 @@ func focus_at(g,action:String)->Vector2:
 func stamp(g,action:String)->Vector2:
 	# Both answers go to the same person. Do not cover their face
 	# with two numbered markers in the same place.
-	if SPOTS[action]=="father" or action in ["summon","how"]:return Vector2.INF
+	if SPOTS[action]=="father" or action in ["summon","how","closer","knock"]:return Vector2.INF
 	var at:=focus_at(g,action)
 	if not at.is_finite():return at
 	if action in ["ask","net"]:at.x+=-36 if (action=="ask" and at.x>65) or at.x>=820 else 36
@@ -217,6 +219,11 @@ func choose(g,action:String)->void:
 	var target:String=SPOTS[action]
 	g.greeting.clear()
 	if not g.local_spots.has(target):return
+	if action=="closer":
+		if g.mother_walk.hand.Boards.together(g):
+			g.scene_walk.stop()
+			g.greeting.hand_words(g,"好。娘还牵得动你呢。")
+		return
 	g.scene_walk.stop();g.scene_walk.spot_id=target;g.scene_walk.reply_action=action
 	g.scene_walk.route_to(g,g.local_spots[target].p)
 
@@ -241,6 +248,8 @@ func reach(g,action:String)->void:
 		"place":
 			if g.bowl_setting.may_open(g):g.bowl_setting.open(g)
 		"ask":g.Story.run(g,"asktime")
+		"knock":
+			if g.bridge_listen.available(g):g.bridge_listen.open(g)
 		"rail":
 			if g.lamp_bench.can_listen(g):g.bridge_listen.open(g)
 		"strand":
