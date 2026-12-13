@@ -2,6 +2,7 @@ extends RefCounted
 
 static var BANK: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/mill_gangway.webp")
+const Framing:=preload("res://gangway_ink.gd")
 const PLANK:=preload("res://assets/boarding_plank.webp")
 static var BOAT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
@@ -55,7 +56,10 @@ func level()->bool:return absf(wave())<6.0
 func floor_y(x:float)->float:
 	if x<=NEAR.x:return NEAR.y
 	if x<JOIN.x:return lerpf(NEAR.y,JOIN.y+wave()*.25,inverse_lerp(NEAR.x,JOIN.x,x))
-	return JOIN.y+wave()-clampf((x-JOIN.x)*.029,0,4)
+	# The board rises a quarter as far as the hull. A foot at the join
+	# still rests on wood until it has actually crossed the lip.
+	var weight:=lerpf(.25,1.,smoothstep(JOIN.x,JOIN.x+12.,x))
+	return JOIN.y+wave()*weight-clampf((x-JOIN.x)*.029,0,4)
 
 func hand(g)->void:
 	left=false;right=false;walk_to=INF;supporting=false;facing=1
@@ -149,13 +153,15 @@ func offer_hand(v,texture:Texture2D,foot:Vector2,grip:Vector2,old:bool)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func draw(v)->void:
-	v.draw_texture_rect(BANK,Rect2(0,0,960,480),false)
+	v.draw_texture_rect(BANK,Rect2(0,0,960,480),false,Color("#f7f6ee"))
+	Framing.wake(v,self)
 	v.draw_texture_rect(BOAT,Rect2(HULL.position+Vector2(0,wave()),HULL.size),false)
 	var end:=JOIN+Vector2(0,wave()*.25)
 	var bearing:=NEAR.angle_to_point(end)
 	v.draw_set_transform(NEAR,bearing)
 	v.draw_texture_rect(PLANK,Rect2(-9,-11,NEAR.distance_to(end)+17,27),false)
 	v.draw_set_transform(Vector2.ZERO)
+	Framing.footing(v,self)
 	var old_foot:=Vector2(father,floor_y(father)+1)
 	var young_foot:=Vector2(daughter,floor_y(daughter)+4)
 	if supporting and daughter-father>=40:
@@ -168,11 +174,4 @@ func draw(v)->void:
 	if is_finite(walk_to):
 		v.draw_set_transform(Vector2(walk_to,floor_y(walk_to)),0,Vector2(1,.34))
 		v.draw_arc(Vector2.ZERO,8,0,TAU,20,Color("#ecd9a9"),1.5,true);v.draw_set_transform(Vector2.ZERO)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,356,64),false);v.label_text(Vector2(28,43),"纸坊 · 搀爹过跳板",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#293f38ed"));v.center(EXIT.get_center()+Vector2(0,6),"歇脚  Esc",15,v.CREAM)
-	v.rect(0,450,960,90,Color("#2b4038"))
-	var caption:=words
-	if father==JOIN.x and not supporting and level():caption="这会儿板头和船沿齐了。爹朝你伸着手。"
-	if resting:caption="两人都扶稳了。点一下，接着走。"
-	v.label_text(Vector2(28,481),caption,17,v.CREAM);v.label_text(Vector2(28,516),"点板面或用 ← → 走　·　点爹的身影，回身接他",14,v.DIM)
-	v.draw_rect(HAND,Color("#e4ca9a"));v.center(HAND.get_center()+Vector2(0,6),"搭把手  E",16,Color("#2c3b31"))
+	Framing.draw(v,self)
