@@ -1,0 +1,51 @@
+extends "res://tests/lamplight_route.gd"
+
+const CLOTH:=Vector2(148,350)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("scarf-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false)
+	key(KEY_L,true);wait_water(27,.08);key(KEY_L,false);tap(KEY_L)
+	var h=g.home_window
+	tap(KEY_LEFT);tap(KEY_E);tap(KEY_R)
+	check(g.screen=="home_window" and h.signalling,"recognise Shen and wave")
+	await capture("wave")
+	var left:float=h.lean
+	var spot:Vector2=h.place(g,h.Site.FLOAT)
+	mouse(CLOTH,true);move_ring(spot)
+	await capture("above")
+	check(h.grip and h.lean==left and not g.notes.has("sill_signal"),"the scarf takes the hand, not the casement")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	mouse(spot,false)
+	check(h.signalling and not h.grip and not h.rigged(g),"a lost grip never casts the net")
+	if failures.is_empty():
+		tap(KEY_RIGHT)
+		spot=h.place(g,h.Site.FLOAT)
+		mouse(CLOTH,true);move_ring(spot);mouse(spot,false)
+		check(h.signalling and not h.rigged(g) and "木棂" in h.words,"no pointing through a window bar")
+		await capture("bar")
+		tap(KEY_LEFT)
+		mouse(CLOTH,true);move_ring(Vector2(477,237));mouse(Vector2(477,237),false)
+		check(h.signalling and not h.rigged(g) and is_equal_approx(h.lean,left),"a miss leaves the next move to the player")
+		var false_light:Vector2=h.place(g,h.Site.GLINT)
+		mouse(CLOTH,true);move_ring(false_light)
+		await capture("glint")
+		mouse(false_light,false)
+		check(h.signalling and not h.rigged(g) and "等" in h.words,"a reflection has no weight")
+		spot=h.place(g,h.Site.FLOAT)
+		mouse(CLOTH,true);move_ring(spot);tap(KEY_ESCAPE);mouse(spot,false)
+		check(g.screen=="home_window" and h.signalling and not h.rigged(g),"Esc brings the hand back")
+		mouse(CLOTH,true);move_ring(spot);mouse(spot,false)
+		wait_water(120)
+		await capture("net")
+		check(h.rigged(g) and not g.world.lamp and not g.world.get("landing_in_net",false) and g.notes.count("sill_signal")==1,"only the net is waiting")
+		tap(KEY_G)
+		check(g.screen=="sill_net","the net can still be guided by hand")
+	g.hush();g.writer.poll(true);await create_timer(.21).timeout
+	cleanup();await create_timer(.21).timeout
+	print("SCARF_POINT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

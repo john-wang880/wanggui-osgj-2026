@@ -12,6 +12,35 @@ const Ink := preload("res://glance_ink.gd")
 const Mist := preload("res://town_chart_art.gd")
 static var fret:Array[Rect2]=[]
 
+# Local coordinates relative to the cuff, excluding the empty sky on the
+# upper left of the sprite. Starting anywhere else still pans the window.
+const CLOTH := Rect2(-93,-133,148,135)
+const HEM := [Vector2(-45,-96),Vector2(56,-141),Vector2(64,-74),Vector2(-6,-51),Vector2(-48,-75)]
+static func cuff(h)->Vector2:
+	return Vector2(127,443)+Vector2(3*sin(h.age*4.4),2*cos(h.age*4.4))
+
+static func on_scarf(h,p:Vector2)->bool:
+	var point:Vector2=(p-cuff(h)).rotated(-.08*sin(h.age*4.4))
+	return Geometry2D.is_point_in_polygon(point,PackedVector2Array(HEM))
+
+static func scarf(v,g,h)->void:
+	var palm:=cuff(h)
+	var tilt:=.08*sin(h.age*4.4)
+	if h.guiding():
+		var aim:Vector2=h.hover.clamp(Vector2(18,69),Vector2(938,420))
+		palm.x+=clampf((aim.x-140.)*.12,-18.,95.)
+		palm.y-=(420.-aim.y)*.042
+		tilt+=clampf((aim.x-210.)*.00063,-.14,.43)
+		var site:int=h.site_at(g,h.hover)
+		if site>=0 and not h.behind_wood(h.place(g,site)):
+			Ink.ring(v,h.place(g,site),GOLD)
+		elif not h.behind_wood(h.hover):
+			Ink.drop(v,aim,Ink.SHADOW,7.)
+			Ink.drop(v,aim,PALE,5.)
+	v.draw_set_transform(palm,tilt)
+	v.draw_texture_rect(h.KERCHIEF,CLOTH,false)
+	v.draw_set_transform(Vector2.ZERO)
+
 static func at_mark(p:Vector2) -> float:
 	return clampf((p.x-SCALE.get_center().x)/87.,-1.,1.)
 
@@ -102,6 +131,11 @@ static func draw(v,g,h,line:String) -> void:
 	v.label_text(Vector2(43,38),"临河后窗",22,PALE,true)
 	v.label_text(Vector2(147,37),"西渡",16,CELADON,true)
 	Ink.wash(v,Vector2(895,34),Vector2(119,45),.82)
+	if h.guiding():
+		v.center(h.EXIT.get_center()+Vector2(0,5),"Esc　收手",16,PALE,true)
+		ledge(v,h,line)
+		v.label_text(Vector2(29,512),"对准景物，松手指给沈娘看。",17,CELADON,true)
+		return
 	var memory=g.kite.memory
 	if memory.available(g,h):memory.heading(v,h)
 	v.center(h.EXIT.get_center()+Vector2(0,5),"Esc　回窗前" if memory.active else "Esc　离窗",16,GOLD if h.EXIT.has_point(h.hover) else PALE,true)
@@ -121,7 +155,7 @@ static func draw(v,g,h,line:String) -> void:
 		command(v,h,h.LOOK,"E","看纸燕",GOLD)
 		return
 	command(v,h,g.window_study.ENTRY,"N","画窗景",CELADON)
-	v.center(Vector2(491,512),"沿刻线左右拖动" if guiding else ("指给沈娘看" if h.signalling else "拖动窗景　点按细看"),15,Color("#aeccbb"),true)
+	v.center(Vector2(491,512),"沿刻线左右拖动" if guiding else ("拖动红帕指路" if h.signalling else "拖动窗景　点按细看"),15,Color("#aeccbb"),true)
 	if lamp:
 		command(v,h,h.WAVE,"G","看网里的灯" if g.world.get("landing_in_net",false) else "给沈娘引网",GOLD)
 	elif wave:

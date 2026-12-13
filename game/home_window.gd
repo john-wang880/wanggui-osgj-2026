@@ -31,13 +31,14 @@ var start_lean:=0.0
 var moved:=false
 var words:=""
 var signalling:=false
+var pointing:=false
 var cast_time:=-10.0
 
 func open(g)->void:
 	g.screen="home_window";g.source="home_window";g.moving=false
 	g.kite.memory.active=false
 	hover=Vector2(-1,-1)
-	lean=0;grip=false;sliding=false;age=0;words="";signalling=false;cast_time=-10
+	lean=0;grip=false;sliding=false;pointing=false;age=0;words="";signalling=false;cast_time=-10
 
 func near_shift()->float:return -lean*143
 func far_shift()->float:return -lean*21
@@ -69,6 +70,14 @@ func rigged(g)->bool:
 
 func can_call(g)->bool:
 	return ferrier_home(g) and not g.world.lamp and not rigged(g) and g.notes.has("sill_woman") and not behind_wood(place(g,Site.WOMAN))
+
+func guiding()->bool:
+	return grip and pointing and signalling
+
+func site_at(g,p:Vector2)->int:
+	for site in [Site.WOMAN,Site.FLOAT,Site.GLINT]:
+		if ((p-place(g,site))/Vector2(42,37)).length_squared()<=1:return site
+	return -1
 
 func wave(g)->void:
 	if signalling:
@@ -112,6 +121,9 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	if guiding():
+		if k==KEY_ESCAPE:grip=false
+		return
 	var memory=g.kite.memory
 	if k in [KEY_A,KEY_LEFT]:move_to(lean-.36);return
 	if k in [KEY_D,KEY_RIGHT]:move_to(lean+.36);return
@@ -131,6 +143,7 @@ func key(g,k:Key)->void:
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseMotion:hover=p
 	if e is InputEventMouseMotion and grip:
+		if guiding():return
 		if sliding:
 			move_to(Casement.at_mark(p))
 			return
@@ -140,6 +153,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	var memory=g.kite.memory
 	if e.pressed:
+		pointing=false
 		if EXIT.has_point(p):key(g,KEY_ESCAPE);return
 		if LEFT.has_point(p):key(g,KEY_LEFT);return
 		if RIGHT.has_point(p):key(g,KEY_RIGHT);return
@@ -157,9 +171,18 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
 			if rigged(g) and (WAVE.has_point(p) or p.distance_to(place(g,Site.WOMAN)+Vector2(93,52))<26):g.sill_net.open(g);return
 			if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
+		if signalling and Casement.on_scarf(self,p):
+			grip=true;pointing=true;hover=p
+			return
 		if p.y>430:return
 		start=p;start_lean=lean;grip=true;moved=false;return
 	if not grip:return
+	if guiding():
+		grip=false;pointing=false
+		var site:=site_at(g,p)
+		if site>=0:look(g,site)
+		else:words="风吹歪了帕子。沈娘还在等我指给她看。"
+		return
 	grip=false
 	if sliding:
 		sliding=false
@@ -170,8 +193,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if memory.active:
 		if ((p-memory.center(self))/Vector2(54,34)).length_squared()<=1:memory.look(g,self)
 		return
-	for site in [Site.WOMAN,Site.FLOAT,Site.GLINT]:
-		if ((p-place(g,site))/Vector2(42,37)).length_squared()<=1:look(g,site);return
+	var hit:=site_at(g,p)
+	if hit>=0:look(g,hit);return
 	words="近处的木棂遮着远处的水。挪到一边，再细看。" if behind_wood(p) else "水面有倒影，也有真东西。看它是不是随着水一起走。"
 
 func rig(v,g,foot:Vector2)->void:
@@ -216,11 +239,7 @@ func scenery(v,g,layer:="all",flight:=false)->void:
 		v.draw_polyline(ripple,Color("#d2e3c79e"),1,true)
 	if flight:g.kite.memory.draw(v,g,self)
 	Casement.frame(v,self)
-	if signalling:
-		var palm:=Vector2(127,443)+Vector2(3*sin(age*4.4),2*cos(age*4.4))
-		v.draw_set_transform(palm,.08*sin(age*4.4),Vector2.ONE)
-		v.draw_texture_rect(KERCHIEF,Rect2(-93,-133,148,135),false)
-		v.draw_set_transform(Vector2.ZERO)
+	if signalling:Casement.scarf(v,g,self)
 
 func draw(v,g)->void:
 	scenery(v,g,"all",g.kite.memory.active)
@@ -235,6 +254,7 @@ func draw(v,g)->void:
 	if words=="" and (g.world.lamp or not ferrier_home(g)):line="隔着窗，再看一眼今天的西渡。"
 	if rigged(g) and words=="":line="竹圈已经下了水。还可以用红帕指给沈娘看。" if not g.world.get("landing_in_net",false) else "网口沉了半截。走到西渡，帮沈娘把它提上来。"
 	if signalling and words=="":line="沈娘正朝这儿望。把漂动的东西指给她看。"
+	if guiding():line="她还望着我。是这里吗？"
 	Casement.draw(v,g,self,line)
 
 static func cord(v)->void:
