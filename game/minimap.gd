@@ -84,6 +84,7 @@ var trail:=Line2D.new()
 var trail_revision:=-1
 # On open paper let the road pass behind the inked place names. The
 # folded map keeps its cached print and its existing moving trail.
+var preview_route:=preload("res://map_stitches.gd").new()
 var lettering:=Node2D.new()
 var printout := preload("res://map_print.gd").new()
 
@@ -100,6 +101,7 @@ func _ready()->void:
 	trail_edge.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail_edge)
 	trail.width=1.55;trail.default_color=Color("#286753");trail.antialiased=true
 	trail.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail)
+	add_child(preview_route)
 	add_child(lettering)
 	lettering.draw.connect(paint_names)
 	lettering.visible=false
@@ -257,7 +259,9 @@ func sync(delta:=0.0)->void:
 	if aiming:
 		var direction:=Input.get_vector("walk_w","walk_e","walk_n","walk_s")
 		aim_step(direction,140.0*minf(delta,0.05))
-	trail.visible=not target.is_empty();trail_edge.visible=trail.visible
+	preview_route.sync(self)
+	trail.visible=not target.is_empty() and not preview_route.visible
+	trail_edge.visible=trail.visible
 	if trail_revision!=walking_route.revision:
 		var line:=PackedVector2Array()
 		for p in walking_route.points:line.append(map_point(p))

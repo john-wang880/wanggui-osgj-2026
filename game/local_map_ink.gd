@@ -63,7 +63,13 @@ static func sheet(m,v) -> void:
 	elif m.fold.dragging: words="松手落签，移出图外取消"
 	elif m.aiming: words="J / K 地名    方向键移笔    E 落签"
 	elif words=="": words="点地名或拖动落签    Tab 用键盘" if m.fold.latched else "点按或拖动落签    Tab 用键盘"
-	var tint := RED if m.picker.rejected and not m.fold.dragging and not m.aiming else PAPER
+	var tint := RED if m.picker.rejected and not m.fold.dragging and not m.aiming and id.is_empty() else PAPER
+	if not id.is_empty() and m.preview_route.id==id:
+		if m.preview_route.blocked:
+			words=m.g.Mark.landmark_name(m.g,id)+"   ·   从这边走不过去"
+			tint=RED
+		elif m.preview_route.waiting:
+			words=m.g.Mark.landmark_name(m.g,id)+"   ·   正在找路……"
 	if m.fold.can_go(m):
 		if not m.aiming and id.is_empty():
 			var near: String=m.g.map_mark.get("near","")

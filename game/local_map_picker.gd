@@ -11,6 +11,16 @@ var previous_note := ""
 var previous_mark: Dictionary = {}
 
 
+# Project the same approaches for a hover and a confirmed mark. Do not
+# touch the live navigation target or save state until a mark is accepted.
+func quick_path(g, nav, at: Vector2, id: String) -> PackedVector2Array:
+	if id.is_empty():return nav.links.short_path(g,g.hero,at,nav.people)
+	var path:PackedVector2Array=nav.early_path(g,g.local_spots[id])
+	if path.is_empty() and g.can_stand(at):
+		path=nav.links.short_path(g,g.hero,at,nav.people)
+	return path
+
+
 func choose(g, world_point: Vector2, name_id := "") -> void:
 	landmark = name_id
 	pending = false
@@ -29,13 +39,7 @@ func choose(g, world_point: Vector2, name_id := "") -> void:
 	pending = true
 	var nav = g.minimap.walking_route
 	nav.configure(g)
-	var path:=PackedVector2Array()
-	if landmark.is_empty():
-		path=nav.links.short_path(g,g.hero,world_point,nav.people)
-	else:
-		path=nav.early_path(g,g.local_spots[landmark])
-		if path.is_empty() and g.can_stand(world_point):
-			path=nav.links.short_path(g,g.hero,world_point,nav.people)
+	var path:=quick_path(g,nav,world_point,landmark)
 	if not path.is_empty():
 		g.Mark.pin_point(g, path[-1], landmark)
 		nav.use_mark_path(g.Mark.ID,path,true)
