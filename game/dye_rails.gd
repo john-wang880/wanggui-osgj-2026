@@ -16,16 +16,18 @@ static var TIMBER:Texture2D:
 const MIDDLE:=342.
 const SIDE:=723.
 const SPAN:=SIDE-MIDDLE
+var fold:=preload("res://dye_fold.gd").new()
 var sliding:=false
 var anchor:=0.
 var offset:=0.
 var hover:=Vector2.INF
 
 func clear()->void:
+	fold.drop()
 	hover=Vector2.INF;sliding=false;offset=0.
 
 func key(g,k:Key)->void:
-	if sliding:
+	if sliding or fold.held:
 		if k in [KEY_ESCAPE,KEY_Q]:
 			clear()
 			g.renderer.queue_redraw()
@@ -56,20 +58,28 @@ func hit(g,at:Vector2)->Key:
 	if TURN.has_point(at):return KEY_E
 	if CHECK.has_point(at):return KEY_R
 	if on_gauze(g,at):return KEY_D
-	if CLOTH.grow_individual(0,43,0,0).has_point(at):return KEY_A
+	if CLOTH.grow_individual(0,43,0,10).has_point(at):return KEY_A
 	return KEY_NONE
 
 func input(g,e:InputEventMouse,at:Vector2)->void:
-	if sliding:
-		if e is InputEventMouseMotion:pull(g,at)
+	if sliding or fold.held:
+		if e is InputEventMouseMotion:
+			if sliding:pull(g,at)
+			else:fold.pull(at);g.renderer.queue_redraw()
 		elif e is InputEventMouseButton:
 			if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
 				clear();g.renderer.queue_redraw()
 			elif not e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-				pull(g,at)
-				var seated:=absf(offset)>SPAN*.5
+				var verb:=""
+				if sliding:
+					pull(g,at)
+					if absf(offset)>SPAN*.5:verb="slide"
+				else:
+					fold.pull(at)
+					if fold.height>=fold.TURN:verb="flip"
 				clear()
-				if seated:g.Dye.act(g,"slide")
+				g.renderer.queue_redraw()
+				if verb!="":g.Dye.act(g,verb)
 		return
 	var action:=hit(g,at)
 	if hit(g,hover)!=action:g.renderer.queue_redraw()
@@ -81,6 +91,8 @@ func input(g,e:InputEventMouse,at:Vector2)->void:
 			if on_gauze(g,at):
 				sliding=true
 				anchor=at.x
+			elif CLOTH.grow_individual(0,0,0,10).has_point(at) and at.y>=CLOTH.position.y+80:
+				fold.begin(at,CLOTH)
 
 # Keep both rods in view. The darker one passes behind the indigo,
 # while the bright one casts a narrow shadow across its top edge.
@@ -104,47 +116,12 @@ func peg(v,pt:Vector2,tilt:float)->void:
 	v.draw_circle(pt,5.,Color("#c28b41"),true,-1,true)
 	v.draw_circle(pt-Vector2(1,1),3.,Color("#ffdf91"),true,-1,true)
 
-# Let the billow follow the printed flower all the way to the hem.
-# Each pair of top and bottom points shares one horizontal textile UV.
-func indigo(v,front:bool)->void:
-	var print_tex:Texture2D=v.FLOWER_CLOTH
-	var edge:=PackedVector2Array()
-	var prev:=Vector2.ZERO
-	var prev_uv:=0.
-	var prev_lit:=Color.WHITE
-	for i in 41:
-		var t:=i/40.
-		var phase:=t*TAU
-		var uv:=t if front else 1.-t
-		var fall:=9.*sin(phase*.5)+2.*sin(phase*4.)+1.5*sin(phase*9.)
-		var bottom:=CLOTH.position+Vector2(t*CLOTH.size.x+3.*sin(phase*3.),CLOTH.size.y+fall)
-		var light:=.93+.063*sin(phase*5.)+.04*sin(phase*8.-.4)-.06*t
-		var lit:=Color(light,light,light)
-		if i>0:
-			var x:=CLOTH.position.x+t*CLOTH.size.x
-			var top:=Vector2(x,CLOTH.position.y)
-			var quad:=PackedVector2Array([top-Vector2(CLOTH.size.x/40.,0),top,bottom,prev])
-			var tex:=PackedVector2Array([Vector2(prev_uv,0),Vector2(uv,0),Vector2(uv,1),Vector2(prev_uv,1)])
-			var shades:=PackedColorArray([prev_lit,lit,lit.darkened(.05),prev_lit.darkened(.05)])
-			v.draw_polygon(quad,shades,tex,print_tex)
-		edge.append(bottom)
-		prev=bottom;prev_uv=uv;prev_lit=lit
-	v.draw_polyline(edge,Color("#edcd9175"),1.5,true)
-	if not front:
-		edge.append(Vector2(CLOTH.end.x,CLOTH.position.y));edge.append(CLOTH.position)
-		v.draw_colored_polygon(edge,Color("#a39d8892"))
-		for i in 18:
-			var a:=Vector2(154.+sin(.6*i),131.+i*14.4)
-			v.draw_line(a,a+Vector2(-1,17),Color("#5447356b"),7.,true)
-			v.draw_line(a,a+Vector2(-1,16),Color("#cdc0a2"),3.5,true)
-			v.draw_line(a-Vector2(2,0),a+Vector2(3,6),Color("#503e29c2"),1.25,true)
-
 func rack(v,g)->void:
 	for x in [74,888]:
 		bamboo(v,Vector2(x,67),Vector2(x,455),27)
 	bamboo(v,Vector2(31,95),Vector2(937,95),17.)
-	v.draw_rect(Rect2(CLOTH.position+Vector2(6,10),CLOTH.size),Color("#10212854"))
-	indigo(v,g.world.get("dyeturn",false))
+	if not fold.held:v.draw_rect(Rect2(CLOTH.position+Vector2(6,10),CLOTH.size),Color("#10212854"))
+	fold.sheet(v,CLOTH,g.world.get("dyeturn",false))
 	for x in [171.,629.]:peg(v,Vector2(x,97),1. if x<380 else -2.)
 	if g.skiff.post.stage(g)=="hung":
 		v.draw_texture_rect(g.skiff.post.CLOTH,Rect2(692,107,169,186),false)
@@ -183,9 +160,11 @@ func draw(v,g)->void:
 		if absf(offset)>SPAN*.5:line="松手，木夹就能留在这儿了。"
 		elif g.Dye.veil(g)=="middle":line="捏着木夹，往右边空着的地方拉。"
 		else:line="捏着木夹，往左边的花枝拉。"
+	elif fold.held:
+		line="松手，把这面翻过来。" if fold.height>=fold.TURN else "捏着布脚往上掀，能瞧见背面的颜色。"
 	elif line=="":
 		if front:line="浅纱在样桌上，前杆空出来了。" if at_table else "浅纱只挂了一只木夹，顺着前杆能挪动。"
-		else:line="布边的线头在这面。翻过来看一眼？" if not g.world.get("dyeturn",false) else "两只燕子相对而飞，翅膀底下是一枝花。"
+		else:line="线头在这面。捏住布脚，往上掀一掀。" if not g.world.get("dyeturn",false) else "两只燕子相对而飞，翅膀底下是一枝花。"
 	Frame.ledge(v,self,line)
 	if sliding:
 		var tip:=Vector2(SIDE+63. if g.Dye.veil(g)=="middle" else MIDDLE+63.,124.)
@@ -193,6 +172,9 @@ func draw(v,g)->void:
 		var from:=Vector2(x,124)
 		v.draw_line(from,tip,Color(tint,.57),1.,true)
 		v.draw_arc(tip,14.,0.,TAU,32,tint,1.75,true)
+		Ink.action(v,LEAVE,"Esc","松手",false,Frame.CELADON)
+		return
+	if fold.held:
 		Ink.action(v,LEAVE,"Esc","松手",false,Frame.CELADON)
 		return
 	var hot:=hit(g,hover)
