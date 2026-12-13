@@ -3,7 +3,10 @@ extends RefCounted
 const Ink := preload("res://town_chart_art.gd")
 const Plates := preload("res://painting_cache.gd")
 const Tokens := preload("res://story_tokens.gd")
-const DEEP := Color("#0b2425")
+const Mark:=preload("res://glance_ink.gd")
+const Dusk:=preload("res://dusk_title.gd")
+const Quay:=preload("res://quay_ink.gd")
+const DEEP := Color("#071d22")
 const SHADE := Color("#071c1d")
 const RICE := Color("#fff2d8")
 const AMBER := Color("#ffd897")
@@ -117,56 +120,84 @@ static func swim_plate(v)->void:
 	pen.fish_art(v,{"at":at,"angle":-.28,"speed":182.,"fish":{"size":244.,"kind":0,"id":3}},1.4)
 
 static func scenery(v, chapter: Array) -> void:
-	v.draw_rect(Rect2(0,0,960,540), DEEP)
+	v.draw_rect(Rect2(0,0,960,540),DEEP)
+	v.draw_texture_rect(v.g.piling.PAPER,Rect2(-33,-27,1026,623),false,Color("#19565246"))
+	Ink.mist(v,Rect2(0,0,960,540),Color("#05152015"),Color("#041519c7"))
 	picture(v, chapter)
 	# Feather the illustration right into the binding and the lower ink wash.
 	Ink.mist(v, Rect2(244,0,98,412), DEEP, Color(DEEP,0), true)
 	Ink.mist(v, Rect2(244,226,716,186), Color(DEEP,0), DEEP)
 	Ink.mist(v, Rect2(244,304,716,108), Color(SHADE,0), Color(SHADE,.68))
-	Ink.mist(v, Rect2(244,412,716,128), Color(SHADE,.68), Color(SHADE,0))
+	Ink.mist(v,Rect2(244,412,716,128),SHADE,Color(SHADE,0))
+	Ink.mist(v,Rect2(244,301,716,111),Color(SHADE,0),SHADE)
+	Ink.mist(v,Rect2(156,0,88,412),Color(DEEP,0),DEEP,true)
 
-# On a two-sided leaf, the little sheet belongs to the *other* story.
-# Its wick can be lit even when the face-up story has not been visited.
+# Folded leaf for the reverse, lit wick for an existing save. Keep them
+# distinct when a player has visited both sides of the same scene.
 static func corner(v,g,i:int,pos:Vector2,hot:bool)->void:
-	var p:Vector2=g.Samples.corner(pos).get_center()
-	var paper:=AMBER if hot else SILVER
-	var glow:bool=g.sample_backs.get(i,false)
-	if glow:paper=AMBER
-	v.draw_set_transform(p,-.15 if not g.Samples.other(g,i) else .15)
-	v.draw_rect(Rect2(-10,-8,15,19),Color("#091b20"))
-	v.draw_rect(Rect2(-10,-8,15,19),Color(paper,.68),false,1.)
-	v.draw_rect(Rect2(-6,-12,16,20),DEEP)
-	v.draw_rect(Rect2(-6,-12,16,20),paper,false,1.25)
-	if not glow:
-		v.draw_line(Vector2(-3,-6),Vector2(6,-6),paper,1.,true)
-		v.draw_line(Vector2(-3,-2),Vector2(3,-2),paper,1.,true)
-		v.draw_colored_polygon(PackedVector2Array([Vector2(4,8),Vector2(10,2),Vector2(10,8)]),paper)
+	var at:Vector2=g.Samples.corner(pos).get_center()
+	var saved:bool=g.sample_backs.get(i,false)
+	var paper:=AMBER if hot or saved else Color("#a1bfb9")
+	v.draw_set_transform(at,-.09 if not g.Samples.other(g,i) else .16)
+	v.draw_polyline(PackedVector2Array([Vector2(-10,-8),Vector2(-10,12),Vector2(6,12)]),Color(paper,.85),1.2,true)
+	var page:=PackedVector2Array([Vector2(-6,-11),Vector2(4,-11),Vector2(10,-5),Vector2(10,8),Vector2(-6,8),Vector2(-6,-11)])
+	v.draw_colored_polygon(page,Color(paper,.19 if hot else .08))
+	v.draw_polyline(page,paper,1.3,true)
+	v.draw_colored_polygon(PackedVector2Array([Vector2(4,-11),Vector2(4,-5),Vector2(10,-5)]),paper)
+	if not saved:
+		v.draw_line(Vector2(-2,-1),Vector2(6,-1),paper,1.,true)
+		v.draw_line(Vector2(-2,3),Vector2(3,3),paper,1.,true)
 	v.draw_set_transform(Vector2.ZERO)
-	if glow:v.wick_cursor(p+Vector2(2,-1))
+	if saved:
+		v.draw_circle(at+Vector2(2,0),8.,DEEP,true,-1.,true)
+		v.wick_cursor(at+Vector2(2,0))
 
-static func row(v, g, i: int, pos: Vector2) -> void:
-	var hot: bool = i == g.focus
+static func leaves(v)->void:
+	# Willow stems over the binding, painted once per new selection.
+	for i in 5:
+		var stem:=PackedVector2Array()
+		for j in 9:
+			var t:=j/8.
+			var p:=Vector2(208.+i*19.+sin(i*1.7+t*3.)*7.-16.*t, -8.+t*(61.+sin(i*2.1)*24.))
+			stem.append(p)
+			if j%2==0:continue
+			var d:=Vector2(-7.-i*1.3,16.+j*.6).rotated(sin(i*1.4+j)*.48)
+			var tip:=p+d
+			var mid:=p+d*.41
+			v.draw_colored_polygon(PackedVector2Array([p,mid+Vector2(1.,2.),tip,mid-Vector2(3.,2.)]),Color("#65887577"))
+		v.draw_polyline(stem,Color("#7a927a69"),1.,true)
+
+static func row(v,g,i:int,pos:Vector2)->void:
+	var hot:bool=i==g.focus
+	var center:=pos+Vector2(18,26)
 	if hot:
-		v.draw_texture_rect(g.piling.PAPER, Rect2(pos-Vector2(5,0),Vector2(263,51)),false, Color("#33554fdb"))
-		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,AMBER,true)
-	else:
-		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,Color("#a5c2b7"))
-	v.label_text(pos+Vector2(45,32),g.Samples.title(g,i),21 if hot else 18, AMBER if hot else RICE,true)
+		Mark.Light.wash(v,pos+Vector2(110,24),Vector2(178,35),0,Color("#94c5a751"))
+		Mark.Light.wash(v,center,Vector2(37,33),0,Color("#ffc76c38"))
+		v.draw_arc(center,17.,.15,PI-.15,23,Color(AMBER,.66),1.,true)
+		v.draw_arc(center,17.,PI+.15,TAU-.15,23,Color(AMBER,.66),1.,true)
+		Mark.drop(v,center-Vector2(18,0),AMBER,4.)
+		v.draw_line(pos+Vector2(44,44),pos+Vector2(175,44),Color(AMBER,.52),1.,true)
+		Mark.drop(v,pos+Vector2(181,44),AMBER,3.)
+	v.center(center+Vector2(0,5),"%02d"%(i+1),15,AMBER if hot else Color("#91b7b1"),true)
+	var title:String=g.Samples.title(g,i)
+	var size_:=minf(21.,143./title.length()) if hot else minf(18.,143./title.length())
+	v.label_text(pos+Vector2(45,32),title,int(size_),AMBER if hot else RICE,true)
 	if g.Samples.double_page(i):corner(v,g,i,pos,hot)
-	if g.sample_saves[i]:
-		v.wick_cursor(pos+Vector2(233,24))
+	if g.sample_saves[i]:v.wick_cursor(pos+Vector2(239,25))
 
 static func index_page(v, g) -> void:
 	var book = g.Samples
 	var box: Rect2 = v.front_menu_box()
 	var page: int = book.page_at(g.focus)
 	var last: int = book.page_at(book.SEEDS.size()-1)
-	v.label_text(Vector2(36,59),"水街片段",36,RICE,true)
+	leaves(v)
+	v.label_text(Vector2(34,57),"水街片段",36,RICE,true)
 	v.label_text(Vector2(39,88),"各段单独存档",15,SILVER)
 	if g.sample_saves.has(true) or g.sample_backs.values().has(true):
 		v.wick_cursor(Vector2(177,82))
 		v.label_text(Vector2(193,88),"可续玩",15,AMBER)
 	v.draw_line(Vector2(39,100),Vector2(265,100),RULE,1)
+	Mark.drop(v,Vector2(271,100),SILVER,3.5)
 	var first: int = page*book.PAGE_SIZE
 	for i in range(first,mini(first+book.PAGE_SIZE,book.SEEDS.size())):
 		row(v, g, i, box.position+Vector2(0,(i-first)*box.size.y))
@@ -189,22 +220,23 @@ static func draw(v, g) -> void:
 		v.label_text(Vector2(355,428),"望归",58,RICE,true)
 		v.label_text(Vector2(360,474),"柳桥堡　·　雨歇",20,AMBER,true)
 		return
-	v.label_text(Vector2(357,366),chapter[0],18,AMBER,true)
-	v.label_text(Vector2(353,423),book.title(g,g.focus),42,RICE,true)
+	v.label_text(Vector2(357,359),chapter[0],17,AMBER,true)
+	var span:float=v.SERIF.get_string_size(chapter[0],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	Quay.tide(v,Vector2(376+span,353),1.,AMBER)
+	v.label_text(Vector2(353,416),book.title(g,g.focus),42,RICE,true)
 	var problem: bool = not g.sample_error.is_empty()
 	var lines: PackedStringArray = v.Voice.spoken_rows(v, g.sample_error if problem else chapter[1], "", 354.,17)
 	for i in lines.size():
 		v.label_text(Vector2(357,456+i*26), lines[i],17, Color("#ffb79b") if problem else RICE)
 	if book.has_other(g):
 		var switcher:Rect2=book.EARLIER
-		v.Hud.tag(v,switcher,true)
 		var alternate:String=book.switch_label(g)
-		v.center(switcher.get_center()+Vector2(0,6),"F   "+alternate,17,AMBER,true)
+		var flip:="翻到"+alternate if not alternate.begins_with("换到") else alternate
+		Mark.action(v,switcher,"F",flip,false,AMBER)
 	if book.can_replay(g):
-		var box:Rect2=book.REPLAY
-		var center:=box.get_center()
-		v.draw_line(Vector2(741,446),Vector2(914,446),RULE,1.,true)
-		v.center(center+Vector2(0,6),"R   从头重玩  ·  不存档",16,AMBER,true)
-	var button: Rect2 = book.START
-	v.draw_texture_rect(g.piling.PAPER,button,false,Color("#efd49d"))
-	v.center(button.get_center()+Vector2(0,7),"E   接着上次玩  ›" if g.sample_saves[g.focus] else "E   进入片段  ›",19,DEEP,true)
+		Mark.action(v,book.REPLAY,"R","从头重玩  ·  不存档",false,SILVER)
+	var button:Rect2=book.START
+	Mark.Light.wash(v,button.get_center(),Vector2(133,33),0,Color("#ffa84832"))
+	v.draw_line(button.position+Vector2(4,0),button.position+Vector2(194,0),Color(AMBER,.49),1.,true)
+	Mark.action(v,Rect2(button.position+Vector2(0,10),button.size-Vector2(0,10)),"E","接着上次玩" if g.sample_saves[g.focus] else "进入片段",false,RICE)
+	Dusk.sprig(v,button.position+Vector2(140,27),1.,AMBER)
