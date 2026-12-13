@@ -81,6 +81,11 @@ var pulling:=false
 var pull_start:=Vector2.ZERO
 var pull_span:=Vector2.ZERO
 var pull_amount:=0.0
+var pole_tap:=false
+const OVER_HOOP:=.83
+
+func pushing()->bool:
+	return pulling and method=="scoop" and pick==2
 
 func release_pull() -> void:
 	if wave.aiming:
@@ -113,13 +118,18 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 	if not event.pressed:
 		if not pulling:return false
 		update_pull(at)
-		if pull_amount>=.83:
+		if pushing() and pole_tap:
+			pulling=false
+			touch(g)
+		elif pull_amount>=OVER_HOOP:
 			pulling=false
 			touch(g)
 			progress=pull_amount
 		else:
 			release_pull()
-			words="一松手，枝梢又抵回来了。" if pick==0 else "水把木托带开了。再挂住侧环，沿着木阶往回拖。"
+			if method=="scoop":words="水又把木托带开了。竿头放低，再往左送一点。"
+			elif pick==0:words="一松手，枝梢又抵回来了。"
+			else:words="水把木托带开了。再挂住侧环，沿着木阶往回拖。"
 		return true
 	if not movement.is_empty() or pulling:return false
 	if wave.available(g) and at.distance_to(wave.STEP) < 46:
@@ -144,17 +154,29 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 	if selected<0:return false
 	pick=selected
 	hint=0
-	if method!="hook" or pick==1 or (pick==0 and free>0) or (pick==2 and free==0):
+	var push:=method=="scoop" and not in_net and pick==2 and free>0
+	var hook:=method=="hook" and ((pick==0 and free==0) or (pick==2 and free>0))
+	if not push and not hook:
 		touch(g)
 		return true
 	pull_start=at
-	pull_span=(g.renderer.twig_root(1)-g.renderer.twig_root(0)) if pick==0 else g.renderer.DRY_STEP-base
 	pull_amount=0
 	pulling=true
-	words="把横枝拨向左边的岸桩。" if pick==0 else "侧环挂住了。沿水面把木托拉向左边的低阶。"
+	pole_tap=push
+	if push:
+		pull_span=g.renderer.NET_MOUTH-base
+		words="竿头抵住了板边。沈娘朝左边的竹圈努了努嘴。"
+	elif pick==0:
+		pull_span=g.renderer.twig_root(1)-g.renderer.twig_root(0)
+		words="把横枝拨向左边的岸桩。"
+	else:
+		pull_span=g.renderer.DRY_STEP-base
+		words="侧环挂住了。沿水面把木托拉向左边的低阶。"
 	return true
 
 func update_pull(at:Vector2) -> void:
+	# Once the pole moves, returning to the start cancels the stroke.
+	if at.distance_squared_to(pull_start)>12.*12.:pole_tap=false
 	pull_amount=clampf((at-pull_start).dot(pull_span)/pull_span.length_squared(),0,1)
 
 

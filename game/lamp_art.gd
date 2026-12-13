@@ -50,7 +50,7 @@ func landing_net(center_:Vector2,front:bool)->void:
 				draw_line(p-normal*4,p+normal*2,Color("#ffa45a"),1.6,true)
 
 func tool_tip(at:Vector2,hooked:bool)->void:
-	var heel:=Vector2(87,406)
+	var heel:=Vector2(1024,404) if not hooked and g.landing.pick==2 else Vector2(87,406)
 	var end:=at-Vector2(17,-4) if hooked else at
 	timber(heel,end,6)
 	for fraction in [.24,.51,.76]:
@@ -79,8 +79,9 @@ func lamp_page()->void:
 	if (action.pulling and action.pick==2) or action.movement=="return_tray":
 		var pull:float=action.pull_amount
 		if action.movement=="return_tray":pull*=1-smoothstep(0,1,action.progress)
-		base=base.lerp(DRY_STEP,smoothstep(0,1,pull))-Vector2(0,sin(pull*PI)*24)
-	if action.movement=="drift":base=EDDY_FLOAT.lerp(NET_MOUTH,smoothstep(0,1,action.progress))
+		if action.method=="scoop":base=base.lerp(NET_MOUTH,pull)
+		else:base=base.lerp(DRY_STEP,smoothstep(0,1,pull))-Vector2(0,sin(pull*PI)*24)
+	if action.movement=="drift":base=EDDY_FLOAT.lerp(NET_MOUTH,action.progress)
 	if action.movement=="shore":
 		var start:=NET_MOUTH if action.from_net else EDDY_FLOAT
 		base=start.lerp(DRY_STEP,smoothstep(0,1,action.progress))-Vector2(0,sin(action.progress*PI)*24)

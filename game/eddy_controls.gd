@@ -61,6 +61,9 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 	var title: String = lamp.caption(g)
 	var place := "西渡  /  低木阶" if lamp.method != "scoop" else "西渡  /  竹圈兜网"
 	if lamp.pulling: title = "拨开浮枝" if lamp.pick == 0 else "往岸边拖"
+	var pushing:bool=lamp.pushing()
+	var ready:bool=pushing and lamp.pull_amount>=lamp.OVER_HOOP
+	if pushing:title="松手入网" if ready else "往竹圈里送"
 	if lamp.movement == "shore": title = "灯上岸了"
 	if wave.aiming or wave.flight < 1: title = "掬一捧水"
 	v.label_text(Vector2(37,409),title,25,HONEY,true)
@@ -79,9 +82,11 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 		elif free > 0: words = "枝梢贴了岸。木托转了半圈，侧面露出一只铁环。"
 		elif lamp.method == "look": words = "指尖还差半臂。浮枝卡在板边，泼一捧水试试？"
 		else: words = "水一涌，枝叉就在木托边磕一下。"
+	if ready:words="沈娘压低了竹圈：「就这儿，撤竿！」"
 	v.label_text(Vector2(37,451),words,20,PARCHMENT)
 	var controls := "A / D   换一处      R   细看      E   动手"
 	if lamp.method == "hook": controls += "         或按住枝叉、侧环往左拖"
+	if lamp.method=="scoop" and free>0 and not net:controls+="         或拖住右边的木板往左送"
 	if net: controls = "点竹圈前沿或按 E    和沈娘一起收缆"
 	if lamp.method == "look":
 		controls = "A / D   换一处     R   细看"
@@ -93,6 +98,7 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 	if wave.waiting: controls = "再点水圈   放下"
 	if wave.flight < 1: controls = ""
 	if lamp.pulling: controls = "拖到岸边，松手"
+	if pushing:controls="松手   撤竿" if ready else "往左送，等沈娘开口"
 	if lamp.movement == "shore": controls = "E   看看上岸的灯"
 	v.label_text(Vector2(37,508),controls,16,v.MINT)
 	if not lamp.pulling and not wave.aiming and wave.flight >= 1 and lamp.movement != "shore":
