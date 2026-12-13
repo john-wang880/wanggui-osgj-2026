@@ -2,6 +2,8 @@ extends RefCounted
 
 # The doorway sits between two shelves. The panel behind the tea tray and
 # the lattice beyond the stove have separate footholds on the pavement.
+# The net and bamboo shade beside the home entrance have their own uses.
+const HOME := Rect2(236,229,153,169)
 const DOOR := Rect2(1199,227,90,185)
 const PANEL := Rect2(1326,267,59,64)
 const GATE := Rect2(1465,269,48,124)
@@ -9,9 +11,10 @@ const KETTLE := Rect2(1400,297,58,54)
 const LATTICE := preload("res://assets/tea_lattice.svg")
 const SHADOW := Color("#351e14ac")
 const BRASS := Color("#f8be6c")
-const DOORS := {"tea":DOOR,"gateface":PANEL,"gate":GATE}
+const DOORS := {"home":HOME,"tea":DOOR,"gateface":PANEL,"gate":GATE}
 
 static func hit(at:Vector2) -> String:
+	if HOME.has_point(at):return "home"
 	if DOOR.has_point(at):return "tea"
 	if PANEL.has_point(at):return "gateface"
 	if GATE.has_point(at):return "gate"
