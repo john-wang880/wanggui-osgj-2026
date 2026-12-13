@@ -115,6 +115,7 @@ static func draw(v,g,b) -> void:
 	v.label_text(Vector2(37,47),"西渡　·　借用台",16,Study.MINT,true)
 	v.label_text(Vector2(35,90),"一豆灯火" if lit else "借一星火",31,CREAM,true)
 	Study.caption(v,b.CLOSE,"起身　Esc")
+	b.hemp.draw(v,g)
 	tools(v,g,b)
 	v.draw_texture_rect(MIST,Rect2(0,369,960,171),false)
 	var words: String = b.message
@@ -123,6 +124,10 @@ static func draw(v,g,b) -> void:
 		elif b.held=="ticket": words = "再近些，让灯光照在纸背上。"
 		else: words = "爹的渡条。举到灯前，会透出什么来？"
 		Study.caption(v,b.READ,"L　举起渡条",true)
+	if b.hemp.available(g):
+		Study.caption(v,b.hemp.GRASP,"按住 R　牵出绳头",b.hemp.key_down)
+		if b.hemp.grabbed or b.hemp.key_down:words="绳头动了。再往右牵一点。"
+		elif not b.has_ticket(g):words="火一亮，才看清托底压着半截绳。"
 	if words=="":
 		if lit: words="一豆灯火，照得见回去的路。"
 		elif b.dry(g)==b.ALL_DRY: words="提梁干了。纸包里的火种还亮着。"

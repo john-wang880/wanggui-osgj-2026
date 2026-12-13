@@ -26,7 +26,10 @@ var words:=""
 var motion:=0
 var keyboard:=false
 
-func open(g)->void:
+var from_bench:=false
+
+func open(g,bench:=false)->void:
+	from_bench=bench
 	var old:Dictionary=g.world.get("lamp_hemp",{})
 	turn=clampf(float(old.get("angle",0.)),0.,1.)
 	touched=3 if g.notes.has("fiber") else clampi(int(old.get("felt",0)),0,3)
@@ -66,6 +69,9 @@ func rub(g,at:Vector2)->void:
 	if touched&(1<<face):return
 	touched|=1<<face
 	if touched==3:
+		if from_bench:
+			g.source="lamp_detail"
+			g.last_action="fiber"
 		g.fact("fiber");keep(g)
 		g.say("阿澄","断绳一面起毛，一面磨得发亮。木托还好好的。是什么一直蹭着它？")
 	else:keep(g)
@@ -74,7 +80,11 @@ func key(g,k:Key,down:bool)->void:
 	if not down:
 		if motion!=0 and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:release()
 		return
-	if k in [KEY_ESCAPE,KEY_Q]:release();keep(g);g.choices("lamp_detail");g.focus=1;return
+	if k in [KEY_ESCAPE,KEY_Q]:
+		release();keep(g)
+		if from_bench:g.lamp_bench.open(g)
+		else:g.choices("lamp_detail");g.focus=1
+		return
 	if k in [KEY_R,KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
 		release();roll(g,(0. if turn>.5 else 1.) if k==KEY_R else (1. if k in [KEY_DOWN,KEY_S] else 0.));keep(g);return
 	var dir:=-1 if k in [KEY_LEFT,KEY_A] else (1 if k in [KEY_RIGHT,KEY_D] else 0)

@@ -19,6 +19,7 @@ const ALL_DRY:=7
 const TAKE:=Rect2(756,473,171,43)
 const NAMES:=["台角的干布","提梁左侧","提梁顶上","提梁右侧","纸包里的火种","灯芯"]
 
+var hemp:=preload("res://bench_hemp.gd").new()
 var picked := ""
 var start := Vector2.ZERO
 var glow := 0.
@@ -56,6 +57,7 @@ func open(g)->void:
 	g.screen="lamp_bench"
 
 func cancel() -> void:
+	hemp.release()
 	wiping = false
 	dragged = false
 	glint = 0.
@@ -74,7 +76,7 @@ func read(g) -> void:
 	g.ticket_light.open(g)
 
 func busy(g)->bool:
-	return wiping or glint>0. or (g.world.lit and glow<1.)
+	return hemp.key_down or wiping or glint>0. or (g.world.lit and glow<1.)
 
 # Each pass is a quarter of the brass arch. Use the same contact points
 # and saved mask as a player who applies the cloth one drop at a time.
@@ -87,6 +89,7 @@ func along(t:float)->Vector2:
 func tick(g,dt:float)->void:
 	glint=maxf(0.,glint-dt*2.65)
 	if g.world.lit:glow=minf(1.,glow+dt*1.25)
+	if hemp.key_down:hemp.tick(g,dt)
 	if not wiping:return
 	if grip>0.:
 		grip-=dt
@@ -169,6 +172,7 @@ func ticket_at(point: Vector2) -> bool:
 	return Rect2(-69,-51,138,102).has_point((point-TICKET).rotated(.16))
 
 func pointer(g, event: InputEventMouse, point: Vector2) -> bool:
+	if hemp.pointer(g,event,point):return true
 	if event is InputEventMouseMotion:
 		if held == "":
 			var hit := -1 if g.world.lit else which(point)
@@ -245,7 +249,8 @@ func pointer(g, event: InputEventMouse, point: Vector2) -> bool:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if g.world.lit:
-		if k == KEY_L: read(g)
+		if k==KEY_R and hemp.available(g) and held=="" and not hemp.grabbed:hemp.key_down=true
+		elif k == KEY_L: read(g)
 		elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:leave(g)
 		return
 	if k not in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:return
