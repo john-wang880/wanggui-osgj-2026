@@ -472,8 +472,8 @@ func _notification(what:int)->void:
 		if screen=="mill_gangway":gangway.rest(self)
 		if screen=="family_letter":family_letter.cancel_press();family_letter.keep(self)
 		if screen=="hearth_cuff":hearth_cuff.frozen=true;hearth_cuff.release();hearth_cuff.keep(self)
-		if screen=="bamboo_inlet":bamboo_inlet.rest(self)
-		if screen=="market_lock":market_lock.rest(self)
+		if screen=="bamboo_inlet":bamboo_inlet.rest(self);renderer.queue_redraw()
+		if screen=="market_lock":market_lock.rest(self);renderer.queue_redraw()
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="hold_door":threshold.release();threshold.paused=true;persist()
@@ -886,8 +886,12 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="rice_split":rice_split.step(self,dt);renderer.queue_redraw()
 	if screen=="hearth_cuff":hearth_cuff.step(self,dt);renderer.queue_redraw()
-	if screen=="bamboo_inlet":bamboo_inlet.step(self,dt);renderer.queue_redraw()
-	if screen=="market_lock":market_lock.step(self,dt);renderer.queue_redraw()
+	if screen=="bamboo_inlet" and not bamboo_inlet.paused:
+		bamboo_inlet.step(self,dt)
+		renderer.queue_redraw()
+	if screen=="market_lock" and not market_lock.paused:
+		market_lock.step(self,dt)
+		renderer.queue_redraw()
 	if screen=="ferry_helm":helm.tick(self,dt);renderer.queue_redraw()
 	if screen=="skiff_fieldbook" and fieldbook.animating():
 		fieldbook.tick(self,dt)
@@ -2040,16 +2044,19 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:hearth_cuff.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if screen=="bamboo_inlet":
-		if e is InputEventMouse:bamboo_inlet.pointer(self,e,renderer.make_input_local(e).position)
-		elif e is InputEventKey and not e.echo:bamboo_inlet.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
+	if screen in ["bamboo_inlet","market_lock"]:
+		var boat=bamboo_inlet if screen=="bamboo_inlet" else market_lock
+		# The pause has no hover state. Retain its last painted frame,
+		# while still handling the buttons and key releases immediately.
+		if e is InputEventMouseMotion and boat.paused:
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventMouse:boat.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and not e.echo:boat.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
-		renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if screen=="market_lock":
-		if e is InputEventMouse:market_lock.pointer(self,e,renderer.make_input_local(e).position)
-		elif e is InputEventKey and not e.echo:market_lock.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
-		else:return
-		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="skiff_fieldbook":
 		if e is InputEventMouse:fieldbook.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:fieldbook.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
