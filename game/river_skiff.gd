@@ -159,6 +159,7 @@ func land(g)->void:
 	var trial:bool=g.world.get("skiff_sail",false) and dock(g.world)==1 and i==2 and sail.clean_leg and sail.distance>240
 	if trial:g.world["wind_to_reeds"]=true
 	if i==3:g.fact("paper_channel")
+	deck.detail=null
 	g.world["skiff_dock"]=i;g.world.erase("skiff_afloat")
 	g.play_foley(preload("res://assets/board_settle.wav"))
 	g.enter(ROOMS[i],FEET[i],0)
@@ -339,6 +340,7 @@ func draw(v,g)->void:
 	var sprite:=sail.HELM if sail.raised else CREW
 	if deck.close and not sail.raised:
 		sprite=deck.HULL;box=Rect2(-12.24,-39,23.87,78)
+	sprite=deck.hull_at_scale(sprite)
 	v.draw_texture_rect(sprite,box,false,Color("#394f4666"))
 	v.draw_set_transform_matrix(frame*Transform2D(bearing,pos))
 	v.draw_texture_rect(sprite,box,false)

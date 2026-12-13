@@ -7,6 +7,20 @@ static var BLADE: Texture2D:
 const SWITCH:=Rect2(716,3,78,51)
 const MAGNIFY:=2.48
 
+# Only the near hull is wide enough to show the original grain.
+# The linework on the much smaller sail and oars still needs mipmaps.
+var detail:CanvasTexture
+
+func hull_at_scale(image:Texture2D)->Texture2D:
+	if not close or scale_factor<2.35:
+		detail=null
+		return image
+	if not detail:
+		detail=CanvasTexture.new()
+		detail.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	if detail.diffuse_texture!=image:detail.diffuse_texture=image
+	return detail
+
 var close:=false
 var scale_factor:=1.0
 var grip:=0 # Port and starboard are -1 and 1. The sail sheet is 2.
@@ -16,6 +30,7 @@ var beginning:=0.0
 var pull:=0.0
 
 func reset(on_deck:bool)->void:
+	detail=null
 	close=on_deck
 	scale_factor=MAGNIFY if close else 1.0
 	cancel()

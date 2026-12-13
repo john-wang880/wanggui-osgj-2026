@@ -109,13 +109,14 @@ func rig(v,g,skiff)->void:
 	var edge:=boom(skiff)
 	var power:=fullness(skiff)
 	v.draw_line(skiff.pos+dir*7,head,Color("#986d43"),2.2,true)
+	var canvas:=CANVAS
 	for strip in 6:
 		for row in 2:
 			var uv:=Rect2(strip/6.0,row*.5,1.0/6.0,.5)
 			var coords:=PackedVector2Array([uv.position,Vector2(uv.end.x,uv.position.y),uv.end,Vector2(uv.position.x,uv.end.y)])
 			var points:=PackedVector2Array()
 			for p in coords:points.append(cloth_point(head,edge,p,power,wet_time))
-			v.draw_polygon(points,PackedColorArray([Color.WHITE]),coords,CANVAS)
+			v.draw_polygon(points,PackedColorArray([Color.WHITE]),coords,canvas)
 	var clew:=cloth_point(head,edge,Vector2.ONE,power,wet_time)
 	v.draw_line(clew,skiff.pos-dir*17,Color("#bb9f72"),1,true)
 	var flag:=head+w*18+Vector2(0,sin(wet_time*6)*1.3)

@@ -601,8 +601,9 @@ func overlay()->void:
 		"overwrite":Dusk.overwrite(self,g)
 func _draw()->void:
 	if g==null:return
-	# The ferrier and copper ring shrink to a few pixels across the river.
-	var sampling:=TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if g.screen in ["home_window","sill_frame","sill_net","net_haul","shed_bench"] else TEXTURE_FILTER_PARENT_NODE
+	if g.skiff.deck.detail and g.screen not in ["river_skiff","skiff_pause"]:g.skiff.deck.detail=null
+	# Small moving props need stable downsampling as the camera pulls away.
+	var sampling:=TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if g.screen in ["home_window","sill_frame","sill_net","net_haul","shed_bench","river_skiff","skiff_pause"] else TEXTURE_FILTER_PARENT_NODE
 	if texture_filter!=sampling:texture_filter=sampling
 	if g.screen in ["title","overwrite"]:
 		if g.warming_first_room:hud()
