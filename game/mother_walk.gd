@@ -166,7 +166,18 @@ func step(g,dt:float)->void:
 		g.persist();return
 	advance_boat(g,span)
 
+# The small signal at the water's edge and the actual C key share the
+# same sight line. A longer, hand-guided wave has its own timing.
+func within_call(g)->bool:
+	if not on_step(g):return false
+	if mode=="listens":return true
+	if mode!="watch":return false
+	var at:=boat_position()
+	return at.y>=594 and at.distance_squared_to(g.hero)<=255.*255.
+
 func advance_boat(g,span:float)->void:
+	var before:=mode
+	var close:=within_call(g)
 	if mode=="watch":age=fposmod(age+span,2*PERIOD)
 	elif mode=="listens":
 		age=fposmod(age+span*.12,2*PERIOD)
@@ -182,6 +193,8 @@ func advance_boat(g,span:float)->void:
 			if mode=="coming":mode="tied";g.alert("船擦着石阶停下来。近前就能说话了。",2.8)
 			else:age=fposmod((kind()+1)*PERIOD,2*PERIOD);mode="watch"
 			g.persist()
+
+	if before!=mode or close!=within_call(g):g.renderer.queue_redraw()
 
 func move_foot(g,next:Vector2)->void:
 	foot=next
@@ -213,7 +226,7 @@ func hailed(g)->void:
 	if mode=="listens":start_approach(g);return
 	if mode!="watch":return
 	raised=1.2
-	if boat_position().distance_to(g.hero)>255 or boat_position().y<594:
+	if not within_call(g):
 		g.alert("手巾举起来了。离低阶还有些远，船家没看见。",1.6);return
 	start_approach(g)
 
@@ -275,10 +288,21 @@ func prompt(v,g)->void:
 	hand.prompt(v,g)
 	if not on_step(g):return
 	draw_hand(v,g)
+	if mode=="leaving":return
+	var close:=within_call(g)
+	var wave:Rect2=g.hailing_scarf.ENTER
+	var ink=v.Hud.Ink
 	if g.hailing_scarf.available(g):
-		g.testimony.button(v,g.hailing_scarf.ENTER,"J　亲手挥红巾")
+		ink.wash(v,wave.get_center()+Vector2(22,0),Vector2(158,37),.96)
+		ink.action(v,wave,"J","亲手挥红巾" if mode in ["watch","listens"] else "到船边看看",false,ink.GREEN)
 	if mode not in ["tied","watch","offer","listens"]:return
-	v.draw_rect(ACTION,Color("#355046ed"))
-	var label:="C　问问船家" if mode=="tied" else "C　向过船扬手巾"
-	if mode=="offer":label="T　搭竹船去内埠" if kind()==1 else "T　搭菜船去纸坊"
-	v.center(ACTION.get_center()+Vector2(0,6),label,16,v.CREAM)
+	var key:="T" if mode=="offer" else "C"
+	var label:="扬手巾 · 船还远"
+	if close:label="招菜船靠岸" if kind()==0 else "招竹船靠岸"
+	if mode=="tied":label="问问船家"
+	if mode=="offer":label="搭竹船去内埠" if kind()==1 else "搭菜船去纸坊"
+	ink.wash(v,ACTION.get_center()+Vector2(19,0),Vector2(165,39))
+	ink.action(v,ACTION,key,label,close,ink.HONEY if close or mode!="watch" else Color("#ccdad1"))
+	if close:
+		v.draw_texture_rect(CLOTH,Rect2(ACTION.end-Vector2(55,40),Vector2(42,37)),false)
+		v.Hud.underline(v,ACTION.position+Vector2(38,30),84.)
