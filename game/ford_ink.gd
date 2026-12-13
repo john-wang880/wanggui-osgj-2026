@@ -31,7 +31,7 @@ static func spot(v,f)->void:
 	v.draw_circle(mark,2.4,tint,true,-1.,true)
 
 static func bank(v,f)->void:
-	Quay.heading(v,"西渡 · 桥下汀步",f.PAUSE,"歇脚",Vector2.INF)
+	Quay.heading(v,"西渡 · 桥下汀步",f.PAUSE,"收脚" if f.charge>=0. else "歇脚",Vector2.INF)
 	var what:String=f.note
 	var how:="按住石面，松手跳　·　左右选方向，上下选岔路"
 	var tint:=Quay.PAPER
@@ -41,7 +41,7 @@ static func bank(v,f)->void:
 		how="站稳再来"
 	elif f.charge>=0.:
 		var result:int=f.touch(f.footprint(),f.age+f.FLIGHT)
-		how="水纹碰到石面，再松手"
+		how="按着滑到另一块石上　·　滑回脚下收脚" if f.source==f.POINTER else "水纹相合就松手　·　Esc 收脚"
 		match result:
 			f.Touch.DRY:
 				tint=JADE;key="松手"
@@ -49,7 +49,7 @@ static func bank(v,f)->void:
 			f.Touch.WAVE:
 				tint=CORAL;what="落脚时，浪会漫过石面。";how="等浪退，或换一块石头"
 			f.Touch.LONG:
-				tint=CORAL;what="过头了。";how="下回早些松手"
+				tint=CORAL;what="过头了。";how="滑回脚下或点右键收脚" if f.source==f.POINTER else "按 Esc 收脚，再试一次"
 			f.Touch.SHORT:
 				if f.charge>=.67:
 					what="还隔着水。";how="等竹排靠近些"

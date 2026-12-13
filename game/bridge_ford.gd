@@ -20,6 +20,8 @@ var origin:=WEST
 var target:=1
 var direction:=1
 var age:=0.0
+const POINTER:=-1
+var source:=0
 var charge:=-1.0
 var flight:=-1.0
 var returning:=false
@@ -110,7 +112,7 @@ func turn(g,sign_:int)->void:
 	g.facing=2 if sign_>0 else 1;note=""
 
 func choose(i:int)->void:
-	if flight>=0 or charge>=0 or i<0 or i==node:return
+	if flight>=0 or i<0 or i==node:return
 	target=i;direction=1 if POINTS[i].x>POINTS[node].x else -1;note=""
 
 func reach()->float:
@@ -129,19 +131,27 @@ func touch(mark:Vector2,when:float)->Touch:
 		return Touch.SHORT if foot.distance_squared_to(mark)<foot.distance_squared_to(stone(target,when)) else Touch.LONG
 	return Touch.WAVE if swamped(target,when) else Touch.DRY
 
-func press(g,down:bool)->void:
+func settle()->void:
+	if charge<0:return
+	charge=-1.;source=0
+	note="我又站稳了，换个落脚处试试。"
+
+func press(g,down:bool,via:int)->void:
 	if flight>=0 or target==node:return
 	if down:
-		charge=0;note="";g.facing=2 if stone(target,age).x>stone(node,age).x else 1
-	elif charge>=0:
+		if charge>=0:return
+		source=via;charge=0;note="";g.facing=2 if stone(target,age).x>stone(node,age).x else 1
+	elif charge>=0 and via==source:
 		start=stone(node,age);landing=footprint();charge=-1;flight=0
 		g.play_foley(preload("res://assets/step_stone.wav"))
 
 func key(g,k:Key,down:bool)->void:
-	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:press(g,down);return
+	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:press(g,down,k);return
 	if not down:return
 	match k:
-		KEY_ESCAPE:pause(g)
+		KEY_ESCAPE:
+			if charge>=0:settle()
+			else:pause(g)
 		KEY_LEFT,KEY_A:turn(g,-1)
 		KEY_RIGHT,KEY_D:turn(g,1)
 		KEY_UP,KEY_W,KEY_DOWN,KEY_S:
@@ -149,14 +159,28 @@ func key(g,k:Key,down:bool)->void:
 			elif node in [5,7] and ((node==5)==(direction>0)):choose(10 if k in [KEY_DOWN,KEY_S] else 6)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
-	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if e is InputEventMouseMotion:
+		if charge>=0 and source==POINTER:
+			var over:=hit(g.cam+p/g.zoom_factor,age)
+			if over==node:settle()
+			elif over>=0 and over!=target:
+				choose(over)
+				g.facing=2 if direction>0 else 1
+		return
+	if not e is InputEventMouseButton:return
+	if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:settle();return
+	if e.button_index!=MOUSE_BUTTON_LEFT:return
 	if e.pressed:
-		if PAUSE.has_point(p):pause(g);return
-		if Ink.JUMP.has_point(p):press(g,true);return
+		if PAUSE.has_point(p):
+			if charge>=0:settle()
+			else:pause(g)
+			return
+		if charge>=0:return
+		if Ink.JUMP.has_point(p):press(g,true,POINTER);return
 		var i:=hit(g.cam+p/g.zoom_factor,age)
 		if i<0 or i==node:return
 		choose(i)
-	press(g,e.pressed)
+	press(g,e.pressed,POINTER)
 
 func tick(g,dt:float)->void:
 	age+=dt;ripple=minf(1,ripple+dt*1.7)

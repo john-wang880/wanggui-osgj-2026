@@ -1,0 +1,51 @@
+extends "res://tests/raft_clearance_route.gd"
+
+func point_over(at:Vector2)->void:
+	var e:=InputEventMouseMotion.new()
+	e.position=g.renderer.get_global_transform_with_canvas()*at
+	root.push_input(e,true)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("change-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);tap(KEY_ENTER);use("exit");use("ford_west")
+	var f=g.ford
+	elapsed(.7)
+	var first:=on_screen(f.POINTS[1])
+	mouse(first,true);elapsed(.74);await still("long")
+	point_over(on_screen(g.hero));mouse(on_screen(g.hero),false);elapsed(.07)
+	check(f.flight<0 and f.charge<0 and f.node==0,"drag back to the standing foot instead of jumping too far")
+	await still("cancel")
+	elapsed(1.2)
+	key(KEY_SPACE,true);elapsed(.26)
+	tap(KEY_E);mouse(first,false)
+	check(f.flight<0 and f.charge>.21,"a stray second control cannot restart or launch the charge")
+	tap(KEY_ESCAPE);key(KEY_SPACE,false)
+	check(g.screen=="ford" and f.charge<0 and f.flight<0,"cancel by keyboard without pausing or jumping")
+	if g.screen=="ford" and failures.is_empty():
+		jump_to(1,false);elapsed(.66)
+		mouse(on_screen(f.POINTS[2]),true);elapsed(.2)
+		check(f.target==2 and f.charge>0,"begin toward the low stone")
+		await still("low")
+		var high:=on_screen(f.POINTS[9])
+		point_over(high);elapsed(.1)
+		check(f.target==9 and f.charge>.27,"change stone and keep the same spring")
+		await still("switch")
+		mouse(high,false);elapsed(.68)
+		check(f.node==9,"one continuous movement lands on the branch")
+		await still("moss")
+		key(KEY_SPACE,true);elapsed(.28)
+		g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);key(KEY_SPACE,false)
+		check(f.charge<0 and f.flight<0,"focus cancels the old source")
+		g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+		mouse(on_screen(f.POINTS[3]),true);elapsed(.31)
+		mouse(on_screen(f.POINTS[3]),false);elapsed(.7)
+		check(f.node==3,"a new pointer owns the next jump")
+		key(KEY_SPACE,true);elapsed(.32)
+		tap(KEY_ESCAPE);key(KEY_SPACE,false);tap(KEY_ESCAPE)
+		check(g.screen=="pause","Escape on firm ground still pauses")
+	g.hush();g.writer.poll(true);await create_timer(.22).timeout;cleanup();await create_timer(.23).timeout
+	print("FORD_CHANGE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
