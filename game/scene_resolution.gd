@@ -5,6 +5,7 @@ const LIGHT := "画面　流畅"
 const LOW := "画面　轻量"
 const CANVAS := Vector2i(960,540)
 const SMALL := Vector2i(704,396)
+const TITLE:=Rect2(794,12,146,42)
 const BUTTON := Rect2(192,449,172,36)
 var lighter := false
 var compact := false
@@ -35,7 +36,15 @@ func primary_button(g) -> Rect2:
 	var box:=button(g)
 	return Rect2(Vector2(32,box.position.y),Vector2(box.position.x-32,box.size.y))
 
+# Before the first walk a single key can visit all three scales.
+# The menu highlight, save slot and lamp on the water are independent.
+func cycle(g)->void:
+	switch(g,lighter)
+
 func choose(g,at:Vector2) -> bool:
+	if g.screen=="title" and TITLE.has_point(at):
+		cycle(g)
+		return true
 	if not selected(g):return false
 	var small:=button(g).has_point(at)
 	if not small and not primary_button(g).has_point(at):return false

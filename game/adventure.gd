@@ -2433,6 +2433,9 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
+	if k==KEY_F and screen=="title":
+		if not dusk_lamp.tow.dragging:picture.cycle(self)
+		return
 	if k==KEY_F and picture.selected(self):
 		picture.switch(self,true)
 		return

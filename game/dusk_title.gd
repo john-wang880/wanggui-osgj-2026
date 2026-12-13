@@ -68,6 +68,9 @@ static func title(v,g) -> void:
 		v.draw_line(Vector2(195+side*91,242),Vector2(195+side*137,242),Color("#d2b78096"),1.)
 		Glance.drop(v,Vector2(195+side*91,242),GOLD,3.5)
 	if g.screen=="overwrite":return
+	var display:Rect2=g.picture.TITLE
+	Glance.wash(v,display.get_center(),Vector2(143,53),.74)
+	Glance.action(v,display,"F",g.picture.label(),false,GOLD if g.picture.lighter else JADE)
 	if not g.known_save.is_empty():
 		v.center(Vector2(195,297),v.last_visit(),14,JADE)
 	choices(v,g)

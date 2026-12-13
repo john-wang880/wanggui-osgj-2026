@@ -1,0 +1,46 @@
+extends "res://tests/dusk_title_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("title-picture-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);g._process(.14)
+	var p=g.picture
+	var place:=Vector2(870,33)
+	check(g.screen=="title" and p.label()==p.FULL,"default is still sharp")
+	await capture("start")
+	tap(KEY_DOWN)
+	click_book(place);g._process(.12)
+	check(g.focus==1 and g.screen=="title" and p.label()==p.LIGHT,"choose 960 before starting")
+	await capture("light")
+	tap(KEY_F);g._process(.18)
+	check(p.compact and root.content_scale_size==p.SMALL and g.focus==1,"switch to the low scale from the title without losing the selected row")
+	await capture("low")
+	click_book(place);g._process(.16)
+	check(g.screen=="title" and not p.lighter and g.focus==1,"even the small canvas can restore native resolution")
+	tap(KEY_F);tap(KEY_F);g._process(.12)
+	# The picture file must never start or erase a chapter.
+	check(g.known_save.is_empty() and not FileAccess.file_exists(chapter_file),"no chapter started")
+	g.hush();g.writer.poll(true);await create_timer(.21).timeout;cleanup();await create_timer(.23).timeout
+	spawn();g.set_process(false);g._process(.15)
+	check(g.picture.compact and g.screen=="title","the next visit starts at the chosen scale")
+	click_row(0);g._process(.41)
+	check(g.screen=="walk" and g.picture.compact and g.room=="home","begin in the same mode")
+	await capture("home")
+	tap(KEY_ESCAPE)
+	var mode:String=g.picture.label()
+	tap(KEY_F)
+	check(g.picture.label()==mode,"the top pause item never switches display")
+	click_row(3);g.writer.poll(true);g._process(.25)
+	check(g.screen=="title" and not g.known_save.is_empty(),"a real save is present")
+	await capture("again")
+	var old:=FileAccess.get_file_as_bytes(chapter_file)
+	click_book(place);g._process(.1)
+	check(not g.picture.lighter and g.screen=="title" and old==FileAccess.get_file_as_bytes(chapter_file),"the shortcut leaves the existing save alone")
+	click_row(0)
+	check(g.screen=="walk","continue after a display change")
+	g.hush();g.writer.poll(true);await create_timer(.23).timeout
+	cleanup();await create_timer(.25).timeout
+	print("TITLE_PICTURE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
