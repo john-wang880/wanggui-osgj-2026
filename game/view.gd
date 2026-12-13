@@ -229,6 +229,7 @@ func focus_point(spot:Dictionary)->Vector2:
 		if spot.id in g.Mill.Planks.BOARDS:return g.Mill.Planks.centre(g.Mill.Planks.rest(g.world,spot.id))
 	if spot.id==g.cart_pull.ID:return g.cart_pull.grip(g)+Vector2(0,-36)
 	if spot.id=="shed_net":return g.scene_view.shed_net.tie(g.world.get("shed_net_up",false))+Vector2(20,-3)
+	if spot.id=="swatch_table":return g.Map.South.TABLE.position+Vector2(34,12)
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
