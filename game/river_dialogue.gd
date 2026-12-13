@@ -13,8 +13,19 @@ const MAX_WIDTH := 400.
 # Keep a clue together and prefer a spoken pause over a one-character last line.
 # Never mutate the cached rows shared with the notebook.
 static func spoken_rows(v, line: String, phrase: String, width := MAX_WIDTH, size := TEXT_SIZE) -> PackedStringArray:
+	var layout:=Vector2(width,size)
+	if v.spoken_line==line and v.spoken_clue==phrase and v.spoken_format==layout:
+		return v.spoken_layout
 	var rows: PackedStringArray = v.page_rows(line, width, size)
 	if rows.size() < 2: return rows
+	var balanced:=balance(v,line,phrase,width,size,rows)
+	v.spoken_line=line
+	v.spoken_clue=phrase
+	v.spoken_format=layout
+	v.spoken_layout=balanced
+	return balanced
+
+static func balance(v,line:String,phrase:String,width:float,size:int,rows:PackedStringArray)->PackedStringArray:
 	var first := line.find(phrase)
 	if rows.size() == 2:
 		var best := -1

@@ -19,6 +19,13 @@ const SCENE_CENTER={
 # Shape candidate lines only when a page first needs a given width and font size.
 var wrapped_rows:Dictionary={}
 
+# The active line is measured again as the pointer passes over a phrase.
+# Only keep the last balanced layout, never any screen-space hit targets.
+var spoken_line:=""
+var spoken_clue:=""
+var spoken_format:=Vector2.ZERO
+var spoken_layout:=PackedStringArray()
+
 func page_rows(content:String,width:float,size:int)->PackedStringArray:
 	var format_key:=Vector2(width,size)
 	if not wrapped_rows.has(format_key):wrapped_rows[format_key]={}
