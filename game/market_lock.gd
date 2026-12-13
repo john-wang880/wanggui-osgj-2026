@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Trim:=preload("res://lock_ink.gd")
 const Reach:=preload("res://paper_reach.gd")
 static var BASIN: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/paper_lock_basin.webp")
@@ -158,20 +159,15 @@ func step(g,dt:float)->void:
 
 func instructions()->String:
 	if speaking>0:return words
-	if crossing>=1:return "阿婆把篙搭上石梯。沿岸走到她那儿，一起进纸坊。"
+	if crossing>=1:
+		if nearby()=="stairs":return "阿婆把篙搭上石梯。“到了。纸坊就在上头。”"
+		return "阿婆把篙搭上石梯。沿岸走到她那儿，一起进纸坊。"
 	if crossing>0:return "闸板挂稳了。阿婆低了低头，把菜船撑过木闸。"
-	if lift>0:return "闸绳的木齿一格格咬住了。再收些，给船让出空当。"
-	if level>.94:return "船沿和白水痕齐了。去木闸旁，把垂下来的绳收上来。"
+	if lift>0 and level>=.94:return "闸绳的木齿一格格咬住了。再收些，给船让出空当。"
+	if level>=.94:return "船沿和白水痕齐了。去木闸旁，把垂下来的绳收上来。"
 	if admission>0:return "阿婆扶稳菜筐。看船沿慢慢升，快到石壁上那道白痕了。"
 	if admission<0:return "塘里的水从小口退下去，菜船也跟着落了些。"
 	return "阿婆朝石壁上一指：“先开红把手的小水口，把我送到白水痕那儿。”"
-
-func hand_label()->String:
-	match nearby():
-		"inlet":return "合上水口  E" if admission==1 else "拧开放水  E"
-		"hoist":return "闸板已挂稳" if lift==1 else "按住收闸绳  E"
-		"stairs":return "进纸坊  E" if crossing==1 else "在石梯等船"
-	return ""
 
 func key(g,k:Key,down:bool)->void:
 	if down and k in [KEY_ESCAPE,KEY_Q]:
@@ -226,8 +222,11 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 
 func water(v,start:float,finish:float,y:float)->void:
 	var size:=BASIN.get_size()
-	var sample:=Rect2(start/960.0*size.x,size.y*.758,(finish-start)/960.0*size.x,size.y*.241)
-	v.draw_texture_rect_region(BASIN,Rect2(start,y,finish-start,458-y),sample)
+	# Crop both reaches from a single stretch of water. Their waterlines
+	# differ in height, but the two banks of reflected sunlight stay aligned.
+	var scale_y:=size.y*.241/(540.-HIGH)
+	var sample:=Rect2(start/960.*size.x,size.y*.758+(y-HIGH)*scale_y,(finish-start)/960.*size.x,(540.-y)*scale_y)
+	v.draw_texture_rect_region(BASIN,Rect2(start,y,finish-start,540.-y),sample)
 	var ripple:=PackedVector2Array()
 	for i in 51:
 		var f:=i/50.0
@@ -288,20 +287,7 @@ func draw(v)->void:
 		v.draw_texture_rect(PULL,Rect2(-width*.5,-height,width,height),false)
 		v.draw_set_transform(Vector2.ZERO)
 	else:v.draw_person("acheng",Vector2(foot,TOWPATH),look,floori(gait/12)%4 if walking else 0,1.48)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,350,65),false)
-	v.label_text(Vector2(27,41),"纸坊水口 · 过菜船",23,v.CREAM,true)
-	button(v,PAUSE,"接着走  Esc" if paused else "歇脚  Esc")
-	v.rect(0,458,960,82,Color("#2e4138"))
-	v.label_text(Vector2(25,487),instructions(),17,v.CREAM)
-	var guide:="点岸边走动　·　← → 走　 E 动手"
-	if nearby()=="inlet":guide+="　·　右键或 R 退水"
-	v.label_text(Vector2(26,518),guide,15,v.DIM)
-	if paused:
-		v.draw_rect(Rect2(285,165,390,163),Color("#30463df7"))
-		v.center(Vector2(480,207),"在水闸边歇脚",23,v.CREAM)
-		v.center(Vector2(480,242),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "留在这里，下回可以接着开闸。",16,v.DIM)
-		button(v,TITLE,"回标题  T" if v.g.sample_replay else "存档回标题  T");button(v,BACK,"随船回西渡  B");button(v,HAND,"继续  E",true)
-	elif hand_label()!="":button(v,HAND,hand_label(),true)
+	Trim.draw(v,self)
 
 func quay_boat(v)->void:
 	var w:=139.0
