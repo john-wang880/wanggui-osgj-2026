@@ -1902,7 +1902,13 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if umbrella.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if wayslip.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if wayslip.input(self,e):
+		# A new landmark queues its own redraw in select_detail(). Only the
+		# drawing in hand follows every motion. Still eat the other events.
+		if not e is InputEventMouseMotion or wayslip.matching.dragging:
+			renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if whistle.handle(self,e):get_viewport().set_input_as_handled();return
 	if screen=="family_map":
 		if e is InputEventMouse:family_map.pointer(self,e,renderer.make_input_local(e).position)
