@@ -27,6 +27,7 @@ const PAGE:=[Rect2(704,194,36,55),Rect2(905,194,36,55)]
 const THRESHOLD:=Rect2(715,97,138,38)
 const COMPARE:=Rect2(715,305,113,35)
 const FOLD:=Rect2(838,305,94,35)
+var impression:=preload("res://wayside_seal.gd").new()
 var drawn_offset:=Vector2.ZERO
 var selected:=-1
 var words:=""
@@ -125,6 +126,7 @@ func identify(g,i:int)->void:
 	else:
 		var saved:=state(g).duplicate();saved[name_]=n+1;g.world["wayside_slips"]=saved
 		g.screen="walk";g.play_foley(preload("res://assets/paper_rustle.wav"))
+		impression.lift(g,self,i,n)
 		if n==2:
 			g.fact(FACTS[name_]);g.alert("三枚朱印齐了。点一下印，想起从前走过的路。",3)
 		elif n==0:g.alert("认出了"+NAMES[i]+"。点朱印，或按逗号翻看。",3.5)
@@ -256,3 +258,4 @@ func draw(v,g)->void:
 		drawn_offset=paper_offset(g)
 		Ink.card(v,g,self,comparing)
 	if comparing: Ink.compare(v,g,self)
+	elif impression.id>=0:impression.draw(v,g,self)

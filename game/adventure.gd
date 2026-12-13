@@ -782,6 +782,7 @@ func _process(dt:float)->void:
 	if journal_leaf.echo.age>=0.:journal_leaf.echo.tick(self,dt)
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
+	if wayslip.impression.id>=0:wayslip.impression.tick(self,wayslip,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)
 	if screen=="bowl_setting":

@@ -41,7 +41,8 @@ func run()->void:
 	tap(KEY_E);settle()
 	check(s.stage(g,"west")==3 and not s.drag_tab(g),"finished pages have stamps instead of a drag tag")
 	await capture("done")
-	g.hush();g.writer.poll(true);cleanup()
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup()
 	await create_timer(.25).timeout
 	print("SLIP_TAB ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

@@ -9,10 +9,10 @@ static func paper(v,s,box:Rect2) -> void:
 	v.draw_texture_rect(s.PAPER,Rect2(box.position+Vector2(2,5),box.size),false,Color("#08181a73"))
 	v.draw_texture_rect(s.PAPER,box,false)
 
-static func marks(v,s,route:String,n:int) -> void:
+static func marks(v,s,route:String,n:int,comparing:bool) -> void:
 	for i in 3:
 		var at:Vector2=s.prints.center(i)
-		if i<n:
+		if i<n and (comparing or not s.impression.in_flight(s.ROUTES[route][i])):
 			s.prints.seal(v,at+s.drawn_offset,s.ROUTES[route][i],1.)
 			v.draw_set_transform(s.drawn_offset)
 		else:
@@ -49,7 +49,7 @@ static func card(v,g,s,comparing:bool) -> void:
 	var n:int=s.stage(g,route)
 	paper(v,s,s.CARD)
 	v.label_text(Vector2(720,160),"娘画的路  ·  "+s.TITLES[route],16,s.PEN,true)
-	marks(v,s,route,n)
+	marks(v,s,route,n,comparing)
 	v.draw_line(Vector2(721,167),Vector2(924,167),Color("#8b705855"),1.)
 	if n==3:
 		var clue=s.secret(g)
