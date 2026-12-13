@@ -283,18 +283,8 @@ func draw(v)->void:
 		var x:=342+i*8.0
 		v.draw_line(Vector2(x,HIGH+sin(i)*1.4),Vector2(x+4,HIGH+sin(i+.3)),Color("#dbd9c4c8"),2.1,true)
 	v.draw_texture_rect(VALVE,VALVE_BOX,false)
-	# A dark opening and drips connect the small screw to the basin below it.
-	v.draw_arc(Vector2(OUTLET_X,324),13,PI,TAU,20,Color("#514a3d"),6,true)
-	v.draw_line(Vector2(OUTLET_X-12,324),Vector2(OUTLET_X+12,324),Color("#554a3c"),3,true)
-	if admission==1 and level<.99 and y>318:
-		for i in 5:
-			var xx:=OUTLET_X-11+i*4.0
-			v.draw_line(Vector2(xx,321),Vector2(xx+2,y+1.5*sin(clock*6+i)),Color("#d5ebd9a8"),2,true)
-	for x in [STAIRS-12,STAIRS+12]:
-		v.draw_line(Vector2(x,260),Vector2(x+4,339),Color("#574733"),5,true)
-	for i in 7:
-		var k:=i*11.0
-		v.draw_line(Vector2(STAIRS-11+k*.05,264+k),Vector2(STAIRS+11+k*.05,264+k),Color("#a38962"),3.2,true)
+	Trim.outlet(v,self,y)
+	Trim.ladder(v,self)
 	var gate_y:=251.0-lift*116.0
 	v.draw_texture_rect(DOOR,Rect2(DIVIDE-55,gate_y,110,113),false)
 	v.draw_line(Vector2(DIVIDE,141),Vector2(DIVIDE,gate_y+6),Color("#684b32"),2.7,true)
