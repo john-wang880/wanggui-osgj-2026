@@ -8,6 +8,10 @@ static var CANAL:Texture2D:
 	get:return Paint.fetch("res://assets/pear_canal.png")
 static var SHEET:Texture2D:
 	get:return Paint.props.fetch("res://assets/pear_dipper.png")
+const JAR:="pear_jar"
+const RACK:=Rect2(333,633,78,121)
+const LIP:=Vector2(384,707)
+const FOOT:=Vector2(465,712)
 const BACK:=Rect2(10,9,144,47)
 const Current:=preload("res://pear_current.gd")
 const AGAIN:=Current.REFILL
@@ -36,6 +40,29 @@ var drag:=false
 var tilt:=0.
 var offset:=0.
 
+# The painted jar and the seal open the same memory. Never create a
+# drawing, grant a seal, or change the player's destination on the slip.
+func visit(g)->void:
+	g.scene_walk.stop()
+	g.scene_walk.hover_id=""
+	g.moving=false
+	g.screen="pear_bank"
+	open(g)
+
+func branch(v,time:float)->void:
+	var u:=fmod(time,5.6)
+	var t:=smoothstep(.3,3.45,u)
+	var p:=Vector2(346,641).lerp(LIP,t)
+	p+=Vector2(sin(t*TAU*1.3)*16.,cos(t*TAU*1.8)*3.)*sin(PI*t)
+	var f:=smoothstep(.0,.52,u)*(1.-smoothstep(4.8,5.6,u))
+	glow(v,p,Vector2(22,17),f*.8)
+	flower(v,SHEET,p,17.,t*4.,lerpf(.96,.43,t),f)
+	if u>3.42 and u<4.48:
+		var wave_:=(u-3.42)/1.06
+		v.draw_set_transform(LIP,0,Vector2(1,.3))
+		v.draw_arc(Vector2.ZERO,6.+9.*wave_,0,TAU,24,Color("#fff4af",1.-wave_),1.7,true)
+		v.draw_set_transform(Vector2.ZERO)
+
 func open(g)->void:
 	current.reset()
 	active=true;paused=false
@@ -62,7 +89,7 @@ func point()->Vector2:
 			lerpf(start.y,WATER,fall)+7.*sin(f*TAU*2.)*sin(f*PI))
 
 func tick(g,dt:float)->void:
-	if g.screen!="wayside_look" or g.wayslip.prints.leaf!=1:
+	if g.screen!="pear_bank" and (g.screen!="wayside_look" or g.wayslip.prints.leaf!=1):
 		active=false;release();return
 	if paused:return
 	if current.active:
@@ -185,7 +212,7 @@ func floating(mid:Vector2,i:int)->Vector2:
 func draw(v,g)->void:
 	if current.active:
 		current.draw(v,g,self)
-		back_label(v)
+		back_label(v,g)
 		return
 	v.draw_texture_rect(CANAL,Rect2(0,0,960,540),false)
 	var art:=SHEET
@@ -218,7 +245,7 @@ func draw(v,g)->void:
 		for d in [-1.,1.]:
 			var q:=spot+Vector2(d*wave*35.,-sin(wave*PI/.55)*25.)
 			v.draw_circle(q,2.2,Color("#fffbdc",1.-wave/.55),true,-1,true)
-	back_label(v)
+	back_label(v,g)
 	Ink.wash(v,Vector2(480,531),Vector2(450,117),.87)
 	var text:="爹乐了，说我舀了一瓢春天。" if finished() else "爹在上头浇花。我在底下接。"
 	v.center(Vector2(480,472),text,20,Color("#fff1ce"),true)
@@ -227,6 +254,6 @@ func draw(v,g)->void:
 		v.center(AGAIN.get_center()+Vector2(0,5),"R   再接一瓢",16,Current.CREAM,true)
 	else:v.center(Vector2(480,508),"拖动水瓢   ·   ←  →   接三朵白花",16,Current.GOLD,true)
 
-func back_label(v)->void:
+func back_label(v,g)->void:
 	Ink.wash(v,BACK.get_center(),Vector2(140,62),.9)
-	v.center(BACK.get_center()+Vector2(0,6),"Esc  回到纸上",17,Color("#fff7de"),true)
+	v.center(BACK.get_center()+Vector2(0,6),"Esc  回到街上" if g.screen=="pear_bank" else "Esc  回到纸上",17,Color("#fff7de"),true)

@@ -164,6 +164,8 @@ func target_at(g,place:Vector2)->String:
 		if g.jianzi.PROP.grow(3).has_point(place):return g.jianzi.ID
 		if g.local_spots.has(g.kite.ID) and g.kite.PROP.grow(4).has_point(place):return g.kite.ID
 		if g.skipping.PROP.grow(3).has_point(place):return g.skipping.ID
+		var pear=g.wayslip.prints.pear
+		if pear.RACK.has_point(place):return pear.JAR
 		if g.garden.PROP.grow(4).has_point(place):return "eaves_flower"
 		if g.local_spots.has("witness_post") and g.testimony.PROP.grow(6).has_point(place):return "witness_post"
 		if g.hoop.prop_box().has_point(place):return g.hoop.ID

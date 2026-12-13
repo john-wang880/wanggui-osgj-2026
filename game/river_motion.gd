@@ -20,6 +20,8 @@ func _draw()->void:
 		if view.intersects(g.garden.PROP):
 			shade(g.garden.PROP.get_center()+Vector2(3,23),Vector2(21,8))
 			g.garden.street(self,g)
+		var pear=g.wayslip.prints.pear
+		if view.intersects(pear.RACK):pear.branch(self,g.age)
 		g.seeds.street(self,g)
 		g.hoop.draw(self,g,view)
 		if view.intersects(g.kite.PROP) or g.kite.held(g):g.kite.world(self,g)

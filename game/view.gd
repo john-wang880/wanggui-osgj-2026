@@ -241,6 +241,7 @@ func focus_point(spot:Dictionary)->Vector2:
 		if spot.id==g.kite.ID:return g.kite.PROP.get_center()
 		if spot.id==g.fish_pen.ID:return g.fish_pen.PROP.get_center()
 		match spot.id:
+			"pear_jar":return g.wayslip.prints.pear.LIP
 			"eaves_flower":return g.garden.PROP.get_center()
 			"fishing_rod":return g.fishing.PROP.get_center()
 			# The low coping is painted at y=474..486. Feet stay on the deck.
@@ -580,6 +581,7 @@ func overlay()->void:
 		"travel_bundle":g.travel_bundle.draw(self,g)
 		"family_map":g.family_map.draw(self,g)
 		"fish_knot","tea_moon":g.wayslip.secret(g).Paint.play(self,g,g.wayslip.secret(g))
+		"pear_bank":g.wayslip.prints.pear.draw(self,g)
 		"wayside_look":g.wayslip.draw(self,g)
 		"eaves_note":g.umbrella.page(self,g)
 		"lattice_gate":g.lattice_gate.draw(self,g)

@@ -1164,6 +1164,7 @@ func detail(id:String)->void:
 	if id==skipping.ID:skipping.open(self);return
 	if id==stub.ID:stub.corner.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
+	if id==wayslip.prints.pear.JAR:wayslip.prints.pear.visit(self);return
 	if id=="eaves_flower":garden.open(self);return
 	if id=="witness_post":testimony.inspect_post(self);return
 	if id==hoop.ID:say("阿澄","铁圈上的红线头都磨白了。桥那头还有一道粉线。");return
@@ -1245,6 +1246,7 @@ func interact()->void:
 	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
 	if lost_scoop.use(self,id):return
+	if id==wayslip.prints.pear.JAR:wayslip.prints.pear.visit(self);return
 	if id=="eaves_flower":garden.open(self);return
 	if id in seeds.PLACES:seeds.visit(self,seeds.PLACES.find(id));return
 	if id==stub.ID:stub.take(self);return
@@ -1895,6 +1897,10 @@ func _input(e:InputEvent)->void:
 			return
 		elif e is InputEventKey and e.pressed and not e.echo:seeds.sow_key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="pear_bank":
+		wayslip.prints.pear.input(self,e)
+		if not wayslip.prints.pear.active:screen="walk"
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="eaves_garden":
 		if e is InputEventMouse:garden.pointer(self,e,renderer.make_input_local(e).position)
