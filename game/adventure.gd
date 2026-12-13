@@ -1161,7 +1161,9 @@ func walk_action(k: Key) -> void:
 			if testimony.Walk.ready(self,closest().get("id","")):testimony.Walk.resume(self)
 			elif bowl_setting.first_offer(self): bowl_setting.begin_trip(self)
 			elif scene_walk.lamp_trip.offered(self) and closest().get("id","")=="rack": scene_walk.lamp_trip.begin(self)
-		KEY_E: interact()
+		KEY_E:
+			if prompts.first_question(self):greeting.reply.choose(self,"ask")
+			else:interact()
 		KEY_F: cycle_spot()
 		KEY_N:
 			if bank_hook.available(self): bank_hook.enter(self)

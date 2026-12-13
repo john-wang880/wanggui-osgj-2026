@@ -32,11 +32,18 @@ func choice(v, name: String, words: String, x: float, y: float, small := false) 
 	return {"code": KEYS.get(name, KEY_NONE), "name":name,"words":words,"icon":icon,"small":small,
 		"box":Rect2(x,y,width,34 if small else 38)}
 
+func first_question(g) -> bool:
+	return g.show_first_steps and g.guide_target.is_empty() and not g.bowl_setting.drag_from_room \
+		and g.scene_walk.pin_id.is_empty() and g.bowl_setting.first_offer(g) \
+		and g.local_spots.has("mother") and g.mother_walk.location=="" and not g.notes.has("departure")
+
 func layout(v,g,b: Dictionary) -> Array:
 	if not g.scene_walk.pin_id.is_empty():return []
 	var rows := []
 	if b.is_empty():
-		if not g.guide_target.is_empty() and g.bowl_setting.first_offer(g):
+		if first_question(g):
+			rows.append(choice(v,"E","去问娘",145,488))
+		elif not g.guide_target.is_empty() and g.bowl_setting.first_offer(g):
 			rows.append(choice(v,"空格","给爹留饭",145,488))
 		return rows
 	var alt: Dictionary = {} if g.hold else g.next_spot(b)
