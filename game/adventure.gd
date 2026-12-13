@@ -395,6 +395,7 @@ func _notification(what:int)->void:
 		bridge_trial.paused=false
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		journal_leaf.cup.held=false
 		journal_leaf.echo.stop(self)
 		dusk_lamp.tow.release()
 		cat_pounce.rest_input();cat_pounce.frozen=true
@@ -1410,6 +1411,9 @@ func journal_key(k: Key) -> void:
 		return
 	journal_leaf.echo.stop(self)
 	if pair_index>=0:
+		if k==KEY_V and journal_leaf.cup.available(self):
+			journal_leaf.cup.open(self)
+			return
 		var linked:=Notebook.related(notes,current_note())
 		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN] and linked.size()>1:pair_index=posmod(pair_index+(-1 if k in [KEY_W,KEY_UP] else 1),linked.size())
 		elif k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:pair_index=-1
@@ -1425,6 +1429,7 @@ func journal_key(k: Key) -> void:
 	elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 	elif journal_page==1 and k==KEY_O:Chart.depart(self)
 	elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
+	elif k==KEY_V and journal_page==0 and not reading_hint and current_note()=="cup_together":journal_leaf.cup.open(self)
 	elif k==KEY_V and petal_press.entry(self):petal_press.open(self)
 	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
@@ -1444,6 +1449,7 @@ func journal_key(k: Key) -> void:
 
 func open_book()->void:
 	knocking.stop()
+	journal_leaf.cup.close()
 	journal_leaf.hover=Rect2()
 	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
 func current_note()->String:
@@ -1582,6 +1588,11 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if minimap.fold.control(minimap,e):
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="journal" and journal_leaf.cup.opened:
+		journal_leaf.cup.control(self,e)
+		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_leaf.echo.control(self,e):

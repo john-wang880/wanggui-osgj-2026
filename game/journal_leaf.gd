@@ -16,6 +16,7 @@ const PREV := Rect2(77,444,95,36)
 const NEXT := Rect2(182,444,115,36)
 const RETURN := Rect2(394,442,159,38)
 var hover := Rect2()
+var cup:=preload("res://cup_fit.gd").new()
 var echo:=preload("res://journal_echo.gd").new()
 
 func action(box: Rect2, code: Key, label: String) -> Dictionary:
@@ -27,6 +28,7 @@ func actions(g) -> Array:
 	var id: String = g.current_note()
 	if g.pair_index >= 0:
 		out.append(action(RETURN,KEY_R,"R   回到见闻"))
+		if cup.available(g):out.append(action(Rect2(102,439,192,42),KEY_V,"V   看青瓷盏" if g.notes.has(cup.NOTE) else "V   拼一拼青盏"))
 		if g.Notebook.related(g.notes,id).size()>1:
 			out.append(action(PREV,KEY_W,"W   上一组"))
 			out.append(action(NEXT,KEY_S,"S   下一组"))
@@ -53,7 +55,8 @@ func actions(g) -> Array:
 	if g.piling.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   展开拓片"))
 	elif g.testimony.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   摊开见闻图"))
 	var album: Rect2 = g.fieldbook.ALBUM_BUTTON
-	if g.petal_press.entry(g):out.append(action(album,KEY_V,"V   看花瓣鱼" if g.world.get("petal_ink",false) else "V   摆一尾鱼"))
+	if id==cup.NOTE:out.append(action(album,KEY_V,"V   看青瓷盏"))
+	elif g.petal_press.entry(g):out.append(action(album,KEY_V,"V   看花瓣鱼" if g.world.get("petal_ink",false) else "V   摆一尾鱼"))
 	elif g.float_sketchbook.journal(g):out.append(action(album,KEY_V,"V   摊开行水画"))
 	elif g.family_letter.journal_entry(g):out.append(action(album,KEY_V,"V   平安家书"))
 	elif g.fieldbook.journal_entry(g):out.append(action(album,KEY_V,"V   白鹭小像"))
@@ -231,6 +234,9 @@ func compare(v,g) -> void:
 		label(v,Vector2(x,134),str(info[0]),25,338,PEN,true)
 		rule(v,x,154,338)
 		v.journal_body(Vector2(x,188),g.Notebook.text_for(g,key),338,17,PEN,26)
+	if cup.available(g):
+		cup.shard(v,0,Vector2(278,261),-.10,.84)
+		cup.shard(v,1,Vector2(686,296),.10,.93)
 	if echo.comparison(g):echo.spread(v,g)
 	var slip := Rect2(88,311,784,111)
 	v.draw_texture_rect(g.piling.PAPER,Rect2(slip.position+Vector2(2,5),slip.size),false,Color("#32271860"))
@@ -239,6 +245,9 @@ func compare(v,g) -> void:
 	v.journal_body(Vector2(115,376),pair[2],730,17,PAPER,24)
 
 func draw(v,g) -> void:
+	if cup.opened:
+		cup.draw(v,g)
+		return
 	var pair: bool = g.pair_index>=0
 	desk(v,g,480. if pair else 308.)
 	if pair: compare(v,g)

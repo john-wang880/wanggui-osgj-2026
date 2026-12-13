@@ -151,39 +151,8 @@ func glint(v,g,b,frame:Transform2D)->void:
 
 # The same chipped bowl is drawn from the water and kept in the notebook.
 func porcelain(v,at:Vector2,size_:float)->void:
-	v.draw_set_transform(at,-.16,Vector2.ONE*size_)
-	var rim:=PackedVector2Array()
-	for i in 43:
-		var a:=lerpf(-.31,PI+.31,i/42.)
-		rim.append(Vector2(cos(a)*50.,sin(a)*34.))
-	var piece:=rim.duplicate()
-	piece.append_array(PackedVector2Array([Vector2(-34,-16),Vector2(-23,-11),Vector2(-12,-20),Vector2(0,-15),Vector2(17,-21),Vector2(28,-10),Vector2(36,-14)]))
-	var glaze:=PackedColorArray()
-	for p in piece:
-		glaze.append(Color("#e5f9db").lerp(Color("#53948d"),clampf(.43+.009*p.x-.009*p.y,0.,1.)))
-	v.draw_colored_polygon(piece,Color("#082c34c0"))
-	v.draw_set_transform(at-Vector2(0,4)*size_,-.16,Vector2.ONE*size_)
-	v.draw_polygon(piece,glaze)
-	piece.append(piece[0])
-	v.draw_polyline(piece,Color("#ffebc1"),1.8,true)
-	v.draw_polyline(rim,Color("#ddfcf0"),2.3,true)
-	var blue:=Color("#225584")
-	for scale_ in [.91,.80,.54]:
-		var arc:=PackedVector2Array()
-		for p in rim:arc.append(p*scale_)
-		v.draw_polyline(arc,blue,1.7 if scale_==.91 else 1.,true)
-	for i in 9:
-		var angle:=i*PI/8.
-		var pos:=Vector2(cos(angle)*33.,sin(angle)*23.)
-		v.draw_circle(pos,1.5,blue,true,-1,true)
-		v.draw_circle(pos+Vector2(1,-.4),.7,CREAM)
-	var star:=PackedVector2Array()
-	for i in 16:
-		var r:=13. if i%4==0 else (8. if i%2==0 else 4.)
-		star.append(Vector2.UP.rotated(i*PI/8.)*r+Vector2(0,1))
-	v.draw_colored_polygon(star,blue)
-	v.draw_circle(Vector2(0,1),2.7,CREAM,true,-1,true)
-	v.draw_set_transform(Vector2.ZERO)
+	if size_>.02:
+		v.g.journal_leaf.cup.shard(v,0,at-Vector2(0,4)*size_,-.16,size_,false,false,.68)
 
 func page(v,b,card:Rect2)->void:
 	var river:Texture2D=b.FORK
