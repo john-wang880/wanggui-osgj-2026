@@ -11,8 +11,8 @@ const BOARDS := {
 		"south_e": ["南市东埠", Vector2(1036,826)]
 	},
 	"market": {
-		"up_front": ["上楼廊", Vector2(180,347)],
-		"up_back": ["染坊后梯", Vector2(116,746)],
+		"up_front": ["上楼廊", Vector2(139,351)],
+		"up_back": ["染坊后梯", Vector2(82,735)],
 		"north_w": ["西岸", Vector2(478,220)],
 		"north_e": ["东岸", Vector2(1020,65)],
 		"reed_w": ["芦湾西口", Vector2(252,972)],

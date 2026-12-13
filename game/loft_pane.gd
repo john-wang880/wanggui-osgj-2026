@@ -35,7 +35,7 @@ func settle(g,side:int)->void:
 	g.renderer.queue_redraw()
 
 const CAPTION:=["晾布架","小满","样桌","南埠后梯"]
-const ANCHORS:=[Vector2(346,188),Vector2(276,228),Vector2(324,347),Vector2(140,715)]
+const ANCHORS:=[Vector2(346,188),Vector2(276,228),Vector2(324,347),Vector2(121,663)]
 
 func pointer()->Vector2:
 	return screen(ANCHORS[choice])-Vector2(0,31)
@@ -46,7 +46,7 @@ func landmark(at:Vector2)->int:
 		if Rect2(screen(Vector2(285,190)),Vector2(188,138)).has_point(at):return 0
 		if Rect2(screen(Vector2(250,239)),Vector2(72,143)).has_point(at):return 1
 		if Rect2(screen(Vector2(240,337)),Vector2(242,70)).has_point(at):return 2
-	elif position==1. and at.distance_to(screen(Vector2(140,739)))<55.:return 3
+	elif position==1. and Rect2(screen(Vector2(91,654)),Vector2(113,153)).has_point(at):return 3
 	return -1
 
 func walk_to(g,site:int)->void:
@@ -130,17 +130,10 @@ func outside(v,g)->void:
 		v.draw_rack(Rect2(screen(Vector2(304,215)),Vector2(85,61)*scale),g.world.get("dyeturn",false),g.Dye.veil(g))
 		v.draw_person("xiaoman",screen(Vector2(276,326)),0,0,2*scale.y)
 	if g.Dye.veil(g)=="table":v.gauze(Rect2(screen(Vector2(286,365)),Vector2(32,17)*scale))
-	var point:=screen(g.Loft.BACK_STAIR)
-	if point.y<455:
-		var left:=point+Vector2(-16,-7)*scale
-		v.draw_rect(Rect2(point+Vector2(-21,-8)*scale,Vector2(39,29)*scale),Color("#36241770"))
-		for i in 5:
-			var a:=left+Vector2(-1.5*i,5*i)*scale
-			var b:=a+Vector2(34,0)*scale
-			v.rack_timber(a,b,6*scale.y)
-			v.draw_line(a-Vector2(0,3),b-Vector2(0,3),Color("#e4ac6a96"),1.,true)
-		v.rack_timber(left+Vector2(2,-18)*scale,left+Vector2(-6,12)*scale,3*scale.x)
-		for i in 3:v.draw_arc(point+Vector2(-23,10-i*2)*scale,(7-i)*scale.y,0,TAU,18,Color("#b49b6c"),2.1,true)
+	var stairs:=preload("res://market_steps.gd")
+	for foot in [g.Loft.FRONT_STAIR,g.Loft.BACK_STAIR]:
+		var at:=screen(foot)
+		if at.y>-15. and at.y<565.:stairs.steps(v,at,scale,foot==g.Loft.FRONT_STAIR)
 
 func draw(v,g)->void:
 	outside(v,g)

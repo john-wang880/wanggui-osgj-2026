@@ -5,16 +5,8 @@ static var MARSH: Texture2D:
 const Waypost := preload("res://waypost.gd")
 
 func stair_sign(at:Vector2,id:String)->void:
-	var left:=at+Vector2(-16,-7)
-	for i in 5:
-		var start:=left+Vector2(-i*1.5,5*i)
-		rack_timber(start,start+Vector2(34,0),6)
-	rack_timber(left+Vector2(2,-18),left+Vector2(-6,12),3)
+	preload("res://market_steps.gd").steps(self,at,Vector2.ONE,id=="up_front")
 	Waypost.draw(self,id)
-	if id=="up_front":
-		draw_texture_rect_region(FLOWER_CLOTH,Rect2(at.x-41,at.y-16,21,25),Rect2(0,0,240,260))
-	else:
-		for i in 3:draw_arc(at+Vector2(-23,10-i*2),7-i,0,TAU,18,Color("#b49b6c"),1.6,true)
 
 func loft_field()->void:
 	var crossing:Vector2=g.Loft.ACROSS.get_center()

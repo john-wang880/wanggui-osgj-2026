@@ -142,6 +142,9 @@ func target_at(g,place:Vector2)->String:
 	var person:=person_at(g,place)
 	if person!="":return person
 	if g.fish_pen.trail.near(g,place):return g.fish_pen.trail.POST
+	if g.room=="market":
+		var stair:=preload("res://market_steps.gd").hit(place)
+		if stair!="":return stair
 	var board := Waypost.hit(g,place)
 	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
