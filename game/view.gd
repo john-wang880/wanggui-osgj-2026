@@ -443,27 +443,6 @@ func book()->void:
 		ChartArt.draw(self, g)
 		return
 	g.journal_leaf.draw(self,g)
-func loft_window()->void:
-	var inside:=Rect2(97,82,766,303)
-	var sample:=Rect2(119,144,626,248) if g.loft_look==0 else Rect2(26,579,626,248)
-	var magnification:=inside.size/sample.size
-	rect(0,0,960,540,Color("#1a2628ed"))
-	draw_texture_rect_region(Scenery.fetch("market"),inside,sample)
-	if g.loft_look==0:
-		draw_rack(Rect2(inside.position+(Vector2(304,215)-sample.position)*magnification,Vector2(85,61)*magnification),g.world.get("dyeturn",false),g.Dye.veil(g))
-		if g.Dye.veil(g)=="table":gauze(Rect2(inside.position+(Vector2(286,365)-sample.position)*magnification,Vector2(32,17)*magnification))
-		draw_person("xiaoman",inside.position+(Vector2(276,326)-sample.position)*magnification,0,0,2*magnification.y)
-	else:
-		var where:Vector2=inside.position+(g.Loft.BACK_STAIR-sample.position)*magnification
-		for i in 5:rack_timber(where+Vector2(-16-i*1.5,-7+5*i)*magnification,where+Vector2(18-i*1.5,-7+5*i)*magnification,6*magnification.y)
-	for x in [91,865]:
-		rack_timber(Vector2(x,72),Vector2(x,394),12)
-	for y in [77,390]:rack_timber(Vector2(83,y),Vector2(877,y),12)
-	label_text(Vector2(95,54),"临街窗  ·  "+("坊前" if g.loft_look==0 else "南埠"),24,CREAM,true)
-	wrapped_text(Vector2(95,432),g.Loft.window_caption(g),768,18,CREAM,25)
-	label_text(Vector2(95,498),"A  看坊前布架       D  看南埠后梯",16,MINT)
-	label_text(Vector2(766,498),"E  离窗",16,GOLD)
-
 func swatch_detail()->void:
 	panel(Rect2(99,50,762,438))
 	label_text(Vector2(130,102),"样桌上的布角",27,CREAM,true)
@@ -621,7 +600,7 @@ func overlay()->void:
 		"returned_bite":g.returned_bite.draw(self,g)
 		"supper_serving":g.serving.draw(self,g)
 		"shed_bench":g.shed_trace.draw(self,g)
-		"loft_window":loft_window()
+		"loft_window":g.loft_pane.draw(self,g)
 		"swatch":swatch_detail()
 		"cloth":cloth_detail()
 		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)

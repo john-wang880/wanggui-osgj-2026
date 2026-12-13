@@ -65,7 +65,8 @@ static func advance(g,dt:float)->void:
 	g.persist()
 
 static func open_window(g)->void:
-	g.loft_look=0;g.screen="loft_window";g.moving=false
+	g.screen="loft_window";g.moving=false
+	g.loft_pane.settle(g,0)
 	g.fact("loft_view");g.persist()
 
 static func window_caption(g)->String:

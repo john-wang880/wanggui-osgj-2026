@@ -1,0 +1,35 @@
+extends "res://tests/lamplight_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("pane-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit");use("south_w");use("up_front");use("loft_window")
+	var pane=g.loft_pane
+	var city:=Vector2(440,335)
+	var start:Vector2=g.hero
+	check(g.screen=="loft_window" and g.loft_look==0 and g.notes.has("loft_view"),"the real front window")
+	await capture("front")
+	mouse(city,true);move_ring(city-Vector2(0,115))
+	check(pane.dragging and pane.position>.45 and pane.position<.6 and g.loft_look==0,"the courtyard passes beneath the sill")
+	await capture("lane")
+	mouse(city-Vector2(0,192),false)
+	check(not pane.dragging and g.loft_look==1 and pane.position==1,"lift a hand and see the back stair")
+	await capture("stair")
+	mouse(pane.SCALE.get_center()+Vector2(86,0),true);move_ring(pane.SCALE.get_center()-Vector2(72,0))
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(not pane.dragging and pane.position==1,"losing focus keeps the last view")
+	click_book(pane.SCALE.get_center()-Vector2(86,0))
+	check(pane.position==0 and g.hero==start and g.room=="loft","moving the eye does not take the stairs")
+	click_book(pane.SOUTH.get_center());check(pane.position==1,"mouse south")
+	tap(KEY_A);check(pane.position==0,"keyboard front")
+	click_book(pane.EXIT.get_center())
+	check(g.screen=="walk" and g.hero==start and not g.notes.has("cloth_vine"),"leave the real window without solving the cloth")
+	use("down_front");choose_at("gauze_clip","拉开薄纱");choose_at("dyer","翻一下晾布");choose_at("xiaoman","把小纱样放在样桌上")
+	use("up_front");use("loft_window")
+	check(g.Loft.window_caption(g).contains("样桌") and pane.position==0,"a new visit shows the real cloth on the lower table")
+	await capture("swatch")
+	tap(KEY_ESCAPE);g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.4).timeout
+	print("LOFT_PANE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

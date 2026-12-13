@@ -99,6 +99,7 @@ var tide_inquiry:=preload("res://tide_inquiry.gd").new()
 var tide_window:=preload("res://tide_window.gd").new()
 var rubbing:=preload("res://tide_rubbing.gd").new()
 const Loft=preload("res://dye_loft.gd")
+var loft_pane:=preload("res://loft_pane.gd").new()
 var loft_look:=0
 var shed_trace := preload("res://shed_trace.gd").new()
 var shed_joint:=1
@@ -413,6 +414,7 @@ func _notification(what:int)->void:
 		journal_leaf.wind.stop(self)
 		dusk_lamp.tow.release()
 		cart_pull.let_go(self,true)
+		if screen=="loft_window":loft_pane.settle(self,loft_look)
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
@@ -1686,6 +1688,10 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
+	if screen=="loft_window" and e is InputEventMouse:
+		loft_pane.input(self,e,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled()
+		return
 	if cart_pull.control(self,e) or scene_walk.hem.control(self,e) or scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -2382,12 +2388,7 @@ func _input(e:InputEvent)->void:
 	if screen=="rubbing":rubbing.key(self,k);return
 	if screen=="shed_bench":Map.Shed.bench_key(self,k);return
 	if screen=="sketch":Sketch.on_key(self,k);return
-	if screen=="loft_window":
-		match k:
-			KEY_A,KEY_LEFT:loft_look=0
-			KEY_D,KEY_RIGHT:loft_look=1
-			KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER:screen="walk"
-		return
+	if screen=="loft_window":loft_pane.key(self,k);return
 	if screen=="swatch":
 		match k:
 			KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:
