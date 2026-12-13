@@ -90,8 +90,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 			box = button.box
 			code = button.key
 			break
-	var scene:Rect2=HintInk.FIRST if g.hint_level==1 else HintInk.ROW
-	if g.reading_hint and g.hint_level<3 and scene.has_point(at) and not HintInk.route(g.Hints.topic(g)).is_empty():
+	if g.reading_hint and g.hint_level<3 and HintInk.picture(g.hint_topic,g.hint_level).has_point(at):
 		box=HintInk.ROW
 		code=KEY_H
 	if echo.LINE.has_point(at) and echo.entry(g):

@@ -2,6 +2,7 @@ extends RefCounted
 
 # The three views are the same landmarks as the mother's route, but
 # reading about them neither issues a paper nor credits a sighting.
+const Supper:=preload("res://supper_sketch.gd")
 const ROW:=Rect2(344,258,473,115)
 const FIRST:=Rect2(468,233,225,134)
 const PATH:=Color("#875830b3")
@@ -20,7 +21,15 @@ static func link(v,at:Vector2,hot:bool)->void:
 	var stroke:=PackedVector2Array([at+Vector2(1,-4),at+Vector2(11,0),at+Vector2(3,3)])
 	v.draw_polyline(stroke,ink,1.7,true)
 
+static func picture(topic:String,level:int)->Rect2:
+	if topic=="home":return Supper.AREA
+	if route(topic).is_empty():return Rect2()
+	return FIRST if level==1 else ROW
+
 static func draw(v,g,topic:String,level:int,hover:Rect2)->void:
+	if topic=="home":
+		Supper.draw(v,level)
+		return
 	var name_:=route(topic)
 	if name_.is_empty():return
 	var s=g.wayslip
