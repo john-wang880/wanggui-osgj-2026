@@ -18,6 +18,7 @@ const REST := Vector2(280,348)
 const COALS := Vector2(595,331)
 const MA := Vector2(336,165)
 const LEAVE := Rect2(829,17,109,35)
+const WALK := Rect2(581,475,183,40)
 const TURN := Rect2(777,475,157,40)
 const FIRE_SOUND := preload("res://assets/charcoal_pop.wav")
 
@@ -124,11 +125,21 @@ func step(g,dt:float)->void:
 		said_left=3.
 	if next>=1 or save_age>.65:keep(g)
 
+func can_leave_together(g)->bool:
+	var hand=g.mother_walk.hand
+	return joined and settle>=1. and not hand.joined(g) and hand.within_reach(g)
+
+func stand_together(g)->void:
+	if not can_leave_together(g):return
+	close(g)
+	g.mother_walk.hand.take(g)
+
 func key(g,k:Key,down:bool)->void:
 	if down and k in [KEY_ESCAPE,KEY_Q]:close(g);return
 	if frozen:return
 	if joined:
 		if down and k in [KEY_E,KEY_ENTER,KEY_SPACE]:close(g)
+		elif down and k==KEY_U:stand_together(g)
 		return
 	if down and k==KEY_R:flip(g);return
 	if k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:
@@ -160,6 +171,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if LEAVE.has_point(p):close(g);return
 	if joined:
 		if TURN.has_point(p):close(g)
+		elif WALK.has_point(p) or ((p-Vector2(494,213))/Vector2(208,107)).length()<=1.:stand_together(g)
 		return
 	if TURN.has_point(p):flip(g);return
 	if on_hand(p):
@@ -217,6 +229,7 @@ func draw(v,g)->void:
 	Trim.frame(v,"陪娘烘袖口",LEAVE,456,true)
 	if joined:
 		Trim.line(v,500,"娘把我的手拢在掌心里：“你这只小火炉。”")
+		if can_leave_together(g):Trim.action(v,WALK,"U","牵着娘一起走")
 		Trim.action(v,TURN,"E","起身")
 		return
 	var line:="娘把火盆让了些：“把湿袖口挪到盆沿，手心手背都要烘。”"

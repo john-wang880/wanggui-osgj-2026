@@ -18,7 +18,10 @@ func lets_pass(g)->bool:
 	return g.mother_walk.location==g.room and g.mother_walk.mode in ["hand","waiting","homeward"]
 
 func can_offer(g)->bool:
-	if g.screen!="walk" or g.minimap.expanded or not g.local_spots.has("mother") or not g.mother_walk.eligible(g):return false
+	return g.screen=="walk" and not g.minimap.expanded and within_reach(g)
+
+func within_reach(g)->bool:
+	if not g.local_spots.has("mother") or not g.mother_walk.eligible(g):return false
 	var trip=g.mother_walk
 	if trip.location!="" and trip.mode not in ["hand","waiting","lead"]:return false
 	return joined(g) or g.hero.distance_to(g.local_spots.mother.p)<80
