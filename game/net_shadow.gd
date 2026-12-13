@@ -140,20 +140,22 @@ func rope(v,start:Vector2,stop:Vector2,c:Color)->void:
 	var across:=Vector2(20,0)
 	var edge:=PackedVector2Array()
 	var hem:=PackedVector2Array()
-	var last:=start
+	# Two continuous zigzags meet along the middle of the panel.
+	# Share the same cross-section with the edges as the cork drifts.
+	var left:=PackedVector2Array()
+	var right:=PackedVector2Array()
 	for j in range(n+1):
 		var t:=float(j)/n
 		var mid:=start.lerp(stop,t)+Vector2(17.*sin(t*PI),0)
 		var crossbar:=across*(1.-.23*sin(PI*t))
 		var p:=mid+crossbar
 		var q:=mid-crossbar
-		if j>0:
-			# Three continuous strands form a diamond mesh.
-			var points:=PackedVector2Array([p,last,q] if j%2==1 else [edge[j-1],mid,hem[j-1]])
-			v.draw_polyline(points,c,1.12,true)
-			if j%4==1:v.draw_circle(last,1.8,c)
-		last=mid
+		left.append(p if j%2 else mid)
+		right.append(q if j%2 else mid)
+		if j%4==0 and j<n:v.draw_circle(mid,1.8,c)
 		edge.append(p);hem.append(q)
+	v.draw_polyline(left,c,1.12,true)
+	v.draw_polyline(right,c,1.12,true)
 	v.draw_polyline(edge,Color("#072827ac"),4.,true)
 	v.draw_polyline(edge,c,2.1,true)
 	v.draw_polyline(hem,c,1.5,true)
