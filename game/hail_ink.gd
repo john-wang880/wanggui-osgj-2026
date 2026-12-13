@@ -34,6 +34,24 @@ static func draw(v,g,f,boat:Rect2)->void:
 		"tied":
 			line="船头挨着石阶了。"
 			how="点船上的"+pilot+"，问问爹的下落"
+	var to:Vector2=f.towards(g)
+	if to.is_finite():
+		var shore:bool=f.STAIR.has_point(to)
+		if shore:
+			Ink.ring(v,to,Quay.GOLD)
+			how="把手巾往左下方带，指给"+pilot+"看"
+		else:
+			if trip.mode=="listens":how="往右上方举高些，再指向左下方的石阶"
+			elif f.tip.y>f.HIGH:how="往上举，让红手巾高过石沿"
+			elif f.swing_dir!=0:how="再往回挥一下"
+			else:how="向左或向右挥出去"
+		if f.tip.distance_to(to)>30:
+			Ink.trail(v,f.tip,to,true)
+			var dir:Vector2=f.tip.direction_to(to)
+			var at:=to-dir*(20. if shore else 0.)
+			var chevron:=PackedVector2Array([at-dir.rotated(.55)*11.,at,at-dir.rotated(-.55)*11.])
+			v.draw_polyline(chevron,Ink.SHADOW,4.,true)
+			v.draw_polyline(chevron,Quay.GOLD,2.,true)
 	Quay.heading(v,"低阶招船",f.LEAVE,"放低手",Vector2.INF)
 	Quay.mist(v)
 	Quay.caption(v,line,how,Quay.PAPER,Quay.GOLD,665.)

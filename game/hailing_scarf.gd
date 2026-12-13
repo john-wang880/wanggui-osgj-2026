@@ -72,6 +72,22 @@ func swing(g,old:Vector2)->void:
 		raised=tip
 		g.play_foley(WOOD);g.persist()
 
+# A suggested destination, never an extra hit target. The player can
+# wave to either side, pause halfway, or choose any part of the step.
+func towards(g)->Vector2:
+	if paused or not held or g.screen!="hail_scarf":return Vector2.INF
+	if g.mother_walk.mode=="listens":
+		if raised.x<138.:return Vector2(316,196)
+		return Vector2(clampf(raised.x-82.,76.,154.),395)
+	if g.mother_walk.mode!="watch" or not visible_to_pilot(g):return Vector2.INF
+	if tip.y>HIGH:return Vector2(tip.x,193)
+	var high:=clampf(tip.y,138.,221.)
+	if swing_dir!=0:
+		return Vector2(clampf(swing_end-94.*swing_dir,56.,865.),high)
+	var side:=1. if swing_start<462 else -1.
+	if absf(tip.x-swing_start)>12. and swing_start>155 and swing_start<766:side=signf(tip.x-swing_start)
+	return Vector2(swing_start+side*96.,high)
+
 func move(g,p:Vector2)->void:
 	if not held or paused:return
 	var old:=tip;tip=p.clamp(Vector2(56,97),Vector2(865,450))

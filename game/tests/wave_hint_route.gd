@@ -1,0 +1,31 @@
+extends "res://tests/hail_wake_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args();dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest);chapter_file=dest.path_join("hint-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);choose_at("mother","陪娘去西渡问船");use("exit");walk_time(3)
+	walk(Vector2(469,548));walk_time(1);walk(Vector2(503,683));walk_time(3)
+	var trip=g.mother_walk;var scarf=g.hailing_scarf
+	tap(KEY_J);at_passing_boat(0)
+	check(not scarf.towards(g).is_finite(),"no guide over an idle river")
+	mouse(scarf.cloth_box().get_center(),true)
+	await capture("lift")
+	pointer_move(scarf.towards(g))
+	await capture("high")
+	pointer_move(scarf.towards(g))
+	await capture("turn")
+	check(trip.mode=="watch" and scarf.swing_dir==1,"only the outward stroke")
+	pointer_move(scarf.towards(g))
+	await capture("ask")
+	check(trip.mode=="listens" and scarf.STAIR.has_point(scarf.towards(g)) and not g.notes.has("scarf_berth"),"wait for a point")
+	mouse(Vector2(487,215),false)
+	check(not scarf.held and not scarf.towards(g).is_finite(),"can let go and resume")
+	mouse(scarf.cloth_box().get_center(),true)
+	pointer_move(scarf.towards(g))
+	await capture("here")
+	check(scarf.STAIR.has_point(scarf.towards(g)),"guide ends on the actual step")
+	mouse(scarf.towards(g),false)
+	await capture("coming")
+	check(trip.mode=="coming" and not scarf.towards(g).is_finite() and g.notes.has("scarf_berth"),"follow the cue with the same real gesture")
+	g.hush();g.writer.poll(true);await create_timer(.23).timeout;cleanup();await create_timer(.23).timeout
+	print("WAVE_HINT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)
