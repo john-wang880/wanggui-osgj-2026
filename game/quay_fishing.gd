@@ -29,6 +29,11 @@ var progress:=0.0
 var strain:=0.0
 var held:=false
 var resting:=false
+const SWITCH:=19.
+var on_line:=false
+var edge:=0.
+var hooked_fish:Dictionary={}
+var beat:=0.
 var words:=""
 
 func open(g)->void:
@@ -42,7 +47,8 @@ func school()->Vector2:return POOLS[cast_count%POOLS.size()]
 
 func ready(message:String)->void:
 	phase=Phase.READY;aim=school()+Vector2(34,12);cast_at=aim
-	held=false;strain=0;progress=0;age=0;words=message
+	held=false;on_line=false;strain=0;progress=0;age=0;words=message
+	hooked_fish={}
 
 func retry(message:String)->void:
 	cast_count+=1;ready(message)
@@ -52,21 +58,57 @@ func cast()->void:
 
 func hooked(g)->void:
 	held=true;phase=Phase.PLAYING;age=0;progress=.04;strain=.12
+	beat=0.
+	hooked_fish=g.fish_pen.profile(g,cast_count%POOLS.size(),cast_at.distance_to(school()))
 	words="鱼一甩尾，竿梢就沉了。它歇时收线，它跑时松手。"
 	g.play_foley(SPLASH)
 
 func running()->bool:return phase==Phase.PLAYING and fmod(age,2.55)>.92 and fmod(age,2.55)<1.96
 
+func about_to_run()->bool:
+	return phase==Phase.PLAYING and fmod(age,2.55)>.66 and fmod(age,2.55)<=.92
+
+func pay_out(x:float)->void:
+	# Measure from the last turning point rather than the initial press.
+	# A player can repeat short sweeps anywhere along the bank.
+	if held:
+		edge=maxf(x,edge)
+		if edge-x>=SWITCH:
+			held=false;edge=x
+	else:
+		edge=minf(x,edge)
+		if x-edge>=SWITCH:
+			held=true;edge=x
+
+func turn_out()->float:
+	var t:=fmod(age,2.55)
+	return smoothstep(.67,1.07,t)*(1.-smoothstep(1.74,2.05,t))
+
+func fish_below(v,p:Vector2)->void:
+	# The line follows the mouth as the fish swings around. Keep the
+	# same markings and length that will be visible in the holding pen.
+	var turn:=turn_out()
+	var bearing:float=-turn*PI+.14*sin(age*4.)
+	var size_:float=float(hooked_fish.size)*.69
+	var middle:=p-Vector2(cos(bearing),.63*sin(bearing))*size_*.44+Vector2(0,6)
+	var fish:=hooked_fish.duplicate()
+	fish.size=size_
+	v.g.fish_pen.fish_art(v,{"at":middle,"angle":bearing,"speed":73.,"fish":fish},beat,.73-.24*turn)
+	if running():
+		for i in 3:
+			rings(v,middle+Vector2((i+1)*12,i*3.),6+i*2,.62-i*.14)
+
 func float_at()->Vector2:
 	if phase==Phase.PLAYING:
-		return cast_at.lerp(GRASP+Vector2(-42,57),progress)+Vector2(sin(age*4.3)*(14 if running() else 4),sin(age*3)*2.8)
+		var turn:=turn_out()
+		return cast_at.lerp(GRASP+Vector2(-42,57),progress)+Vector2(sin(age*4.3)*(4.+turn*9.)-turn*43.,sin(age*3)*2.8-turn*8.)
 	var p:=cast_at+Vector2(sin(elapsed*1.8)*2,cos(elapsed*2.2)*2)
 	if phase==Phase.NIBBLE:p.y+=3+3*sin(age*17)
 	if phase==Phase.BITE:p.y+=8.+5.*smoothstep(0.,.18,age)
 	return p
 
 func land(g)->void:
-	phase=Phase.LANDED;held=false;age=0;g.world["quay_carp_landed"]=true
+	phase=Phase.LANDED;held=false;on_line=false;age=0;g.world["quay_carp_landed"]=true
 	g.fish_pen.landed(g,cast_count%POOLS.size(),cast_at.distance_to(school()))
 	g.fact("quay_carp");g.play_foley(SPLASH);g.persist()
 	words="鱼尾拍着石阶边的浅水。让它游，还是装进鱼篓？"
@@ -107,6 +149,7 @@ func tick(g,dt:float)->void:
 				if age>=1.8:retry("浮漂又慢慢立直了。鱼已松口，再抛一次吧。")
 			Phase.PLAYING:
 				var dart:=running()
+				beat+=step*(3.6 if dart else (2.3 if about_to_run() else 1.))
 				strain=clampf(strain+step*((.98 if dart else .14) if held else -.91),0,1)
 				progress=clampf(progress+step*((.055 if dart else .30) if held else (-.060 if dart else 0.0)),0,1)
 				if strain>=.995:retry("竿梢一轻，鱼脱了。鱼挣时松一下手，再慢慢把它领回来。")
@@ -124,11 +167,12 @@ func press(g)->void:
 
 func key(g,k:Key,down:bool)->void:
 	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:
+		on_line=false
 		if down:press(g)
 		else:held=false
 		return
 	if not down:return
-	if k in [KEY_ESCAPE,KEY_Q]:held=false;resting=false;g.screen="walk";return
+	if k in [KEY_ESCAPE,KEY_Q]:held=false;on_line=false;resting=false;g.screen="walk";return
 	if resting:resting=false;return
 	if phase==Phase.LANDED and k==KEY_R:put_away(g,false);return
 	if phase==Phase.READY:
@@ -146,21 +190,25 @@ func keep_at(p:Vector2)->bool:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if e is InputEventMouseMotion and on_line:
+		pay_out(p.x)
+		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
-	if not e.pressed:held=false;return
+	if not e.pressed:held=false;on_line=false;return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
 	if phase==Phase.LANDED:
 		if free_at(p):put_away(g,false)
 		elif keep_at(p):put_away(g,true)
 		return
-	if HAND.has_point(p):press(g)
-	elif WATER.has_point(p):
-		if phase==Phase.READY:aim=p
+	if HAND.has_point(p) or WATER.has_point(p):
+		if phase==Phase.READY and WATER.has_point(p):aim=p
 		press(g)
+		if phase==Phase.PLAYING:
+			on_line=true;edge=p.x
 
 func rest()->void:
-	held=false;resting=true
+	held=false;on_line=false;resting=true
 
 static func prop(v)->void:
 	var grip:=FOOT+Vector2(1,5)
@@ -247,6 +295,7 @@ func draw(v)->void:
 		rings(v,box.get_center()+Vector2(0,8),51,.56)
 	else:
 		var p:=float_at()
+		if phase==Phase.PLAYING:fish_below(v,p)
 		if phase==Phase.FLIGHT:p=rod_tip().lerp(cast_at,age/.46)-Vector2(0,56*sin(PI*age/.46))
 		var tip:=rod_tip()
 		var slack:=0.0 if held else 14.0
@@ -256,8 +305,6 @@ func draw(v)->void:
 		else:
 			red_tip(v,p)
 			rings(v,p,6+fmod(elapsed*19,17),.65 if phase in [Phase.NIBBLE,Phase.PLAYING] else .28)
-		if running():
-			for i in 3:rings(v,p+Vector2(-8-i*13,3+i*2),6+i*2,.61-i*.14)
 	Quay.mist(v)
 	Quay.heading(v,"西渡 · 石阶垂钓",EXIT,"收竿",hover)
 	guide(v)
@@ -276,9 +323,22 @@ func guide(v)->void:
 		Phase.BITE:
 			line="红尖沉下去了！";hand="提竿";help="点水面或按 E 提竿";tint=Quay.GOLD
 		Phase.PLAYING:
-			hand="按住收线";help="握住鼠标左键或 E 收线，松开就放线。"
-			if strain>.70:line="竹竿弯得快贴水了，松一松！";tint=Quay.GOLD
-			elif running():line="水纹突然散开，鱼在发力。"
+			hand="按住收线"
+			help="按住收线，松开放线　　也能按住左右拖"
+			if on_line:
+				hand="正在收线" if held else "正在放线"
+				help="按住不松手　　← 往水里送线　　→ 往石阶收线"
+			if strain>.70 and held:
+				line="竹竿快贴水了，松一松！";tint=Quay.GOLD
+			elif about_to_run():
+				line="尾巴绷紧了，准备放线。"
+			elif running():
+				line="鱼往深水里冲了，快放线！" if held else "让它游一会儿，等水纹散了再收。"
+				tint=Quay.GOLD if held else Quay.BLUE
+			elif not held:
+				line="鱼歇下来了。往石阶这边收。";tint=Quay.BLUE
+			elif age>1.96:
+				line="再靠近一点，轻轻把它领到浅水里。"
 		Phase.LANDED:
 			hand="放进鱼篓";help="点鱼放回河里，点竹篓把它带走。"
 			if full:

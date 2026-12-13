@@ -34,10 +34,14 @@ var ripple:=Vector2.ZERO
 var ripple_age:=2.
 var words:=""
 
-static func landed(g,pool:int,offset:float)->void:
+static func profile(g,pool:int,offset:float)->Dictionary:
 	var id:=int(g.world.get("west_carp_count",0))+1
-	g.world["west_carp_count"]=id
-	g.world["west_carp_live"]={"id":id,"kind":posmod(id+pool-1,3),"size":86+posmod(id*23+roundi(offset),40)}
+	return {"id":id,"kind":posmod(id+pool-1,3),"size":86+posmod(id*23+roundi(offset),40)}
+
+static func landed(g,pool:int,offset:float)->void:
+	var fish:=profile(g,pool,offset)
+	g.world["west_carp_count"]=fish.id
+	g.world["west_carp_live"]=fish
 
 static func basket(g)->Dictionary:
 	return g.world.get("west_carp_creel",{"id":0,"kind":2,"size":99})
@@ -179,11 +183,14 @@ static func prop(v)->void:
 			v.draw_line(x,x+Vector2(3,5),Color("#806f49aa"),.9,true)
 		v.draw_line(a+Vector2(0,5),a-Vector2(1,4),Color("#745b37"),2.6,true)
 
-func fish_art(v,s:Dictionary,clock:=age)->void:
+func fish_art(v,s:Dictionary,clock:=age,immersion:=0.)->void:
 	var f:Dictionary=s.fish;var length:=float(f.size);var h:=length*FISH.get_height()/FISH.get_width()
 	var at:Vector2=s.at;var angle:=float(s.angle)+PI
 	var wobble:float=clock*(3.8+s.speed*.022)+int(f.id)
 	var tint:Color=TINT[int(f.kind)]
+	if immersion>0.:
+		tint=tint.lerp(Color("#52786152"),immersion)
+		h*=1.-immersion*.24
 	v.draw_set_transform(at+Vector2(4,7),angle)
 	v.draw_texture_rect(FISH,Rect2(-length*.49,-h*.47,length*.98,h*.95),false,Color("#183c393a"))
 	v.draw_set_transform(at,angle)
@@ -198,9 +205,9 @@ func fish_art(v,s:Dictionary,clock:=age)->void:
 		1:
 			for mark in [-.17,-.07,.02]:
 				var x:float=length*mark
-				v.draw_polyline(PackedVector2Array([Vector2(x-2,-h*.21),Vector2(x+1,-h*.04),Vector2(x,h*.14)]),Color("#273c35a3"),2.,true)
+				v.draw_polyline(PackedVector2Array([Vector2(x-2,-h*.21),Vector2(x+1,-h*.04),Vector2(x,h*.14)]),Color("#273c35a3")*Color(1.,1.,1.,1.-immersion),2.,true)
 		2:
-			v.draw_polyline(PackedVector2Array([Vector2(-length*.26,.3),Vector2(-length*.09,-1.4),Vector2(length*.09,-.6)]),Color("#e5e6c7bd"),2.4,true)
+			v.draw_polyline(PackedVector2Array([Vector2(-length*.26,.3),Vector2(-length*.09,-1.4),Vector2(length*.09,-.6)]),Color("#e5e6c7bd")*Color(1.,1.,1.,1.-immersion),2.4,true)
 	v.draw_set_transform(Vector2.ZERO)
 
 func rice(v,p:Vector2)->void:
