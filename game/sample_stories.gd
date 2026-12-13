@@ -64,8 +64,14 @@ const VARIANTS:={
 	"carp_knot":{"slot":"net_shadow","title":"漏网的鱼","turn":"漏网的鱼","back":"换到解鱼结"}
 }
 
+static func double_page(i:int)->bool:
+	return i>=0 and i<SEEDS.size() and VARIANTS.has(SEEDS[i])
+
 static func has_other(g)->bool:
-	return g.focus>=0 and g.focus<SEEDS.size() and VARIANTS.has(SEEDS[g.focus])
+	return double_page(g.focus)
+
+static func corner(pos:Vector2)->Rect2:
+	return Rect2(pos+Vector2(193,6),Vector2(32,38))
 
 static func other(g,i:int)->bool:
 	return i>=0 and i<SEEDS.size() and g.sample_turns.has(SEEDS[i])
@@ -87,11 +93,14 @@ static func change_start(g)->void:
 	if g.sample_turns.has(seed):g.sample_turns.erase(seed)
 	else:g.sample_turns[seed]=true
 	g.sample_error=""
-	g.sample_saves[g.focus]=has_slot(slot(g.main_save_path,g.focus,other(g,g.focus)))
+	var front:bool=g.sample_saves[g.focus]
+	g.sample_saves[g.focus]=g.sample_backs[g.focus]
+	g.sample_backs[g.focus]=front
 	g.renderer.queue_redraw()
 
 static func browse(g) -> void:
 	g.sample_turns.clear()
+	g.sample_backs.clear()
 	g.sample_error = ""
 	g.screen = "samples"
 	g.focus = 0
@@ -99,6 +108,7 @@ static func browse(g) -> void:
 	g.sample_saves.clear()
 	for i in SEEDS.size():
 		g.sample_saves.append(has_slot(slot(g.main_save_path,i)))
+		if double_page(i):g.sample_backs[i]=has_slot(slot(g.main_save_path,i,true))
 
 static func has_slot(path: String) -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak")
@@ -228,6 +238,15 @@ static func flip_click(g,at:Vector2,button:int)->bool:
 	elif button==MOUSE_BUTTON_LEFT and BACK.has_point(at):open(g,SEEDS.size())
 	elif button==MOUSE_BUTTON_LEFT and NEXT.has_point(at):turn(g,1)
 	elif button==MOUSE_BUTTON_LEFT and PREVIOUS.has_point(at):turn(g,-1)
+	elif button==MOUSE_BUTTON_LEFT:
+		var box:Rect2=g.renderer.front_menu_box()
+		var first:=page_at(g.focus)*PAGE_SIZE
+		for i in range(first,mini(first+PAGE_SIZE,SEEDS.size())):
+			if double_page(i) and corner(box.position+Vector2(0,(i-first)*box.size.y)).has_point(at):
+				g.focus=i
+				change_start(g)
+				return true
+		return false
 	else:return false
 	return true
 

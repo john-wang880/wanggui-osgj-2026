@@ -93,6 +93,25 @@ static func scenery(v, chapter: Array) -> void:
 	Ink.mist(v, Rect2(244,304,716,108), Color(SHADE,0), Color(SHADE,.68))
 	Ink.mist(v, Rect2(244,412,716,128), Color(SHADE,.68), Color(SHADE,0))
 
+# On a two-sided leaf, the little sheet belongs to the *other* story.
+# Its wick can be lit even when the face-up story has not been visited.
+static func corner(v,g,i:int,pos:Vector2,hot:bool)->void:
+	var p:Vector2=g.Samples.corner(pos).get_center()
+	var paper:=AMBER if hot else SILVER
+	var glow:bool=g.sample_backs.get(i,false)
+	if glow:paper=AMBER
+	v.draw_set_transform(p,-.15 if not g.Samples.other(g,i) else .15)
+	v.draw_rect(Rect2(-10,-8,15,19),Color("#091b20"))
+	v.draw_rect(Rect2(-10,-8,15,19),Color(paper,.68),false,1.)
+	v.draw_rect(Rect2(-6,-12,16,20),DEEP)
+	v.draw_rect(Rect2(-6,-12,16,20),paper,false,1.25)
+	if not glow:
+		v.draw_line(Vector2(-3,-6),Vector2(6,-6),paper,1.,true)
+		v.draw_line(Vector2(-3,-2),Vector2(3,-2),paper,1.,true)
+		v.draw_colored_polygon(PackedVector2Array([Vector2(4,8),Vector2(10,2),Vector2(10,8)]),paper)
+	v.draw_set_transform(Vector2.ZERO)
+	if glow:v.wick_cursor(p+Vector2(2,-1))
+
 static func row(v, g, i: int, pos: Vector2) -> void:
 	var hot: bool = i == g.focus
 	if hot:
@@ -101,6 +120,7 @@ static func row(v, g, i: int, pos: Vector2) -> void:
 	else:
 		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,Color("#a5c2b7"))
 	v.label_text(pos+Vector2(45,32),g.Samples.title(g,i),21 if hot else 18, AMBER if hot else RICE,true)
+	if g.Samples.double_page(i):corner(v,g,i,pos,hot)
 	if g.sample_saves[i]:
 		v.wick_cursor(pos+Vector2(233,24))
 
@@ -111,7 +131,7 @@ static func index_page(v, g) -> void:
 	var last: int = book.page_at(book.SEEDS.size()-1)
 	v.label_text(Vector2(36,59),"水街片段",36,RICE,true)
 	v.label_text(Vector2(39,88),"各段单独存档",15,SILVER)
-	if g.sample_saves.has(true):
+	if g.sample_saves.has(true) or g.sample_backs.values().has(true):
 		v.wick_cursor(Vector2(177,82))
 		v.label_text(Vector2(193,88),"可续玩",15,AMBER)
 	v.draw_line(Vector2(39,100),Vector2(265,100),RULE,1)

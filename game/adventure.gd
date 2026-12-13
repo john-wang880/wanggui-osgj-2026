@@ -183,6 +183,7 @@ var main_save_path:=""
 var sample_index:=-1
 var sample_replay:=false
 var sample_turns:={}
+var sample_backs:={}
 var sample_error:=""
 var sample_saves: Array[bool] = []
 const Samples=preload("res://sample_stories.gd")
