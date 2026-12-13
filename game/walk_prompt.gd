@@ -44,7 +44,7 @@ func reset() -> void:
 	holding = false
 
 func active_spot(g) -> Dictionary:
-	if g.scene_walk.taking_yoke or not g.scene_walk.pin_id.is_empty():return {}
+	if g.scene_walk.taking_yoke or g.chestnuts.returning(g) or not g.scene_walk.pin_id.is_empty():return {}
 	if g.screen != "walk" or g.punt.aboard(g) or g.minimap.expanded or g.handoff.dragging or g.bowl_setting.dragging_bowl(): return {}
 	var b: Dictionary = g.closest()
 	if b.is_empty() or g.greeting.reply.opened or (b.id == g.hoop.ID and g.hoop.upright): return {}
@@ -64,7 +64,7 @@ func first_question(g) -> bool:
 		and g.local_spots.has("mother") and g.mother_walk.location=="" and not g.notes.has("departure")
 
 func layout(v,g,b: Dictionary) -> Array:
-	if g.scene_walk.taking_yoke or not g.scene_walk.pin_id.is_empty():return []
+	if g.scene_walk.taking_yoke or g.chestnuts.returning(g) or not g.scene_walk.pin_id.is_empty():return []
 	var rows := []
 	if b.is_empty():
 		if first_question(g):

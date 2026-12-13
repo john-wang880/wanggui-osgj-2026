@@ -2372,6 +2372,9 @@ func _input(e:InputEvent)->void:
 			if k in [KEY_E,KEY_SPACE,KEY_ENTER]:punt.action(self)
 			elif k==KEY_R:punt.brake()
 			return
+		if (k in [KEY_E,KEY_T] and chestnuts.returning(self)) or (k==KEY_T and chestnuts.can_return(self)):
+			chestnuts.turn_back(self)
+			return
 		if scene_walk.taking_yoke and k in [KEY_E,KEY_T]:
 			scene_walk.stop()
 			alert("停一停，担子还在肩上。",1.4)

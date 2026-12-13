@@ -8,6 +8,7 @@ static var BENCH: Texture2D:
 const SHADOW:=preload("res://assets/foot_shadow.tres")
 const START:=Vector2(210,597)
 const RACK:=Vector2(462,641)
+const AGAIN:=Rect2(759,310,180,35)
 const BUTTON:=Rect2(759,352,180,35)
 const WALK:=Rect2(562,478,186,46)
 const LIFT:=Rect2(760,479,173,43)
@@ -186,7 +187,9 @@ func motion(g,delta:Vector2,dt:float)->void:
 	if bag.has("loose"):
 		if airborne>0.:
 			airborne=maxf(0.,airborne-dt)
-			if airborne<=0.:g.play_foley(preload("res://assets/tea_wood_tap.wav"))
+			if airborne<=0.:
+				g.play_foley(preload("res://assets/tea_wood_tap.wav"))
+				g.renderer.queue_redraw()
 		else:recover(g,bag,delta)
 		return
 	if travel<40 or grace>0. or delta.is_zero_approx():return
@@ -395,8 +398,30 @@ func draw(v,g)->void:
 	if drag_side>=0:raised(v,drag_at-Vector2(0,13),-.14)
 	elif flying>=0:raised(v,flying_at(bag),sin(elapsed/span*PI)*.45*(1 if flying else -1))
 
+func returning(g)->bool:
+	return g.scene_walk.spot_id=="loose_caltrop" and carrying(g)
+
+func can_return(g)->bool:
+	if not g.local_spots.has("loose_caltrop") or not carrying(g) or airborne>0.:return false
+	if g.screen!="walk" or g.minimap.expanded or g.hold or g.greeting.reply.opened:return false
+	if g.fish_pen.trail.swimming(g) or g.bamboo_inlet.offer(g) or g.market_lock.offer(g):return false
+	return g.hero.distance_squared_to(g.local_spots.loose_caltrop.p)>=g.REACH_SQUARED
+
+func turn_back(g)->void:
+	if returning(g):
+		g.scene_walk.stop()
+		g.alert("停一停，担子还在肩上。",1.4)
+	elif can_return(g):
+		g.scene_walk.visit(g,"loose_caltrop")
+		g.notice_time=0.
+	g.renderer.queue_redraw()
+
 func hud(v,g)->void:
 	if not carrying(g):return
 	var give:=at_quay(g)
+	var back:=returning(g)
+	if back or can_return(g):
+		Ink.wash(v,AGAIN.get_center(),Vector2(142,37),.95)
+		Ink.action(v,AGAIN,"T","先停下" if back else "回去拣红菱",false,GOLD)
 	Ink.wash(v,BUTTON.get_center(),Vector2(142,38),.95)
 	Ink.action(v,BUTTON,"J",("送给沈娘" if g.local_spots.has("boatwoman") else "放在借用台边") if give else "歇肩，调一调担",give,GOLD if give else PAPER)
