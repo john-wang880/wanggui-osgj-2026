@@ -1,5 +1,9 @@
 extends RefCounted
 
+const Ink:=preload("res://glance_ink.gd")
+const Mist:=preload("res://town_chart_art.gd")
+const Shed:=preload("res://net_shed_ink.gd")
+
 static var WATCH:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_close_watch.webp")
 static var SNIFF:Texture2D:
@@ -96,7 +100,13 @@ func tick(g,delta:float)->void:
 	var before:=hand
 	if not held.is_empty():
 		hand=(hand+motion*122*dt).clamp(LIMITS.position,LIMITS.end);target=hand
-	else:hand=hand.move_toward(target,dt*410)
+	else:
+		# A browser can deliver the entire short cheek stroke in one event.
+		# Once invited, glide along the cheek at the same pace as the keys.
+		# An abrupt reach past it must still let the cat pull away.
+		var stroke:=target-contact
+		var gentle:=state=="touch" and stroke.x>=-72. and stroke.x<=6. and absf(stroke.y)<28.
+		hand=hand.move_toward(target,dt*(122. if gentle else 410.))
 	var speed:=before.distance_to(hand)/dt
 	var gap:=hand-nose()
 	match state:
@@ -161,7 +171,14 @@ func draw(v,g)->void:
 	if sleeve.end.x<960:
 		v.draw_texture_rect_region(HAND,Rect2(sleeve.end.x-1,sleeve.position.y,961-sleeve.end.x,size.y),Rect2(HAND.get_width()-38,0,38,HAND.get_height()))
 	v.draw_texture_rect(HAND,sleeve,false)
-	v.draw_rect(Rect2(0,469,960,71),Color("#29392e"))
-	v.label_text(Vector2(33,498),line(),19,Color("#f5ead0"))
-	v.label_text(Vector2(34,526),"移动鼠标或按方向键伸手",15,Color("#c1c9b5"))
-	v.label_text(BACK.position+Vector2(15,30),"Esc　退回" if previous_screen=="cat_stool" else "Esc　起身",17,Color("#f5ead0"))
+	Mist.mist(v,Rect2(0,385,960,105),Color(Shed.NIGHT,0),Color(Shed.NIGHT,.95))
+	Mist.mist(v,Rect2(0,490,960,50),Color(Shed.NIGHT,.95),Color("#08181b"))
+	Ink.drop(v,Vector2(27,470),Shed.GOLD,5.)
+	v.label_text(Vector2(43,478),line(),20,Shed.CREAM,true)
+	var help:="移动鼠标或按方向键伸手"
+	if state=="touch":help="慢慢往左抚一下　·　停住等它蹭过来"
+	elif state=="sniff":help="别急，让它闻一闻"
+	elif state=="content":help="把手收回来，等它再看你"
+	if paused:help="移动指尖，接着陪橘子玩"
+	v.label_text(Vector2(42,517),help,16,Shed.GOLD,true)
+	Ink.action(v,BACK,"Esc","退回" if previous_screen=="cat_stool" else "起身",false,Shed.CREAM)
