@@ -7,7 +7,10 @@ static var COVER:Texture2D:
 const RATTLE:=preload("res://assets/bamboo_lid.wav")
 const SLIDE:=preload("res://assets/wood_slide.wav")
 const RIM:=Vector2(473,158)
-const TABLE:=Vector2(30,240)
+const TABLE:=Vector2(58,240)
+const DISH:=Rect2(335,112,280,108)
+const Sight:=preload("res://steamer_sight.gd")
+var hover:=Vector2.INF
 const LID_SIZE:=Vector2(431,183)
 const FIREBOX:=Rect2(367,337,224,105)
 const EXIT:=Rect2(817,18,115,35)
@@ -37,6 +40,7 @@ func open(g)->void:
 	cover=clampf(float(draft.get("cover",0)),0,1)
 	heat=clampf(float(draft.get("heat",.2)),0,1)
 	cooked=clampf(float(draft.get("cooked",0)),0,1)
+	hover=Vector2.INF
 	clock=0;save_clock=0;rattle_wait=0;dragging=false;fan=false;resting=false;words=""
 	g.moving=false;g.screen="carp_steamer";keep(g)
 
@@ -97,7 +101,11 @@ func key(g,k:Key,down:bool)->void:
 			else:fan=true;words=""
 		KEY_F:finish(g)
 
+func lid()->Rect2:
+	return Rect2(center()-LID_SIZE*.5,LID_SIZE)
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	hover=p
 	if e is InputEventMouseMotion:
 		if dragging:set_cover(g,(p.x-grip_x-TABLE.x)/(RIM.x-TABLE.x))
 		return
@@ -109,9 +117,11 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
 	if ACTION.has_point(p):
-		key(g,KEY_E,true)
+		if cooked>=1. and cover>.23:set_cover(g,0.)
+		else:key(g,KEY_E,true)
+	elif DISH.has_point(p) and cooked>=1. and cover<=.23:finish(g)
 	elif FIREBOX.has_point(p) and cooked<1:fan=true;words=""
-	elif Rect2(center()-LID_SIZE*.5,LID_SIZE).has_point(p):
+	elif lid().has_point(p):
 		dragging=true;grip_x=p.x-center().x
 
 func steam(v)->void:
@@ -125,32 +135,26 @@ func steam(v)->void:
 		for j in 9:
 			var t:=j/8.0
 			path.append(p+Vector2(10*sin(t*4+phase*5+i),-24*t))
-		var alpha:=sin(PI*phase)*strength
-		v.draw_polyline(path,Color(.98,.95,.86,alpha*.14),9,true)
-		v.draw_polyline(path,Color(.99,.97,.88,alpha*.33),3.3,true)
+		var alpha:=sin(PI*phase)*minf(1.,strength*1.25)
+		v.draw_polyline(path,Color(.99,.97,.9,alpha*.23),10,true)
+		v.draw_polyline(path,Color(1.,.99,.96,alpha*.46),3.5,true)
 
 func caption()->String:
-	if resting:return "炉火先歇着。点一下，再接着照看。"
+	if resting:return "炉火先歇着。"
 	if words!="":return words
-	if cooked>=1:return "娘闻见葱姜香了。揭开笼盖，端出那盘银鲫。"
+	if cooked>=1:return "娘闻见葱姜香了。揭开笼盖，端出那盘银鲫。" if cover>.23 else "一尾蒸鲫，趁热端给娘。"
 	if heat>.85:return "笼盖笃笃跳。松开扇火的手，等汽细一点。"
 	if cover<.6:return "热汽从空处散了。捏着竹盖耳，把盖子挪上笼口。"
 	if heat<.49:return "笼沿还安静着。扇一扇灶口，等白汽冒出来。"
 	return "葱香透出来了。让这缕细汽再走一会儿。" if cooked>.5 else "白汽从笼沿慢慢钻出来了。照这个火候蒸。"
 
 func draw(v)->void:
-	v.draw_texture_rect(KITCHEN,Rect2(0,-16,960,480),false)
-	var ember:=Vector2(475,376)
-	for i in 5:
-		var p:=ember+Vector2(i*7-14,3*sin(i*4))
-		var height:=(6+heat*19)*(1+.15*sin(clock*14+i))
-		v.draw_colored_polygon(PackedVector2Array([p+Vector2(-4,6),p+Vector2(-4,-height*.4),p+Vector2(3*sin(clock*9+i),-height),p+Vector2(4,2)]),Color(.96,.49,.13,.2+heat*.45))
-	var lid:=Rect2(center()-LID_SIZE*.5,LID_SIZE)
-	v.draw_texture_rect(COVER,Rect2(lid.position+Vector2(2,5),lid.size),false,Color("#382c2147"))
-	v.draw_texture_rect(COVER,lid,false);steam(v)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,350,63),false);v.label_text(Vector2(28,43),"阿澄家 · 灶上蒸鱼",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#293f38ed"));v.center(EXIT.get_center()+Vector2(0,6),"歇一会  Esc",15,v.CREAM)
-	v.rect(0,450,960,90,Color("#2b4038"))
-	v.label_text(Vector2(28,481),caption(),17,v.CREAM)
-	v.label_text(Vector2(28,516),"拖笼盖或用 ← → 挪盖　·　按住灶口扇火，松手歇火",14,v.DIM)
-	v.draw_rect(ACTION,Color("#e4ca9a"));v.center(ACTION.get_center()+Vector2(0,6),"端到桌边  E" if cooked>=1 else "按住扇火  E",16,Color("#2c3b31"))
+	var plate:=KITCHEN
+	v.draw_texture_rect_region(plate,Rect2(0,-16,960,420),Rect2(0,0,1440,630))
+	v.draw_texture_rect_region(plate,Rect2(0,404,960,136),Rect2(0,630,1440,90))
+	Sight.fire(v,self)
+	var box:=lid()
+	v.draw_texture_rect(COVER,Rect2(box.position+Vector2(2,5),box.size),false,Color("#382c2147"))
+	v.draw_texture_rect(COVER,box,false)
+	steam(v)
+	Sight.draw(v,self)
