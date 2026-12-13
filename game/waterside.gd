@@ -161,6 +161,7 @@ func landing_motion()->void:
 		var box:Rect2=g.landing.float_box(g)
 		if g.screen=="bank_hook":box.position+=g.bank_hook.tray_shift(g)
 		g.landing.street_tray(self,g,box)
+		if g.greeting.reply.Eddy.visible(g):g.greeting.reply.Eddy.draw(self,box,g.age)
 	if not w.lamp or w.get("landing_branch_free",false):
 		var twig:Vector2=g.bank_hook.twig(g)
 		timber(twig-Vector2(9,0),twig+Vector2(15,-3),3)

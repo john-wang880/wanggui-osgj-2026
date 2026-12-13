@@ -2,6 +2,7 @@ extends RefCounted
 
 const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
+const Eddy:=preload("res://caltrop_eddy.gd")
 const LEAF_LINE := "瞧，菱叶绕着桩打转。底下挂着什么？"
 const WATER_LINE := "水打着转儿，把什么抵在桩边了？"
 const HOOK_LINE := "上头差一截。底下那级还露着。"
@@ -77,6 +78,8 @@ func say_box(v,g)->Rect2:
 func focus_at(g,action:String)->Vector2:
 	var id:String=SPOTS[action]
 	if not g.local_spots.has(id):return Vector2.INF
+	if action=="look" and g.greeting.words==LEAF_LINE:
+		return (g.landing.float_box(g).get_center()-g.cam)*g.zoom_factor
 	var spot:Dictionary=g.local_spots[id]
 	var at:Vector2=(g.renderer.focus_point(spot)-g.cam)*g.zoom_factor
 	if spot.person:at.y-=50.
@@ -124,6 +127,7 @@ func pick_at(g,options:Array,p:Vector2)->int:
 		if line_box(box,i).has_point(p):return i
 	for i in options.size():
 		var action:String=options[i]
+		if action=="look" and Eddy.touched(g,p):return i
 		var at:=stamp(g,action)
 		if not at.is_finite():continue
 		if p.distance_to(at)<=20.:return i
@@ -283,6 +287,8 @@ func input(g,e:InputEvent)->bool:
 		return true
 	if say_box(g.renderer,g).has_point(p):
 		toggle(g);return true
+	if not opened and Eddy.touched(g,p):
+		choose(g,"look");return true
 	if opened:
 		var index:=pick_at(g,options,p)
 		if index>=0:choose(g,options[index])
