@@ -20,6 +20,24 @@ static func marks(v,s,route:String,n:int) -> void:
 			v.draw_arc(at,8.,0.,TAU,24,tint,1.,true)
 			v.center(at+Vector2(0,4),str(i+1),11,tint,true)
 
+static func tab(v,s,door:bool,label:String) -> void:
+	var box:Rect2=s.THRESHOLD
+	var paper:=Color("#183834") if door else Color("#66362a")
+	var line:=Color("#e7c77c")
+	v.draw_texture_rect(s.PAPER,Rect2(box.position+Vector2(2,4),box.size),false,Color("#2217089f"))
+	v.draw_texture_rect(s.PAPER,box,false,paper)
+	var at:=box.position+Vector2(25,19)
+	if door:
+		v.draw_arc(at,11,0.,TAU,28,line,1.3,true)
+		v.center(at+Vector2(0,5),"O",14,GOLD,true)
+	else:
+		v.draw_arc(at,7,0.,TAU,20,line,1.2,true)
+		for i in [-1.,1.]:
+			v.draw_line(at+Vector2(i*4,0),at+Vector2(i*12,0),line,1.3,true)
+			v.draw_line(at+Vector2(0,i*4),at+Vector2(0,i*12),line,1.3,true)
+	v.center(at+Vector2(55,6),label,16,SILK,true)
+	for y in [-7,7]:Ink.drop(v,box.get_center()+Vector2(55,y),line,2.8)
+
 static func card(v,g,s,comparing:bool) -> void:
 	v.draw_set_transform(s.drawn_offset)
 	if not s.opened(g):
@@ -46,17 +64,18 @@ static func card(v,g,s,comparing:bool) -> void:
 		v.draw_line(a-Vector2(18,0),a-Vector2(0,18),Color("#8b653e"),1,true)
 	else:
 		var id:int=s.current(g)
-		s.vignette(v,id,s.Match.PICTURE)
+		# When comparing several landmarks, the page arrows flank the ink.
+		var turns:bool=comparing and s.selected>=0 and s.nearby(g).size()>1
+		var picture:Rect2=Rect2(743,174,160,95) if turns else s.Match.PICTURE
+		s.vignette(v,id,picture)
 		var door:String=s.doorway(g) if not comparing else ""
 		v.center(Vector2(823,293),s.clue(g,id),15,s.PEN,true)
 		if door!="":
 			var label:="去水街" if door=="exit" else "进茶铺"
 			if g.scene_walk.slip_door:label="停下"
-			v.draw_texture_rect(s.PAPER,s.THRESHOLD.grow(-3),false,DEEP)
-			Ink.action(v,s.THRESHOLD.grow(-4),"O",label,false,GOLD)
-		elif not comparing and g.room==s.ROOMS[id]:
-			v.draw_texture_rect(s.PAPER,Rect2(859,249,72,25),false,Color("#1a3b39f3"))
-			v.center(Vector2(895,266),"拖到景里",14,SILK)
+			tab(v,s,true,label)
+		elif not comparing and s.drag_tab(g):
+			tab(v,s,false,"拖到景里")
 		var text := "E  认这一处" if comparing else "L  举笺对照"
 		if comparing and s.selected>=0:
 			if g.hero.distance_to(s.GROUND[s.selected])>s.REACH:text="E  走近对照"

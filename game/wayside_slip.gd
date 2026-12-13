@@ -24,7 +24,7 @@ var prints:=preload("res://wayside_print.gd").new()
 const CARD:=Rect2(702,131,241,212)
 const TAB:=Rect2(837,145,105,28)
 const PAGE:=[Rect2(704,194,36,55),Rect2(905,194,36,55)]
-const THRESHOLD:=Rect2(801,231,130,43)
+const THRESHOLD:=Rect2(715,97,138,38)
 const COMPARE:=Rect2(715,305,113,35)
 const FOLD:=Rect2(838,305,94,35)
 var drawn_offset:=Vector2.ZERO
@@ -150,6 +150,9 @@ func paper_offset(g)->Vector2:
 			var target:=Rect2((LOOK[id].position-g.cam)*g.zoom_factor,LOOK[id].size*g.zoom_factor)
 			obscures=obscures or CARD.grow(15).intersects(target)
 	if obscures:return Vector2(-684,98 if g.Sketch.pocket_kind(g)>=0 else 0)
+	# An untracked pencil mark keeps the minimap open above the door tag.
+	if n<3 and g.minimap.cached_open and doorway(g)!="":
+		return Vector2(0,maxf(0.,g.minimap.position.y+g.minimap.SIZE.y+6.-THRESHOLD.position.y))
 	return Vector2.ZERO
 
 func clue(g,id:int)->String:
@@ -169,6 +172,10 @@ func doorway(g)->String:
 	if g.room in ["home","tea"]:return "exit"
 	if g.room=="street" and ROOMS[id]=="tea":return "tea"
 	return ""
+
+func drag_tab(g)->bool:
+	var id:=current(g)
+	return opened(g) and id>=0 and g.room==ROOMS[id] and not g.minimap.cached_open
 
 func walk_door(g,id:String)->void:
 	if g.scene_walk.slip_door:
@@ -194,6 +201,9 @@ func input(g,e:InputEvent)->bool:
 			var door:=doorway(g)
 			if door!="":
 				walk_door(g,door)
+				return true
+			if drag_tab(g):
+				matching.begin(self,g,at)
 				return true
 		if opened(g) and current(g)>=0 and Match.PICTURE.has_point(paper_at) and not comparing:
 			matching.begin(self,g,at)
