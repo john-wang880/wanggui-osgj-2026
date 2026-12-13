@@ -29,6 +29,7 @@ const LIGHT := Color("#ffe0a1")
 const SOFT := Color("#bed1c8")
 const RULE := Color("#b8ccb75a")
 const TASKS := [
+	"cup:mend",
 	"tofu:give",
 	"fog:begin",
 	"scoop:give",
@@ -46,6 +47,7 @@ const FOLDS := {
 	"thread_join":["boatwoman","ring:ask"],"hook_join":["boatwoman","ring:ask"],
 	"owner":["mother","motherlamp"],"plank":["mother","tell_bridge_test"],
 	"piling_lines_fit":["boatwoman","lines:owner"],
+	"cup_together":["teaman","cup:mend"],
 	"moon_cup":["teaman","cup_witness"],
 	"wooden_carp":["mother","fold:fish"],"moon_hare":["teaman","fold:moon"],
 	"ran_with_egret":["mother","fold:egret"],

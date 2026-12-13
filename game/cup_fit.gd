@@ -234,7 +234,10 @@ func draw(v,g)->void:
 	Ink.heading(v,"一盏星河" if whole else "合盏",Vector2(480,49),MILK)
 	if whole:
 		both(v,CENTER,ZOOM)
-		v.label_text(Vector2(54,497),"断口合上了。燕子在盏沿飞，星星落在盏心。",19,MILK,true)
+		g.cup_mend.show_pins(v,g,CENTER,ZOOM)
+		var words:="断口合上了。把「一盏星河」带去问茶伯，看看能不能锔好。"
+		if g.notes.has(g.cup_mend.NOTE):words="燕子在盏沿飞，星星落在盏心。"
+		v.label_text(Vector2(54,497),words,19,MILK,true)
 	else:
 		shard(v,1,CENTER,0.,ZOOM,fits())
 		shard(v,0,piece,turns*PI/2.,ZOOM,held or on_piece(hover))

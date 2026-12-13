@@ -165,7 +165,7 @@ func covered() -> bool:
 			return true
 		"ferry_tickets", "witness_chart", "piling_rubbing", "stone_skip", "duck_course":
 			return true
-		"bank_hook", "landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench", "ring_fit":
+		"bank_hook", "landing_lamp", "net_haul", "lamp_marks", "lamp_fiber", "wick_glass", "lamp_bench", "ring_fit", "cup_mend":
 			return true
 		"bridge_listen", "rail_sieve", "scoop_seam", "float_sketchbook", "live_fish_pen", "eaves_garden", "balsam_pod", "eaves_note":
 			return true

@@ -115,6 +115,7 @@ const ENTRIES={
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
 	"sail_reeds":["满船是雪","随风捎来","marsh","reeds","芦湾北堤"],
+	"cup_mended":["三枚铜钉","亲手锔好","tea","teaman","桥东茶铺"],
 	"cup_together":["一盏星河","亲手拼过","tea","teaman","桥东茶铺"],
 	"cup_mate":["茶盘下的半只盏","茶伯取出来的","tea","teaman","桥东茶铺"],
 	"moon_cup":["水底半轮月","从三岔水捞起","west","boatwoman","西渡红桩"],

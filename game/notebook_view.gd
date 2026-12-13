@@ -50,10 +50,12 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
-	if id in ["cup_mate","cup_together"]:
+	if id in ["cup_mate","cup_together","cup_mended"]:
 		draw_texture_rect_region(g.stub.DESK,card,Rect2(g.stub.DESK.get_size()*.44,card.size*1.8))
 		if id=="cup_mate":g.journal_leaf.cup.shard(self,1,card.get_center()+Vector2(0,33),.15,1.2)
-		else:g.journal_leaf.cup.both(self,card.get_center(),.67)
+		else:
+			g.journal_leaf.cup.both(self,card.get_center(),.67)
+			if id=="cup_mended":g.cup_mend.show_pins(self,g,card.get_center(),.67)
 		return
 	if id=="moon_cup":
 		g.skiff.sight.page(self,g.skiff,card)

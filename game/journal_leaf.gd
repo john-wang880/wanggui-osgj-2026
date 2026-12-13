@@ -55,7 +55,7 @@ func actions(g) -> Array:
 	if g.piling.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   展开拓片"))
 	elif g.testimony.entry(g): out.append(action(g.testimony.BOOK,KEY_B,"B   摊开见闻图"))
 	var album: Rect2 = g.fieldbook.ALBUM_BUTTON
-	if id==cup.NOTE:out.append(action(album,KEY_V,"V   看青瓷盏"))
+	if id in [cup.NOTE,g.cup_mend.NOTE]:out.append(action(album,KEY_V,"V   看青瓷盏"))
 	elif g.petal_press.entry(g):out.append(action(album,KEY_V,"V   看花瓣鱼" if g.world.get("petal_ink",false) else "V   摆一尾鱼"))
 	elif g.float_sketchbook.journal(g):out.append(action(album,KEY_V,"V   摊开行水画"))
 	elif g.family_letter.journal_entry(g):out.append(action(album,KEY_V,"V   平安家书"))
@@ -205,7 +205,7 @@ func record(v,g) -> void:
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
 	if echo.entry(g):echo.draw(v)
 	var person: String = g.Conversation.fold_recipient(id)
-	if not person.is_empty() and not can_ask(g,id) and not (id=="moon_cup" and g.notes.has("cup_mate")):
+	if not person.is_empty() and not can_ask(g,id) and not Fold.answered(g,id):
 		var prompt := "折角留好了，带去问" if id==g.folded_note else "折起这一页，可以问"
 		v.journal_label(Vector2(344,363),prompt+person,15,RUST,true)
 	rule(v,344,425,486)

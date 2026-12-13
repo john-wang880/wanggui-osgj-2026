@@ -34,6 +34,7 @@ var west_catch:=preload("res://west_catch.gd").new()
 var tea_sight:=preload("res://tea_sight.gd").new()
 var window_knock:=preload("res://window_knock.gd").new()
 var bridge_trial:=preload("res://bridge_trial.gd").new()
+var cup_mend:=preload("res://cup_mend.gd").new()
 var ring_fit := preload("res://ring_fit.gd").new()
 var lamp_bench:=preload("res://lamp_bench.gd").new()
 var repair_drawer:=preload("res://repair_drawer.gd").new()
@@ -488,6 +489,7 @@ func _notification(what:int)->void:
 		west_catch.held=west_catch.ObjectAt.NONE
 		ribbon.dragging=false
 		bridge_trial.clear_grip()
+		if screen=="cup_mend":cup_mend.dragging=false;renderer.queue_redraw()
 		if screen=="ring_fit":ring_fit.release();renderer.queue_redraw()
 		if screen=="lamp_bench":
 			lamp_bench.cancel()
@@ -1429,7 +1431,7 @@ func journal_key(k: Key) -> void:
 	elif journal_page==1 and k in [KEY_E,KEY_ENTER]:pin_selection()
 	elif journal_page==1 and k==KEY_O:Chart.depart(self)
 	elif k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:journal_page=1-journal_page
-	elif k==KEY_V and journal_page==0 and not reading_hint and current_note()=="cup_together":journal_leaf.cup.open(self)
+	elif k==KEY_V and journal_page==0 and not reading_hint and current_note() in [journal_leaf.cup.NOTE,cup_mend.NOTE]:journal_leaf.cup.open(self)
 	elif k==KEY_V and petal_press.entry(self):petal_press.open(self)
 	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
@@ -2009,6 +2011,11 @@ func _input(e:InputEvent)->void:
 			bridge_trial.key(self,code,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="cup_mend" and e is InputEventMouse:
+		cup_mend.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="ring_fit" and e is InputEventMouse:
 		if ring_fit.pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -2146,6 +2153,9 @@ func _input(e:InputEvent)->void:
 	if not e.pressed:
 		if k==KEY_SPACE and screen=="landing_lamp" and landing.wave.keyboard:landing.wave.cast(self)
 		if k==KEY_E:release_plank()
+		return
+	if screen=="cup_mend":
+		if not e.echo:cup_mend.key(self,k);renderer.queue_redraw()
 		return
 	if screen=="ring_fit":
 		if not e.echo or k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:

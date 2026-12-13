@@ -6,12 +6,15 @@ const ROOMS := ["home","street","tea"]
 const AT := {"mother":"home","boatwoman":"street","teaman":"tea"}
 const ASK := Rect2(337,333,306,40)
 
+static func answered(g,note:String)->bool:
+	return (note=="moon_cup" and g.notes.has("cup_mate")) or (note=="cup_together" and g.notes.has("cup_mended"))
+
 static func destination(g, note: String) -> String:
 	if g.room not in ROOMS or g.punt.aboard(g) or g.walking_with_father() or g.minimap.expanded: return ""
 	if not g.Conversation.FOLDS.has(note) or not g.notes.has(note): return ""
 	var who: String = g.Conversation.FOLDS[note][0]
 	if not AT.has(who): return ""
-	if note=="moon_cup" and g.notes.has("cup_mate"):return ""
+	if answered(g,note):return ""
 	if note=="plank" and (not g.world.get("tested_bridge_wood",false) or g.told.has("asked/mother/tell_bridge_test")):return ""
 	if note=="owner" and (not g.world.identified or g.notes.has("report") or g.told.has("mother")): return ""
 	if who=="teaman" and g.board.helping(g.world): return ""

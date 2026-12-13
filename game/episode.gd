@@ -127,6 +127,7 @@ const JOURNAL={
 	"dock_hook":"拨开压住木托的横枝，把长钩扣进木板侧环。我从低阶拖回了那盏直立的旧灯。",
 	"dock_scoop":"我用竹竿把木托送进兜网，沈娘收住上头的缆。我们把旧灯连同木托一起提了上来。",
 	"sail_reeds":"帆一鼓，水上的芦花扑起来，一簇，两簇，三簇。落在我袖子上的那点白，吹了好几回都没舍得吹掉。",
+	"cup_mended":"三个铜钉把青瓷锔成了一只盏。茶伯从衣袋里摸出一枚铜钱，垫住了茶盘的短腿。他松开小指，轻轻按了一下。",
 	"cup_together":"两片断口隔了十来年，还认得彼此。我把盏捧起来，一线日光从缝里漏下，刚好盛在掌心。",
 	"cup_mate":"茶伯抽出垫在短腿下的青瓷，让我按一按茶盘。咯哒，咯哒。我一松手，他赶忙用小指头垫住了。",
 	"moon_cup":"顺着旧罗盘背面的诗，我在三岔水捞起半只青瓷盏。把它攥在手里，盏底那颗星就落在掌心。",
@@ -266,6 +267,8 @@ static func entries(g,id:String)->Array:
 			return a
 		"teaman":
 			var a:Array=[["问桥东的响声","asksound"],["问后墙水口","askwater"]]
+			if g.cup_mend.available(g):
+				a.append(["接着锔那只青盏" if g.cup_mend.mask(g) else "借茶伯的铜钉锔好青盏","cup:mend"])
 			if g.room=="tea" and g.notes.has("moon_cup") and not g.notes.has("cup_mate"):
 				a.append(["给茶伯看青盏底的星","cup_witness"])
 			if not g.rubbing.saved(w).is_empty():
@@ -281,6 +284,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a=="cup:mend":g.cup_mend.start(g);return
 	if a=="ring:open":g.ring_fit.open(g);return
 	if a=="ring:ask":g.ring_fit.ask(g);return
 	if a=="table_echo":g.table_echo.open(g);return
