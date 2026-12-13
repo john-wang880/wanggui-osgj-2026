@@ -132,16 +132,41 @@ static func aperture(v,box:Rect2)->void:
 		if edge.has_area() and viewport.intersects(edge):v.draw_rect(edge.intersection(viewport),SHADE)
 	v.draw_texture_rect(field,area,false)
 
-static func frame(v,g,s) -> void:
-	if s.selected<0:return
-	var site: Rect2=s.LOOK[s.selected]
+static func sight(g,s)->Rect2:
+	if s.selected<0:return Rect2()
 	if s.selected==0 and s.matching.dragging and s.SIDE_NET.has_point(g.cam+s.matching.finger/g.zoom_factor):
-		site=s.SIDE_NET
-	var box:=Rect2((site.position-g.cam)*g.zoom_factor,site.size*g.zoom_factor)
-	if not s.matching.dragging:
-		box=s.view_box(g,s.selected)
-		if not box.has_area():return
-		aperture(v,box)
+		var net:Rect2=s.SIDE_NET
+		return Rect2((net.position-g.cam)*g.zoom_factor,net.size*g.zoom_factor).intersection(Rect2(8,8,944,514))
+	return s.view_box(g,s.selected)
+
+# Rest the paper beside the entire framed subject, not beside the cursor.
+# The long bridge can span both side margins, so leave a berth above/below.
+static func beside(box:Rect2)->Rect2:
+	var span:=Vector2(208,145)
+	var mid:=box.get_center()
+	var right:=mid.x<=480.
+	var pos:=Vector2(box.end.x+27. if right else box.position.x-27.-span.x,clampf(mid.y-span.y*.5,67.,371.))
+	if pos.x<14. or pos.x+span.x>946.:
+		pos.x=clampf(mid.x-span.x*.5,14.,946.-span.x)
+		pos.y=box.end.y+20. if mid.y<270. else box.position.y-span.y-20.
+		pos.y=clampf(pos.y,10.,529.-span.y)
+	return Rect2(pos.round(),span)
+
+static func pair(v,g,s,box:Rect2)->void:
+	var sheet:=beside(box)
+	var left:=sheet.position
+	paper(v,s,sheet)
+	s.vignette(v,s.current(g),Rect2(left+Vector2(10,8),Vector2(188,105)))
+	v.draw_line(left+Vector2(14,114),left+Vector2(194,114),Color("#87583566"),1.,true)
+	v.center(left+Vector2(104,134),"松手对照  ·  "+s.NAMES[s.selected],15,s.PEN,true)
+	var tie:=left+Vector2(14,14)
+	v.draw_line(tie-Vector2(6,-7),tie+Vector2(12,-11),Color("#963023b0"),4.,true)
+	v.draw_circle(tie,3.,Color("#903a2b"),true,-1,true)
+
+static func frame(v,g,s) -> void:
+	var box:=sight(g,s)
+	if not box.has_area():return
+	aperture(v,box)
 	var tint:=GOLD if s.matching.dragging else SILK
 	for corner in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:
 		var delta:Vector2=corner.direction_to(box.get_center()).sign()
@@ -154,16 +179,20 @@ static func compare(v,g,s) -> void:
 	var phrase:String=s.words
 	if s.matching.dragging:
 		var p:Vector2=s.matching.finger
-		var x:=p.x+27 if p.x<721 else p.x-204
-		var y:=clampf(p.y-80,16.,376.)
-		var box:=Rect2(x,y,177,107)
-		paper(v,s,box)
-		s.vignette(v,s.current(g),box.grow(-7))
+		var site:=sight(g,s)
+		if site.has_area():
+			pair(v,g,s,site)
+		else:
+			var x:=p.x+27 if p.x<721 else p.x-204
+			var y:=clampf(p.y-80,16.,376.)
+			var box:=Rect2(x,y,177,107)
+			paper(v,s,box)
+			s.vignette(v,s.current(g),box.grow(-7))
 		v.draw_arc(p,13.,0.,TAU,32,Color("#273825d5"),3.,true)
 		v.draw_arc(p,13.,0.,TAU,32,SILK,1.3,true)
 		Ink.drop(v,p,GOLD,6.)
 		phrase="把画里那一处，放回水街。"
-		if s.selected>=0: phrase="松手对照  ·  "+s.NAMES[s.selected]
+		if site.has_area():return
 	elif phrase=="":
 		phrase="还没看见画里的地方，放下路笺再走几步。"
 		if s.selected>=0:
