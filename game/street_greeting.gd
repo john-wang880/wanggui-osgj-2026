@@ -1,6 +1,7 @@
 extends RefCounted
 
 var reply:=preload("res://passing_reply.gd").new()
+var by_hand:=false
 var speaker:=""
 var words:=""
 var left:=0.0
@@ -39,7 +40,14 @@ func home_doorstep(g)->void:
 		doorstep_time = 5.5
 		g.renderer.queue_redraw()
 
+func hand_words(g,line:String)->void:
+	clear()
+	by_hand=true;speaker="mother";words=line;left=3.1
+	g.notice_time=0.
+	g.renderer.queue_redraw()
+
 func clear()->void:
+	by_hand=false
 	reply.close();speaker="";words="";left=0;next_check=0;doorstep_time=0
 
 func update(g,dt:float)->void:
@@ -99,8 +107,12 @@ func update(g,dt:float)->void:
 		elif g.Sketch.knows_both(g):cue="你回来啦。快把纸摊开！"
 		else:cue="我在船里看见的，就是这个样子。"
 	elif id=="mother" and g.mother_walk.location==g.room:
-		if g.mother_walk.mode=="hand":cue="你带娘走。认得西渡那几级石阶吗？"
-		elif g.mother_walk.mode=="waiting":cue="我在这儿。你看好了，咱们再走。"
+		if g.mother_walk.mode=="hand":
+			if g.room!="street":return
+			cue="你带娘走。认得西渡那几级石阶吗？"
+		elif g.mother_walk.mode=="waiting":
+			if g.hero.distance_to(g.mother_walk.foot)<80:return
+			cue="我在这儿。你看好了，咱们再走。"
 		elif g.mother_walk.mode=="back":cue="别急，娘认得回去的路。"
 		elif g.room=="home":cue="我在门边等你。咱们去认一认过路的船。"
 		elif g.mother_walk.mode=="lead":cue="走这边。低阶离船近，喊一声能听见。"

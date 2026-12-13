@@ -27,7 +27,7 @@ func run()->void:
 		if method=="alone":
 			check(g.screen=="walk" and not g.mother_walk.hand.joined(g) and not g.told.has("warm_hand_walk"),"standing up on your own keeps the later invitation")
 		else:
-			check(g.screen=="walk" and g.mother_walk.hand.joined(g) and g.notice.contains("还是热的"),"lead Ma from the hearth by "+method)
+			check(g.screen=="walk" and g.mother_walk.hand.joined(g) and g.greeting.words.contains("还是热的"),"lead Ma from the hearth by "+method)
 			if method=="hand":await frame("room")
 			if failures.is_empty():
 				await reenter();g.set_process(false);flow(.3)

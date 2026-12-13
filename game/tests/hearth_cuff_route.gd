@@ -39,6 +39,6 @@ func run()->void:
 	await capture("娘把我的手拢在一起")
 	click_book(cuff.TURN.get_center());check(g.room=="home" and g.screen=="walk","stand from the hearth where we sat down")
 	approach("mother");tap(KEY_U)
-	check(g.mother_walk.hand.joined(g) and g.told.has("warm_hand_walk") and g.notice.contains("还是热的"),"Ma recognizes the warmed hands when setting out on the regular walk")
+	check(g.mother_walk.hand.joined(g) and g.told.has("warm_hand_walk") and g.greeting.words.contains("还是热的"),"Ma recognizes the warmed hands when setting out on the regular walk")
 	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.25).timeout
 	print("HEARTH_CUFF ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)

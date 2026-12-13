@@ -182,7 +182,7 @@ func passing_words()->void:
 	if g.testimony.ask.available(g):g.testimony.ask.draw(self,g);return
 	var id:String=g.greeting.speaker
 	if id=="" or not g.local_spots.has(id):return
-	if g.chosen_spot!="" and g.chosen_spot!=id:return
+	if g.chosen_spot!="" and g.chosen_spot!=id and not g.greeting.by_hand:return
 	var b:Dictionary=g.local_spots[id]
 	var speak_at:Vector2=(b.p-g.cam)*g.zoom_factor
 	if not Rect2(-8,0,976,505).has_point(speak_at):return
@@ -299,7 +299,7 @@ func hud()->void:
 	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
 	var stepping:bool=g.StoneSong.cue(g)!=g.StoneSong.OFF
 	if stepping and g.notice_time>0:direction=g.notice
-	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
+	if (g.show_first_steps or g.greeting.by_hand) and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0 and not tracking and stop.is_empty() and g.guide_target.is_empty():
 		direction = g.greeting.DOORSTEP_WORDS
 	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE,g.greeting.reply.QUAY_LINE] and g.guide_target.is_empty():

@@ -2,7 +2,8 @@ extends RefCounted
 
 const SLEEVES:=preload("res://assets/joined_hands.webp")
 const BRIDGE:=Vector2(741,513)
-const BUTTON:=Rect2(819,406,123,33)
+const Ink:=preload("res://glance_ink.gd")
+const BUTTON:=Rect2(793,406,149,33)
 const GAP:=35.0
 const SPEED:=137.0
 var side:=1.0
@@ -45,8 +46,8 @@ func take(g)->void:
 	if joined(g):
 		trip.mode="waiting";trip.moving=false;trip.capture_state(g);g.refresh_sketch_spots();g.persist()
 		if g.world.get("family_whistle",false):
-			g.alert("娘松开手。“走远了，就吹一低一高，娘来找你。”",3.4)
-		else: g.alert("娘松开手，留在这儿等我。",1.7)
+			g.greeting.hand_words(g,"走远了，就吹一低一高，娘来找你。")
+		else:g.greeting.hand_words(g,"我就在这儿等你。")
 		return
 	configure(g)
 	if not links.clear(g,g.local_spots.mother.p,g.hero,people):
@@ -58,12 +59,12 @@ func take(g)->void:
 		trip.leg=1;trip.facing=0;trip.age=1;trip.travel=0;trip.from=trip.BERTH
 	side=1 if trip.foot.x>=g.hero.x else -1
 	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
-	var words:="娘牵住我的手。她往茶铺靠窗的桌子看了一眼。" if g.room=="tea" else "娘把手递过来。咱们去西渡低阶看看过路船。"
+	var words:="咱们去靠窗的桌子看看？" if g.room=="tea" else "你带娘走，去西渡看看过路船。"
 	if g.room=="home" and g.notes.has("warm_palms") and not g.told.has("warm_hand_walk"):
 		g.told["warm_hand_walk"]=true
-		words="娘握了握我的手：“还是热的呢。走，咱们去西渡看看。”"
+		words="还是热的呢。走，咱们去西渡看看。"
 	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
-	g.alert(words,3.1)
+	g.greeting.hand_words(g,words)
 
 func step(g,dt:float)->void:
 	var trip=g.mother_walk
@@ -105,9 +106,10 @@ func button_text(g)->String:return "松开手" if joined(g) else "牵娘的手"
 
 func prompt(v,g)->void:
 	if not can_offer(g):return
-	v.draw_rect(BUTTON,Color("#273b35ed"))
-	v.draw_texture_rect(SLEEVES,Rect2(BUTTON.position+Vector2(6,9),Vector2(30,12)),false)
-	v.label_text(BUTTON.position+Vector2(41,22),"U "+button_text(g),14,v.CREAM)
+	Ink.wash(v,BUTTON.get_center(),Vector2(130,33),.91)
+	v.draw_texture_rect(SLEEVES,Rect2(BUTTON.position+Vector2(4,9),Vector2(32,14)),false)
+	var key_box:=Rect2(BUTTON.position+Vector2(38,0),BUTTON.size-Vector2(38,0))
+	Ink.action(v,key_box,"U",button_text(g),false,v.CREAM if joined(g) else Ink.HONEY)
 
 func pose(sprite:Sprite2D,g,mother:Vector2,hero:Vector2)->void:
 	var factor:=1.0 if g.room=="street" else 1.15
