@@ -76,6 +76,8 @@ static func draw(v,g,t)->void:
 	Map.mist(v,Rect2(0,467,960,73),Color(NIGHT,.92),NIGHT)
 	marks(v,t)
 	v.label_text(Vector2(116,476),g.window_knock.words if window else t.caption,20,RICE,true)
+	if t.can_read(g):
+		Ink.action(v,t.NOTE,"Tab","翻到木片那一页",false,GOLD)
 	var prompt:="按住铜环或木片，听一阵再松手"
 	if t.held>=0:
 		prompt="松手，听那两下会不会回来" if t.silenced_pair else "再等等，让水推过来"

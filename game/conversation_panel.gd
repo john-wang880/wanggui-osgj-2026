@@ -44,7 +44,7 @@ const TASKS := [
 # A page has an addressee and a real story action. The action must still be available here.
 const FOLDS := {
 	"thread_join":["boatwoman","ring:ask"],"hook_join":["boatwoman","ring:ask"],
-	"owner":["mother","motherlamp"],
+	"owner":["mother","motherlamp"],"plank":["mother","tell_bridge_test"],
 	"piling_lines_fit":["boatwoman","lines:owner"],
 	"wooden_carp":["mother","fold:fish"],"moon_hare":["teaman","fold:moon"],
 	"ran_with_egret":["mother","fold:egret"],

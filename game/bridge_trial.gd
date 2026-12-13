@@ -6,6 +6,7 @@ const WOOD:=preload("res://assets/river_splinter.webp")
 const KNOCK:=preload("res://assets/knock.wav")
 const RING:=Vector2(201,282)
 const CONTACT:=Vector2(737,322)
+const NOTE:=Rect2(716,440,220,48)
 const CLOSE:=Rect2(816,19,120,35)
 const IRON:=0
 const BOARD:=1
@@ -132,6 +133,17 @@ func tick(g,dt:float)->void:
 		until_hit+=.4 if next_first else 1.7
 		next_first=not next_first
 
+func can_read(g)->bool:
+	return held<0 and not await_return and g.world.get("tested_bridge_wood",false) and g.notes.has("plank") \
+		and g.window_knock.taps.is_empty() and g.window_knock.echoes.is_empty() and g.window_knock.reply_at<0.
+
+func read(g)->void:
+	if not can_read(g):return
+	leave(g)
+	g.open_book()
+	g.note_scroll=g.notes.size()-1-g.notes.find("plank")
+	g.play_foley(g.repair_drawer.RUSTLE)
+
 func leave(g)->void:
 	g.window_knock.quiet();clear_grip();g.sound.stop()
 	g.screen="walk"
@@ -143,6 +155,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->void:
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if CLOSE.has_point(at):leave(g);return
+			if NOTE.has_point(at):read(g);return
 			var target:=object_at(at)
 			if target>=0:grasp(g,target,-1)
 		elif held>=0 and grip_key==-1:release_hand()
@@ -153,6 +166,7 @@ func key(g,k:Key,pressed:bool)->void:
 		if held>=0 and grip_key==k:release_hand()
 		return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
+	if k==KEY_TAB:read(g);return
 	if g.window_knock.agreed(g):
 		if k==KEY_Z:g.window_knock.hit(g,g.window_knock.PILE.get_center());return
 		if k==KEY_C:g.window_knock.replay(g);return
