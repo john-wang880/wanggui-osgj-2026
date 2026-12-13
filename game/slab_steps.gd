@@ -41,6 +41,9 @@ static func tick(g)->void:
 		return
 
 static func bloom(v,p:Vector2,scale_:float)->void:
+	# At the end of the ripple, subpixel petals around x=1000 can
+	# collapse to identical float coordinates in the canvas triangulator.
+	if scale_<.14:return
 	v.draw_texture_rect(WASH.wash_texture(),Rect2(p-Vector2(19,14)*scale_,Vector2(38,28)*scale_),false,Color("#ffd97c9a"))
 	for i in 5:
 		var a:=Vector2.RIGHT.rotated(i*TAU/5.-.5)
@@ -75,3 +78,33 @@ static func sketch(v,g,r:Rect2)->void:
 		var slab:=Rect2(p-r.size*Vector2(.08,.16),r.size*Vector2(.16,.32))
 		v.draw_texture_rect_region(v.STREET,slab,Rect2(644+i*40,482,38,52),Color("#86a9a6"))
 		if best&(1<<i):bloom(v,p,r.size.x*.007)
+
+const OFF:=-2
+const WAIT:=-1
+
+# "Step" is a single footfall. Even if the button is held, this cannot
+# cross the next joint. The normal walk is still interruptible.
+static func cue(g)->int:
+	if g.active!="float" or not chasing(g) or not g.scene_walk.pin_id.is_empty():return OFF
+	if g.hold or g.handoff.dragging or g.punt.aboard(g) or g.greeting.reply.opened:return OFF
+	if not Rect2(968,383,154,289).has_point(g.hero):return OFF
+	var t:float=g.Channel.duration(g.Channel.NORTH)-g.float_left
+	if t>=g.Channel.MOUTH_TIME:return OFF
+	var hits:=int(g.world.get(STEPS,0))
+	for i in Seams.JOINTS.size():
+		var dt:=t-Seams.time_at(i)
+		if dt<-.61:break
+		if dt>.46 or hits&(1<<i):continue
+		if g.hero.distance_to(foot(i))<118:return i
+	return WAIT
+
+static func foot(index:int)->Vector2:
+	return Seams.JOINTS[index]+Vector2(10,0)
+
+static func step(g)->bool:
+	var i:=cue(g)
+	if i==OFF:return false
+	if i>=0:
+		g.scene_walk.stop()
+		g.scene_walk.route_to(g,foot(i))
+	return true

@@ -12,7 +12,16 @@ const INK := Color("#0e2826")
 const KEYS := {"E":KEY_E,"R":KEY_R,"N":KEY_N,"L":KEY_L,"F":KEY_F,"按住 E":KEY_E,"松开 E":KEY_E,"空格":KEY_SPACE}
 var hover := KEY_NONE
 var holding := false
+const Song:=preload("res://slab_steps.gd")
+var beat:=Song.OFF
 var corner:=KEY_NONE
+
+func sync_song(g)->void:
+	var current:=Song.cue(g)
+	if current==beat:return
+	beat=current
+	if hover==KEY_SPACE:hover=KEY_NONE
+	g.renderer.queue_redraw()
 
 # Only the very first choice at home uses the shorter corner legends.
 # Keep the actual buttons and shortcuts live from the first frame.
@@ -79,6 +88,10 @@ func layout(v,g,b: Dictionary) -> Array:
 
 func hit(v,g,at: Vector2) -> Key:
 	if Waypost.visible(g,g.scene_walk.spot_id): return KEY_NONE
+	if ZONE.has_point(at):
+		var cue:=Song.cue(g)
+		if cue!=Song.OFF:
+			return KEY_SPACE if cue>=0 and song_button(v).box.has_point(at) else KEY_NONE
 	if not ZONE.has_point(at) or g.screen != "walk" or g.minimap.expanded or g.punt.aboard(g) or g.handoff.slot >= 0 or g.bowl_setting.drag_from_room: return KEY_NONE
 	for item in layout(v,g,active_spot(g)):
 		if item.box.has_point(at): return item.code
@@ -103,6 +116,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 	if g.hold: return false
 	var code := hit(g.renderer,g,at)
 	if code == KEY_NONE: return false
+	if code==KEY_SPACE and Song.step(g):return true
 	g.scene_walk.stop()
 	g.scene_walk.hover_id = ""
 	hover = KEY_NONE
@@ -132,7 +146,16 @@ func paint_choice(v, item: Dictionary) -> void:
 		v.center(point+Vector2(0,5),item.name,14,INK if hot else gold,true)
 	v.label_text(Vector2(box.position.x+icon+16,point.y+6),item.words,15 if small else 17,text)
 
+func song_button(v)->Dictionary:
+	return choice(v,"空格","踩水光",18,488)
+
 func paint(v,g) -> void:
+	var cue:=Song.cue(g)
+	if cue!=Song.OFF:
+		v.Hud.actions(v,164,false)
+		if cue>=0:paint_choice(v,song_button(v))
+		else:v.label_text(Vector2(29,513),"看石缝里的水光",16,JADE,true)
+		return
 	var b := active_spot(g)
 	if Waypost.visible(g,g.scene_walk.spot_id): return
 	if not b.is_empty() and Waypost.visible(g,b.id):

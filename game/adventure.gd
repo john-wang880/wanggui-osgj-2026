@@ -1,6 +1,7 @@
 extends Node2D
 const Passage := preload("res://ferry_passage.gd")
 const Channel=preload("res://float_channel.gd")
+const StoneSong:=preload("res://slab_steps.gd")
 var ribbon:=preload("res://float_ribbon.gd").new()
 var knot_pick:=0
 var knot_flipped:=false
@@ -948,7 +949,7 @@ func _process(dt:float)->void:
 				guide_target="";guide_note="";refresh_open_hint();persist()
 		if screen!="journal" and (screen!="rail_sieve" or not rail_sieve.paused):
 			Channel.advance(self,dt)
-			if room=="street" and world.drift=="moving":preload("res://slab_steps.gd").tick(self)
+			if room=="street" and world.drift=="moving":StoneSong.tick(self)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
 		if knocking.listening:
 			if screen!="walk" or not knocking.can_hear(hero):knocking.end_listening()
@@ -974,6 +975,7 @@ func _process(dt:float)->void:
 	else:
 		scene_view.pin_steps.sync(self)
 	if old_route!=minimap.walking_route.revision or was_expanded!=minimap.expanded:renderer.queue_redraw()
+	prompts.sync_song(self)
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
 	var redraw:=change_screen or egret_run.active() or kite.changed_grip()
 	if screen=="walk":
@@ -2328,6 +2330,9 @@ func _input(e:InputEvent)->void:
 		# prop (or start fishing) just because we are walking past it.
 		if k==KEY_E and not scene_walk.pin_id.is_empty() and not scene_walk.at_pin(self,scene_walk.pin_id):
 			alert("还没到"+route_name()+"。按 O 停下。",1.6)
+			return
+		if k==KEY_SPACE and StoneSong.cue(self)!=StoneSong.OFF:
+			if not e.echo:StoneSong.step(self)
 			return
 		if k in [KEY_SPACE, KEY_ENTER] and handoff.offer(self): return
 		if scene_walk.destination.is_finite():scene_walk.stop()
