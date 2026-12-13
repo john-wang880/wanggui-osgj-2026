@@ -118,7 +118,7 @@ static func objects(room:String,world:Dictionary)->Array:
 	if room=="loft":
 		for b in Loft.spots(world):result.append(point(b[0],b[1],b[2],b[3]))
 	if room=="mill":
-		for b in Mill.spots():result.append(point(b[0],b[1],b[2],b[3]))
+		for b in Mill.spots(world):result.append(point(b[0],b[1],b[2],b[3]))
 	for b in Mill.guests(room,world):result.append(point(b[0],b[1],b[2],b[3],true))
 	if room=="alley" and world.get("crew",false) and not world.get("rescued",false):result=result.filter(func(b):return b.id!="adu")
 	if room=="street" and world.get("crew",false) and not world.get("rescued",false):result=result.filter(func(b):return b.id!="boatwoman")

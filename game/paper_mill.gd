@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Foot-level geometry shared by collision, the minimap and the moving props.
+const Planks:=preload("res://mill_planks.gd")
 const LANE=Rect2(34,534,263,91)
 const STEP=Rect2(297,548,58,57)
 const YARD=Rect2(355,435,1030,225)
@@ -78,11 +79,13 @@ static func guests(room:String,w:Dictionary)->Array:
 		seats.append(["adu",1002,603,"阿渡"]);seats.append(["boatwoman",1282,703,"沈娘"])
 	return seats
 
-static func spots()->Array:
+static func spots(w:Dictionary)->Array:
+	var long_foot:Vector2=Planks.rest(w,Planks.LONG)[3]
+	var short_foot:Vector2=Planks.rest(w,Planks.SHORT)[3]
 	return [
 		["sheet",630,261,"纸槽边的余纸"],["vat_work",595,289,"窗下的抄纸槽"],["mill_exit",75,585,"沿检修道回后巷"],["frame",291,564,"石阶上的纸框"],
-		["iron",574,630,"门槽上的断钩"],["longboard",1035,644,"长板与支撑槽"],
-		["shortboard",915,632,"短板与跳板槽"],["clasp",975,720,"侧台铁环"],
+		["iron",574,630,"门槽上的断钩"],["longboard",long_foot.x,long_foot.y,"长板与支撑槽"],
+		["shortboard",short_foot.x,short_foot.y,"短板与跳板槽"],["clasp",975,720,"侧台铁环"],
 		["lightstand",1182,632,"高钩与矮灯座"],["prow",1305,598,"船头看台阶"]]
 
 static func people_talk(g,id:String)->Array:
@@ -154,6 +157,8 @@ static func act(g,verb:String)->void:
 	g.screen="walk"
 	if verb=="slope" and (WORK_BOARD.has_point(g.hero) or PLATFORM.has_point(g.hero)):
 		g.say("阿澄","这块板还托着我呢。回岸上再挪吧。");return
+	if verb in ["work","support"] and (END_RAMP.has_point(g.hero) or PIER.has_point(g.hero)):
+		g.say("阿澄","先回石岸吧。撤了板，船头这边可就没路了。");return
 	if verb=="support" and LONG_WALK.has_point(g.hero):
 		g.say("阿澄","脚底下这块不能抽。得先站回石岸。");return
 	match verb:
@@ -203,8 +208,8 @@ static func act(g,verb:String)->void:
 			w["crew"]=true;w.hook=true;w.lamp=true;w.lit=true;w.wick=true;g.fact("mill_crew")
 			g.enter("mill",Vector2(865,595),2);g.source="boatwoman"
 			g.say("沈娘","阿渡带夹具，我从外河撑船。你上来，替我看着前头那根桩。", ("你送进网里的旧灯，我收了缆带来。灯芯点好了。" if in_net else "西渡桩边的旧灯我顺手捞了，芯也点着了。长钩就在你手边。") if missing_lamp else "灯芯点好了，长钩也带来了。咱们就靠在外侧。")
-		"support","span":w["span"]=verb=="span";g.alert("长板横跨外沿的缺口。" if w.span else "长板顶住检修盖，侧面露出一只铁环。")
-		"work","slope":w["slope"]=verb=="slope";g.alert("短板斜搭向船头，侧台前空出一道缝。" if w.slope else "短板搭回侧台。可以走到铁环旁边。")
+		"support","span":w["span"]=verb=="span";g.refresh_sketch_spots();g.alert("长板横跨外沿的缺口。" if w.span else "长板顶住检修盖，侧面露出一只铁环。")
+		"work","slope":w["slope"]=verb=="slope";g.refresh_sketch_spots();g.alert("短板斜搭向船头，侧台前空出一道缝。" if w.slope else "短板搭回侧台。可以走到铁环旁边。")
 		"clip":
 			if not w.get("crew",false):g.say("阿澄","这只环得有人接着。阿渡有夹具，还要跟沈娘约好停船的地方。")
 			elif w.get("span",true):g.say("阿渡","盖落下来了。铁环藏在盖后头，钩尖过不去。")

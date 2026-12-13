@@ -46,10 +46,8 @@ func mill_field()->void:
 	else:
 		board_between(Vector2(965,678),Vector2(1018,672),26)
 		timber(Vector2(1090,674),Vector2(1142,674),9)
-	if w.get("span",true):board_between(Vector2(1115,646),Vector2(1119,715),36)
-	else:board_between(Vector2(1028,657),Vector2(991,634),12)
-	if w.get("slope",true):board_between(Vector2(1122,705),Vector2(1226,715),28)
-	else:board_between(Vector2(963,648),Vector2(967,700),28)
+	for id in g.Mill.Planks.BOARDS:
+		g.Mill.Planks.draw(self,g.Mill.Planks.rest(w,id))
 	var top:=Vector2(1171,560);var low:=Vector2(1208,627)
 	timber(Vector2(1171,649),top,6);timber(top,top+Vector2(14,0),4)
 	timber(Vector2(1208,650),low,6)
