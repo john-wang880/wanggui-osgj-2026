@@ -18,6 +18,26 @@ func board_between(a:Vector2,b:Vector2,width:float)->void:
 		var p:=a.lerp(b,(i+.5)/6)
 		draw_line(p-normal*width*.41,p+normal*width*.41,Color("#66513890"),1.3,true)
 
+func mill_landing(rect:Rect2)->void:
+	var a:=rect.position
+	var w:=rect.size.x
+	var h:=rect.size.y
+	draw_rect(Rect2(a+Vector2(-3,7),Vector2(w+6,h)),Color("#101b1c77"))
+	for x in [6.,w-7.]:
+		draw_texture_rect_region(MILL,Rect2(a+Vector2(x-4,h-5),Vector2(9,27)),Rect2(1028,660,10,42),Color("#998c76"))
+		draw_line(a+Vector2(x-10,h+23),a+Vector2(x+10,h+23),Color("#c6d598ab"),1.3,true)
+	draw_rect(rect.grow(1.),Color("#3a2518"))
+	draw_texture_rect_region(MILL,rect,Rect2(1102,552,w,h),Color("#d8c6b1"))
+	draw_line(a,a+Vector2(w,0),Color("#f1d09f"),1.5,true)
+	draw_line(a+Vector2(0,h),a+Vector2(w,h),Color("#3c281bd1"),5.,true)
+	draw_line(a+Vector2(0,h-3),a+Vector2(w,h-3),Color("#ca9d6b"),1.6,true)
+	for dx in [6.,w-7.]:
+		var base:=a+Vector2(dx,h-6)
+		draw_circle(base+Vector2(2,1),7,Color("#1c17167a"),true,-1.,true)
+		draw_texture_rect_region(MILL,Rect2(base-Vector2(4,26),Vector2(9,28)),Rect2(1028,662,10,34),Color("#c9bba7"))
+		draw_line(base-Vector2(4,26),base+Vector2(5,-26),Color("#f4d399"),3.,true)
+		for k in 2:draw_line(base-Vector2(5,11+3*k),base+Vector2(6,-10-3*k),Color("#b89361"),1.5,true)
+
 func mill_field()->void:
 	var w:Dictionary=g.world
 	# Paper racks flank the service stair and give its solid sides a visible outline.
@@ -34,11 +54,14 @@ func mill_field()->void:
 	draw_rect(Rect2(frame.x-32,frame.y,65,height),WOOD,false,5)
 	Waypost.draw(self,"mill_exit")
 	mill_gate_sill()
-	draw_texture_rect_region(MILL,Rect2(1082,662,279,30),Rect2(1033,824,279,30))
-	draw_texture_rect_region(MILL,Rect2(1207,694,150,56),Rect2(1103,548,150,56))
-	for post in [Vector2(922,717),Vector2(1007,718),Vector2(1118,715),Vector2(1217,716)]:
-		timber(post+Vector2(0,16),post-Vector2(0,12),7)
-	for i in 8:timber(Vector2(917,695+i*6),Vector2(1016,691+i*6),5)
+	# Use the same wood, posts and worn lip for both low landings. The
+	# stone wall between them is visible when the two planks are away.
+	var quays=g.Mill
+	for edge in [quays.PLATFORM,quays.PIER]:
+		mill_landing(edge)
+	# The front beam of the upper pier shows the drop to the service walk.
+	draw_line(Vector2(1045,662),Vector2(1311,662),Color("#35201494"),6.,true)
+	draw_line(Vector2(1045,659),Vector2(1311,659),Color("#e8ca91a8"),1.4,true)
 	var raised:bool=not w.get("span",true) or w.get("clipped",false)
 	if raised:
 		board_between(Vector2(984,666),Vector2(1009,624),24)

@@ -48,3 +48,5 @@ v0.9.366「高出一个阿澄」的旧日插画 fish_shoulders.png 由 OpenAI Im
 v0.9.371「竹竿轻轻一响」的转身提示音 reed_tug.wav 由 tools/reed_sound.py 合成。
 
 v0.9.386「网棚下的橘子」的雨后网棚 net_shed_stones.png 由 OpenAI ImageGen 为本作生成。架子、草席、绳篓、凳脚磨痕和落处随操作绘制。
+
+v0.9.457「雨歇纸坊」的旧纸坊庭院底图 mill.png 由 OpenAI ImageGen 参考本项目原有的旧纸坊和柳桥水街底图重新绘制。人物、可搬的木板、纸框和登船设施由游戏另行绘制。
