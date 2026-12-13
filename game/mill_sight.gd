@@ -5,6 +5,7 @@ const Art := preload("res://town_chart_art.gd")
 const Paint := preload("res://painting_cache.gd")
 const LANTERN := preload("res://assets/lamp_body.tres")
 const TURN := Rect2(787,18,157,36)
+const FATHER := Rect2(607,18,166,36)
 const BACK := Rect2(838,480,106,36)
 const FRAME := Rect2(0,0,960,540)
 const NIGHT := Color("#081c21")
@@ -21,9 +22,17 @@ func open(g,side:String,at_post:=false)->void:
 	g.screen="sightline"
 	hover=Vector2.INF
 
+func can_call(g)->bool:
+	return not carry.lifting and g.Mill.can_escort(g) and g.local_spots.has("father")
+
 func key(g,k:Key)->void:
 	if carry.key(g,k):return
 	if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:g.screen="walk"
+	elif k==KEY_F and can_call(g):
+		g.screen="walk"
+		g.chosen_spot=""
+		g.scene_walk.visit(g,"father")
+		g.scene_walk.to_gangway=true
 	elif k==KEY_TAB:g.look_view="boat_view" if g.look_view=="child_view" else "child_view"
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
@@ -32,7 +41,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_RIGHT:key(g,KEY_ESCAPE)
 		elif e.button_index==MOUSE_BUTTON_LEFT:
-			if TURN.has_point(p):key(g,KEY_TAB)
+			if FATHER.has_point(p):key(g,KEY_F)
+			elif TURN.has_point(p):key(g,KEY_TAB)
 			elif BACK.has_point(p):key(g,KEY_E)
 
 static func lamp(v,hook:Vector2,size:float)->void:
@@ -106,6 +116,8 @@ func draw(v,g)->void:
 		pool(v,child,made and seat=="low")
 		lamp(v,HOOKS[seat] if child else POSTS[seat],68. if child else 57.)
 	Ink.heading(v,"豆子眼里的台阶" if child else "从船头望向岸边",Vector2(142,47),Ink.HONEY)
+	if can_call(g):
+		Ink.action(v,FATHER,"F","接着搀爹" if g.world.has("gangway_steps") else "去搀爹上船",FATHER.has_point(hover),Ink.HONEY)
 	Ink.action(v,TURN,"Tab","到船头看" if child else "到豆子身边",TURN.has_point(hover),v.CREAM)
 	Ink.drop(v,Vector2(37,464),Ink.HONEY,5.)
 	v.label_text(Vector2(53,470),"豆子" if child else ("沈娘" if g.world.get("crew",false) else "阿澄"),16,Ink.HONEY,true)

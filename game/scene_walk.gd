@@ -25,6 +25,7 @@ var through_gate:=false
 var by_wedge:=false
 var over_wedge:=false
 var by_sieve:=false
+var to_gangway:=false
 var by_lamp:=false
 var by_duck:=false
 var by_red_strip:=false
@@ -36,6 +37,7 @@ var next:=0
 
 func stop()->void:
 	folded_visit = ""
+	to_gangway=false
 	clasp.cancel()
 	plank.cancel()
 	lamp_trip.reset()
@@ -318,6 +320,11 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if to_gangway and spot_id=="father" and g.Mill.can_escort(g):
+		stop()
+		g.source="father"
+		g.Mill.act(g,"escort")
+		return true
 	if by_lamp and spot_id=="lightstand" and g.sight.carry.available(g):
 		stop()
 		g.source="lightstand"

@@ -56,6 +56,10 @@ static func floor_rects(w:Dictionary)->Array:
 static func ready(w:Dictionary)->bool:
 	return w.get("clipped",false) and w.get("span",true) and w.get("slope",true)
 
+static func can_escort(g)->bool:
+	var w:Dictionary=g.world
+	return g.room=="mill" and w.get("crew",false) and not w.get("rescued",false) and ready(w) and w.get("lamp_seat","")=="low" and not w.get("gangway_walked",false)
+
 static func guests(room:String,w:Dictionary)->Array:
 	if w.get("rescued",false):
 		var site:String=w.get("sketch_site","")
@@ -129,7 +133,7 @@ static func entries(g,id:String)->Array:
 	var people:=people_talk(g,id)
 	if id=="douzi" and not g.fieldbook.pages(g).is_empty():
 		people.append(["给豆子看看白鹭小像","mill:show_egret"])
-	if id in ["father","boatwoman"] and g.room=="mill" and w.get("crew",false) and not w.get("rescued",false) and ready(w) and w.get("lamp_seat","")=="low" and not w.get("gangway_walked",false):
+	if id in ["father","boatwoman"] and can_escort(g):
 		people.append(["接着搀爹上船" if w.has("gangway_steps") else "我来搀爹走跳板","mill:escort"])
 	if id=="douzi" and g.room in ["mill","street"] and g.notes.has("paper_boat"):
 		people.append(["陪豆子到水边放纸船","mill:paper_current"])
