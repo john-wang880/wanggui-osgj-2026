@@ -15,8 +15,12 @@ var moved := false
 var reverse := false
 var keyboard := false
 var age := 0.
+const PASS_TIME:=1.32
+var glint:=-1.
+var from_right:=false
 
 func reset() -> void:
+	glint=-1.
 	age = 0.
 	origin = Vector2.INF
 	last = Vector2.INF
@@ -56,6 +60,8 @@ func move(p: Vector2) -> void:
 func finish(g, page) -> void:
 	var quick: bool = not moved and not keyboard and page.spot_at(origin)==1
 	var complete := stroke.size()==N
+	var missed:=not keyboard and moved and not complete
+	var began_right:=origin.distance_squared_to(Paper.PATCH+Paper.DENT[-1])<origin.distance_squared_to(Paper.PATCH+Paper.DENT[0])
 	if complete and not g.world.has("lamp_tracing"):
 		if reverse: stroke.reverse()
 		var points := []
@@ -66,7 +72,35 @@ func finish(g, page) -> void:
 		g.play_foley(Paper.RUSTLE)
 	reset()
 	if complete or quick: page.examine(g,1)
-	else: page.feedback="一头浅，一头深。顺着凹下去的地方，再摸一遍。"
+	else:
+		if missed:
+			glint=0.
+			from_right=began_right
+		page.feedback="一头浅，一头深。顺着凹下去的地方，再摸一遍。"
+
+# The highlight is only reflected light. It must never sample a player's
+# stroke or add points to the drawing that will go into the journal.
+func shine(dt:float)->void:
+	glint+=minf(.12,dt)
+	if glint>=PASS_TIME*2.:glint=-1.
+
+func on_dent(t:float)->Vector2:
+	var u:=clampf(1.-t if from_right else t,0.,1.)*(N-1)
+	var i:=mini(floori(u),N-2)
+	return Paper.PATCH+Paper.DENT[i].lerp(Paper.DENT[i+1],u-i)
+
+func light_crease(v)->void:
+	var t:=fmod(glint,PASS_TIME)/PASS_TIME
+	var amount:=smoothstep(.03,.87,t)
+	var intensity:=smoothstep(0.,.09,t)*(1.-smoothstep(.75,1.,t))
+	var at:=on_dent(amount)
+	Ink.Light.wash(v,at,Vector2(28,22),-.35,Color(1.,.58,.19,intensity*.55))
+	var tail:=PackedVector2Array()
+	for i in 8:tail.append(on_dent(amount-.041*(7-i)))
+	if amount>.002:
+		v.draw_polyline(tail,Color(1.,.74,.33,intensity*.48),4.5,true)
+		v.draw_polyline(tail,Color(1.,.95,.76,intensity*.93),1.55,true)
+	Ink.drop(v,at,Color(1.,.97,.78,intensity),5.)
 
 func tick(g, page, dt: float) -> void:
 	age = minf(DURATION,age+dt)

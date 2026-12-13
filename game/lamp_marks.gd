@@ -60,6 +60,8 @@ func tick(g,dt:float)->void:
 		tilt=minf(1.,tilt+minf(dt,.086)/ROLL_SECONDS)
 	elif crescent.keyboard:
 		crescent.tick(g,self,dt)
+	elif crescent.glint>=0.:
+		crescent.shine(dt)
 	else:return
 	g.renderer.queue_redraw()
 
@@ -70,6 +72,7 @@ func spot_at(at:Vector2)->int:
 	return -1
 
 func examine(g,index:int)->void:
+	crescent.glint=-1.
 	focus=index
 	match index:
 		0:feedback="圆钉压得平整，是用来收边的。"

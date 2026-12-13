@@ -79,6 +79,7 @@ static func draw(v,g,page) -> void:
 	v.center(page.CLOSE.get_center()+Vector2(0,5),"Esc   收起",16,v.MINT)
 	if page.rolling():return
 	if page.turned and g.world.get("lamp_pattern",false):g.testimony.button(v,page.MATCH_PAPER,"R　拿纸样比对")
+	if page.turned and page.crescent.glint>=0.:page.crescent.light_crease(v)
 	if page.turned and page.focus==1:page.crescent.draw(v)
 	if page.turned and page.focus>=0 and not page.crescent.active():
 		var at:Vector2=page.SPOTS[page.focus]
