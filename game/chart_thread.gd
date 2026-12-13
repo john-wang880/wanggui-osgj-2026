@@ -12,6 +12,19 @@ var origin := Vector2.ZERO
 var start := Vector2.ZERO
 var end := Vector2.ZERO
 var target := ""
+var hover:=""
+const ACTIONS:=["E","O","F","X"]
+
+func over(g,p:Vector2)->String:
+	var chart=g.Chart
+	if chart.CONFIRM.has_point(p):return "E"
+	if chart.DEPART.has_point(p):return "O" if chart.can_depart(g) else ""
+	if chart.MARK_BUTTON.has_point(p):return "F"
+	if chart.CLEAR_BUTTON.has_point(p):return "X" if g.Guide.choices(g)[g.chart_index]!="" else ""
+	if chart.CLOSE.has_point(p):return "close"
+	if chart.JOURNAL.has_point(p):return "journal"
+	if not Rect2(12,62,636,388).has_point(p):return ""
+	return chart.hit(g,p)
 
 # While pulling, retain both the route on paper and the names above
 # the moving thread. Neither needs to repaint between two landmarks.
@@ -94,6 +107,15 @@ func finish(g, at: Vector2) -> void:
 
 func handle(g, e: InputEvent) -> bool:
 	if not held:
+		if e is InputEventMouseMotion:
+			var item:=over(g,g.renderer.make_input_local(e).position)
+			if item!=hover:
+				hover=item
+				g.renderer.queue_redraw()
+			return true
+		if not hover.is_empty() and (e is InputEventKey or e is InputEventMouseButton) and e.pressed:
+			hover=""
+			g.renderer.queue_redraw()
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			return begin(g,g.renderer.make_input_local(e).position)
 		return false

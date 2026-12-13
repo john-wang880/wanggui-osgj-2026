@@ -1613,6 +1613,7 @@ func guide_from_note(id: String, action := "重访") -> void:
 	alert(action+" · "+route_name(),2.4);persist()
 
 func open_chart()->void:
+	chart_thread.hover=""
 	open_book();journal_page=1
 	var dests:=Guide.choices(self)
 	var initial:String=guide_target if guide_target!="" else Mark.chart_node(room,hero)

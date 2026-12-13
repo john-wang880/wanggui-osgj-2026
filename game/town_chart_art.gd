@@ -27,7 +27,7 @@ static func water(v, chart) -> void:
 	v.journal_label(Vector2(33, 47), "柳桥堡", 30, PEARL, true)
 	v.draw_line(Vector2(138, 25), Vector2(138, 48), Color(GOLD, .6), 1)
 	v.journal_label(Vector2(152, 46), "水街图", 21, GOLD, true)
-	v.journal_label(Vector2(479, 43), "A / D　翻看见闻", 16, PAPYRUS)
+	v.journal_label(Vector2(479, 43), "A / D　翻看见闻", 16, GOLD if v.g.chart_thread.hover=="journal" else PAPYRUS)
 	v.draw_line(Vector2(654, 43), Vector2(654, 462), Color(GOLD, .24), 1)
 	for y in [38, 467]:
 		v.draw_circle(Vector2(654, y), 2, GOLD, true, -1, true)
@@ -173,6 +173,13 @@ static func landmarks(v, g, options: Array, id: String) -> void:
 		if hub == current:foot(v, at)
 		else:seal(v,hub,at,hub==focus)
 		if hub == focus: selected(v, at)
+		if g.chart_thread.hover==hub:
+			for side in [-1,1]:
+				var start:float=0. if side>0 else PI
+				v.draw_arc(at,16.,start-.64,start+.64,14,INK,4.,true)
+				v.draw_arc(at,16.,start-.64,start+.64,14,JADE,2.,true)
+			var w:float=v.SERIF.get_string_size(g.Guide.PLACES[hub][0],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x*.5
+			v.draw_line(at+Vector2(-w,34),at+Vector2(w,34),JADE,1.,true)
 		label(v, at, g.Guide.PLACES[hub][0], hub == focus)
 	if not g.guide_target.is_empty() and g.chart_thread.target != g.guide_target:
 		flag(v, coords[g.Chart.physical_node(g, g.guide_target)] + Vector2(9, -5))
@@ -194,7 +201,7 @@ static func legend(v, g) -> void:
 		v.label_text(Vector2(item[0], 473), item[1], 14, PAPYRUS)
 	v.draw_line(Vector2(34, 489), Vector2(928, 489), Color("#c7ba8e57"), 1)
 	v.journal_label(Vector2(34, 518), g.chart_thread.tip(g), 15, GOLD if g.chart_thread.held else PAPYRUS)
-	v.journal_label(Vector2(818, 518), "G / Esc  合上", 15, PAPYRUS)
+	v.journal_label(Vector2(818, 518), "G / Esc  合上", 15, GOLD if g.chart_thread.hover=="close" else PAPYRUS)
 
 static func preview(v, g, id: String) -> void:
 	var hub: String = g.Chart.physical_node(g, id)
@@ -218,10 +225,20 @@ static func preview(v, g, id: String) -> void:
 	if id == g.guide_target and not id.is_empty(): flag(v, Vector2(905, 50))
 
 static func command(v, area: Rect2, key: String, text: String, active := false) -> void:
-	var origin := area.position + Vector2(12, 24)
-	if active: v.wick_cursor(origin + Vector2(9, -5))
-	if key != "": v.center(origin + Vector2(40, 0), key, 16, GOLD)
-	v.journal_label(origin + Vector2(66, 0), text, 17, GOLD if active else PEARL, true)
+	var origin:=area.position+Vector2(12,24)
+	var action=v.g.chart_thread
+	var hot:bool=action.hover==key
+	var chosen:bool=hot or (active and action.hover not in action.ACTIONS)
+	var tint:=Color("#ff9775") if key=="X" and v.g.Guide.choices(v.g)[v.g.chart_index]==v.g.Mark.ID else GOLD
+	if hot:
+		mist(v,area,Color(tint,.02),Color(tint,.11),true)
+		v.draw_line(area.end-Vector2(0,9),area.end-Vector2(0,26),tint,1.3,true)
+	if chosen:v.wick_cursor(origin+Vector2(9,-6))
+	var at:=origin+Vector2(40,-6)
+	v.draw_circle(at,11.,Color(tint,.17 if chosen else .04),true,-1,true)
+	v.draw_arc(at,11.4,0,TAU,28,Color(tint,1. if chosen else .56),1.,true)
+	v.center(at+Vector2(0,5),key,15,tint)
+	v.journal_label(origin+Vector2(66,0),text,17,tint if chosen else PEARL,true)
 
 static func draw(v, g) -> void:
 	var chart = g.Chart
