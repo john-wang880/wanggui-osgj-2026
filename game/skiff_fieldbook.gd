@@ -17,6 +17,7 @@ const FRAME:=Rect2(222,76,516,281)
 const Lens:=preload("res://egret_frame.gd")
 var hover:=Vector2.INF
 var still:=false
+var bank:=preload("res://egret_bank.gd").new()
 const MAG:=2.65
 const RUSTLE:=preload("res://assets/paper_rustle.wav")
 
@@ -42,6 +43,7 @@ func pages(g)->Dictionary:
 	return g.world.get("egret_pages",{})
 
 func open(g)->void:
+	bank.cancel()
 	hover=Vector2.INF;still=false
 	source="river_skiff";g.skiff.brake(g);g.skiff.bird.attentive=true
 	eye=g.skiff.pos+Vector2(0,-30);held.clear();drag=false;asleep=false;words=""
@@ -52,6 +54,7 @@ func open(g)->void:
 	g.screen="skiff_fieldbook";bound(g)
 
 func album(g,from:String)->void:
+	bank.cancel()
 	source=from;held.clear();drag=false;asleep=false;words="";mode="album";g.screen="skiff_fieldbook"
 	which=clampi(int(g.world.get("egret_last_page",0)),0,2)
 	select_page(g,0)
@@ -66,10 +69,12 @@ func select_page(g,dir:int)->void:
 	sheet=book[KIND[which]].duplicate();marks=7;words=""
 
 func rest(g)->void:
+	bank.cancel()
 	held.clear();drag=false;asleep=true
 	if source=="river_skiff":g.skiff.bird.quiet_inputs()
 
 func leave(g)->void:
+	bank.cancel()
 	held.clear();drag=false
 	g.screen=source if source!="child" else "walk"
 
@@ -84,6 +89,11 @@ func camera()->Transform2D:
 func direction()->Vector2:
 	return Vector2(float(held.has(KEY_RIGHT) or held.has(KEY_D))-float(held.has(KEY_LEFT) or held.has(KEY_A)),float(held.has(KEY_DOWN) or held.has(KEY_S))-float(held.has(KEY_UP) or held.has(KEY_W))).normalized()
 
+# Pointer and key events already request a redraw. An open sheet
+# needs another one only while the player is moving the pencil.
+func animating()->bool:
+	return not asleep and (mode=="look" or (mode=="draw" and not held.is_empty()))
+
 func tick(g,dt:float)->void:
 	if asleep:return
 	var t:=minf(dt,.32)
@@ -91,6 +101,7 @@ func tick(g,dt:float)->void:
 		eye+=direction()*83*t;bound(g);g.skiff.bird.tick(g,g.skiff,t)
 	elif mode=="draw" and not held.is_empty():
 		cursor=(cursor+direction()*152*t).clamp(Vector2(112,70),Vector2(817,374))
+		if bank.ready(self):cursor=cursor.clamp(bank.PAPER.position,bank.PAPER.end-Vector2.ONE)
 
 func freeze_pose(g)->void:
 	var bird=g.skiff.bird
@@ -173,13 +184,16 @@ func key(g,k:Key,down:bool)->void:
 	if asleep:
 		if down:asleep=false;g.skiff.bird.attentive=true
 		return
+	if bank.key(g,self,k,down):return
 	if k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_S,KEY_W]:
 		if not down:held.erase(k);return
 		if mode=="album":
 			select_page(g,-1 if k in [KEY_LEFT,KEY_A,KEY_UP,KEY_W] else 1);return
 		held[k]=true
 		if mode=="look":eye+=direction()*5;bound(g)
-		else:cursor+=direction()*5
+		else:
+			cursor+=direction()*5
+			if bank.ready(self):cursor=cursor.clamp(bank.PAPER.position,bank.PAPER.end-Vector2.ONE)
 		return
 	if not down:return
 	if mode=="look" and k==KEY_F:Lens.seek(self,g);return
@@ -188,6 +202,7 @@ func key(g,k:Key,down:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if not asleep and bank.pointer(g,self,e,p):return
 	if e is InputEventMouseMotion:
 		if not drag:return
 		if still and p.distance_to(drag_at)>4:still=false
@@ -216,10 +231,6 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		drag=true;drag_at=p;drag_eye=eye;still=true
 		if mode=="draw":cursor=p;pencil(g,p)
 
-func button(v,box:Rect2,label:String,main:=false)->void:
-	v.draw_rect(box,Color("#ded1ab") if main else Color("#324c40ed"))
-	v.center(box.get_center()+Vector2(0,6),label,15,Color("#293e33") if main else v.CREAM)
-
 func picture(v)->void:
 	var pose:=int(sheet.pose);var tex:Texture2D=DRAWINGS[pose];var box:=art_box()
 	if faces_left():v.draw_set_transform_matrix(Transform2D(Vector2.LEFT,Vector2.DOWN,Vector2(2*box.get_center().x,0)))
@@ -238,31 +249,13 @@ func draw(v,g)->void:
 		boat.bird.draw(v,frame);v.draw_set_transform(Vector2.ZERO)
 		Lens.draw(v,g,self)
 		return
-	else:
-		v.draw_texture_rect(DESK,Rect2(0,0,960,451),false)
-		v.label_text(Vector2(152,78),NAMES[int(sheet.pose)],26,INK,true)
-		var site:String=boat.bird.PLACES[clampi(int(sheet.perch),0,3)]
-		if int(sheet.pose)==2:site=str(boat.bird.PLACES[int(sheet.from)])+" → "+site
-		v.label_text(Vector2(153,108),site,15,INK)
-		picture(v)
-		if mode=="draw" and marks<7:
-			v.draw_arc(cursor,5,0,TAU,15,Color("#6a5345"),1.1,true)
-		if mode=="album" and pages(g).size()>1:
-			button(v,PREV,"‹ 上一张");button(v,NEXT,"下一张 ›")
-	button(v,CLOSE,"放下  Esc")
-	v.rect(0,451,960,89,Color("#2d4338"))
-	var line:=words
-	if line.is_empty():
-		if mode=="album":line="挑一张给豆子看。" if source=="child" else "夹在手记里的白鹭小像。"
-		else:line="铅线还有些淡。顺着身影描一遍。"
-	if asleep:line="本子搁在膝上。点一下，接着画。"
-	v.label_text(Vector2(27,480),line,16,v.CREAM)
-	var hint:=""
-	if mode=="draw":hint="按住鼠标沿铅线描　·　方向键移笔，E 落笔"
-	if mode=="album":hint="← → 翻页" if pages(g).size()>1 else "白鹭小像"
-	v.label_text(Vector2(27,515),hint,14,v.DIM)
-	if mode=="draw":button(v,OTHER,"重新取景  R")
-	var title:="起稿  E"
-	if mode=="draw":title="夹进手记  E" if marks==7 else "在笔尖落笔  E"
-	elif mode=="album":title="给豆子看  E" if source=="child" else ("再看一眼  E" if source=="river_skiff" else "合上画夹  E")
-	button(v,ACTION,title,true)
+	v.draw_texture_rect(DESK,Rect2(0,0,960,451),false)
+	v.label_text(Vector2(152,78),NAMES[int(sheet.pose)],26,INK,true)
+	var site:String=boat.bird.PLACES[clampi(int(sheet.perch),0,3)]
+	if int(sheet.pose)==2:site=str(boat.bird.PLACES[int(sheet.from)])+" → "+site
+	v.label_text(Vector2(153,108),site,15,INK)
+	bank.paint(v,self)
+	picture(v)
+	if mode=="draw" and marks<7:
+		v.draw_arc(cursor,5,0,TAU,15,Color("#6a5345"),1.1,true)
+	bank.controls(v,g,self)
