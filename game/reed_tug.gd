@@ -24,8 +24,9 @@ static func strand(v,f,tip:Vector2,mouth:Vector2)->void:
 	var warning:bool=f.about_to_run()
 	var taut:float=clampf(f.strain*1.28,0.,1.)
 	var pulse:=clampf((t-GATHER)/(DART-GATHER),0.,1.)
-	var bow:float=0. if f.held else 17.*(1.-taut)
-	var light:float=(.58+.42*pulse) if warning else (taut if f.running() and f.held else 0.)
+	var pulling:bool=f.held and not f.fork.yields_to_fish(f)
+	var bow:float=0. if pulling else 17.*(1.-taut)
+	var light:float=(.58+.42*pulse) if warning else (taut if f.running() and pulling else 0.)
 	var strand_:=PackedVector2Array()
 	var direction:=tip.direction_to(mouth).orthogonal()
 	for i in 17:

@@ -22,6 +22,7 @@ var hover:=Vector2(-1,-1)
 const GRASP:=Vector2(672,237)
 enum Phase { READY, FLIGHT, WAIT, NIBBLE, BITE, PLAYING, LANDED }
 
+var fork:=preload("res://rod_rest.gd").new()
 var print_page:=preload("res://carp_print.gd").new()
 var phase:=Phase.READY
 var cast_count:=0
@@ -41,6 +42,7 @@ var beat:=0.
 var words:=""
 
 func open(g)->void:
+	fork.up=false
 	cast_count=0;elapsed=0;age=0;resting=false;hover=Vector2(-1,-1)
 	ready("石下有细碎的鱼星。把浮漂轻轻送到那圈水纹里。")
 	if g.world.get("quay_carp_landed",false):
@@ -155,9 +157,10 @@ func tick(g,dt:float)->void:
 			Phase.PLAYING:
 				if Tug.crossed(age,step):g.play_foley(Tug.TUG)
 				var dart:=running()
+				var pulling:=held and not fork.yields_to_fish(self)
 				beat+=step*(3.6 if dart else (2.3 if about_to_run() else 1.))
-				strain=clampf(strain+step*((.98 if dart else .14) if held else -.91),0,1)
-				progress=clampf(progress+step*((.055 if dart else .30) if held else (-.060 if dart else 0.0)),0,1)
+				strain=clampf(strain+step*((.98 if dart else .14) if pulling else -.91),0,1)
+				progress=clampf(progress+step*((.055 if dart else .30) if pulling else (-.060 if dart else 0.0)),0,1)
 				if strain>=.995:retry("竿梢一轻，鱼脱了。鱼挣时松一下手，再慢慢把它领回来。")
 				elif progress>=.999:land(g)
 
@@ -212,6 +215,7 @@ func key(g,k:Key,down:bool)->void:
 	if not down:return
 	if k in [KEY_ESCAPE,KEY_Q]:held=false;on_line=false;resting=false;g.screen="walk";return
 	if resting:resting=false;return
+	if phase==Phase.READY and k==KEY_F:fork.toggle(g,self);return
 	if k==KEY_T:bring_home(g);return
 	if phase==Phase.LANDED and k==KEY_R:put_away(g,false);return
 	if phase==Phase.READY:
@@ -237,6 +241,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e.pressed:held=false;on_line=false;return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
+	if phase==Phase.READY and fork.hot(p):fork.toggle(g,self);return
 	if can_cook(g) and (TAKING_HOME.has_point(p) or LID_AREA.has_point(p)):
 		bring_home(g);return
 	if phase==Phase.READY and print_page.PRESS.has_point(p):print_page.browse(g);return
@@ -337,7 +342,9 @@ func draw(v)->void:
 	var water:=PLATE
 	v.draw_texture_rect_region(water,Rect2(0,-40,960,450),Rect2(0,0,1440,675))
 	v.draw_texture_rect_region(water,Rect2(0,410,960,130),Rect2(0,675,1440,135))
-	if phase!=Phase.LANDED:rod(v,rod_tip())
+	if phase!=Phase.LANDED:
+		fork.draw(v,self)
+		rod(v,rod_tip())
 	if phase in [Phase.READY,Phase.FLIGHT,Phase.WAIT]:
 		var eddy:=school()
 		for i in 2:
@@ -377,6 +384,9 @@ func guide(v)->void:
 		Ink.wash(v,box.get_center(),Vector2(122,64),.92)
 		Ink.action(v,box,"B","拓下鱼纹" if pressing else "翻看鱼拓",box.has_point(hover),Quay.GOLD)
 	match phase:
+		Phase.READY:
+			if fork.up:help="等红尖沉下去，按住就能收。"
+			elif fork.hot(hover):line="把竿搭上竹叉，鱼挣时它能替你松线。"
 		Phase.FLIGHT,Phase.WAIT:
 			line="红尖稳稳立在水上。";hand="提竿";help="等红尖整个沉下去再提。"
 		Phase.NIBBLE:
@@ -389,7 +399,16 @@ func guide(v)->void:
 			if on_line:
 				hand="正在收线" if held else "正在放线"
 				help="按住不松手　　← 往水里送线　　→ 往石阶收线"
-			if strain>.70 and held:
+			if fork.up:
+				help="按住收线，鱼挣的时候竹叉会帮你松线。"
+				hand="竹叉卸力" if running() else ("正在收线" if held else "按住收线")
+				if running():
+					line="竹叉一弯，线就松了。";tint=Quay.BLUE
+				elif about_to_run():
+					line="鱼要冲了。竿搭在竹叉上，手不用松。";tint=Quay.GOLD
+				else:
+					line="鱼歇下来了。按住慢慢收。" if not held else "稳稳托着，往石阶这边领。"
+			elif strain>.70 and held:
 				line="竹竿快贴水了，松一松！";tint=Quay.GOLD
 			elif about_to_run():
 				line="线一亮，松手。" if held else "线绷起来了，先别收。";tint=Quay.GOLD
@@ -430,6 +449,7 @@ func guide(v)->void:
 		Ink.wash(v,TAKING_HOME.get_center(),Vector2(147,66),.84)
 		Ink.action(v,TAKING_HOME,"T","回家蒸鱼",glow,Quay.GOLD)
 	Quay.caption(v,line,help,tint,Color("#c3e4d9"),535. if taking or phase==Phase.LANDED else 690.)
+	if phase==Phase.READY:fork.guide(v,self)
 	if phase!=Phase.LANDED:Ink.wash(v,HAND.get_center(),Vector2(154,65),.84)
 	if full:
 		v.center(HAND.get_center()+Vector2(0,5),hand,16,Color("#b4c5bc"),true)
