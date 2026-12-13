@@ -45,6 +45,14 @@ func open(g) -> void:
 func on_lamp(lamp,p:Vector2) -> bool:
 	return ((p-lamp.float_at()+Vector2(0,26))/Vector2(79,47)).length_squared()<1.
 
+# The hand can put either the ring or the lamp itself against the post.
+# Use the same reach for preview and release, even before the wake catches up.
+func reaches(board:Vector2) -> bool:
+	return board.distance_to(BERTH)<34. or (board-hold).distance_to(POST)<40.
+
+func aligned() -> bool:
+	return dragging and reaches(target)
+
 func control(g,lamp,event:InputEvent) -> bool:
 	if event is InputEventKey:
 		if event.keycode!=KEY_L:return false
@@ -66,7 +74,7 @@ func control(g,lamp,event:InputEvent) -> bool:
 	if not event.pressed:
 		if not dragging:return false
 		dragging=false
-		if (p+hold).distance_to(BERTH)<34. or p.distance_to(POST)<40.:
+		if reaches(p+hold):
 			settled=true
 		return true
 	if settled:
@@ -95,7 +103,7 @@ func tick(g,lamp,dt:float) -> void:
 	if not dragging and not pulling and not settled and position==Vector2.ZERO:return
 	var home:Vector2=lamp.idle_at()
 	if position==Vector2.ZERO:position=home
-	var dest:=BERTH if settled or pulling else (target.clamp(Vector2(474,279),Vector2(BERTH.x,451)) if dragging else home)
+	var dest:=BERTH if settled or pulling or aligned() else (target.clamp(Vector2(474,279),Vector2(BERTH.x,451)) if dragging else home)
 	var rate:=13. if dragging or settled else 4.6
 	# Critically damped movement, independent of the browser's frame rate.
 	var gap:=position-dest
@@ -132,6 +140,12 @@ func draw(lamp) -> void:
 			lamp.draw_line(p-span,p+span,Color(Ink.HONEY,glow*(.48-i*.025)),1.4,true)
 		if answering<.65:caption="笃。" if answering<.39 else "笃、笃。"
 		else:caption="L　推开后窗" if fresh else "L　续上次的脚步"
+	elif aligned() or settled:
+		var breath:=.5+.5*cos(elapsed*4.)
+		lamp.halo(lamp,POST,Vector2(85,66),.66+.19*breath)
+		lamp.ring(POST,13.,.96,Ink.HONEY)
+		lamp.ring(POST,22.+4.*breath,.58,Ink.HONEY)
+		caption="松手，听一听。" if dragging else "……"
 	elif active:
 		lamp.ring(POST,12.+15.*fposmod(elapsed,1.),.76,Ink.HONEY)
 		lamp.halo(lamp,POST,Vector2(46,32),.76)

@@ -1,0 +1,43 @@
+extends "res://tests/lamplight_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("berth-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false)
+	var light=g.dusk_lamp
+	var tow=light.tow
+	wait_water(253)
+	await capture("idle")
+	mouse(light.float_at()-Vector2(0,21),true)
+	move_ring(tow.POST+Vector2(0,-41))
+	wait_water(24)
+	check(tow.dragging and not tow.aligned(),"over the post, out of reach")
+	await capture("lift")
+	move_ring(tow.POST+Vector2(0,-38))
+	wait_water(42)
+	check(tow.aligned() and not tow.settled and light.float_at().distance_to(tow.BERTH)<3.,"a steady hand can feel the post before release")
+	await capture("ready")
+	move_ring(Vector2(578,312));wait_water(31)
+	check(not tow.aligned(),"pulling back cancels the invitation")
+	await capture("away")
+	mouse(Vector2(578,312),false);wait_water(120)
+	check(not tow.settled and tow.answering<0.,"no knock after withdrawing")
+	mouse(light.float_at()+Vector2(-42,-8),true)
+	move_ring(tow.BERTH-tow.hold+Vector2(-28,0));wait_water(37)
+	check(tow.aligned() and not tow.settled,"holding the far end works too")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	wait_water(26,.08)
+	check(not tow.aligned() and not tow.settled and tow.position==Vector2.ZERO,"focus loss neither hooks nor leaves a prompt")
+	mouse(light.float_at(),true);move_ring(tow.POST)
+	mouse(tow.POST,false);wait_water(121)
+	check(tow.settled and tow.answering>.65 and not FileAccess.file_exists(chapter_file),"a quick drop knocks without a save")
+	await capture("knock")
+	click_book(tow.WINDOW)
+	check(g.screen=="home_window" and not g.notes.has("sill_float"),"the mystery remains")
+	g.hush();g.writer.poll(true);await create_timer(.2).timeout
+	cleanup();await create_timer(.2).timeout
+	print("LAMP_BERTH ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
