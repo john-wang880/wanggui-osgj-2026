@@ -20,7 +20,9 @@ static func picture(v, chapter: Array) -> void:
 	var i: int = chapter[3]
 	if i < 0:
 		v.draw_texture_rect(plate, FRAME, false)
-		if chapter.size()>4:Tokens.draw(v,chapter[4])
+		if chapter.size()>4:
+			if chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
+			else:Tokens.draw(v,chapter[4])
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)
@@ -71,7 +73,7 @@ static func index_page(v, g) -> void:
 static func draw(v, g) -> void:
 	var book = g.Samples
 	var back: bool = g.focus >= book.SEEDS.size()
-	var chapter: Array = [] if back else book.CHAPTERS[book.key(g.focus,g.sample_steps)]
+	var chapter: Array = [] if back else book.CHAPTERS[book.key(g.focus,book.other(g,g.focus))]
 	scenery(v, chapter)
 	index_page(v, g)
 	if back:
@@ -84,10 +86,12 @@ static func draw(v, g) -> void:
 	var lines: PackedStringArray = v.Voice.spoken_rows(v, g.sample_error if problem else chapter[1], "", 354.,17)
 	for i in lines.size():
 		v.label_text(Vector2(357,456+i*26), lines[i],17, Color("#ffb79b") if problem else RICE)
-	if book.at_ferry(g):
+	if book.has_other(g):
 		var switcher:Rect2=book.EARLIER
 		v.Hud.tag(v,switcher,true)
-		v.center(switcher.get_center()+Vector2(0,6),"F   换到排座上船" if g.sample_steps else "F   换到搭跳板",17,AMBER,true)
+		var alternate:="换到排座上船" if g.sample_steps else "换到搭跳板"
+		if not book.at_ferry(g):alternate="换到扬帆" if g.sample_moon else "水底半轮月"
+		v.center(switcher.get_center()+Vector2(0,6),"F   "+alternate,17,AMBER,true)
 	if book.can_replay(g):
 		var box:Rect2=book.REPLAY
 		var center:=box.get_center()

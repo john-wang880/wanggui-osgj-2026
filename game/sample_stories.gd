@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Moon:=preload("res://moon_leaf.gd")
 const TITLES:=["给爹留饭","茶柜对拓","跟沈娘赛木鸭","两股缆过桩","接一家人回西渡","循纸屑到旧纸坊","借一帆风到芦湾","隔水应声","钩住旧灯","给橘子挪个凳","撑一篙去芦湾","和豆子折纸船","豆子的归路图","归家的第一筷","一梭穿网","解网里的小鱼","竹筛抱月","与鹭同归","门前踢花毽","和娘对踢","桥下打水漂","放飞纸燕","滚铁环过桥","引雨浇凤仙","回到标题"]
 const SEEDS:=["supper","tea_prints","duck_ferrier","net_haul","ferry_seats","paper_water","blue_sail","ferry_call","west_hook","cat_step","reed_bay","fold_boat","sketch","first_bites","red_thread","carp_knot","tea_moon","egret_race","yard_feather","yard_duet","water_stones","swallow_tail","hoop_run","eaves_rain"]
 const SKIFF:="res://assets/skiff_stories.webp"
@@ -8,6 +9,7 @@ const RIVER:="res://assets/river_stories.webp"
 const FERRY:="res://assets/ferry_stories.webp"
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	Moon.CHAPTER:["三岔水 · 旧罗盘","盘背的诗藏着一处水面。牵动两根线，循着青光，把河底的秘密捞上来。","res://assets/river_fork.webp",-1,Moon.CHAPTER],
 	"yard_feather":["西岸 · 门前石板","左边一个圈，右边一个圈。红羽毛从脚尖飞出去，能落进对面的圈里吗？","res://assets/shuttle_yard.webp",-1,"solo"],
 	"yard_duet":["西岸 · 门前石板","娘卷起袖口，往后退了两步。这回朝她踢，等她把毽子送回来。","res://assets/shuttle_yard.webp",-1,"duet"],
 	"water_stones":["柳桥 · 桥下","青的、白的、黄的，三块石头掂在手里。挑一块，让它贴着水面跳过桥洞。","res://assets/skip_bridge.webp",-1,"stones"],
@@ -51,21 +53,35 @@ const Album := preload("res://story_album.gd")
 static func at_ferry(g)->bool:
 	return g.focus>=0 and g.focus<SEEDS.size() and SEEDS[g.focus]=="ferry_seats"
 
+static func has_other(g)->bool:
+	return at_ferry(g) or (g.focus>=0 and g.focus<SEEDS.size() and SEEDS[g.focus]==Moon.SEED)
+
+static func other(g,i:int)->bool:
+	if i<0 or i>=SEEDS.size():return false
+	match SEEDS[i]:
+		"ferry_seats":return g.sample_steps
+		Moon.SEED:return g.sample_moon
+	return false
+
 static func title(g,i:int)->String:
+	if g.sample_moon and i<SEEDS.size() and SEEDS[i]==Moon.SEED:return Moon.TITLE
 	return "帮爹搭跳板" if g.sample_steps and i<SEEDS.size() and SEEDS[i]=="ferry_seats" else TITLES[i]
 
 static func key(i:int,earlier:bool)->String:
+	if earlier and SEEDS[i]==Moon.SEED:return Moon.CHAPTER
 	return "mill_steps" if earlier and SEEDS[i]=="ferry_seats" else SEEDS[i]
 
 static func change_start(g)->void:
-	if not at_ferry(g):return
-	g.sample_steps=not g.sample_steps
+	if not has_other(g):return
+	if at_ferry(g):g.sample_steps=not g.sample_steps
+	else:g.sample_moon=not g.sample_moon
 	g.sample_error=""
-	g.sample_saves[g.focus]=has_slot(slot(g.main_save_path,g.focus,g.sample_steps))
+	g.sample_saves[g.focus]=has_slot(slot(g.main_save_path,g.focus,other(g,g.focus)))
 	g.renderer.queue_redraw()
 
 static func browse(g) -> void:
 	g.sample_steps=false
+	g.sample_moon=false
 	g.sample_error = ""
 	g.screen = "samples"
 	g.focus = 0
@@ -81,7 +97,9 @@ static func slot(main_path:String,index:int,earlier:=false)->String:
 	return main_path.get_basename()+".sample_"+key(index,earlier)+".cfg"
 
 static func seed_path(index:int,earlier:=false)->String:
-	var file:String=key(index,earlier)+".cfg"
+	# The same moored boat, two distinct saves. Start the second cover
+	# looking at the compass without pre-solving anything aboard.
+	var file:String=key(index,earlier and SEEDS[index]!=Moon.SEED)+".cfg"
 	var bundled:=OS.get_executable_path().get_base_dir().path_join("samples").path_join(file)
 	if FileAccess.file_exists(bundled):return bundled
 	if OS.has_feature("editor"):
@@ -99,13 +117,13 @@ static func pause_options(g,options:Array) -> Array:
 
 static func return_to_album(g) -> void:
 	var index:int=g.sample_index
-	var early:bool=g.sample_steps
+	var early:=other(g,index)
 	if index<0:return
 	g.return_to_title()
 	if g.screen!="title":return
 	browse(g)
 	g.focus=index
-	if early and at_ferry(g):change_start(g)
+	if early and has_other(g):change_start(g)
 	g.renderer.queue_redraw()
 
 static func can_replay(g) -> bool:
@@ -114,13 +132,13 @@ static func can_replay(g) -> bool:
 static func open(g,index:int,replay:=false)->void:
 	if index>=SEEDS.size():
 		g.screen="title";g.focus=0;return
-	var path:=slot(g.main_save_path,index,g.sample_steps)
+	var path:=slot(g.main_save_path,index,other(g,index))
 	if g.writer.poll(true)!=OK:
 		g.sample_error="上次的存档还没写好。请先回标题。";return
 	var existing := not replay and has_slot(path)
 	var muted_before:bool=g.muted
 	var sync_before:bool=g.sync_to_display
-	if not g.load_slot(path if existing else seed_path(index,g.sample_steps)):
+	if not g.load_slot(path if existing else seed_path(index,other(g,index))):
 		g.sample_error="片段存档暂时读不出来。" if existing else "没找到这个片段的样档，请检查游戏的 samples 文件夹。"
 		return
 	if not existing:
@@ -135,6 +153,14 @@ static func open(g,index:int,replay:=false)->void:
 	g.apply_frame_pacing()
 	AudioServer.set_bus_mute(0,g.muted)
 	g.begin(false)
+	if SEEDS[index]==Moon.SEED and g.sample_moon and g.screen=="river_skiff":
+		var boat=g.skiff
+		if not existing:
+			boat.sight.chart(g,boat)
+		elif boat.sight.can_read(g,boat):
+			boat.words="水面还有一点青光。按 X 划过去，靠近了再探水。" if boat.sight.solved(g) else "点左上角罗盘或按 X，读一读盘背的诗。"
+		elif not boat.inside_reach and g.notes.has("moon_cup") and not g.notes.has("cup_mate"):
+			boat.words="把半只青盏带回西渡，找桥东的茶伯瞧瞧。"
 	if SEEDS[index]=="duck_ferrier" and g.screen=="walk" and g.duck_duet.ferrier.available(g) and (not existing or g.world.has("sample_ferrier_course")):
 		g.duck_course.open(g)
 		g.duck_duet.open(g,int(g.world.get("sample_ferrier_course",g.duck_course.layout.ORIGINAL)),true)
@@ -182,7 +208,7 @@ static func turn(g,direction:int)->void:
 static func flip_click(g,at:Vector2,button:int)->bool:
 	if button==MOUSE_BUTTON_WHEEL_DOWN:turn(g,1)
 	elif button==MOUSE_BUTTON_WHEEL_UP:turn(g,-1)
-	elif button==MOUSE_BUTTON_LEFT and EARLIER.has_point(at) and at_ferry(g):change_start(g)
+	elif button==MOUSE_BUTTON_LEFT and EARLIER.has_point(at) and has_other(g):change_start(g)
 	elif button==MOUSE_BUTTON_LEFT and REPLAY.has_point(at) and can_replay(g):open(g,g.focus,true)
 	elif button==MOUSE_BUTTON_LEFT and BACK.has_point(at):open(g,SEEDS.size())
 	elif button==MOUSE_BUTTON_LEFT and NEXT.has_point(at):turn(g,1)
@@ -191,7 +217,7 @@ static func flip_click(g,at:Vector2,button:int)->bool:
 	return true
 
 static func row_at(g,at:Vector2,box:Rect2)->int:
-	if EARLIER.has_point(at) and at_ferry(g):return -1
+	if EARLIER.has_point(at) and has_other(g):return -1
 	if REPLAY.has_point(at) and can_replay(g):return -1
 	if g.focus<SEEDS.size() and (START.has_point(at) or IMAGE.has_point(at)):return g.focus
 	var first:=page_at(g.focus)*PAGE_SIZE

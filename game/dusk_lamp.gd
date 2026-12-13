@@ -102,4 +102,5 @@ func _draw() -> void:
 		halo(self,p,Vector2(11,11),light*.55)
 		if light>.36:motes.append(p)
 	for p in motes:draw_circle(p,1.,AMBER,true,-1,true)
+	preload("res://moon_leaf.gd").water(self)
 	tow.draw(self)
