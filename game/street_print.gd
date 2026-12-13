@@ -4,6 +4,8 @@ extends Node2D
 # world, actors and water stay live. Only dry scenery goes on this sheet.
 const ORIGIN := Vector2(0,216)
 const DENSITY := 4.0/3.0
+const COMPACT_RATIO := .75
+var ratio := 1.
 const SHEET := Vector2i(2048,960)
 # Sheet pixels, with transparent gutters for filtering. Cover ordinary
 # traffic, the returned boat, and the five flags used for the race.
@@ -42,12 +44,15 @@ func _ready() -> void:
 	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	material = ink
 
-func observe(fixtures: Node2D, dt: float) -> void:
-	if page or dt <= 0.0: return
+func observe(fixtures: Node2D, dt: float, compact:=false) -> void:
+	if page:
+		if compact != (ratio < 1.0): resize_sheet(compact)
+		return
+	if dt <= 0.0: return
 	consecutive = consecutive + 1 if dt >= HEAVY_FRAME else 0
 	if consecutive >= HEAVY_SAMPLE:
 		needed_before = true
-		capture(fixtures)
+		capture(fixtures, compact)
 		return
 	if dt >= .24: return
 	# Ignore single stutters from loading a new room or opening a menu.
@@ -58,17 +63,25 @@ func observe(fixtures: Node2D, dt: float) -> void:
 	# Recheck on each return so a faster session never pays for the texture.
 	if slow_frames >= (RETURN_SAMPLE if needed_before else SAMPLE):
 		needed_before = true
-		capture(fixtures)
+		capture(fixtures, compact)
 
-func capture(fixtures: Node2D) -> void:
+# Keep the patch geometry and hit targets in full sheet coordinates.
+# The compact texture covers exactly the same section of the world.
+func resize_sheet(compact: bool) -> void:
+	ratio = COMPACT_RATIO if compact else 1.
+	page.size = Vector2i(Vector2(SHEET) * ratio)
+	var density := DENSITY * ratio
+	page.canvas_transform = Transform2D(Vector2.RIGHT*density, Vector2.DOWN*density, -ORIGIN*density)
+	refresh()
+	queue_redraw()
+
+func capture(fixtures: Node2D, compact:=false) -> void:
 	if page: return
 	page = SubViewport.new()
 	page.disable_3d = true
 	page.transparent_bg = true
-	page.size = SHEET
-	page.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(page)
-	page.canvas_transform = Transform2D(Vector2.RIGHT*DENSITY, Vector2.DOWN*DENSITY, -ORIGIN*DENSITY)
+	resize_sheet(compact)
 	fixtures.reparent(page, false)
 	texture = page.get_texture()
 	queue_redraw()
@@ -77,7 +90,8 @@ func capture(fixtures: Node2D) -> void:
 func _draw() -> void:
 	if texture:
 		for area in PATCHES:
-			draw_texture_rect_region(texture,area,area,Color.WHITE,false,false)
+			var source := Rect2(area.position * ratio, area.size * ratio)
+			draw_texture_rect_region(texture, area, source, Color.WHITE, false, false)
 
 func refresh() -> void:
 	if page: page.render_target_update_mode = SubViewport.UPDATE_ONCE

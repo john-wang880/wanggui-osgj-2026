@@ -208,7 +208,7 @@ func sync(dt:=0.0)->void:
 	if not visible: return
 	sync_room()
 	if scene_room=="street" and g.screen=="walk":
-		street_print.observe(fixtures,dt)
+		street_print.observe(fixtures,dt,g.picture.compact)
 
 func place_passengers()->void:
 	var out:bool=g.screen=="crossing"
