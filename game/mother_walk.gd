@@ -30,6 +30,25 @@ var age:=1.0
 var from:=Vector2.ZERO
 var travel:=0.0
 var raised:=0.0
+var watch_cargo:=-1
+var ma_raised:=false
+
+func can_choose(g)->bool:
+	return mode=="watch" and on_step(g) and g.local_spots.has("mother") and (g.notes.has("greens_boat") or g.notes.has("bamboo_boat"))
+
+func keep_watch(g,cargo:int)->void:
+	if not can_choose(g):return
+	watch_cargo=-1 if watch_cargo==cargo else cargo
+	if watch_cargo<0:g.greeting.hand_words(g,"好，还是你来。")
+	else:g.greeting.hand_words(g,g.greeting.reply.watch_line(g))
+	g.persist()
+
+func stop_watch(g)->void:
+	if watch_cargo<0:return
+	watch_cargo=-1
+	if g.greeting.speaker=="mother":g.greeting.clear()
+	g.persist()
+	g.renderer.queue_redraw()
 
 func eligible(g)->bool:
 	return not g.world.get("met_father",false) and not g.world.get("crew",false) and not g.world.get("rescued",false)
@@ -37,12 +56,14 @@ func eligible(g)->bool:
 func capture_state(g)->void:
 	if location!=g.room or location=="":return
 	g.world["mother_walk"]={"room":location,"at":foot,"leg":leg,"mode":mode,"facing":facing,"age":age,"from":from,"travel":travel}
+	if mode=="watch" and watch_cargo>=0:g.world.mother_walk["cargo"]=watch_cargo
 	if mode in ["hand","waiting"]:g.world.mother_walk["side"]=hand.side
 	if whistle_path.target.is_finite() and whistle_path.waiting(g): g.world.mother_walk["call"]=whistle_path.target
 
 func enter(g)->void:
 	whistle_path.cancel()
 	var save:Dictionary=g.world.get("mother_walk",{})
+	watch_cargo=-1;ma_raised=false
 	location="";moving=false;raised=0;stride=0;hand.home_steps.clear()
 	if save.is_empty():return
 	var same:bool=save.get("room","")==g.room
@@ -61,6 +82,7 @@ func enter(g)->void:
 	previous=foot;leg=clampi(int(save.get("leg",1)) if same else 1,0,route.size())
 	mode=save.get("mode","lead") if same or together else "lead";facing=int(save.get("facing",0))
 	age=fposmod(float(save.get("age",1)),PERIOD*2);from=save.get("from",BERTH);travel=clampf(float(save.get("travel",0)),0,1)
+	if same and mode=="watch" and save.get("cargo",-1) in [0,1]:watch_cargo=int(save.cargo)
 	if mode in ["hand","waiting"]:hand.restore(g,save,same)
 	var sound = save.get("call")
 	if same and mode=="waiting" and sound is Vector2 and sound.is_finite() and g.Map.on_floor(g.room,sound,g.world):
@@ -137,6 +159,7 @@ func step(g,dt:float)->void:
 			whistle_path.step(g,span)
 			return
 		whistle_path.cancel()
+	if watch_cargo>=0 and not can_choose(g):stop_watch(g)
 	if raised>0:
 		raised=maxf(0,raised-span);g.renderer.queue_redraw()
 	if mode=="waiting" and g.hoop.volley.active(g):g.hoop.volley.step(g,span);return
@@ -165,6 +188,9 @@ func step(g,dt:float)->void:
 				mode="watch";facing=2;g.alert("娘在低阶上停下来，把手巾往河面扬了扬。",3.4)
 		g.persist();return
 	advance_boat(g,span)
+	if watch_cargo==kind() and within_call(g) and not g.minimap.expanded and not g.greeting.reply.opened:
+		g.greeting.clear()
+		start_approach(g,true)
 
 # The small signal at the water's edge and the actual C key share the
 # same sight line. A longer, hand-guided wave has its own timing.
@@ -222,6 +248,7 @@ func wave_on(g)->void:
 	if not can_wait(g):return
 	mode="leaving"
 	travel=0.
+	ma_raised=false
 	raised=1.2
 	g.play_foley(preload("res://assets/water_dip.wav"))
 	g.renderer.queue_redraw()
@@ -243,14 +270,21 @@ func hailed(g)->void:
 		g.persist();return
 	if mode=="listens":start_approach(g);return
 	if mode!="watch":return
+	stop_watch(g)
+	ma_raised=false
 	raised=1.2
 	if not within_call(g):
 		g.alert("手巾举起来了。离低阶还有些远，船家没看见。",1.6);return
 	start_approach(g)
 
-func start_approach(g)->void:
+func start_approach(g,by_ma:=false)->void:
+	watch_cargo=-1
+	ma_raised=by_ma
+	if by_ma:raised=1.2
 	from=boat_position();travel=0;mode="coming"
-	g.play_foley(preload("res://assets/water_dip.wav"));g.alert("桨在水里一横。船家看见我的手巾了。",2.0);g.persist()
+	g.play_foley(preload("res://assets/water_dip.wav"))
+	g.alert("娘朝河上一招手，船头转过来了。" if by_ma else "桨在水里一横。船家看见我的手巾了。",2.0)
+	g.persist()
 
 func click_boat(g,at:Vector2)->bool:
 	if not afloat():return false
@@ -317,7 +351,7 @@ func draw_boat(v)->void:
 
 func draw_hand(v,g)->void:
 	if raised<=0 or not on_step(g):return
-	var p:Vector2=(g.hero-g.cam)*g.zoom_factor
+	var p:Vector2=((foot if ma_raised else g.hero)-g.cam)*g.zoom_factor
 	var t:=1-raised/1.2
 	v.draw_set_transform(p+Vector2(14,-55)*g.zoom_factor,-.32+.65*sin(t*PI*3),Vector2.ONE*g.zoom_factor)
 	v.draw_texture_rect(CLOTH,Rect2(0,-35,43,38),false)

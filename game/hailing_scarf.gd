@@ -28,6 +28,7 @@ func available(g)->bool:
 
 func open(g)->void:
 	if not available(g):return
+	g.mother_walk.stop_watch(g)
 	g.scene_walk.stop();g.moving=false;g.screen="hail_scarf";paused=false;rest()
 	watched=g.mother_walk.kind()
 

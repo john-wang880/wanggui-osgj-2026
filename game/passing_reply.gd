@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WATCH_LINES:=["娘替你看着菜船。","娘替你看着竹船。","阿澄，要娘帮你招哪条船？"]
+const CARGO:=["greens","bamboo"]
 const BANK_LINE := "你带娘走。认得西渡那几级石阶吗？"
 const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
@@ -10,8 +12,8 @@ const HOOK_LINE := "上头差一截。底下那级还露着。"
 const QUAY_LINE := "阿澄，能陪爹走一段吗？"
 const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
-const LABELS := {"count":"先去数桥板。","boats":"认得，去看船。","closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"count":"bridge","boats":"mother","closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const LABELS := {"greens":"招卖菜阿婆。","bamboo":"招竹行师傅。","count":"先去数桥板。","boats":"认得，去看船。","closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"greens":"mother","bamboo":"mother","count":"bridge","boats":"mother","closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 const Ink := preload("res://glance_ink.gd")
 const CHART := Rect2(847,12,94,40)
 static var dusk: GradientTexture2D
@@ -56,9 +58,13 @@ func outing(g,action:String)->Vector2:
 	if action=="count":return g.mother_walk.hand.BRIDGE
 	return Vector2(503,639) if g.mother_walk.hand.side<0. else Vector2(463,647)
 
+func watch_line(g)->String:
+	return WATCH_LINES[g.mother_walk.watch_cargo]
+
 func actions(g)->Array:
 	var talk=g.greeting
 	if g.screen!="walk" or g.minimap.expanded or g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room:return []
+	if talk.speaker=="mother" and talk.words in WATCH_LINES and g.mother_walk.can_choose(g):return CARGO
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
 	if talk.speaker=="mother" and talk.words==BANK_LINE and can_lead(g):
 		return ["count","boats"]
@@ -104,7 +110,7 @@ func focus_at(g,action:String)->Vector2:
 func stamp(g,action:String)->Vector2:
 	# Both answers go to the same person. Do not cover their face
 	# with two numbered markers in the same place.
-	if SPOTS[action]=="father" or action in ["summon","how","closer","knock"]:return Vector2.INF
+	if SPOTS[action]=="father" or action in CARGO or action in ["summon","how","closer","knock"]:return Vector2.INF
 	var at:=focus_at(g,action)
 	if not at.is_finite():return at
 	if action in ["ask","net"]:at.x+=-36 if (action=="ask" and at.x>65) or at.x>=820 else 36
@@ -226,13 +232,18 @@ func draw(v,g,options:Array)->void:
 		v.draw_circle(at,10.,ink if hot else Color("#0c2527"),true,-1,true)
 		if not hot:v.draw_arc(at,10.,0.,TAU,28,Color("#b1d6c487"),1.,true)
 		v.center(at+Vector2(0,5),str(i+1),15,Ink.SHADOW if hot else ink,true)
-		v.label_text(at+Vector2(19,6),LABELS[options[i]],18,ink,true)
+		var label:String=LABELS[options[i]]
+		if options[i] in CARGO and g.mother_walk.watch_cargo==i:label="我自己来吧。"
+		v.label_text(at+Vector2(19,6),label,18,ink,true)
 	v.center(box.get_center()+Vector2(0,58),"↑ ↓  选话    E  回答",14,v.MINT,true)
 
 func choose(g,action:String)->void:
 	var target:String=SPOTS[action]
 	g.greeting.clear()
 	if not g.local_spots.has(target):return
+	if action in CARGO:
+		g.mother_walk.keep_watch(g,CARGO.find(action))
+		return
 	if action in ["count","boats"]:
 		if can_lead(g):
 			g.scene_walk.stop()

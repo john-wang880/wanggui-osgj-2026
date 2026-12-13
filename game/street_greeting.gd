@@ -24,6 +24,9 @@ func after_gift(g)->void:
 
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	if g.mother_walk.can_choose(g):
+		hand_words(g,reply.watch_line(g))
+		return
 	if reply.can_lead(g) and g.chosen_spot in ["","mother"]:
 		hand_words(g,reply.BANK_LINE)
 		return
@@ -138,6 +141,7 @@ func update(g,dt:float)->void:
 		elif g.mother_walk.mode=="back":cue="别急，娘认得回去的路。"
 		elif g.room=="home":cue="我在门边等你。咱们去认一认过路的船。"
 		elif g.mother_walk.mode=="lead":cue="走这边。低阶离船近，喊一声能听见。"
+		elif g.mother_walk.can_choose(g):cue=reply.watch_line(g)
 		elif g.mother_walk.mode=="watch":cue="等菜船近些，就能问这一路的水情。" if g.mother_walk.kind()==0 else "那船装着竹料，桨边盖着一角蓝布。"
 		elif g.mother_walk.mode=="tied" and g.mother_walk.on_step(g):
 			cue="阿澄，问问阿婆，打哪儿来的？" if g.mother_walk.kind()==0 else "阿澄，问问师傅，竹子往哪儿送？"
@@ -172,5 +176,6 @@ func update(g,dt:float)->void:
 		else:cue="两只燕子这回能凑一块儿了。"
 	if heard.has(cue):return
 	heard[cue]=true;speaker=id;words=cue
+	if cue in reply.WATCH_LINES:by_hand=true
 	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE,reply.BANK_LINE] else 3.8
 	g.renderer.queue_redraw()
