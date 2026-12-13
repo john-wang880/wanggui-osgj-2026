@@ -65,6 +65,7 @@ func first_question(g) -> bool:
 
 func layout(v,g,b: Dictionary) -> Array:
 	if g.scene_walk.taking_yoke or g.chestnuts.returning(g) or not g.scene_walk.pin_id.is_empty():return []
+	if g.mother_walk.hand.Boards.lead(g):return [step_button(v)]
 	var rows := []
 	if b.is_empty():
 		if first_question(g):
@@ -137,7 +138,7 @@ func paint_choice(v, item: Dictionary) -> void:
 	var gold := AMBER if not small else JADE
 	var point := Vector2(box.position.x+6+icon*.5,box.get_center().y)
 	if hot:
-		v.Hud.underline(v,Vector2(box.position.x+icon+20,point.y+13),box.size.x-icon-15)
+		v.Hud.underline(v,Vector2(box.position.x+icon+20,point.y+13),item.get("underline",box.size.x-icon-15))
 		text = AMBER
 	if item.name.length() == 1:
 		v.Hud.token(v,(2 if small else 0)+(1 if hot else 0),point,icon*40./28.)
@@ -149,6 +150,12 @@ func paint_choice(v, item: Dictionary) -> void:
 		v.center(point+Vector2(0,5),item.name,14,INK if hot else gold,true)
 	v.label_text(Vector2(box.position.x+icon+16,point.y+6),item.words,15 if small else 17,text)
 
+func step_button(v)->Dictionary:
+	var step:=choice(v,"空格","迈一步",18,488)
+	step.underline=step.box.size.x-step.icon-15.
+	step.box.size.x=256.
+	return step
+
 func song_button(v)->Dictionary:
 	return choice(v,"空格","踩水光",18,488)
 
@@ -158,6 +165,11 @@ func paint(v,g) -> void:
 		v.Hud.actions(v,164,false)
 		if cue>=0:paint_choice(v,song_button(v))
 		else:v.label_text(Vector2(29,513),"看石缝里的水光",16,JADE,true)
+		return
+	if g.mother_walk.hand.Boards.lead(g):
+		v.Hud.actions(v,287,false)
+		paint_choice(v,step_button(v))
+		g.mother_walk.hand.Boards.counter(v,g,hover==KEY_SPACE)
 		return
 	var b := active_spot(g)
 	if Waypost.visible(g,g.scene_walk.spot_id): return

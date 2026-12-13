@@ -33,6 +33,34 @@ static func can_pace(g)->bool:
 	if g.StoneSong.cue(g)!=g.StoneSong.OFF or g.testimony.Walk.ready(g,g.closest().get("id","")):return false
 	return g.handoff.suggestion(g).is_empty()
 
+static func lead(g)->bool:
+	return g.chosen_spot.is_empty() and g.guide_target.is_empty() and can_pace(g)
+
+static func counter(v,g,hot:bool)->void:
+	var n:=number(g)
+	var gold:=Ink.HONEY
+	var ink:=Color("#153231")
+	# Four small soles sit on the curve of the bridge. Only the next one
+	# catches light, so the count stays legible against the silver paving.
+	for i in 4:
+		var p:=Vector2(161+i*31,506+absf(i-1.5)*4.)
+		var tint:=gold if i<=n else Color("#b6e5d784")
+		if i==n:
+			Light.wash(v,p,Vector2(28,21),0.,Color("#ffc864bd" if hot else "#ffc86474"))
+			v.draw_circle(p,12.,gold if hot else ink,true,-1,true)
+			v.draw_arc(p,12.,.15,TAU-.15,30,gold,1.35,true)
+			Ink.drop(v,p-Vector2(0,17),gold,3.5)
+		if i<=n:
+			var color:=ink if hot and i==n else gold
+			v.draw_set_transform(p,-.42 if i%2==0 else -.1,Vector2.ONE)
+			v.draw_colored_polygon(PackedVector2Array([Vector2(-1,-3),Vector2(4,-4),Vector2(7,-3),Vector2(8,0),Vector2(7,3),Vector2(4,4),Vector2(-1,2)]),color)
+			v.draw_colored_polygon(PackedVector2Array([Vector2(-3,-3),Vector2(-3,2),Vector2(-6,3),Vector2(-8,2),Vector2(-8,-2),Vector2(-6,-3)]),color)
+			v.draw_set_transform(Vector2.ZERO)
+		else:Ink.drop(v,p,tint,4.)
+		if i<3:
+			var rest:=Vector2(p.x+31,506+absf(i-.5)*4.)
+			v.draw_line(p.lerp(rest,.42),p.lerp(rest,.58),tint,1.3,true)
+
 static func cue(g)->String:
 	var line:String=CUES[number(g)]
 	if g.kite.held(g):return line+"　点鞋印迈步"

@@ -297,6 +297,7 @@ func hud()->void:
 	if g.willow_title.showing() and place=="柳桥" and not tracking and stop.is_empty():needs_title=false
 	var can_glance: bool = g.glance.available(g)
 	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
+	if g.mother_walk.hand.Boards.lead(g):direction=g.mother_walk.hand.Boards.CUES[0] if g.mother_walk.hand.Boards.number(g)==0 else ""
 	var stepping:bool=g.StoneSong.cue(g)!=g.StoneSong.OFF
 	if stepping and g.notice_time>0:direction=g.notice
 	if (g.show_first_steps or g.greeting.by_hand) and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
