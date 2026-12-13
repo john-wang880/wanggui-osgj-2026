@@ -41,10 +41,14 @@ var grab:=Vector2.ZERO
 var along:=Vector2.RIGHT
 var at_start:=START
 var travel:=0.
+const LEEWAY:=18.
+const SWEEP:=82.
+var heading:=0.
+var sweep:=0.
 var creaked:=false
 
 func near_hand()->Vector2:
-	return grab+along*travel if hauling else PALM+Vector2(4,5)*angle/78.
+	return grab+along*travel-along.orthogonal()*sweep if hauling else PALM+Vector2(4,5)*angle/78.
 
 # Work in the tilted plane of the wood so either hand can steer it.
 func end_at(p:Vector2)->int:
@@ -66,6 +70,7 @@ func grasp(at:Vector2,keyboard:bool)->void:
 	glide=1.;gripping=false;manual_keys=keyboard
 	along=knot().direction_to(near_hand())
 	grab=at;at_start=depth;travel=0.;hauling=true;creaked=false
+	heading=angle;sweep=0.
 	words="先把绳肚收直。"
 
 func slide_to(target:float)->bool:
@@ -77,25 +82,52 @@ func slide_to(target:float)->bool:
 		depth=next
 	return true
 
-func draw_line_in(g,distance:float)->void:
-	travel=clampf(distance,-REACH,REACH)
-	if absf(travel)<=SLACK:
-		if absf(depth-at_start)<.1:words="绳肚还垂着，木托没动。"
-	var length:=signf(travel)*maxf(0.,absf(travel)-SLACK)
-	var clear:=slide_to(at_start-length*.79)
+# Freeze the axes for one stroke. The turning knot should never pull the
+# player's hand along with it. Sideways motion steers but pays in no rope.
+func steer_line(g,p:Vector2)->void:
+	var d:=p-grab
+	draw_line_in(g,d.dot(along),-d.dot(along.orthogonal()))
+
+func draw_line_in(g,distance:float,sway:float)->void:
+	var from:=Vector2(travel,sweep)
+	var to:=Vector2(clampf(distance,-REACH,REACH),clampf(sway,-SWEEP,SWEEP))
+	var steps:=ceili(from.distance_to(to)/2.)
+	if steps==0:return
+	var clear:=true
+	# Sweep the whole path even when a browser coalesces motion events.
+	for i in range(1,steps+1):
+		var next:=from.lerp(to,float(i)/steps)
+		travel=next.x;sweep=next.y
+		var offset:=clampf((absf(sweep)-LEEWAY)/(SWEEP-LEEWAY),0.,1.)
+		var aim:=clampf(heading+signf(sweep)*70.*offset*(2.-offset),-78.,78.)
+		var length:=signf(travel)*maxf(0.,absf(travel)-SLACK)
+		var goal:=clampf(at_start-length*.79,BANK,START)
+		# Give room first when backing away from a post.
+		var back:=goal>depth
+		if back:slide_to(goal)
+		var post:=foul if back else -1
+		turn(g,aim,false)
+		if not back:
+			post=foul
+			slide_to(goal)
+		clear=is_equal_approx(aim,angle) and is_equal_approx(goal,depth)
+		if not clear and foul<0:foul=post
+	if clear:foul=-1
 	if not clear:
 		words="托底抵着桩。把缆往水上送一点，再转托头。"
-	elif absf(length)>0.:
+	elif absf(travel)<=SLACK:
+		words="绳肚还垂着，木托没动。" if is_equal_approx(angle,heading) else "沈娘接住了另一头。顺着缆收。"
+	else:
 		if not creaked:
 			g.play_foley(g.landing.SPLASH);creaked=true
 		if depth<=BANK+.1:
 			words="沈娘扶着靠岸的那头。顺平木托，再收一次绳。" if absf(angle)>16. else "托底挨着石阶了，两手再合着提一回。"
 		else:
-			words="我往回收，沈娘也在收。" if length>0. else "松出去了一截，木托顺水退开。"
+			words="我往回收，沈娘也在收。" if travel>0. else "松出去了一截，木托顺水退开。"
 	moving_from=depth;glide=1.
 
 func rest_hand()->void:
-	hauling=false;manual_keys=false;gripping=false;travel=0.
+	hauling=false;manual_keys=false;gripping=false;travel=0.;sweep=0.
 
 func ready_to_lift()->bool:
 	return hauling and at_start<=BANK+.1 and travel>65. and absf(angle)<=16.
@@ -171,7 +203,13 @@ func key(g,k:Key)->void:
 	if hauling:
 		if k in [KEY_ESCAPE,KEY_Q]:release_line(g,false)
 		elif k in [KEY_F,KEY_E,KEY_ENTER,KEY_SPACE]:release_line(g,true)
-		elif manual_keys and k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:draw_line_in(g,travel+(15 if k in [KEY_W,KEY_UP] else -15))
+		elif manual_keys and k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN]:draw_line_in(g,travel+(15 if k in [KEY_W,KEY_UP] else -15),sweep)
+		elif manual_keys and k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
+			var dir:=-1. if k in [KEY_A,KEY_LEFT] else 1.
+			var target:=sweep+dir*16.
+			if is_zero_approx(sweep):target+=dir*LEEWAY
+			elif absf(target)<=LEEWAY:target=0.
+			draw_line_in(g,travel,target)
 		return
 	if k==KEY_F:grasp(near_hand(),true);return
 	if k in [KEY_ESCAPE,KEY_Q]:
@@ -190,9 +228,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
 	if hauling:
 		if manual_keys:return
-		if e is InputEventMouseMotion:draw_line_in(g,(p-grab).dot(along))
+		if e is InputEventMouseMotion:steer_line(g,p)
 		elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and not e.pressed:
-			draw_line_in(g,(p-grab).dot(along));release_line(g,true)
+			steer_line(g,p);release_line(g,true)
 		return
 	if gripping and (e is InputEventMouseMotion or e is InputEventMouseButton and not e.pressed):
 		if p.distance_to(Vector2(MIDDLE,shown_depth()))>20:turn(g,wrapf(pointer_angle(p)+grip_offset,-180.,180.),false)

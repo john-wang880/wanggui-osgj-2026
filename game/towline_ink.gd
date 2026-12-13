@@ -60,6 +60,11 @@ static func draw(v,n,left:Vector2,right:Vector2) -> void:
 	if not n.hauling:
 		end_mark(v,left,side==-1,GOLD)
 		end_mark(v,right,side==1,BLUE)
+	if n.hauling and not n.ready_to_lift():
+		var sideways:Vector2=n.along.orthogonal()
+		for sign_ in [-1.,1.]:
+			var edge:Vector2=n.near_hand()+sideways*sign_*35.
+			if edge.y<433.:arrow(v,edge,sideways*sign_)
 	if n.gripping:
 		var pivot:=Vector2(n.MIDDLE,n.shown_depth())
 		v.draw_circle(pivot,4.,NIGHT)
@@ -77,14 +82,14 @@ static func draw(v,n,left:Vector2,right:Vector2) -> void:
 	if words=="":
 		if n.depth<=n.BANK+.1:words="再收一把，咱们一起提。" if flush else "把木托转平，让两头都挨着石阶。"
 		elif n.depth<282.:words="两边都是桩。顺着桩缝慢慢收。"
-		elif absf(n.angle)<35.:words="木托横着过不去。捏住一头，转个方向试试。"
+		elif absf(n.angle)<35.:words="木托横着过不去。握住缆绳，朝旁边带一带。"
 		else:words="窄头朝岸。让沈娘慢慢收缆。"
 	v.label_text(Vector2(31,474),words,19,GOLD if n.foul>=0 else PAPER,true)
 	if n.hauling:
-		var how:="W / S 收放　·　F 松手" if n.manual_keys else "顺着绳往身边收，松手换一把。"
+		var how:="W / S 收放　·　A / D 转向　·　F 松手" if n.manual_keys else "顺着绳收放，往旁边带就能转向。松手换一把。"
 		if n.ready_to_lift():how="按 F 和沈娘一起提。" if n.manual_keys else "现在松手，和沈娘一起提。"
 		v.label_text(Vector2(31,509),how,16,BLUE,true)
 		return
-	v.label_text(Vector2(31,505),"拖木托两头转向　·　拖绳收放　　　← → 转向　F 握缆",16,Color("#c0dfcf"),true)
+	v.label_text(Vector2(31,505),"拖绳收放，侧拉转向　·　也能拖木托两头　　　← → 转向　F 握缆",16,Color("#c0dfcf"),true)
 	Ink.action(v,n.PULL,"E","合力提灯" if flush else "收缆",n.PULL.has_point(n.hover),GOLD)
 	Ink.action(v,n.GIVE,"S","回缆",n.GIVE.has_point(n.hover),Color("#c0dfcf"))
