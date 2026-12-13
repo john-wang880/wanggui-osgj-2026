@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SLEEVES:=preload("res://assets/joined_hands.webp")
+const Boards:=preload("res://bridge_steps.gd")
 const BRIDGE:=Vector2(741,513)
 const Ink:=preload("res://glance_ink.gd")
 const BUTTON:=Rect2(793,406,149,33)
@@ -83,7 +84,8 @@ func step(g,dt:float)->void:
 		trip.mode="watch";trip.leg=trip.STREET.size();trip.facing=2;trip.moving=false;g.fact("hand_to_ferry");g.persist()
 		g.alert("娘松开手，指着河上的菜船。",2.8)
 	elif not g.notes.has("hand_bridge") and g.hero.distance_to(BRIDGE)<65 and trip.foot.distance_to(BRIDGE)<83:
-		g.fact("hand_bridge");g.persist();g.source="mother";g.say("阿芸","小时候你不敢过这座桥。你爹牵着你，每走一步，就让你数一块石板。","今天换你领娘走。")
+		g.fact("hand_bridge");Boards.begin(g);g.persist();g.source="mother";g.say("阿芸","小时候你不敢过这座桥。你爹牵着你，每走一步，就让你数一块石板。","今天换你领娘走。咱们也数四块？")
+	else:Boards.step(g)
 
 func walk_home(g,dt:float)->void:
 	var trip=g.mother_walk

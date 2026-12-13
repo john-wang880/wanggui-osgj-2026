@@ -251,6 +251,10 @@ func click(g,at:Vector2)->void:
 		g.market_lock.home(g);return
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
+	var stone:Vector2=g.mother_walk.hand.Boards.target(g,place)
+	if stone.is_finite():
+		route_to(g,stone)
+		return
 	spot_id=target_at(g,place)
 	if g.room=="mill" and spot_id=="clasp":
 		clasp.take(g)

@@ -108,7 +108,7 @@ func update(g,dt:float)->void:
 		else:cue="我在船里看见的，就是这个样子。"
 	elif id=="mother" and g.mother_walk.location==g.room:
 		if g.mother_walk.mode=="hand":
-			if g.room!="street":return
+			if g.room!="street" or g.mother_walk.hand.Boards.on_bridge(g):return
 			cue="你带娘走。认得西渡那几级石阶吗？"
 		elif g.mother_walk.mode=="waiting":
 			if g.hero.distance_to(g.mother_walk.foot)<80:return

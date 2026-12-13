@@ -171,7 +171,8 @@ func paint(v,g) -> void:
 			if (g.greeting.speaker != "" and (g.chosen_spot == "" or g.greeting.speaker == g.chosen_spot)) or g.scene_walk.hover_id==b.id or g.testimony.ask.available(g): pin.y = -100
 		if Rect2(13,65,934,390).has_point(pin) and (g.notice_time <= 0 or pin.y < 409):
 			if b.get("person",false):Marker.paint(v,g,pin)
-			elif b.id!="loose_caltrop":v.prompt_icon(pin,false)
+			elif b.id!="loose_caltrop" and not (b.id=="bridge" and g.mother_walk.hand.Boards.available(g)):
+				v.prompt_icon(pin,false)
 	var first: bool = not g.minimap.expanded and g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened
 	if b.is_empty() and not first: return
 	var choices := layout(v,g,b)

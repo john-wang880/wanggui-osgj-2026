@@ -106,7 +106,12 @@ static func next_id(g,dest:String)->String:
 
 static func cue(g)->String:
 	if g.guide_target!="":return g.Hints.pin_step(g)
-	if g.mother_walk.hand.joined(g):return "我带娘到门口。" if g.room=="home" else "西渡的低阶在桥西边。也可以带娘上桥走走。"
+	if g.mother_walk.hand.Boards.available(g):return g.mother_walk.hand.Boards.cue(g)
+	if g.mother_walk.hand.joined(g):
+		if g.room=="home":return "我带娘到门口。"
+		if g.room=="tea":return "娘还牵着我的手。"
+		if g.mother_walk.hand.Boards.on_bridge(g):return "往西是渡口，往东是茶铺。"
+		return "西渡的低阶在桥西边。也可以带娘上桥走走。"
 	if g.world.get("rescued",false):return "" if g.world.get("supper",false) else "娘留着饭。回到家，坐到桌边。"
 	if g.room=="mill":return ""
 	if g.world.get("met_father",false):return "" if g.world.get("crew",false) else "爹走不了窄阶。西渡的船能从外河进来。"

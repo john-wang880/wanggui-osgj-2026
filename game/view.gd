@@ -362,6 +362,7 @@ func hud()->void:
 	if g.willow_title.showing():g.willow_title.draw(self)
 	g.prompts.paint(self,g)
 	passing_words()
+	g.mother_walk.hand.Boards.draw(self,g)
 	g.mother_walk.prompt(self,g)
 	g.heel_walk.hud(self,g)
 	g.bell_cat.hud(self,g)
