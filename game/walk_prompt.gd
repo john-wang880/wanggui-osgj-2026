@@ -63,6 +63,10 @@ func first_question(g) -> bool:
 		and g.scene_walk.pin_id.is_empty() and g.bowl_setting.first_offer(g) \
 		and g.local_spots.has("mother") and g.mother_walk.location=="" and not g.notes.has("departure")
 
+func at_berth(g,b:Dictionary)->bool:
+	return b.get("id","") in g.ford.IDS and g.mother_walk.mode in ["tied","offer"] \
+		and g.mother_walk.on_step(g) and not g.hold and g.chosen_spot.is_empty()
+
 func layout(v,g,b: Dictionary) -> Array:
 	if g.scene_walk.taking_yoke or g.chestnuts.returning(g) or not g.scene_walk.pin_id.is_empty():return []
 	if g.mother_walk.hand.Boards.lead(g):return [step_button(v)]
@@ -74,6 +78,11 @@ func layout(v,g,b: Dictionary) -> Array:
 			rows.append(choice(v,"空格","给爹留饭",145,488))
 		return rows
 	var alt: Dictionary = {} if g.hold else g.next_spot(b)
+	if at_berth(g,b):
+		var step:=choice(v,"E","过汀步",18,492,true)
+		rows.append(step)
+		if not alt.is_empty():rows.append(choice(v,"F","换目标",step.box.end.x+9,492,true))
+		return rows
 	var y := 456 if not alt.is_empty() else 488
 	var primary: String = v.nearby_caption(b)
 	var split := primary.find("　")
@@ -176,7 +185,7 @@ func paint(v,g) -> void:
 	if not b.is_empty() and Waypost.visible(g,b.id):
 		if b.id != g.scene_walk.hover_id and b.id != g.scene_walk.spot_id:
 			Waypost.gleam(v,g,b.id,false)
-	elif not b.is_empty() and not Waypost.visible(g,g.scene_walk.hover_id):
+	elif not b.is_empty() and (not at_berth(g,b) or g.scene_walk.hover_id==b.id) and not Waypost.visible(g,g.scene_walk.hover_id):
 		var pin: Vector2 = (v.focus_point(b)-g.cam)*g.zoom_factor
 		if b.get("person",false):
 			pin.y -= 80 if b.id=="douzi" else 111

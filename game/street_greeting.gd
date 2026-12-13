@@ -139,7 +139,8 @@ func update(g,dt:float)->void:
 		elif g.room=="home":cue="我在门边等你。咱们去认一认过路的船。"
 		elif g.mother_walk.mode=="lead":cue="走这边。低阶离船近，喊一声能听见。"
 		elif g.mother_walk.mode=="watch":cue="等菜船近些，就能问这一路的水情。" if g.mother_walk.kind()==0 else "那船装着竹料，桨边盖着一角蓝布。"
-		elif g.mother_walk.mode=="tied":cue="船家停了桨。阿澄，你来问吧。"
+		elif g.mother_walk.mode=="tied" and g.mother_walk.on_step(g):
+			cue="阿澄，问问阿婆，打哪儿来的？" if g.mother_walk.kind()==0 else "阿澄，问问师傅，竹子往哪儿送？"
 		else:return
 	elif id=="mother":
 		cue=reply.BOWL_LINE if not g.notes.has("rice_saved") else reply.SET_LINE

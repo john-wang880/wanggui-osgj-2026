@@ -190,7 +190,11 @@ func advance_boat(g,span:float)->void:
 	elif mode in ["coming","leaving"]:
 		travel=minf(1,travel+span/(2.6 if mode=="coming" else 3.4))
 		if travel==1:
-			if mode=="coming":mode="tied";g.alert("船擦着石阶停下来。近前就能说话了。",2.8)
+			if mode=="coming":
+				mode="tied"
+				# On the step Ma greets the pilot. Only call the child back
+				# if they walked off while the boat was turning.
+				if not on_step(g):g.alert("船靠岸了。回低阶问问船家吧。",2.8)
 			else:age=fposmod((kind()+1)*PERIOD,2*PERIOD);mode="watch"
 			g.persist()
 
@@ -320,7 +324,7 @@ func prompt(v,g)->void:
 	var key:="T" if mode=="offer" else "C"
 	var label:="扬手巾 · 船还远"
 	if close:label="招菜船靠岸" if kind()==0 else "招竹船靠岸"
-	if mode=="tied":label="问问船家"
+	if mode=="tied":label="问卖菜阿婆" if kind()==0 else "问竹行船工"
 	if mode=="offer":label="搭竹船去内埠" if kind()==1 else "搭菜船去纸坊"
 	ink.wash(v,ACTION.get_center()+Vector2(19,0),Vector2(165,39))
 	ink.action(v,ACTION,key,label,close,ink.HONEY if close or mode!="watch" else Color("#ccdad1"))
