@@ -29,7 +29,8 @@ func run()->void:
 	for i in 5:
 		if p.marks[i]==p.STONE:click_book(p.ground(i))
 	check(p.stock(g.world)==5 and g.carried_items().has(p.POCKET),"all five original seeds fit in the handkerchief")
-	tap(KEY_E);check(p.stock(g.world)==5,"an already opened pod cannot create any extra seed")
+	tap(KEY_E);check(p.stock(g.world)==5 and g.screen=="eaves_garden","closing an already opened pod cannot create any extra seed")
+	tap(KEY_F);check(p.stock(g.world)==5 and g.screen=="balsam_pod","reopening the pod still has exactly five seeds")
 	await capture("帕里收好了枝头那五粒籽")
 	tap(KEY_ESCAPE);tap(KEY_ESCAPE);approach(p.PLACES[1]);tap(KEY_E)
 	check(g.screen=="balsam_sow","carry the collected cloth across the bridge to the tea shop")

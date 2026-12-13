@@ -23,6 +23,7 @@ const ACTION:=Rect2(22,487,174,34)
 const BACK:=Rect2(818,16,119,32)
 const SOW_CLOTH:=Rect2(28,355,230,89)
 enum {FLYING,STONE,KEPT}
+var sweep:=preload("res://pod_sweep.gd").new()
 var marks:Array=[]
 var time:=0.0
 var cloth:=543.0
@@ -44,7 +45,7 @@ static func shows(world:Dictionary,i:int)->bool:
 	return stock(world)>0 or world.get("balsam_sown",[]).has(i)
 
 func open(g)->void:
-	g.garden.rest(g)
+	g.garden.rest(g);sweep.reset()
 	marks=g.world.get("balsam_seeds",[]).duplicate()
 	time=g.world.get("pod_flight",0.0);cloth=g.world.get("pod_cloth_x",543.0)
 	target=cloth;moving=0;reply="";paused=false
@@ -86,7 +87,7 @@ func nearest_stone(x:float)->int:
 func pick_here(g,x:float)->void:
 	var i:=nearest_stone(x)
 	if i>=0 and absf(ground(i).x-x)<87:
-		collect(g,i);reply="指尖拈起一粒，放进帕里。"
+		sweep.take(g,self,i);g.play_foley(sweep.RUSTLE)
 	elif i>=0:reply="挪到那粒褐色小籽跟前，再拾起来。"
 
 func end(g)->void:
@@ -95,14 +96,17 @@ func end(g)->void:
 	keep(g);moving=0;g.screen="eaves_garden";g.refresh_sketch_spots()
 
 func focus_lost(g)->void:
-	moving=0;target=cloth;paused=true;keep(g)
+	sweep.release();moving=0;target=cloth;paused=true;keep(g)
 
 func tick(g,dt:float)->void:
 	if paused:return
 	var span:=minf(dt,.12)
+	sweep.tick(span)
 	var old_cloth:=cloth
 	if moving!=0:target=clampf(cloth+moving*380*span,103,854)
 	cloth=move_toward(cloth,target,span*720)
+	if sweep.scooping and marks.has(STONE) and old_cloth!=cloth:
+		sweep.stroke(g,self,Vector2(old_cloth,GROUND),Vector2(cloth,GROUND))
 	if marks.is_empty() or not marks.has(FLYING):return
 	var old:=time
 	time+=span
@@ -118,29 +122,42 @@ func tick(g,dt:float)->void:
 
 func key(g,k:Key,down:bool)->void:
 	if not down:
+		if k in [KEY_E,KEY_ENTER,KEY_SPACE]:sweep.scooping=false
 		if (moving>0 and k in [KEY_D,KEY_RIGHT]) or (moving<0 and k in [KEY_A,KEY_LEFT]):moving=0;target=cloth
 		return
 	match k:
 		KEY_ESCAPE,KEY_F:end(g)
 		KEY_E,KEY_ENTER,KEY_SPACE:
 			if marks.is_empty():open_pod(g)
-			else:pick_here(g,cloth)
+			elif marks.has(STONE):
+				sweep.scooping=true
+				pick_here(g,cloth)
+			elif not marks.has(FLYING):end(g)
 		KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT:
 			moving=-1 if k in [KEY_A,KEY_LEFT] else 1
 			target=clampf(cloth+moving*13,103,854)
 
 func pointer(g,e:InputEvent,at:Vector2)->void:
+	sweep.finger=at
 	if e is InputEventMouseMotion:
+		if sweep.anchor.is_finite():sweep.drag(g,self,at)
 		if at.y>231 and at.y<477:target=clampf(at.x,103,854);moving=0
 		return
-	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT or not e.pressed:return
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	if not e.pressed:
+		if sweep.anchor.is_finite():sweep.drag(g,self,at)
+		sweep.anchor=Vector2.INF
+		return
 	if BACK.has_point(at):end(g);return
 	if marks.is_empty() and (POD_RECT.grow(8).has_point(at) or ACTION.has_point(at)):
 		open_pod(g);return
-	if at.y>GROUND-26 and at.y<GROUND+25:
-		var i:=nearest_stone(at.x)
-		if i>=0 and ground(i).distance_to(at)<24:collect(g,i);return
-	if ACTION.has_point(at):pick_here(g,cloth);return
+	if marks.has(STONE) and absf(at.y-GROUND)<=38.:
+		sweep.drag(g,self,at)
+		return
+	if ACTION.has_point(at):
+		if marks.has(STONE):pick_here(g,cloth)
+		elif not marks.has(FLYING):end(g)
+		return
 	if at.y>231 and at.y<477:target=clampf(at.x,103,854);moving=0
 
 func draw_seed(v,at:Vector2,tilt:float,r:=4.6)->void:
@@ -150,37 +167,21 @@ func draw_seed(v,at:Vector2,tilt:float,r:=4.6)->void:
 	v.draw_circle(Vector2(-r*.28,-r*.28),r*.28,Color("#d7af73"),true,-1,true)
 	v.draw_set_transform(Vector2.ZERO)
 
-func scatter(v,center:Vector2,total:int)->void:
-	for i in total:
-		draw_seed(v,center+Vector2((i%3-1)*14+sin(i)*4,floori(i/3.0)*9),i*2.1,4.7)
-
 func draw(v,g)->void:
 	v.draw_texture_rect(BRANCH,Rect2(0,0,960,540),false)
 	v.draw_texture_rect(POD if marks.is_empty() else SPLIT,POD_RECT if marks.is_empty() else SPLIT_RECT,false)
-	g.testimony.button(v,BACK,"Esc  回瓦盆")
+	if marks.is_empty() and POD_RECT.grow(8).has_point(sweep.finger):
+		sweep.Ink.ring(v,START,sweep.Ink.HONEY)
+	sweep.Light.wash(v,Vector2(cloth,407),Vector2(114,17),0,Color("#4734196e"))
 	v.draw_texture_rect(CLOTH,Rect2(cloth-98,313,196,78),false)
-	scatter(v,Vector2(cloth,360),stock(g.world))
+	sweep.contents(v,g,self)
 	for i in marks.size():
 		if marks[i]==FLYING:
 			var at:=airborne(i,time)
 			var trail:Vector2=(SPEEDS[i]+Vector2.DOWN*GRAVITY*time).normalized()*8
 			v.draw_line(at-trail,at,Color("#87745b86"),2,true);draw_seed(v,at,time*(4+i))
-		elif marks[i]==STONE:
-			var at:=ground(i)
-			v.draw_line(at+Vector2(-4,3),at+Vector2(6,3),Color("#493b3450"),3,true)
-			draw_seed(v,at,i*.83)
-	v.draw_rect(Rect2(0,477,960,63),Color("#283e35ee"))
-	if marks.is_empty():g.testimony.button(v,ACTION,"E  碰一下果荚")
-	elif marks.has(STONE):g.testimony.button(v,ACTION,"E  拾脚边的籽")
-	else:v.center(ACTION.get_center()+Vector2(0,5),"帕里 · %d 粒"%stock(g.world),18,Color("#f0ddae"),true)
-	var help:="把手帕张在下边，再碰一下那枚鼓起来的果荚。"
-	if not marks.is_empty():
-		if marks.has(FLYING):help="看着弹出去的籽，挪帕子去接。"
-		elif marks.has(STONE):help=reply if reply!="" else "有的籽掉在石缝旁。伸手点它，还拾得回来。"
-		else:help="这几粒收好了。家门外和茶铺前的石缝里都有松土。"
-	v.label_text(Vector2(214,502),help,16,Color("#fcf1d9"))
-	var controls:="Esc 回瓦盆" if marks.count(KEPT)==SPEEDS.size() else "鼠标在帕边移动，或按住 A / D"
-	v.label_text(Vector2(214,525),controls,13,Color("#cbd9c5"))
+		elif marks[i]==STONE:sweep.on_stone(v,self,i)
+	sweep.captions(v,g,self)
 
 func plant_pos(g)->Vector2:
 	return (FEET[site]-g.cam)*g.zoom_factor
