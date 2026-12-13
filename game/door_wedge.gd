@@ -33,10 +33,10 @@ const HINGE := Vector2(45,120)
 const LENGTH := 873.
 const HEIGHT := 225.
 const MAX_OPEN := .355
-const REST := Vector2(739,358)
+const REST := Vector2(535,355) # Out of reach even when the door is pulled wide.
 const CLOSE := Rect2(822,16,116,34)
 const RELEASE := Rect2(750,465,186,42)
-const KEY_PLACES := [Vector2(659,175),Vector2(659,230),Vector2(659,288)]
+const KEY_PLACES := [Vector2(604,170),Vector2(604,220),Vector2(604,273)]
 var angle := 0.
 var chip := REST
 var hand := ""
@@ -137,6 +137,15 @@ func key(g,k:Key)->void:
 		else:
 			take_ring(g);angle=clampf(angle+direction*.052,0.,MAX_OPEN);g.persist()
 
+func reachable(at:Vector2)->bool:
+	return shoulder and not wind and not seated and (at-HINGE).angle()<=angle+.006
+
+func rest_at(p:Vector2)->int:
+	for i in KEY_PLACES.size():
+		var at:Vector2=KEY_PLACES[i]
+		if reachable(at) and Rect2(at-Vector2(96,21),Vector2(117,42)).has_point(p):return i
+	return -1
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if paused:return
 	if e is InputEventMouseMotion:
@@ -157,6 +166,12 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if Geometry2D.get_closest_point_to_segment(p,chip,chip+Vector2(62,30)).distance_to(p)<20.:
 		if seated:take_ring(g)
 		wind=false;hand="wood";offset=chip-p;keys_on_wood=false;return
+	var stop:=rest_at(p)
+	if stop>=0:
+		keys_on_wood=true;key_place=stop
+		move_chip(KEY_PLACES[stop]);release_wood(g)
+		g.play_foley(WOOD)
+		return
 	if p.distance_to(ring())<52. or Geometry2D.get_closest_point_to_segment(p,HINGE,tip()).distance_to(p)<26.:
 		take_ring(g);hand="ring";offset=p;grabbed_angle=angle;keys_on_wood=false
 

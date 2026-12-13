@@ -35,7 +35,12 @@ static func draw(v,d) -> void:
 	if fits:line(v,d)
 	if aiming:
 		for p:Vector2 in d.KEY_PLACES:
-			if (p-d.HINGE).angle()>d.angle+.006:continue
+			if not d.reachable(p):continue
+			if d.hand not in ["wood","ring"]:
+				var tint:=COOL if d.chip.distance_to(p)<2. else GOLD
+				var at:=p-Vector2(51,0)
+				Ink.wash(v,at,Vector2(47,18),.72)
+				v.center(at+Vector2(0,5),d.breadth((p-d.HINGE).angle()),16,tint,true)
 			v.draw_arc(p,7,.12,TAU-.12,20,Color(WOOD,.74),3.6,true)
 			v.draw_arc(p,7,.12,TAU-.12,20,Color(GOLD,.86),1.5,true)
 	d.wood(v,d.chip,1.)
@@ -62,6 +67,7 @@ static func draw(v,d) -> void:
 	v.label_text(Vector2(30,468),message if message!="" else d.words,19,COOL if fits else v.CREAM,true)
 	var hint:="拖动铜环和木楔　·　← →  调整门扇　 Tab  换到木楔"
 	if d.keys_on_wood:hint="← →  挪动木楔　 Tab  换到门环"
+	elif aiming and d.hand=="" and d.reachable(d.KEY_PLACES[0]):hint="点选门缝宽窄，也可拖动木楔　·　Tab 切换"
 	elif d.hand=="wood":hint="松手放下木楔，再松肩试门" if fits else "拖动木楔，等薄头亮起青光"
 	elif d.seated:hint="Esc  回屋，走到门口按 E 出门"
 	v.label_text(Vector2(31,508),hint,16,Color("#ead6b4"))
