@@ -4,6 +4,7 @@ static var WOOD: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/piling_close.webp")
 static var PRINT:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/piling_frottage.webp")
+const Sight:=preload("res://piling_sight.gd")
 const PAPER:=preload("res://assets/piling_paper.webp")
 const SHEET:=Rect2(287,163,371,208)
 const FOLDED:=Rect2(42,369,175,99)
@@ -23,6 +24,7 @@ var row:=0
 var pen:=Vector2.ZERO
 var direction:=0
 var message:=""
+var hover:=Vector2.INF
 
 func entry(g)->bool:return g.current_note() in ["piling_print","piling_reader","piling_hemp","piling_twist"]
 
@@ -37,6 +39,7 @@ func ready(g)->bool:
 
 func open(g,origin:="walk")->void:
 	thread.reset()
+	hover=Vector2.INF
 	return_to=origin
 	lifted=origin=="journal"
 	mounted=bool(g.world.get("piling_paper",false))
@@ -93,7 +96,7 @@ func lift(g)->void:
 	if lifted:leave(g);return
 	if not mounted:mount(g);return
 	if not ready(g):
-		message="沿着有断口的白印，再擦一段。"
+		Sight.locate(self,g)
 		return
 	g.fact("piling_print");lifted=true;rest(g)
 	message="";g.play_foley(preload("res://assets/paper_rustle.wav"))
@@ -105,6 +108,9 @@ func key(g,k:Key,down:bool)->void:
 		return
 	if thread.grip != "":
 		if k == KEY_ESCAPE: thread.reset()
+		return
+	if k==KEY_SPACE:
+		Sight.locate(self,g,true)
 		return
 	if lifted and k == KEY_O:
 		thread.seek(g,self)
@@ -137,6 +143,7 @@ func tick(g,dt:float)->void:
 	if direction!=0:key_step(g,dt*250)
 
 func pointer(g,e:InputEvent,at:Vector2)->void:
+	hover=at
 	if thread.grip != "":
 		if e is InputEventMouseMotion: thread.drag(g,self,at,false)
 		elif e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -160,6 +167,9 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 	if CLOSE.has_point(at):leave(g);return
 	if ACTION.has_point(at):lift(g);return
 	if thread.press(g,self,at):return
+	if Sight.STROKE.has_point(at) and not lifted:
+		Sight.locate(self,g,true)
+		return
 	if lifted:return
 	if not mounted:
 		if FOLDED.has_point(at):holding_paper=true;pen=at
@@ -213,14 +223,13 @@ func draw(v,g)->void:
 	v.draw_texture_rect(WOOD,Rect2(0,0,960,540),false)
 	if lifted:
 		v.draw_rect(Rect2(0,0,960,540),Color("#182d28b8"))
+		Sight.Quay.mist(v)
 		impression(v,thread.PRINT,masks(g))
 		thread.exhibit(v,g)
 		v.center(Vector2(480,92),"西渡的缆痕拓片",28,LIGHT,true)
 		v.center(Vector2(480,451),"西渡木桩　　阿澄拓",16,LIGHT)
 	else:
-		v.draw_texture_rect(PAPER,Rect2(17,17,219,91),false)
-		v.label_text(Vector2(37,56),"西渡空桩",28,DARK,true)
-		v.label_text(Vector2(39,85),"石阶边 · 缆绳磨过的地方",15,DARK)
+		Sight.Quay.mist(v)
 		if mounted:
 			if ready(g):
 				thread.fold(v,self)
@@ -231,23 +240,4 @@ func draw(v,g)->void:
 			v.draw_texture_rect(PAPER,rect,false)
 			v.draw_line(rect.position+Vector2(9,rect.size.y*.76),rect.position+rect.size*Vector2(.88,.21),Color("#b6a98c"),1.3,true)
 			if not holding_paper:v.center(rect.get_center()+Vector2(0,5),"薄纸",19,DARK,true)
-	thread.Ink.mist(v,Rect2(0,449,960,38),Color(thread.SHADE,0),thread.SHADE)
-	v.draw_rect(Rect2(0,487,960,53),thread.SHADE)
-	var cmd:="E  收好拓片" if lifted else ("E  揭下拓片" if mounted else "E  把纸贴上木桩")
-	if lifted and return_to=="journal":cmd="E  合上拓片"
-	v.draw_texture_rect(PAPER,ACTION.grow(3),false,Color("#f6dca8"))
-	v.center(ACTION.get_center()+Vector2(0,6),cmd,16,DARK,true)
-	if return_to=="walk" and g.world.get("piling_lines_lent",false):g.testimony.button(v,g.piling_lines.ENTRY,"Y　拿绳样试槽")
-	g.testimony.button(v,CLOSE,"Esc  "+("合起" if lifted else "离开"))
-	var help := message
-	if lifted:
-		if thread.may_ask(g):
-			g.testimony.button(v,thread.ASK,"O  拿给沈娘看")
-		if help == "":
-			if g.notes.has("piling_twist"): help = "反捻的红丝，原来是爹给自家粗缆留的记号。"
-			elif thread.found(g): help = "两股麻反着捻，缝里夹着一根细细的红丝。"
-			else: help = "捏住翘起的麻头往右抽，或按住 D。"
-	elif mounted and ready(g): help = "拖住右边的纸角往左揭，或按 E。"
-	elif help == "":
-		help="按住鼠标擦印　·　W / S 换缆槽，按住 A / D 横擦" if mounted else "摸摸旧缆槽，或把薄纸拖到桩上。"
-	v.label_text(Vector2(250,508),help,16,LIGHT)
+	Sight.actions(v,self,g)
