@@ -147,6 +147,7 @@ static func entries(g,id:String)->Array:
 		"clasp":return [["检查扣紧的铁环","mill:inspect"]] if w.get("clipped",false) else [["用长钩够铁环","mill:clip"]]
 		"lightstand":
 			var a:Array=[["把灯挂在高钩上","mill:high"],["把灯挪到矮柱上","mill:low"]]
+			if g.sight.carry.available(g):a.push_front(["提着旧灯看台阶","mill:try_lamp"])
 			if w.get("lamp_seat","bag")!="bag":a.append(["把旧灯取回手里","mill:take_lamp"])
 			return a
 		"prow":return [["从船头高度看台阶","mill:boat_view"]]
@@ -222,6 +223,7 @@ static func act(g,verb:String)->void:
 			elif not w.lit:g.say("阿澄","灯芯还是暗的。沈娘那边有火种。")
 			else:w["lamp_seat"]=verb;g.active="hands";g.alert("灯挂在盖檐上方。" if verb=="high" else "灯在矮柱上亮起，光落到坡脚。")
 		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
+		"try_lamp":g.sight.open(g,"child_view",true)
 		"child_view","boat_view":
 			g.sight.open(g,verb)
 		"board","seats","escort","helm":

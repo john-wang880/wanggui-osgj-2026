@@ -401,6 +401,7 @@ func _notification(what:int)->void:
 			bridge_listen.release();bridge_listen.paused=true;knocking.stop();sound.stop();persist()
 		if screen=="duck_duet":duck_duet.rest();duck_duet.paused=true;persist()
 		if screen=="sill_net":sill_net.cancel();sill_net.paused=true;sill_net.record(self);persist()
+		if screen=="sightline":sight.carry.cancel();renderer.queue_redraw()
 		if screen=="lamp_fit":fit.let_go()
 		if screen=="mill_rope_match":mill_rope.grip="";mill_rope.remember(self)
 		if screen=="lamp_fiber":lamp_fiber.release();lamp_fiber.keep(self)

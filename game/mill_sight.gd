@@ -12,18 +12,23 @@ const NIGHT := Color("#081c21")
 const HOOKS := {"high":Vector2(332,42),"low":Vector2(755,256)}
 const POSTS := {"high":Vector2(592,89),"low":Vector2(629,224)}
 var hover := Vector2.INF
+var carry:=preload("res://mill_lantern.gd").new()
 
-func open(g,side:String)->void:
+func open(g,side:String,at_post:=false)->void:
+	carry.cancel()
+	carry.at_post=at_post
 	g.look_view=side
 	g.screen="sightline"
 	hover=Vector2.INF
 
 func key(g,k:Key)->void:
+	if carry.key(g,k):return
 	if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:g.screen="walk"
 	elif k==KEY_TAB:g.look_view="boat_view" if g.look_view=="child_view" else "child_view"
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if carry.pointer(g,e,p):return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_RIGHT:key(g,KEY_ESCAPE)
 		elif e.button_index==MOUSE_BUTTON_LEFT:
@@ -95,12 +100,18 @@ func draw(v,g)->void:
 	else:shore(v)
 	Art.mist(v,Rect2(0,0,960,127),Color(NIGHT,.8),Color(NIGHT,0.))
 	Art.mist(v,Rect2(0,380,960,160),Color(NIGHT,0.),NIGHT)
-	if seat in HOOKS:
+	if child and carry.active(g):
+		carry.paint(v,g,seat,made)
+	elif seat in HOOKS:
 		pool(v,child,made and seat=="low")
 		lamp(v,HOOKS[seat] if child else POSTS[seat],68. if child else 57.)
 	Ink.heading(v,"豆子眼里的台阶" if child else "从船头望向岸边",Vector2(142,47),Ink.HONEY)
 	Ink.action(v,TURN,"Tab","到船头看" if child else "到豆子身边",TURN.has_point(hover),v.CREAM)
 	Ink.drop(v,Vector2(37,464),Ink.HONEY,5.)
 	v.label_text(Vector2(53,470),"豆子" if child else ("沈娘" if g.world.get("crew",false) else "阿澄"),16,Ink.HONEY,true)
-	v.label_text(Vector2(34,508),words(child,made,seat),22,v.CREAM,true)
+	var line:=words(child,made,seat)
+	if carry.active(g) and carry.lifting:
+		line=words(true,made,carry.target) if carry.target!="" else "姐，等一下。让我瞧瞧你的灯。"
+	v.label_text(Vector2(34,508),line,22,v.CREAM,true)
+	carry.hint(v,g,child)
 	Ink.action(v,BACK,"E","起身",BACK.has_point(hover),v.CREAM)

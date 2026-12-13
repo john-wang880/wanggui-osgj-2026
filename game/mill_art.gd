@@ -48,13 +48,7 @@ func mill_field()->void:
 	for id in g.Mill.Planks.BOARDS:
 		g.Mill.Planks.draw(self,g.Mill.Planks.rest(w,id))
 	g.scene_walk.clasp.hardware(self,w)
-	var top:=Vector2(1171,560);var low:=Vector2(1208,627)
-	timber(Vector2(1171,649),top,6);timber(top,top+Vector2(14,0),4)
-	timber(Vector2(1208,650),low,6)
-	var seat:String=w.get("lamp_seat","bag")
-	if seat!="bag":
-		var lamp_at:=low if seat=="low" else top+Vector2(13,0)
-		glow(lamp_at,40);draw_texture_rect(LAMP,Rect2(lamp_at-Vector2(8,0),Vector2(16,21)),false)
+	g.sight.carry.paint_posts(self,w)
 	if w.get("crew",false) and not w.get("rescued",false) and g.screen!="crossing":boat_at(Vector2(1286,750))
 
 # The low timber and the two iron pieces are also visible when standing on the bank.

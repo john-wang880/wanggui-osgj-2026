@@ -25,6 +25,7 @@ var through_gate:=false
 var by_wedge:=false
 var over_wedge:=false
 var by_sieve:=false
+var by_lamp:=false
 var by_duck:=false
 var by_red_strip:=false
 var hover_duck:=false
@@ -50,7 +51,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
-	by_sieve=false;by_red_strip=false;by_duck=false;by_wedge=false
+	by_sieve=false;by_red_strip=false;by_lamp=false;by_duck=false;by_wedge=false
 	points.clear()
 	next=0
 
@@ -130,6 +131,7 @@ func target_at(g,place:Vector2)->String:
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
 	if g.room=="mill":
+		if g.sight.carry.post(place):return "lightstand"
 		if clasp.hit(g.world,place):return "clasp"
 		var timber:String=g.Mill.Planks.hit(g.world,place)
 		if timber!="":return timber
@@ -243,6 +245,7 @@ func click(g,at:Vector2)->void:
 	if g.room=="mill" and spot_id in plank.Boards.BOARDS:
 		plank.take(g,spot_id,place)
 		return
+	by_lamp=spot_id=="lightstand" and g.sight.carry.post(place) and g.sight.carry.available(g)
 	through_gate=spot_id=="gate" and g.world.gate_open
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
@@ -315,6 +318,11 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if by_lamp and spot_id=="lightstand" and g.sight.carry.available(g):
+		stop()
+		g.source="lightstand"
+		g.sight.open(g,"child_view",true)
+		return true
 	if plank.pending!="":
 		plank.place_at_shore(g,self)
 		return true
@@ -441,6 +449,7 @@ func draw(view,g)->void:
 		if b.person:anchor.y-=88
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="lightstand" and g.sight.carry.available(g):words="提着旧灯看台阶"
 		if hover_id=="clasp" and clasp.can_pull(g):words="把环拖向阿渡"
 		if hover_id in plank.Boards.BOARDS:words+=" · 可拖动"
 		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":
