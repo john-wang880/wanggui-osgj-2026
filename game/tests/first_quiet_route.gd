@@ -1,0 +1,36 @@
+extends "res://tests/first_question_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	new_morning();g._process(.45)
+	var p=g.prompts
+	check(p.quiet(g) and p.corner==KEY_NONE and p.first_question(g),"the first choice has priority")
+	await capture("hello")
+	var lamp:Vector2=g.glance.BUTTON.get_center()
+	lift_at(lamp)
+	check(p.corner==KEY_X,"the lamp reveals its name")
+	await capture("lamp")
+	click_book(lamp)
+	check(g.screen=="scene_glance","the short lamp still works")
+	tap(KEY_ESCAPE)
+	var purse:Vector2=g.pocket.BAG_BUTTON.get_center()
+	lift_at(purse)
+	check(p.corner==KEY_Q,"the purse reveals its name")
+	await capture("purse")
+	click_book(purse);check(g.screen=="bag","the short purse still works")
+	tap(KEY_Q);lift_at(Vector2(400,300));g._process(.13)
+	check(g.screen=="walk" and p.corner==KEY_NONE,"leaving the two hotspots restores the quiet corners")
+	tap(KEY_E);arrive();g._process(.14)
+	check(g.screen=="talk" and g.notes.has("departure"),"first question still finds mother")
+	finish_talk()
+	if g.screen=="interact":tap(KEY_ESCAPE)
+	g._process(.3)
+	check(not p.quiet(g) and not g.show_first_steps,"moving brings the full controls back")
+	await capture("walk")
+	g.hush();g.writer.poll(true);cleanup()
+	await process_frame
+	await create_timer(.4).timeout
+	print("FIRST_QUIET ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

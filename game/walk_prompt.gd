@@ -12,8 +12,24 @@ const INK := Color("#0e2826")
 const KEYS := {"E":KEY_E,"R":KEY_R,"N":KEY_N,"L":KEY_L,"F":KEY_F,"按住 E":KEY_E,"松开 E":KEY_E,"空格":KEY_SPACE}
 var hover := KEY_NONE
 var holding := false
+var corner:=KEY_NONE
+
+# Only the very first choice at home uses the shorter corner legends.
+# Keep the actual buttons and shortcuts live from the first frame.
+func quiet(g)->bool:
+	return g.show_first_steps and g.room=="home" and g.guide_target.is_empty() and g.screen=="walk" and g.active=="hands" and not g.minimap.expanded and not g.world.has("pocket_ties")
+
+func point_corner(g,at:Vector2)->void:
+	var key:=KEY_NONE
+	if quiet(g):
+		if g.glance.BUTTON.has_point(at):key=KEY_X
+		if g.pocket.BAG_BUTTON.has_point(at) or g.pocket.HELP.has_point(at):key=KEY_Q
+	if key!=corner:
+		corner=key
+		g.renderer.queue_redraw()
 
 func reset() -> void:
+	corner=KEY_NONE
 	hover = KEY_NONE
 	holding = false
 

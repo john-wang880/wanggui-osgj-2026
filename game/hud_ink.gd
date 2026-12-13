@@ -24,17 +24,17 @@ static func heading(v, width: float, second_line: bool) -> void:
 static func actions(v, right: float, two_rows: bool) -> void:
 	Ink.wash(v,Vector2(right*.41,501 if two_rows else 515),Vector2(right*.87+32,76 if two_rows else 51),.86)
 
-static func bag(v, start: float) -> void:
+static func bag(v, start: float, quiet:=false) -> void:
 	var width := 960.-start
 	Ink.wash(v,Vector2(960.-width*.37,515),Vector2(width*.90+30,50),.85)
-	var at := Vector2(841,507)
+	var at := Vector2(868 if quiet else 841,507)
 	# Knot, gathered neck and cord of a travelling purse.
 	var tie := PackedVector2Array([at+Vector2(-6,-14),at+Vector2(-3,-10),at+Vector2(3,-10),at+Vector2(6,-14)])
 	v.draw_polyline(tie,GOLD,1.4,true)
 	var edge := PackedVector2Array([at+Vector2(-3,-10),at+Vector2(-9,-4),at+Vector2(-11,4),at+Vector2(-8,9),at+Vector2(0,11),at+Vector2(8,9),at+Vector2(11,4),at+Vector2(9,-4),at+Vector2(3,-10)])
 	v.draw_polyline(edge,GOLD,1.3,true)
 	v.center(at+Vector2(0,5),"Q",13,RICE,true)
-	v.label_text(at+Vector2(17,6),"行囊",16,RICE,true)
+	if not quiet:v.label_text(at+Vector2(17,6),"行囊",16,RICE,true)
 
 static func lamp(v, at: Vector2) -> void:
 	Light.wash(v,at-Vector2(0,3),Vector2(24,24),0,Color("#ffbe6345"))

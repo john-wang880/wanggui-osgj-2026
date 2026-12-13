@@ -300,7 +300,8 @@ func hud(v,g)->void:
 		if not readable(saved[i], items).is_empty():
 			start = int(quick_rect(i).position.x)
 			break
-	v.Hud.bag(v,start)
+	var quiet:bool=g.prompts.quiet(g) and g.prompts.corner!=KEY_Q and not edge.opened()
+	v.Hud.bag(v,850 if quiet else start,quiet)
 	var bag := BAG_BUTTON.get_center()
 	if edge.opened(): v.Hud.underline(v,bag+Vector2(-3,13),32)
 	v.Hud.Ink.drop(v,Vector2(904,507),v.GOLD,3)

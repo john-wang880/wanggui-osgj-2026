@@ -302,8 +302,13 @@ func hud()->void:
 	if heading_width > 0 or caption_width > 0:
 		var width := maxf(heading_width, caption_width + 26)
 		var has_heading := heading_width > 0
-		Hud.heading(self,width,has_heading and caption_width>0)
-		if can_glance: g.glance.button(self, g)
+		if can_glance and g.prompts.quiet(g) and g.prompts.corner!=KEY_X and not needs_title and not show_steps and caption_width==0:
+			Hud.heading(self,62,false)
+			Hud.lamp(self,Vector2(30,30))
+			center(Vector2(56,35),"X",14,Hud.RICE,true)
+		else:
+			Hud.heading(self,width,has_heading and caption_width>0)
+			if can_glance: g.glance.button(self, g)
 		if show_steps:
 			var following: bool = not g.scene_walk.pin_id.is_empty()
 			var action := "停步" if following else "跟路签"
