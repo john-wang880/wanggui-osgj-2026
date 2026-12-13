@@ -1,0 +1,42 @@
+extends "res://tests/sample_gallery_route.gd"
+
+func run()->void:
+	dest=OS.get_cmdline_user_args()[0]
+	graphics=OS.get_cmdline_user_args().has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("cloth-album-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit");back_to_title()
+	var original:=FileAccess.get_file_as_bytes(chapter_file)
+	var book=g.Samples
+	pick("水街片段")
+	var seed:=FileAccess.get_md5(book.seed_path(0,true))
+	check(book.title(g,0)=="给爹留饭","supper stays at the front")
+	await capture("cover")
+	tap(KEY_E);check(g.room=="home","supper keeps its starting point")
+	tap(KEY_ESCAPE);pick(book.ALBUM)
+	var first:String=book.slot(chapter_file,0)
+	var supper:=FileAccess.get_file_as_bytes(first)
+	check(not supper.is_empty(),"supper save written")
+	click(book.EARLIER.get_center())
+	check(book.other(g,0) and not book.can_replay(g),"fresh cloth with an existing supper")
+	await capture("other")
+	tap(KEY_E)
+	check(g.screen=="swatch" and g.mother_walk.hand.joined(g) and g.swatch.thread.paired,"open at Xiao Man's table with Ma")
+	if failures.is_empty():
+		await capture("begin")
+		for i in 3:tap(KEY_F)
+		check(g.notes.has("paired_thread"),"meet at the flower")
+		await capture("tied")
+		tap(KEY_T);tap(KEY_ESCAPE);pick(book.ALBUM)
+		check(book.can_replay(g) and book.other(g,0) and g.sample_backs[0],"both corners remember")
+		await capture("both")
+		tap(KEY_R)
+		check(g.sample_replay and g.screen=="swatch" and not g.notes.has("paired_thread"),"fresh thread in replay")
+		tap(KEY_ESCAPE);tap(KEY_ESCAPE);tap(KEY_ESCAPE);pick(book.CLOSE_REPLAY)
+		tap(KEY_E)
+		check(g.screen=="walk" and g.notes.has("paired_thread") and g.guide_target=="home" and g.mother_walk.hand.joined(g),"resume the saved trip instead of playing the cover again")
+		check(FileAccess.get_file_as_bytes(chapter_file)==original and FileAccess.get_file_as_bytes(first)==supper,"main game and supper unchanged")
+		check(FileAccess.get_md5(book.seed_path(0,true))==seed,"shipped cloth remains clean")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.4).timeout
+	print("SWALLOW_ALBUM ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

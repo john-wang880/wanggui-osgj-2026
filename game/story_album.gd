@@ -34,7 +34,8 @@ static func picture(v, chapter: Array) -> void:
 			return
 		v.draw_texture_rect(plate, FRAME, false)
 		if chapter.size()>4:
-			if chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
+			if chapter[4]=="double_swallow":swallows(v)
+			elif chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
 			elif chapter[4]=="net_shadow":swim_plate(v)
 			elif chapter[4]=="fishing":preload("res://quay_fishing.gd").cover(v,FRAME)
 			else:Tokens.draw(v,chapter[4])
@@ -44,6 +45,22 @@ static func picture(v, chapter: Array) -> void:
 	if chapter.size()>4 and chapter[4]=="haul":
 		var seat:=Transform2D(0.,FRAME.position+FRAME.size*Vector2(.516,.508))
 		preload("res://towline_ink.gd").lantern(v,seat)
+
+static func swallows(v)->void:
+	var cloth:=Rect2(413,78,409,194)
+	v.draw_set_transform(cloth.get_center(),-.07,Vector2.ONE)
+	var body:=Rect2(-cloth.size*.5,cloth.size)
+	v.draw_rect(Rect2(body.position+Vector2(3,6),body.size),Color("#32140880"))
+	v.fabric_face(body,true)
+	var stitches:Array=v.g.swatch.thread.TWIG
+	for half in 2:
+		var line:=PackedVector2Array()
+		for i in range(half*7,half*7+8):
+			line.append(body.position+stitches[i]*cloth.size.x/550.)
+		v.draw_polyline(line,Color("#381615"),3.,true)
+		v.draw_polyline(line,AMBER if half==0 else Color("#ff8065"),1.9,true)
+		Mark.drop(v,line[0 if half==0 else 7],RICE,4.)
+	v.draw_set_transform(Vector2.ZERO)
 
 static func channel_plate(v,plate:Texture2D)->void:
 	v.draw_texture_rect(plate,FRAME,false,Color("#cedfd8"))

@@ -9,6 +9,7 @@ const RIVER:="res://assets/river_stories.webp"
 const FERRY:="res://assets/ferry_stories.webp"
 # Each cover keeps its own plate and crop when the chapters move to another page.
 const CHAPTERS:={
+	"double_swallow":["南市 · 染坊样桌","你从这头，娘从那头。牵住花枝两端的任一朵白花，把线带到正中，或按三次 F。缝好按 T 认家门。","res://assets/dye_table.png",-1,"double_swallow"],
 	Moon.CHAPTER:["三岔水 · 旧罗盘","盘背的诗藏着一处水面。牵动两根线，循着青光，把河底的秘密捞上来。","res://assets/river_fork.webp",-1,Moon.CHAPTER],
 	"yard_feather":["西岸 · 门前石板","左边一个圈，右边一个圈。红羽毛从脚尖飞出去，能落进对面的圈里吗？","res://assets/shuttle_yard.webp",-1,"solo"],
 	"yard_duet":["西岸 · 门前石板","娘卷起袖口，往后退了两步。这回朝她踢，等她把毽子送回来。","res://assets/shuttle_yard.webp",-1,"duet"],
@@ -61,6 +62,7 @@ static func at_ferry(g)->bool:
 # A second illustration uses a separate save even when it starts at
 # the same mooring. Keep the two directions of the cover switch together.
 const VARIANTS:={
+	"supper":{"slot":"double_swallow","title":"和娘缝双燕","turn":"和娘缝双燕","back":"换到给爹留饭"},
 	"net_haul":{"slot":"quay_fishing","title":"石阶垂钓","turn":"石阶垂钓","back":"换到两股缆过桩"},
 	"egret_race":{"slot":"pear_dipper","title":"一瓢春天","turn":"一瓢春天","back":"换到与鹭同归"},
 	"tea_prints":{"slot":"channel","title":"鞋底下的曲子","turn":"鞋底下的曲子","back":"换到茶柜对拓"},
@@ -195,6 +197,12 @@ static func open(g,index:int,replay:=false)->void:
 	# An unfinished close-up can be resumed here. If the player has
 	# walked away, respect the place they chose to save instead.
 	match key(index,other(g,index)):
+		"double_swallow":
+			if not existing:
+				g.source="swatch_table"
+				g.Dye.act(g,"swatch")
+				g.swatch.key(g,KEY_E)
+				g.swatch.thread.invite(g)
 		"quay_fishing":
 			if not existing:g.fishing.open(g)
 		"channel":
