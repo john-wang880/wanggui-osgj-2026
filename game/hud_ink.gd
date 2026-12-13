@@ -44,8 +44,10 @@ static func token(v,index:int,at:Vector2,span:=40.)->void:
 	var extent:=Vector2(span,span)
 	v.draw_texture_rect_region(TOKENS,Rect2(at-extent*.5,extent),Rect2(CELL*index,0,CELL,CELL))
 
+# Keep the centre open. A clip or a flower can be only a few pixels wide.
+const WILLOW:=preload("res://assets/willow_focus.svg")
 static func focus(v, at: Vector2) -> void:
-	token(v,6,at)
+	v.draw_texture_rect(WILLOW,Rect2(at-Vector2(23,14),Vector2(46,28)),false)
 
 static func underline(v, left: Vector2, width: float) -> void:
 	var end := left+Vector2(width,0)

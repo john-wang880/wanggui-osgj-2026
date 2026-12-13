@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="128" viewBox="0 0 52 32">
+  <!-- Two willow tips leave the centre of the detail unpainted. -->
+  <defs>
+    <g id="leaf">
+      <path d="M15.5 6 Q8.3 8.1 6.8 15.8 Q8.7 23.4 16.5 25 C11.8 22.2 9.4 18.4 9.3 15.8 Q9.3 10.8 15.5 6Z" fill="#ffe1a1" stroke="#19342f" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M15.5 6 C11.2 9.4 9.4 11.7 9.3 15.6 Q9.7 20.7 16.5 25 Q6.8 20.6 7.3 15.6 Q7.3 9.8 15.5 6" fill="#ffe7ad"/>
+      <path d="M2 16 Q5.6 14.6 6.6 11 Q8.2 14.9 11 16 Q7.7 17.6 6.6 21 Q5.2 17.6 2 16Z" fill="#fff7df" stroke="#173932" stroke-width="1.2"/>
+      <path d="M6.6 14 L8.3 16 6.6 18 5 16Z" fill="#f2974c"/>
+      <path d="M11 10 Q11.3 5 19.1 4 Q16 9.7 11 10" fill="#fff2c4" stroke="#1a413b" stroke-width="1"/>
+    </g>
+  </defs>
+  <use href="#leaf"/>
+  <use href="#leaf" transform="translate(52,0) scale(-1,1)"/>
+  <path d="M26 22 Q27.1 25 30 26 Q27.1 27 26 30 Q24.9 27 22 26 Q24.9 25 26 22Z" fill="#ffda85" stroke="#163330" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
