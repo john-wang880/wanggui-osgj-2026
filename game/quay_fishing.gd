@@ -11,6 +11,10 @@ const WATER:=Rect2(87,202,570,195)
 const EXIT:=Rect2(819,17,113,36)
 const HAND:=Rect2(770,475,160,43)
 const RELEASE:=Rect2(600,475,155,43)
+const Quay:=preload("res://quay_ink.gd")
+const Ink:=preload("res://glance_ink.gd")
+const CREEL:=Rect2(891,225,66,83)
+var hover:=Vector2(-1,-1)
 const GRASP:=Vector2(672,237)
 enum Phase { READY, FLIGHT, WAIT, NIBBLE, BITE, PLAYING, LANDED }
 
@@ -27,7 +31,7 @@ var resting:=false
 var words:=""
 
 func open(g)->void:
-	cast_count=0;elapsed=0;age=0;resting=false
+	cast_count=0;elapsed=0;age=0;resting=false;hover=Vector2(-1,-1)
 	ready("石下有细碎的鱼星。把浮漂轻轻送到那圈水纹里。")
 	if g.world.get("quay_carp_landed",false):
 		phase=Phase.LANDED;words="鱼还养在阶边的浅水里。要让它游回去，还是带回家？"
@@ -128,14 +132,24 @@ func key(g,k:Key,down:bool)->void:
 		var d:=Vector2(int(k in [KEY_RIGHT,KEY_D])-int(k in [KEY_LEFT,KEY_A]),int(k in [KEY_DOWN,KEY_S])-int(k in [KEY_UP,KEY_W]))
 		aim=(aim+d*21).clamp(WATER.position,WATER.end)
 
+func shallows()->Rect2:
+	return Rect2(Vector2(507,363+sin(elapsed*4)),Vector2(85,44))
+
+func free_at(p:Vector2)->bool:
+	return RELEASE.has_point(p) or shallows().expand(shallows().get_center()-Vector2(0,29)).grow(15).has_point(p)
+
+func keep_at(p:Vector2)->bool:
+	return HAND.has_point(p) or CREEL.grow_individual(0.,18.,0.,0.).has_point(p)
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	hover=p
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:held=false;return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
 	if phase==Phase.LANDED:
-		if RELEASE.has_point(p):put_away(g,false)
-		elif HAND.has_point(p):put_away(g,true)
+		if free_at(p):put_away(g,false)
+		elif keep_at(p):put_away(g,true)
 		return
 	if HAND.has_point(p):press(g)
 	elif WATER.has_point(p):
@@ -181,7 +195,9 @@ func rings(v,p:Vector2,r:float,alpha:float)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func draw(v)->void:
-	v.draw_texture_rect(PLATE,Rect2(0,-40,960,960.0*PLATE.get_height()/PLATE.get_width()),false)
+	var water:=PLATE
+	v.draw_texture_rect_region(water,Rect2(0,-40,960,450),Rect2(0,0,1440,675))
+	v.draw_texture_rect_region(water,Rect2(0,410,960,130),Rect2(0,675,1440,135))
 	if phase!=Phase.LANDED:rod(v)
 	if phase in [Phase.READY,Phase.FLIGHT,Phase.WAIT,Phase.NIBBLE,Phase.BITE]:
 		var eddy:=school()
@@ -193,8 +209,9 @@ func draw(v)->void:
 	if phase==Phase.READY:
 		rings(v,aim,9,.93)
 	elif phase==Phase.LANDED:
-		var box:=Rect2(Vector2(507,363+sin(elapsed*4)),Vector2(85,44))
-		v.draw_texture_rect(CARP,box,false,Color("#cbd5bfee"));rings(v,box.get_center()+Vector2(0,8),51,.56)
+		var box:=shallows()
+		v.draw_texture_rect(CARP,box,false,Color("#e3eddeef"))
+		rings(v,box.get_center()+Vector2(0,8),51,.56)
 	else:
 		var p:=float_at()
 		if phase==Phase.FLIGHT:p=rod_tip().lerp(cast_at,age/.46)-Vector2(0,56*sin(PI*age/.46))
@@ -208,21 +225,50 @@ func draw(v)->void:
 		rings(v,p,6+fmod(elapsed*19,17),.65 if phase in [Phase.BITE,Phase.NIBBLE,Phase.PLAYING] else .28)
 		if running():
 			for i in 3:rings(v,p+Vector2(-8-i*13,3+i*2),6+i*2,.61-i*.14)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,318,62),false);v.label_text(Vector2(28,42),"西渡 · 石阶垂钓",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#293f38ed"));v.center(EXIT.get_center()+Vector2(0,6),"收竿  Esc",15,v.CREAM)
-	v.rect(0,450,960,90,Color("#2b4038"))
-	var line:=words;var hand:="抛竿  E";var help:="点水面选落点　·　方向键移漂"
+	Quay.mist(v)
+	Quay.heading(v,"西渡 · 石阶垂钓",EXIT,"收竿",hover)
+	guide(v)
+
+func guide(v)->void:
+	var line:=words
+	var hand:="抛竿"
+	var help:="点水面抛竿　　方向键移漂"
+	var tint:=Quay.PAPER
+	var full:bool=phase==Phase.LANDED and v.g.world.get("quay_carp_basket",false)
 	match phase:
-		Phase.FLIGHT,Phase.WAIT:line="红尖稳稳立在水上。";hand="提竿  E"
-		Phase.NIBBLE:line="浮漂轻点了两下。";hand="提竿  E"
-		Phase.BITE:line="红尖沉下去了！";hand="提竿  E"
+		Phase.FLIGHT,Phase.WAIT:
+			line="红尖稳稳立在水上。";hand="提竿";help="等红尖整个沉下去再提。"
+		Phase.NIBBLE:
+			line="浮漂轻点了两下。";hand="提竿";help="先别急，红尖还在水面上。"
+		Phase.BITE:
+			line="红尖沉下去了！";hand="提竿";help="点水面或按 E 提竿";tint=Quay.GOLD
 		Phase.PLAYING:
-			hand="按住收线  E";help="按住鼠标或 E 收线，松开就放线。"
-			if strain>.70:line="竹竿弯得快贴水了，松一松！"
+			hand="按住收线";help="握住鼠标左键或 E 收线，松开就放线。"
+			if strain>.70:line="竹竿弯得快贴水了，松一松！";tint=Quay.GOLD
 			elif running():line="水纹突然散开，鱼在发力。"
 		Phase.LANDED:
-			hand="放进鱼篓  E";help="一只篓能养一尾。"
-			v.draw_rect(RELEASE,Color("#4d6051"));v.center(RELEASE.get_center()+Vector2(0,5),"放回河中  R",15,v.CREAM)
-	if resting:line="竿架在石边了。点一下，接着看漂。"
-	v.label_text(Vector2(28,481),line,17,v.CREAM);v.label_text(Vector2(28,516),help,14,v.DIM)
-	v.draw_rect(HAND,Color("#e4ca9a"));v.center(HAND.get_center()+Vector2(0,6),hand,16,Color("#2c3b31"))
+			hand="放进鱼篓";help="点鱼放回河里，点竹篓把它带走。"
+			if full:
+				line="篓里已经养着一尾。把这条放回水里吧。"
+				hand="鱼篓已满";help="点鱼放回河里　　Esc 暂养在浅水边"
+			if not resting:
+				var release:=free_at(hover)
+				var basket:=keep_at(hover)
+				var fish:=shallows().get_center()-Vector2(0,29)
+				var lid:=CREEL.get_center()-Vector2(0,44)
+				for point in ([fish] if full else [fish,lid]):
+					var glow:bool=release if point==fish else basket
+					if glow:Ink.ring(v,point,Quay.CREAM)
+					Ink.drop(v,point,Quay.NIGHT,7.)
+					Ink.drop(v,point,Quay.GOLD if glow else Quay.PAPER,5.)
+				Ink.wash(v,Vector2(769,499),Vector2(230,66),.84)
+				Ink.action(v,RELEASE,"R","放回河中",release,Quay.BLUE)
+	if resting:
+		Quay.caption(v,"竿架在石边了。","点一下或按 E，接着看漂。",Quay.PAPER,Quay.BLUE)
+		return
+	Quay.caption(v,line,help,tint,Color("#c3e4d9"),535. if phase==Phase.LANDED else 690.)
+	if phase!=Phase.LANDED:Ink.wash(v,HAND.get_center(),Vector2(154,65),.84)
+	if full:
+		v.center(HAND.get_center()+Vector2(0,5),hand,16,Color("#b4c5bc"),true)
+	else:
+		Ink.action(v,HAND,"E",hand,keep_at(hover) if phase==Phase.LANDED else HAND.has_point(hover),Quay.GOLD)
