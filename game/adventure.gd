@@ -248,6 +248,7 @@ var hotspots:Array=[]
 var notice:=""
 var show_first_steps:=false
 var notice_time:=0.0
+var willow_title:=preload("res://willow_heading.gd").new()
 var map_arrival:=""
 var step_distance:=0.0
 var renderer:=View.new()
@@ -955,6 +956,7 @@ func _process(dt:float)->void:
 				knocking.strike(self,beat<past)
 		cam=cam.lerp(camera_target(),1-exp(-dt*10))
 	greeting.update(self,dt)
+	if room=="street" or willow_title.showing():willow_title.tick(self,dt)
 	if screen!="walk" and pocket.edge.opened():pocket.edge.close()
 	scene_view.sync(dt)
 	var old_route:int=minimap.walking_route.revision

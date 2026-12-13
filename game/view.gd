@@ -285,6 +285,7 @@ func hud()->void:
 	var place:String=g.route_name() if tracking else place_title()
 	if not stop.is_empty():place=g.map_mark.near
 	var needs_title:bool=tracking or not stop.is_empty() or not g.show_minimap or place!=g.Map.NAMES[g.room]
+	if g.willow_title.showing() and place=="柳桥" and not tracking and stop.is_empty():needs_title=false
 	var can_glance: bool = g.glance.available(g)
 	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
 	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
@@ -346,6 +347,7 @@ func hud()->void:
 		var y := 293 if g.whistle.available(g) else 411
 		rect(22,y,190,35,Color("#192d42e8"));rect(22,y,3,35,MINT)
 		label_text(Vector2(36,y+23),sound_words,15,CREAM)
+	if g.willow_title.showing():g.willow_title.draw(self)
 	g.prompts.paint(self,g)
 	passing_words()
 	g.mother_walk.prompt(self,g)
