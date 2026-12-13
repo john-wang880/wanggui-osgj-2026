@@ -962,6 +962,7 @@ func _process(dt:float)->void:
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)
+	if wayslip.stride>0. or wayslip.tucked or (moving and room=="street"):wayslip.travel(self,dt)
 	if egret_run.active() or greeting.reply.opened:
 		minimap.visible=false
 		scene_view.pin_steps.visible=false
@@ -987,7 +988,7 @@ func motion_changes_hud()->bool:
 	var hearing:bool=room=="street" and knocking.can_hear(hero)
 	var changed:=anchored or last_ui_anchor or not guide_target.is_empty() or knocking.listening or place!=last_ui_place or cue!=last_ui_cue or hearing!=last_ui_hearing
 	last_ui_anchor=anchored;last_ui_place=place;last_ui_cue=cue;last_ui_hearing=hearing
-	return changed or (wayslip.available(self) and wayslip.drawn_offset!=wayslip.paper_offset(self))
+	return changed or (not wayslip.tucked and wayslip.available(self) and wayslip.drawn_offset!=wayslip.paper_offset(self))
 func alert(msg:String,t:=3.2)->void:
 	map_arrival=""
 	notice=msg;notice_time=t;renderer.queue_redraw()
@@ -1206,10 +1207,9 @@ func walk_action(k: Key) -> void:
 			if prompts.first_question(self):greeting.reply.choose(self,"ask")
 			else:interact()
 		KEY_F: cycle_spot()
-		KEY_N:
-			if bank_hook.available(self): bank_hook.enter(self)
-		KEY_L:
-			if table_echo.beside(self,closest().get("id","")):
+		KEY_N,KEY_L:
+			if k==KEY_N and bank_hook.available(self):bank_hook.enter(self)
+			elif table_echo.beside(self,closest().get("id","")):
 				source="mother"
 				Story.run(self,"table_echo")
 			elif bridge_listen.available(self): bridge_listen.open(self)
@@ -2321,7 +2321,7 @@ func _input(e:InputEvent)->void:
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		if k in [KEY_Q,KEY_TAB,KEY_ESCAPE]:release_plank()
 		match k:
-			KEY_E,KEY_F,KEY_R,KEY_L,KEY_SPACE: walk_action(k)
+			KEY_E,KEY_F,KEY_R,KEY_L,KEY_N,KEY_SPACE: walk_action(k)
 			KEY_T:
 				if bamboo_inlet.offer(self):bamboo_inlet.board(self)
 				elif bamboo_inlet.at_quay(self):bamboo_inlet.home(self)

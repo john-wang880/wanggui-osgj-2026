@@ -38,6 +38,22 @@ static func tab(v,s,door:bool,label:String) -> void:
 	v.center(at+Vector2(55,6),label,16,SILK,true)
 	for y in [-7,7]:Ink.drop(v,box.get_center()+Vector2(55,y),line,2.8)
 
+static func pocket(v,s,id:int)->void:
+	var box:Rect2=s.POCKET
+	var at:=box.position
+	v.draw_set_transform(box.get_center(),-.045)
+	paper(v,s,Rect2(-36,-21,72,42))
+	s.vignette(v,id,Rect2(-32,-19,64,38))
+	v.draw_line(Vector2(23,-20),Vector2(23,19),Color("#903b2c"),2.,true)
+	var knot:=Vector2(23,11)
+	v.draw_circle(knot,4.5,Color("#853827"),true,-1,true)
+	Ink.drop(v,knot,Color("#ffcc75"),3.2)
+	v.draw_set_transform(Vector2.ZERO)
+	var pin:=at+Vector2(13,36)
+	v.draw_circle(pin,12.,DEEP,true,-1,true)
+	v.draw_arc(pin,10.,.1,TAU-.1,24,GOLD,1.1,true)
+	v.center(pin+Vector2(0,5),"L",14,SILK,true)
+
 static func card(v,g,s,comparing:bool) -> void:
 	v.draw_set_transform(s.drawn_offset)
 	if not s.opened(g):

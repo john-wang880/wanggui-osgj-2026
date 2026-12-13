@@ -31,6 +31,28 @@ var canopy:=preload("res://canopy_echo.gd").new()
 var impression:=preload("res://wayside_seal.gd").new()
 var drawn_offset:=Vector2.ZERO
 var selected:=-1
+const POCKET:=Rect2(13,87,88,52)
+var stride:=0.
+var quiet:=0.
+var tucked:=false
+
+# Let a short adjustment pass without hiding the picture. Keep the sheet
+# open for an active door command, a returning seal, or the riddle on its back.
+func travel(g,dt:float)->void:
+	var was:=tucked
+	if g.room!="street" or not available(g) or not opened(g) or current(g)<0 or impression.id>=0 or g.scene_walk.slip_door:
+		quiet=0.
+		stride=0.
+		tucked=false
+	elif g.moving:
+		quiet=0.
+		stride+=minf(dt,.12)
+		if stride>=.18:tucked=true
+	else:
+		stride=0.
+		quiet+=dt
+		if quiet>=.22:tucked=false
+	if was!=tucked:g.renderer.queue_redraw()
 var words:=""
 
 func secret(g):
@@ -195,6 +217,11 @@ func input(g,e:InputEvent)->bool:
 	if matching.control(self,g,e):return true
 	if g.screen!="wayside_look" and not available(g):return false
 	var comparing:bool=g.screen=="wayside_look"
+	if not comparing and tucked and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+		var where:Vector2=g.renderer.make_input_local(e).position
+		if not POCKET.has_point(where):return false
+		matching.begin(self,g,where)
+		return true
 	if prints.input(g,e):return true
 	if not comparing and secret(g).card_input(g,e):return true
 	if not comparing and canopy.input(g,self,e):return true
@@ -259,6 +286,9 @@ func draw(v,g)->void:
 	if comparing:Ink.frame(v,g,self)
 	elif canopy.available(g,self):canopy.draw(v,g)
 	elif carp.thread_visible(g,self):carp.hang(v,g)
+	if not comparing and tucked:
+		Ink.pocket(v,self,current(g))
+		return
 	if not matching.dragging:
 		drawn_offset=paper_offset(g)
 		Ink.card(v,g,self,comparing)

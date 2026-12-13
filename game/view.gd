@@ -91,6 +91,11 @@ const ACTIONS={
 	"reeds":"拨开芦根","blind":"在棚下看看","net":"翻看渔网"
 }
 
+# L is already printed on an open drawing. Both the first and second
+# prompt can offer the rail, depending on whether we are already listening.
+func sound_key()->String:
+	return "N" if g.wayslip.opened(g) and g.wayslip.available(g) else "L"
+
 func nearby_caption(b:Dictionary)->String:
 	if b.id == g.stub.ID: return "E　收起渡条"
 	if b.id=="exit" and g.room=="home":return "E　去水街"
@@ -113,7 +118,7 @@ func nearby_caption(b:Dictionary)->String:
 	if g.Sketch.LOOKOUTS.has(id):return "R　照着草图看"
 	if g.Sketch.BOARDS.has(id):return "E　读归路图" if g.world.get("sketch_site","")==id else "E　试放归路图"
 	if id=="inlet" and g.world.rag and g.active=="float":return "E　放入北渠"
-	if id=="bridge":return "E　扶栏看看" if not g.knocking.listening else "L　贴栏寻声"
+	if id=="bridge":return "E　扶栏看看" if not g.knocking.listening else sound_key()+"　贴栏寻声"
 	if id==g.tofu.HOME:return "E　看看灶边的青盘" if g.world.has("tofu_fried") else ("E　回到铁锅旁" if g.world.has("tofu_frying") else "E　看看灶边的荷叶包")
 	if id==g.fog_ferry.ID:return "E　问问船上的周伯"
 	if id==g.fish_pen.ID:return "E　俯身看活水鱼围"
@@ -248,7 +253,7 @@ func secondary_action(b: Dictionary) -> Array:
 	if g.seed_rain.offered(g,b.id):return ["R","用荷叶浇水"]
 	if b.id=="home" and g.threshold.available(g):return ["R","给爹扶门"]
 	if b.id=="home" and g.local_spots.has(g.Map.Sill.ID):return ["R","隔门喊娘"]
-	if g.table_echo.beside(g,b.id):return ["L","敲给娘听"]
+	if g.table_echo.beside(g,b.id):return [sound_key(),"敲给娘听"]
 	if g.testimony.Walk.ready(g,b.id):return ["空格","再看原话"]
 	match b.id:
 		"rack":
@@ -259,7 +264,7 @@ func secondary_action(b: Dictionary) -> Array:
 			if g.bank_hook.available(g): return ["E", "蹲下细看"]
 		"inlet":
 			if g.world.rag and g.active == "float": return ["R","另系木片"]
-		"bridge": return ["R","停听"] if g.knocking.listening else ["L","贴栏寻声"]
+		"bridge": return ["R","停听"] if g.knocking.listening else [sound_key(),"贴栏寻声"]
 		"plank":
 			if not g.hold: return ["R","俯身辨声"]
 		"chair":
