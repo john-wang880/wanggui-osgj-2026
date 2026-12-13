@@ -270,9 +270,12 @@ func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color)->void:
 		v.draw_line(t-Vector2(.7,1.1),t+Vector2(.8,.8),twine.lightened(.4),.9,true)
 
 func draw(v,g)->void:
-	v.draw_texture_rect(QUAY,Rect2(0,-35,960,540),false)
+	var sheet:=QUAY
+	# Keep the painted posts on their marks. Stretch only the open water.
+	v.draw_texture_rect_region(sheet,Rect2(0,-35,960,375),Rect2(0,0,1280,500))
+	v.draw_texture_rect_region(sheet,Rect2(0,340,960,209),Rect2(0,500,1280,212))
 	wake.draw(v,POSTS)
-	Ink.waterline(v)
+	Ink.Quay.mist(v)
 	var y:=shown_depth()
 	var hull:=frame(y,angle)
 	var left:Vector2=hull*Vector2(-140,3)
@@ -292,12 +295,7 @@ func draw(v,g)->void:
 	v.draw_set_transform(Vector2.ZERO)
 	Ink.lantern(v,hull)
 	v.draw_texture_rect(FERRY_HAND,Rect2(shen-Vector2(78,61),Vector2(115,77)),false)
-	var sleeve:=hand+Vector2(52,64)
-	var stretch:=Vector2(.53,.85)
-	var across:=stretch.orthogonal()
-	var offscreen:=sleeve+stretch*maxf(38.,(460.-sleeve.y)/stretch.y)
-	var fabric:=PackedVector2Array([sleeve+across*10.,sleeve-across*10.,offscreen-across*16.,offscreen+across*18.])
-	v.draw_polygon(fabric,PackedColorArray([Color.WHITE]),PackedVector2Array([Vector2(.36,.12),Vector2(.32,.12),Vector2(.30,.05),Vector2(.37,.045)]),NEAR_HAND)
+	Ink.sleeve(v,hand,NEAR_HAND)
 	v.draw_set_transform(hand,PI,Vector2.ONE)
 	v.draw_texture_rect(NEAR_HAND,Rect2(-100,-77,121,105),false)
 	v.draw_set_transform(Vector2.ZERO)

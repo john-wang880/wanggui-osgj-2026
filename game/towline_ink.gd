@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Ink := preload("res://glance_ink.gd")
-const Mist := preload("res://town_chart_art.gd")
 const NIGHT := Color("#082527")
 const PAPER := Color("#fff4df")
 const GOLD := Color("#ffdb8b")
@@ -49,9 +48,45 @@ static func jam(v,post:Vector2) -> void:
 		v.draw_arc(post,31,i+.18,i+PI-.18,25,Color("#ffae75"),2.,true)
 	Ink.drop(v,post+Vector2(0,-32),GOLD,6.)
 
-static func waterline(v) -> void:
-	# Keep the downhill grip in front of the shade during a full turn.
-	Mist.mist(v,Rect2(0,411,960,38),Color(NIGHT,0),NIGHT)
+const Quay:=preload("res://quay_ink.gd")
+
+static func sleeve(v,hand:Vector2,cloth:Texture2D)->void:
+	var seam:=hand+Vector2(51,61)
+	var axis:=Vector2(.53,.85)
+	var cross:=axis.orthogonal()
+	var length:=maxf(39.,(565.-seam.y)/axis.y)
+	var far:=seam+axis*length
+	var bend:=seam.lerp(far,.43)+cross*3.
+	var outline:=PackedVector2Array([seam+cross*11.,bend+cross*17.,far+cross*24.,far-cross*24.,bend-cross*16.,seam-cross*12.])
+	var uv:=PackedVector2Array([Vector2(.36,.33),Vector2(.29,.23),Vector2(.274,.127),Vector2(.413,.060),Vector2(.432,.19),Vector2(.49,.31)])
+	v.draw_polygon(outline,PackedColorArray([Color.WHITE]),uv,cloth)
+	for i in [-1.,1.]:
+		var tuck:Vector2=bend+cross*i*13.
+		v.draw_colored_polygon(PackedVector2Array([seam+cross*i*11.,tuck+cross*i*3.,far+cross*i*14.,tuck-cross*i*3.]),Color("#211b2e55"))
+		v.draw_line(tuck-cross*i*3.,far+cross*i*14.,Color("#b1ada730"),1.5,true)
+
+static func line_hint(v,n,flush:bool)->void:
+	var words:String=n.words
+	if n.ready_to_lift():
+		words="就现在，跟沈娘一起提！"
+	elif n.depth<=n.BANK+.1:
+		words="木托贴住石阶了。再收一把，一起提。" if flush else "一头还探在外面。把木托转平。"
+	elif n.foul>=0:words="木托抵着桩了。回两把缆，给它留点掉头的地方。"
+	elif n.depth<282. and not n.hauling:words="两边都是桩。顺着桩缝慢慢收。"
+	elif not n.hauling and absf(n.angle)>55.:words="窄头朝岸。趁现在收缆。"
+	elif words.is_empty():words="木托横着过不去。握住缆绳，朝旁边带一带。"
+	var tint:=GOLD if n.foul>=0 or n.ready_to_lift() else PAPER
+	var how:="拖绳收放，侧拉转向　　← → 转木托　　F 握缆"
+	if n.hauling:
+		how="W / S 收放　　A / D 转向　　F 松手" if n.manual_keys else "顺着绳收放，往旁边带就能转向。松手换一把。"
+		if n.ready_to_lift():how="按 F 提灯" if n.manual_keys else "松手提灯"
+	elif n.gripping:how="捏住木托往两边转，松手就能换去握缆。"
+	Quay.caption(v,words,how,tint,BLUE if n.hauling else Color("#c3e4d9"))
+	if n.hauling or n.gripping:return
+	Ink.wash(v,Vector2(794,496),Vector2(221,64),.76)
+	var back:bool=n.foul>=0
+	Ink.action(v,n.PULL,"E","合力提灯" if flush else "收缆",n.PULL.has_point(n.hover),PAPER if back else GOLD)
+	Ink.action(v,n.GIVE,"S","回缆",n.GIVE.has_point(n.hover),GOLD if back else PAPER)
 
 static func draw(v,n,left:Vector2,right:Vector2) -> void:
 	var side:int=n.grip_side if n.gripping else n.end_at(n.hover)
@@ -72,24 +107,5 @@ static func draw(v,n,left:Vector2,right:Vector2) -> void:
 	elif n.hauling and n.ready_to_lift():
 		Ink.wash(v,Vector2(481,161),Vector2(109,31),.92)
 		v.center(Vector2(481,167),"一起提！",19,GOLD,true)
-	Ink.wash(v,Vector2(44,21),Vector2(188,65),.94)
-	Ink.drop(v,Vector2(28,31),GOLD,6)
-	v.label_text(Vector2(43,39),"两股缆过桩",22,PAPER,true)
-	Ink.wash(v,Vector2(908,21),Vector2(167,63),.9)
-	v.center(n.EXIT.get_center()+Vector2(0,5),"Esc　起身",16,GOLD if n.EXIT.has_point(n.hover) else PAPER,true)
-	v.draw_rect(Rect2(0,449,960,91),NIGHT)
-	var words:String=n.words
-	if words=="":
-		if n.depth<=n.BANK+.1:words="再收一把，咱们一起提。" if flush else "把木托转平，让两头都挨着石阶。"
-		elif n.depth<282.:words="两边都是桩。顺着桩缝慢慢收。"
-		elif absf(n.angle)<35.:words="木托横着过不去。握住缆绳，朝旁边带一带。"
-		else:words="窄头朝岸。让沈娘慢慢收缆。"
-	v.label_text(Vector2(31,474),words,19,GOLD if n.foul>=0 else PAPER,true)
-	if n.hauling:
-		var how:="W / S 收放　·　A / D 转向　·　F 松手" if n.manual_keys else "顺着绳收放，往旁边带就能转向。松手换一把。"
-		if n.ready_to_lift():how="按 F 和沈娘一起提。" if n.manual_keys else "现在松手，和沈娘一起提。"
-		v.label_text(Vector2(31,509),how,16,BLUE,true)
-		return
-	v.label_text(Vector2(31,505),"拖绳收放，侧拉转向　·　也能拖木托两头　　　← → 转向　F 握缆",16,Color("#c0dfcf"),true)
-	Ink.action(v,n.PULL,"E","合力提灯" if flush else "收缆",n.PULL.has_point(n.hover),GOLD)
-	Ink.action(v,n.GIVE,"S","回缆",n.GIVE.has_point(n.hover),Color("#c0dfcf"))
+	Quay.heading(v,"两股缆过桩",n.EXIT,"起身",n.hover)
+	line_hint(v,n,flush)
