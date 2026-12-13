@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Trim:=preload("res://hands_ink.gd")
+
 static var HEARTH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/mothers_brazier.webp")
 static var HANDS: Texture2D:
@@ -173,18 +175,16 @@ func draw(v,g)->void:
 				plume.append(wrist+Vector2(-11+i*6+x,-phase*43.-f*23.))
 			v.draw_polyline(plume,Color(.97,.95,.88,.49*water*sin(phase*PI)),2.1,true)
 	if joined:v.draw_texture_rect(HANDS,Rect2(0,0,960,458),false,Color(1,1,1,smoothstep(0,1,settle)))
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,319,66),false)
-	v.label_text(Vector2(24,42),"陪娘烘袖口",26,v.CREAM,true)
-	g.testimony.button(v,LEAVE,"Esc　起身")
-	v.draw_rect(Rect2(0,458,960,82),Color("#40372ef5"))
+	Trim.frame(v,"陪娘烘袖口",LEAVE,456,true)
 	if joined:
-		v.label_text(Vector2(25,493),"娘把我的手拢在掌心里：“你这只小火炉。”",19,v.CREAM)
-		g.testimony.button(v,TURN,"E　起身");return
+		Trim.line(v,500,"娘把我的手拢在掌心里：“你这只小火炉。”")
+		Trim.action(v,TURN,"E","起身")
+		return
 	var line:="娘把火盆让了些：“把湿袖口挪到盆沿，手心手背都要烘。”"
 	if done():line="袖口干透了。把指尖轻轻挨到娘的手上。"
 	elif (palm and dry.y>=1.) or (not palm and dry.x>=1.):line="这面的布色已经浅了。翻一翻，看看另一面。"
 	elif drying:line="一缕白气从湿布里升起来。"
 	if said_left>0:line=aside
-	v.label_text(Vector2(25,489),line,18,v.CREAM)
-	v.label_text(Vector2(26,520),"拖动手腕，或用方向键挪近　·　右键或 R 翻手",15,Color("#d7c8af"))
-	g.testimony.button(v,TURN,"R　翻到手背" if palm else "R　翻到手心")
+	Trim.line(v,485,line)
+	v.label_text(Vector2(40,519),"拖动手腕，或用方向键挪近　·　右键也能翻手",16,Trim.Quay.GOLD,true)
+	Trim.action(v,TURN,"R","翻到手背" if palm else "翻到手心")

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Trim:=preload("res://hands_ink.gd")
+
 static var HAND:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/heel_paper_hand.webp")
 const PLACES := [Vector2(416,551),Vector2(485,581),Vector2(483,659),Vector2(443,504),Vector2(553,516)]
@@ -213,8 +215,6 @@ func draw(v,g)->void:
 	var half:=plate.get_height()*.5
 	var source:=Rect2(plate.get_width()*(site%3)*.065,half+site*3,plate.get_width()*.81,half*.90)
 	v.draw_texture_rect_region(plate,Rect2(0,0,960,475),source)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,320,72),false)
-	v.label_text(Vector2(26,43),["岔路的石板","矮墙下的泥印","西渡的末一级","桥头的石板","柳桥西端"][site],23,v.CREAM,true)
 	draw_hand(v,g,HAND_RECT,HAND_MARK,Vector2(114,194))
 	g.heel_trail.ink(v,STONE,tilt(),site<WEST_COUNT,SIZE,Color("#504537"))
 	g.heel_trail.ink(v,STONE+Vector2(123,-119),tilt()-.14,false,SIZE*.71,Color("#7f705b87"))
@@ -222,11 +222,9 @@ func draw(v,g)->void:
 		v.draw_set_transform(heel(),tilt(),Vector2.ONE)
 		v.draw_texture_rect(wet_mask,Rect2(-Vector2(POOL)*.5,Vector2(POOL)),false)
 		v.draw_set_transform(Vector2.ZERO)
-	v.draw_rect(CLOSE,Color("#263a31eb"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　起身",15,v.CREAM)
-	v.rect(0,471,960,69,Color("#293b32fa"))
-	v.label_text(Vector2(24,498),words,16,v.CREAM)
-	v.label_text(Vector2(24,525),"在石板上拖动或用 ← → 擦水",14,v.DIM)
+	Trim.frame(v,["岔路的石板","矮墙下的泥印","西渡的末一级","桥头的石板","柳桥西端"][site],CLOSE,469)
+	Trim.line(v,493,words,521.)
 	if can_read():
-		for yes in [true,false]:
-			var box:=SAME if yes else OTHER
-			v.draw_rect(box,Color("#d9c79e"));v.center(box.get_center()+Vector2(0,6),"E　是同一行" if yes else "R　另一行鞋印",16,Color("#324539"))
+		Trim.action(v,SAME,"E","是同一行")
+		Trim.action(v,OTHER,"R","另一行鞋印")
+	else:v.label_text(Vector2(40,524),"在石板上拖动，或用 ← → 擦水",16,Trim.Quay.GOLD,true)

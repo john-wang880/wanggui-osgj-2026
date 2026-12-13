@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Trim:=preload("res://hands_ink.gd")
+
 static var RIVER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/west_hailing_steps.webp")
 static var SLEEVE:Texture2D:
@@ -154,10 +156,8 @@ func draw(v,g)->void:
 		var bubble:=Rect2(Vector2(clampf(pivot.x-48,15,842),box.position.y-37),Vector2(113,29))
 		v.draw_rect(bubble,Color("#f3e7cfe8"));v.center(bubble.get_center()+Vector2(0,5),"哪一级？",15,Color("#483c31"),true)
 	v.draw_texture_rect(SLEEVE,sleeve_box(),false)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,386,76),false)
-	v.label_text(Vector2(26,45),"低阶招船",27,v.CREAM,true);g.testimony.button(v,LEAVE,"Esc　放低手")
-	v.draw_rect(Rect2(0,447,960,93),Color("#263a31ed"))
-	if trip.mode=="tied":g.testimony.button(v,TALK,"E　问问船家")
+	Trim.frame(v,"低阶招船",LEAVE,454,false,"放低手")
+	if trip.mode=="tied":Trim.action(v,TALK,"E","问问船家")
 	var line:=words
 	if line.is_empty():
 		match trip.mode:
@@ -165,6 +165,6 @@ func draw(v,g)->void:
 			"listens":line="船工看过来了。先举高手巾，再往左下方的靠岸石阶一带。"
 			"coming":line="船头慢慢往岸边转了。"
 			_:line="船头靠住了。"
-	v.label_text(Vector2(25,481),line,18,v.CREAM,true)
+	Trim.line(v,481,line)
 	var controls:="点船家或按 E 问话" if trip.mode=="tied" else "拖着红巾挥动　·　或按住空格，用方向键挥巾"
-	v.label_text(Vector2(26,517),controls,15,v.MINT)
+	v.label_text(Vector2(40,517),controls,16,Trim.Quay.GOLD,true)

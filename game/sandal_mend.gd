@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Trim:=preload("res://hands_ink.gd")
+
 static var SOLE:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/sandal_sole.webp")
 static var INSIDE:Texture2D:
@@ -180,8 +182,6 @@ func example(v,g)->void:
 func draw(v,g)->void:
 	var h:=BENCH.get_height()*.5
 	v.draw_texture_rect_region(BENCH,Rect2(0,0,960,477),Rect2(0,h if parent else 0,BENCH.get_width(),h))
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,317,78),false)
-	v.label_text(Vector2(26,45),"爹松了的鞋跟" if parent else "灶边补草鞋",25,v.CREAM,true)
 	example(v,g)
 	var tex:Texture2D=SOLE if face==0 else INSIDE
 	v.draw_texture_rect(tex,Rect2(SHOE.position+Vector2(6,3),SHOE.size),false,Color("#33291969"))
@@ -207,12 +207,11 @@ func draw(v,g)->void:
 			v.center(end+Vector2(0,-22),"捏住向右收" if stitches.size()==4 else "捏住线头",15,v.CREAM,true)
 		if stitches.size()<4:
 			v.draw_arc(hole_at(cursor),12.,-.9,3.95,21,Color("#fff0c4cc"),1.4,true)
-	v.draw_rect(EXIT,Color("#2d4036ea"));v.center(EXIT.get_center()+Vector2(0,5),"Esc　起身",15,v.CREAM)
-	v.rect(0,445,960,95,Color("#293a31fa"))
-	v.label_text(Vector2(25,474),words,17,v.CREAM)
-	v.draw_rect(FLIP,Color("#d9caa7"));v.center(FLIP.get_center()+Vector2(0,6),"F　翻看另一面",16,Color("#314239"))
+	Trim.frame(v,"爹松了的鞋跟" if parent else "灶边补草鞋",EXIT,456,true)
+	Trim.line(v,479,words,872.)
+	Trim.action(v,FLIP,"F","翻看另一面")
 	if not finished:
-		v.draw_rect(UNDO,Color("#4a5c4b"));v.center(UNDO.get_center()+Vector2(0,6),"R　退一针",16,v.CREAM)
+		Trim.action(v,UNDO,"R","退一针")
 		var controls:="拖线头到针眼　·　方向键选孔，E 穿线"
 		if stitches.size()==4:controls="捏线头往右拉，或按住 E 收紧"
 		v.label_text(Vector2(542,512),controls,15,v.DIM)
