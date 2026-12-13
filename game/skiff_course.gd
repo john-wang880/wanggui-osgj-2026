@@ -1,11 +1,12 @@
 extends RefCounted
 
 var marks:Array[Vector2]=[]
+var pinned:=false
 var tracing:=false
 var stopped_at_bank:=false
 
 func clear()->void:
-	marks.clear();tracing=false;stopped_at_bank=false
+	marks.clear();pinned=false;tracing=false;stopped_at_bank=false
 
 func trace(skiff,at:Vector2,last:bool)->void:
 	if stopped_at_bank or marks.size()>=64:return

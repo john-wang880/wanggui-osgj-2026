@@ -182,6 +182,7 @@ func press(g,k:Key,down:bool)->void:
 	elif oar_time<=0:stroke(g,64 if k in [KEY_W,KEY_UP] else -43)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if atlas.bend.pointer(self,e,p):return
 	if e is InputEventMouseMotion:
 		atlas.pointer=p
 		if not atlas.shoal.is_finite():atlas.focus=-1
@@ -219,6 +220,9 @@ func update(g,dt:float)->void:
 		oar_time=maxf(0,oar_time-step);pulse=minf(1,pulse+step*1.5)
 		var angle:=float(held.has(KEY_D) or held.has(KEY_RIGHT))-float(held.has(KEY_A) or held.has(KEY_LEFT))
 		bearing=wrapf(bearing+angle*step*1.85,-PI,PI)
+		if course.pinned:
+			atlas.bend.row(g,self,step)
+			continue
 		var power:=0.0
 		if aim.is_finite():
 			var distance:=pos.distance_to(aim)

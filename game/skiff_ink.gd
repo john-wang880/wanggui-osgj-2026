@@ -12,12 +12,14 @@ const CANAL := [PASS,3]
 const NUDGE := [Vector2(-69,-18),Vector2(-9,-48),Vector2(50,-54),Vector2(-91,1)]
 
 const TIE := ["西渡靠岸","南市靠岸","芦湾靠岸","纸坊靠岸"]
+var bend := preload("res://skiff_bend.gd").new()
 var shoal := Vector2.INF
 var focus := -1
 var showing := false
 var pointer := Vector2.INF
 
 func clear() -> void:
+	bend.reset()
 	showing = false
 	shoal = Vector2.INF
 	focus = -1
@@ -26,6 +28,7 @@ func clear() -> void:
 func toggle(g,b) -> void:
 	if b.deck.grip!=0 or b.sail.dragging or b.course.tracing or b.post.dragging or b.post.pulling: return
 	if b.deck.close: b.deck.switch(g)
+	bend.reset()
 	shoal = Vector2.INF
 	showing = not showing
 	focus = -1
@@ -80,6 +83,9 @@ func choose(g,b,site:int) -> void:
 		var step:Vector2 = b.pos.move_toward(goal,i*4.)
 		if Geometry2D.is_point_in_polygon(step,b.Reach.shoal):
 			b.brake(g)
+			if b.sail.raised:
+				b.words="风会把帆推向浅滩。按 F 收帆，再用双桨绕个弯。"
+				return
 			showing = true
 			focus = site
 			shoal = step
@@ -89,6 +95,11 @@ func choose(g,b,site:int) -> void:
 
 func navigate(g,b,k:Key) -> bool:
 	if not showing: return false
+	if shoal.is_finite():
+		if bend.shift(b,k):return true
+		if k in [KEY_ENTER,KEY_E] and bend.clear_path:
+			if not bend.dragging:bend.start(b)
+			return true
 	if k in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 		shoal = Vector2.INF
 		var options := sites(b)
@@ -126,14 +137,7 @@ func map_click(g,b,at:Vector2) -> bool:
 func marks(v,b) -> void:
 	if b.deck.scale_factor!=1. or b.course.tracing or b.post.dragging or b.sail.dragging: return
 	if shoal.is_finite():
-		var gap:float = b.pos.distance_to(shoal)
-		for i in range(21,int(gap)-12,13):
-			var q:Vector2=b.pos.move_toward(shoal,i)
-			v.draw_circle(q,2.,MOON,true,-1,true)
-		Ink.Light.wash(v,shoal,Vector2(28,24),0.,Ink.SHADOW)
-		for side in [-1.,1.]:
-			var cross:=Vector2(8,side*8)
-			v.draw_line(shoal-cross,shoal+cross,Color("#ffae86"),2.7,true)
+		bend.draw(v,b,target(b,focus))
 	var over := site_at(b,pointer)
 	for site in sites(b):
 		var going:bool = b.aim==target(b,site)
@@ -173,7 +177,11 @@ func draw(v,g,b,line:String,help:String) -> void:
 		if focus>=0:
 			line="看见"+name_of(b,focus)+"了。"
 			if focus==PASS and reach:line="汊口就在船头。"
-		if shoal.is_finite():line="直走会搁浅。按住右键，沿着水面画一条绕开的线。"
+		if shoal.is_finite():
+			line=bend.hint()
+			help="拖动或点水面选转弯处　方向键微调　Esc 取消" if not owned else "方向键微调　Esc 取消"
+	elif b.inside_reach and b.course.marks.size()>1 and b.words.is_empty():
+		line="顺着水纹绕过心滩。"
 	elif b.aim.is_finite() and not b.sail.raised and b.post.hint(g,b).is_empty():
 		for i in sites(b):
 			if target(b,i)==b.aim:
@@ -190,6 +198,6 @@ func draw(v,g,b,line:String,help:String) -> void:
 	if reach: land="回三岔水" if b.inside_reach else "循纸入汊"
 	elif pier>=0: land=TIE[pier]
 	if showing and focus>=0 and focus!=pier and not (focus==PASS and reach):
-		land="划过去" if not shoal.is_finite() else "收起"
+		land="划过去" if not shoal.is_finite() or bend.clear_path else "收起"
 		ready=true
 	Ink.action(v,b.LAND,"E",land,ready or b.LAND.has_point(pointer),Ink.HONEY if ready else v.MINT)

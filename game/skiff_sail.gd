@@ -43,6 +43,7 @@ func advice(skiff)->String:
 	return "布边正拍响。挪一挪帆脚，让布面兜起风。"
 
 func toggle(g,skiff)->void:
+	if skiff.course.pinned:skiff.course.clear()
 	raised=not raised;dragging=false;skiff.held.clear();skiff.aim=Vector2.INF
 	skiff.anchored=false
 	skiff.words="" if raised else "帆落回船沿，双桨又够得到水了。"
