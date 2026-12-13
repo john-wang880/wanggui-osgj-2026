@@ -2,7 +2,8 @@ extends RefCounted
 
 static var COUNTER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/tea_counter.webp")
-const KETTLE:=preload("res://assets/bronze_kettle.webp")
+static var KETTLE: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/bronze_kettle.webp")
 const BOWL:=preload("res://assets/celadon_bowl.webp")
 const LID:=preload("res://assets/celadon_lid.webp")
 const MEASURE:=Rect2(187,401,121,31)

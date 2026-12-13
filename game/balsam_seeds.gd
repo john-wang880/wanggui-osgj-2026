@@ -6,7 +6,8 @@ const Bloom:=preload("res://seed_bloom.gd")
 const Gift:=preload("res://seed_keepsake.gd")
 const Wing:=preload("res://seed_butterfly.gd")
 const POD:=preload("res://assets/balsam_pod.webp")
-const SPLIT:=preload("res://assets/balsam_split.webp")
+static var SPLIT: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/balsam_split.webp")
 const CLOTH:=preload("res://assets/balsam_cloth.webp")
 const POCKET:="裹凤仙籽的手帕"
 const PLACES:=["balsam_by_home","balsam_by_tea"]

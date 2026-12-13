@@ -1,6 +1,7 @@
 extends RefCounted
 
-const OPEN:=preload("res://assets/umbrella_open.webp")
+static var OPEN: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/umbrella_open.webp")
 const FOLDED:=preload("res://assets/umbrella_folded.webp")
 const FLOWERS:=preload("res://assets/osmanthus_packet.webp")
 const PAPER:=preload("res://assets/route_paper.webp")

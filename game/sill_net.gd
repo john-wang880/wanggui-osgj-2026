@@ -5,7 +5,8 @@ static var WATER: Texture2D:
 const Ink:=preload("res://sill_net_ink.gd")
 const DOCK:=Rect2(701,473,235,52)
 const TRAY:=preload("res://assets/lamp_float.png")
-const CLOTH:=preload("res://assets/window_wave.webp")
+static var CLOTH: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/window_wave.webp")
 const FIELD:=Rect2(75,134,809,266)
 const BACK:=Rect2(801,17,136,35)
 const FORK:=Vector2(501,249)

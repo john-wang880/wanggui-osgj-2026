@@ -6,7 +6,8 @@ const Ink := preload("res://glance_ink.gd")
 const Light := preload("res://room_light.gd")
 const GOLD := Color("#ffe4a4")
 const FOAM := Color("#cceae0")
-const WILLOW := preload("res://assets/washed_willow.svg")
+static var WILLOW: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/washed_willow.svg")
 
 static func ripple(v, at: Vector2, width: float, age: float, tint: Color) -> void:
 	v.draw_set_transform(at,0,Vector2(1,.34))

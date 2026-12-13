@@ -3,7 +3,8 @@ extends RefCounted
 static var WALL: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/eaves_wall.webp")
 const BAMBOO:=preload("res://assets/eaves_bamboo.webp")
-const FLOWER:=preload("res://assets/eaves_balsam.webp")
+static var FLOWER: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/eaves_balsam.webp")
 const DROP:=preload("res://assets/water_dip.wav")
 const Ink:=preload("res://glance_ink.gd")
 const Light:=preload("res://room_light.gd")

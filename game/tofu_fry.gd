@@ -5,7 +5,8 @@ static var STOVE: Texture2D:
 const WOK := preload("res://assets/iron_wok_prop.webp")
 static var RAW:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/fresh_tofu_slab.webp")
-const GOLD := preload("res://assets/tofu_golden_face.webp")
+static var GOLD: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/tofu_golden_face.webp")
 static var SPATULA:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/iron_wok_spatula.webp")
 const PLATE := preload("res://assets/hearth_celadon_plate.webp")

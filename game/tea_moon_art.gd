@@ -1,7 +1,9 @@
 extends RefCounted
 
-const HARE := preload("res://assets/moon_hare.svg")
-const WEAVE := preload("res://assets/sieve_lift.webp")
+static var HARE: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/moon_hare.svg")
+static var WEAVE: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/sieve_lift.webp")
 const Light := preload("res://room_light.gd")
 const Ink := preload("res://glance_ink.gd")
 const WARM := Color("#ffdda0")

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const BASKET:=preload("res://assets/sieve_lift.webp")
+static var BASKET: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/sieve_lift.webp")
 static var BANK: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/listening_bridge_rail.webp")
 const HOME:=Vector2(663,411)

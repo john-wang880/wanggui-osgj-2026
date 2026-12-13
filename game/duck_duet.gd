@@ -1,6 +1,7 @@
 extends RefCounted
 
-const IVORY:=preload("res://assets/ivory_duck.webp")
+static var IVORY: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/ivory_duck.webp")
 const ENTRY:=Rect2(520,15,151,34)
 const RETURN:=Rect2(812,16,128,35)
 const REMATCH:=Rect2(756,471,178,44)

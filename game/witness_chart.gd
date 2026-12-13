@@ -2,7 +2,8 @@ extends RefCounted
 
 static var SHEET: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/witness_street.webp")
-const POST:=preload("res://assets/witness_post.webp")
+static var POST: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/witness_post.webp")
 const PORTRAITS:=preload("res://speaker_portraits.gd")
 const IDS:=["departure","mooring","tea"]
 # A route to an unheard account is not a journal entry. The existing

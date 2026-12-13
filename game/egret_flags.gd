@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SILK:=preload("res://assets/egret_flags.svg")
+static var SILK: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/egret_flags.svg")
 
 # Anchor the bamboo feet to the quay and bridge parapets. Both colours
 # live in one small print so a whole course can be drawn in one batch.

@@ -4,7 +4,8 @@ static var VIEW: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/home_ferry_view.webp")
 const Casement:=preload("res://river_casement.gd")
 const LAMP:=preload("res://assets/lamp_float.png")
-const KERCHIEF:=preload("res://assets/window_wave.webp")
+static var KERCHIEF: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/window_wave.webp")
 const WAVE:=Rect2(613,479,151,39)
 static var TIMBER: Texture2D:
 	get: return preload("res://room_paintings.gd").fetch("home")

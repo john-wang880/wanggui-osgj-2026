@@ -1,7 +1,8 @@
 extends RefCounted
 
 const SPOON := preload("res://assets/lost_tea_scoop.webp")
-const BOARD := preload("res://assets/bridge_notice_board.webp")
+static var BOARD: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/bridge_notice_board.webp")
 static var STONE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/bridge_stone_seam.webp")
 const PAPER := preload("res://assets/route_paper.webp")

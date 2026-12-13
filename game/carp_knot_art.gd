@@ -1,6 +1,7 @@
 extends RefCounted
 
-const FISH := preload("res://assets/carp_bookmark.svg")
+static var FISH: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/carp_bookmark.svg")
 const Rope := preload("res://net_shed.gd")
 const Ink := preload("res://glance_ink.gd")
 const Paper := preload("res://wayside_ink.gd")

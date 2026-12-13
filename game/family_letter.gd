@@ -2,8 +2,10 @@ extends RefCounted
 
 static var DESK: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/letter_desk.webp")
-const MOTHER:=preload("res://assets/letter_mother_hand.webp")
-const FATHER:=preload("res://assets/letter_father_hand.webp")
+static var MOTHER: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/letter_mother_hand.webp")
+static var FATHER: Texture2D:
+	get:return preload("res://painting_cache.gd").props.fetch("res://assets/letter_father_hand.webp")
 const BLOCK:=preload("res://assets/letter_block.webp")
 const DISHES:=[preload("res://assets/letter_ink.webp"),preload("res://assets/letter_red.webp")]
 const CARVINGS:=[preload("res://assets/letter_mark_lamp.webp"),preload("res://assets/letter_mark_rice.webp"),preload("res://assets/letter_mark_plum.webp")]
