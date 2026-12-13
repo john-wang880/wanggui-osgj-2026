@@ -62,6 +62,9 @@ func drive(skiff,step:float)->void:
 	var gust:=1.0+.11*sin(skiff.pos.x*.016+skiff.pos.y*.005)
 	var target:=forward*141*force*gust+w*6
 	skiff.velocity=skiff.velocity.lerp(target,1.0-exp(-step*1.35))
+	# The hull sheds lateral slip faster than it loses forward speed.
+	var across:=forward.orthogonal()
+	skiff.velocity-=across*skiff.velocity.dot(across)*(1.0-exp(-step*6.))
 
 func set_from_pointer(p:Vector2)->void:
 	sheet=lerpf(MIN_TRIM,MAX_TRIM,clampf((p.x-SHEET.position.x-13)/(SHEET.size.x-26),0,1))
