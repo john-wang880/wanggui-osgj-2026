@@ -19,6 +19,9 @@ static func picture(v, chapter: Array) -> void:
 	if not plate: return
 	var i: int = chapter[3]
 	if i < 0:
+		if chapter.size()>4 and chapter[4]=="channel":
+			channel_plate(v,plate)
+			return
 		if chapter.size()>4 and chapter[4]=="bridge_mirror":
 			bridge_plate(v,plate)
 			return
@@ -30,6 +33,27 @@ static func picture(v, chapter: Array) -> void:
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)
+
+static func channel_plate(v,plate:Texture2D)->void:
+	v.draw_texture_rect(plate,FRAME,false,Color("#cedfd8"))
+	var ribbon=v.g.ribbon
+	var stage:=Vector2(639,187)
+	v.draw_set_transform(stage,-.18,Vector2(.73,.73))
+	var log:=Rect2(-304,-43,608,86)
+	v.draw_texture_rect(ribbon.CHIP,Rect2(log.position+Vector2(3,14),log.size),false,Color("#2e231ab5"))
+	v.draw_texture_rect(ribbon.CHIP,log,false)
+	ribbon.knot(v,1,Vector2(-102,-6))
+	v.draw_set_transform(Vector2.ZERO)
+	for i in 5:
+		var at:=Vector2(432+87*i,288+sin(i*1.6)*9-i*7)
+		if i<3:
+			v.draw_arc(at,22.,.32,2.82,22,Color("#ffffc29a"),1.4,true)
+			preload("res://slab_steps.gd").bloom(v,at,1.6-i*.15)
+		else:
+			v.draw_arc(at,13.,.18,2.9,22,Color("#a6ffe6bf"),1.6,true)
+			v.Hud.Ink.drop(v,at,Color("#e4fff4"),4.)
+		if i>0:
+			v.draw_line(at-Vector2(65,2),at-Vector2(25,0),Color("#c7fbe771"),1.2,true)
 
 static func bridge_plate(v,plate:Texture2D)->void:
 	var bridge=v.g.wayslip.prints.bridge

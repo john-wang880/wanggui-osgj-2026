@@ -17,6 +17,7 @@ const CHAPTERS:={
 	"hoop_run":["柳桥 · 西桥头","盯着铁环上的红绳。按 K 推一把，跟紧了，别让它倒在第二道白线前。","res://assets/tea_sight_bridge.webp",-1,"hoop"],
 	"eaves_rain":["西岸 · 檐下","瓦缝里有雨，盆里的土却干了。挪挪竹槽，把檐上的水接给凤仙。","res://assets/eaves_wall.webp",-1,"flower"],
 	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
+	"channel":["桥东 · 北渠","系上红布，按 E 放木片。石缝亮时点「踩水光」或按空格，听脚下的曲子。","res://assets/bridge_stone_seam.webp",-1,"channel"],
 	"net_shadow":["西岸 · 门上的网","晒网那天，爹说我也是一尾漏网的鱼。钻过三道渔网，看看是谁松开了手里的绳。","res://assets/live_fish_pen.webp",-1,"net_shadow"],
 	"carp_knot":["西岸 · 晾网处","娘说家门口有条鱼，掉进网里却不怕晒。捏住它，绕着红绳解开结。","res://assets/cat_shed_eye.webp",-1,"carp"],
 	"bridge_mirror":["柳桥 · 水底的灯","点亮四根石柱的倒影。等水面静下来，再看看桥洞底下还映着谁。","res://assets/skip_bridge.webp",-1,"bridge_mirror"],
@@ -58,6 +59,7 @@ static func at_ferry(g)->bool:
 # A second illustration uses a separate save even when it starts at
 # the same mooring. Keep the two directions of the cover switch together.
 const VARIANTS:={
+	"tea_prints":{"slot":"channel","title":"鞋底下的曲子","turn":"鞋底下的曲子","back":"换到茶柜对拓"},
 	"ferry_seats":{"slot":"mill_steps","title":"帮爹搭跳板","turn":"换到搭跳板","back":"换到排座上船"},
 	Moon.SEED:{"slot":Moon.CHAPTER,"title":Moon.TITLE,"turn":"水底半轮月","back":"换到扬帆"},
 	"tea_moon":{"slot":"bridge_mirror","title":"桥上两个人","turn":"桥上两个人","back":"换到竹筛抱月"},
@@ -189,6 +191,8 @@ static func open(g,index:int,replay:=false)->void:
 	# An unfinished close-up can be resumed here. If the player has
 	# walked away, respect the place they chose to save instead.
 	match key(index,other(g,index)):
+		"channel":
+			if not existing:g.Channel.open_knot(g)
 		"net_shadow","bridge_mirror":
 			# After leaving the memory, let a saved walk continue in place.
 			if not existing:
