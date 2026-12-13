@@ -41,26 +41,30 @@ static func choices(g)->Array:
 	return result
 
 static func next_id(g,dest:String)->String:
+	return from_foot(g,dest,g.room,g.hero)
+
+# Both the chart and an actual walk choose the next doorway this way.
+static func from_foot(g,dest:String,room:String,at:Vector2)->String:
 	var goal:=room_for(g,dest)
 	if goal.is_empty():return ""
-	if dest==g.Mark.ID and goal!=g.room:
+	if dest==g.Mark.ID and goal!=room:
 		var approach:Array=g.Mark.entrance_to_pin(g)
 		if not approach.is_empty():
-			if g.room==approach[0]:return approach[1]
+			if room==approach[0]:return approach[1]
 			goal=approach[0]
-	if goal==g.room:
+	if goal==room:
 		if dest==g.Mark.ID:return dest
-		if goal=="hinge" and g.hero.x>g.board.EAST and not g.board.locked(g.world):return "board_socket"
+		if goal=="hinge" and at.x>g.board.EAST and not g.board.locked(g.world):return "board_socket"
 		if dest=="alley" and not g.local_spots.has("adu"):return "landing"
 		return PLACES[dest][2]
 	var bank:String=g.Mark.chart_node(goal,g.map_mark.p) if dest==g.Mark.ID else dest
 	var east:=bank in ["east","tea","gauge","hide","alley","mill","quay"]
-	match g.room:
+	match room:
 		"court":
-			if g.Map.Court.layout(g.world)==0:return "court_loft" if g.hero.x<750 else "court_market"
+			if g.Map.Court.layout(g.world)==0:return "court_loft" if at.x<750 else "court_market"
 			return "court_loft" if goal=="loft" else "court_market"
 		"hinge":
-			if not g.board.locked(g.world):return "hinge_east" if g.hero.x>=g.board.EAST else "hinge_west"
+			if not g.board.locked(g.world):return "hinge_east" if at.x>=g.board.EAST else "hinge_west"
 			return "hinge_east" if goal in ["market","loft","shed","marsh"] else "hinge_west"
 		"quay":
 			if goal=="hinge" or (g.board.locked(g.world) and goal in ["market","loft"]):return "quay_board"
@@ -86,18 +90,18 @@ static func next_id(g,dest:String)->String:
 			if goal=="hinge":return "to_quay"
 			if goal=="quay":return "to_quay"
 			if goal=="shed":return "into_shed"
-			if goal in ["market","loft"] and g.world.get("cat_home",false) and g.hero.x<280:return "net_pass"
+			if goal in ["market","loft"] and g.world.get("cat_home",false) and at.x<280:return "net_pass"
 			match goal:
 				"home","tea":return goal
-				"alley","mill":return "gate" if g.world.gate_open else ("south_w" if g.hero.x<750 else "south_e")
-				_:return "south_w" if g.hero.x<750 else "south_e"
+				"alley","mill":return "gate" if g.world.gate_open else ("south_w" if at.x<750 else "south_e")
+				_:return "south_w" if at.x<750 else "south_e"
 		"market":
 			if goal=="court":return "market_court"
-			if goal=="hinge" or (g.board.locked(g.world) and goal in ["quay","tea"] and g.hero.x<760):return "market_board"
+			if goal=="hinge" or (g.board.locked(g.world) and goal in ["quay","tea"] and at.x<760):return "market_board"
 			if goal=="shed":return "into_shed_back"
-			if goal=="loft":return "up_front" if g.hero.distance_squared_to(g.Map.Loft.FRONT_STAIR)<=g.hero.distance_squared_to(g.Map.Loft.BACK_STAIR) else "up_back"
-			if not east and goal in ["street","home"] and g.world.get("cat_home",false) and g.hero.x<340:return "dye_pass"
-			if goal=="marsh" or (goal in ["alley","mill"] and not g.world.gate_open):return "reed_w" if g.hero.x<768 else "reed_e"
+			if goal=="loft":return "up_front" if at.distance_squared_to(g.Map.Loft.FRONT_STAIR)<=at.distance_squared_to(g.Map.Loft.BACK_STAIR) else "up_back"
+			if not east and goal in ["street","home"] and g.world.get("cat_home",false) and at.x<340:return "dye_pass"
+			if goal=="marsh" or (goal in ["alley","mill"] and not g.world.gate_open):return "reed_w" if at.x<768 else "reed_e"
 			return "north_e" if east else "north_w"
 		"marsh":
 			if goal in ["alley","mill"] and g.world.get("towpath",false):return "wallgate"

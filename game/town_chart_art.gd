@@ -109,7 +109,7 @@ static func stamp(stops: PackedFloat32Array, colors: PackedColorArray) -> Gradie
 	tex.fill_to = Vector2(1,.5)
 	return tex
 
-static func roads(v, g, coords: Dictionary, options: Array, leg: Array) -> void:
+static func roads(v, g, coords: Dictionary, options: Array, leg: Array, onward: Array) -> void:
 	compass(v)
 	if bead == null:
 		bead = stamp([0.,.48,.80,1.],[Color.WHITE,Color.WHITE,Color(1,1,1,.49),Color(1,1,1,0)])
@@ -128,6 +128,12 @@ static func roads(v, g, coords: Dictionary, options: Array, leg: Array) -> void:
 	if g.world.shortcut: v.draw_line(coords.tea, coords.alley, opened, 1.6, true)
 	if g.world.get("towpath", false):
 		v.draw_polyline(road(coords, "hide", "alley"), opened, 1.6, true)
+	for i in range(1,onward.size()):
+		var line:=road(coords,onward[i-1],onward[i])
+		v.draw_polyline(line,Color(INK,.87),4.4,true)
+		v.draw_polyline(line,Color(GOLD,.93),1.8,true)
+		for j in range(1,line.size()-1,3):
+			v.draw_texture_rect(bead, Rect2(line[j]-Vector2(2.7,2.7),Vector2(5.4,5.4)),false,PEARL)
 	for i in range(1, leg.size()):
 		if leg[i-1] in options and leg[i] in options:
 			path(v, road(coords, leg[i-1], leg[i]))
@@ -183,8 +189,11 @@ static func legend(v, g) -> void:
 	foot(v, Vector2(42, 468))
 	selected(v, Vector2(163, 468))
 	path(v, PackedVector2Array([Vector2(259, 468), Vector2(277, 468), Vector2(294, 468)]))
-	flag(v, Vector2(439, 475))
-	for item in [[58, "脚下"], [188, "选中"], [305, "先走这段"], [463, "路签"]]:
+	v.draw_line(Vector2(403,468),Vector2(435,468),GOLD,2.,true)
+	for x in [406,418,430]:
+		v.draw_circle(Vector2(x,468),2.,PEARL,true,-1,true)
+	flag(v, Vector2(550, 475))
+	for item in [[58, "脚下"], [188, "选中"], [305, "先走这段"], [447, "沿途"], [574, "路签"]]:
 		v.label_text(Vector2(item[0], 473), item[1], 14, PAPYRUS)
 	v.draw_line(Vector2(34, 489), Vector2(928, 489), Color("#c7ba8e57"), 1)
 	v.journal_label(Vector2(34, 518), g.chart_thread.tip(g), 15, GOLD if g.chart_thread.held else PAPYRUS)
@@ -223,7 +232,7 @@ static func draw(v, g) -> void:
 	var id: String = options[clampi(g.chart_index, 0, options.size() - 1)]
 	var leg: Array = [] if g.chart_thread.held and g.chart_thread.target.is_empty() else chart.first_road(g, id)
 	water(v, chart)
-	roads(v, g, g.Guide.CHART, options, leg)
+	roads(v, g, g.Guide.CHART, options, leg,chart.onward(g,id,leg,options))
 	g.chart_thread.draw(v,g)
 	landmarks(v, g, options, id)
 	legend(v,g)

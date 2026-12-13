@@ -96,30 +96,70 @@ static func first_road(g,id:String)->Array:
 	var spot:Dictionary=g.local_spots.get(first,{})
 	if first==g.Mark.ID:spot={"p":g.map_mark.p}
 	if spot.is_empty():return []
-	var bank:String=g.Mark.chart_node(g.room,spot.p)
 	var nodes:Array=[here]
-	if g.room=="street" and here!=bank and "bridge" not in [here,bank]:nodes.append("bridge")
-	if bank!=here:nodes.append(bank)
-	var next:=""
-	if g.Excursion.EXITS.has(first):
-		var dest:Array=g.Excursion.EXITS[first]
-		next=g.Mark.chart_node(dest[0],dest[1])
-	elif g.room=="street" and first in ["home","tea"]:next=first
-	elif first=="exit":next="west" if g.room=="home" else "east"
-	else:
-		# These crossings use an interaction instead of a map-edge trigger.
-		match first:
-			"wallgate", "quay_gate", "gate", "backdoor", "mill_exit": next = "alley"
-			"reedgate": next = "hide"
-			"gateback": next = "east"
-			"alley_quay": next = "quay"
-			"bolt": next = "tea"
-			"net_pass": next = "market"
-			"dye_pass": next = "west"
-			"landing":
-				if g.Guide.room_for(g, id) == "mill": next = "mill"
-	if next!="" and next!=nodes.back():nodes.append(next)
+	add_bank(nodes,g.Mark.chart_node(g.room,spot.p))
+	if first=="landing" and g.Guide.room_for(g,id)!="mill":return nodes
+	var next:=landing(g,g.room,first)
+	if not next.is_empty():add_bank(nodes,g.Mark.chart_node(next[0],next[1]))
 	return nodes
+
+static func add_bank(nodes:Array,to:String)->void:
+	var here:String=nodes.back()
+	if here==to:return
+	if (here=="west" and to=="east") or (here=="east" and to=="west"):nodes.append("bridge")
+	nodes.append(to)
+
+# The step after an ordinary door is its actual spawn. Hand-operated
+# gates only need a side of the street to make the next routing decision.
+static func landing(g,room:String,door:String)->Array:
+	if g.Excursion.EXITS.has(door):return g.Excursion.EXITS[door]
+	match door:
+		"home","tea":return [door,Vector2(383,862)] if room=="street" else []
+		"exit":return ["street",Vector2(317 if room=="home" else 1233,465)]
+		"gateback":return ["street",Vector2(1444,477)] if g.world.gate_open else []
+		"gate":return ["alley",Vector2(152,717)] if g.world.gate_open else []
+		"wallgate","quay_gate","backdoor","mill_exit":return ["alley",Vector2.ZERO]
+		"reedgate":return ["marsh",Vector2(1174,224)]
+		"alley_quay":return ["quay",Vector2.ZERO]
+		"bolt":return ["tea",Vector2(204,500)]
+		"net_pass":return ["market",Vector2(211,458)]
+		"dye_pass":return ["street",Vector2(71,495)]
+		"landing":return ["mill",Vector2(101,579)] if room=="alley" else []
+	return []
+
+# The gold thread starts at the end of the live green segment. Stop at
+# an unknown gate instead of inventing a crossing or revealing a new room.
+static func onward(g,id:String,leg:Array,options:Array)->Array:
+	if leg.is_empty() or id=="":return []
+	var goal:String=g.Guide.room_for(g,id)
+	if goal==g.room:return []
+	var end:=physical_node(g,id)
+	var first:String=g.Guide.next_id(g,id)
+	var next:=landing(g,g.room,first)
+	var nodes:Array=[leg.back()]
+	var seen:={}
+	while not next.is_empty():
+		var room:String=next[0]
+		var at:Vector2=next[1]
+		if room==goal:
+			add_bank(nodes,end)
+			for node in nodes:
+				if node not in options:return []
+			return nodes if nodes.size()>1 else []
+		var door:String=g.Guide.from_foot(g,id,room,at)
+		if door=="" or seen.has(door+room):return []
+		seen[door+room]=true
+		var found:=false
+		for spot in g.Map.objects(room,g.world):
+			if spot.id==door:
+				add_bank(nodes,g.Mark.chart_node(room,spot.p))
+				found=true
+				break
+		if not found:return []
+		next=landing(g,room,door)
+		if next.is_empty():return []
+		add_bank(nodes,g.Mark.chart_node(next[0],next[1]))
+	return []
 
 static func crossing_caption(g,road:Array)->String:
 	if road.size()<2:return ""
