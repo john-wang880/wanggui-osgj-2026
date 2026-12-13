@@ -178,6 +178,10 @@ func control(g,e:InputEvent)->bool:
 		if mouse_hold and not e.pressed:release();g.persist();return true
 		if not e.pressed or unfocused:return false
 		var at:Vector2=g.renderer.make_input_local(e).position
+		if willow.pinched(g,at):
+			g.scene_walk.stop();g.scene_walk.hover_id=""
+			winding=-1;mouse_hold=true
+			return true
 		if SPOOL.has_point(at):
 			g.scene_walk.stop();g.scene_walk.hover_id=""
 			mouse_hold=true
@@ -275,7 +279,7 @@ func flight(v,g)->void:
 		Ink.drop(v,mid+Vector2(side*72,11),Ink.GREEN,2.)
 	Ink.drop(v,tie,Color("#a4422b"),6.)
 	Ink.drop(v,tie,Ink.HONEY,4.)
-	v.center(mid-Vector2(0,3),"松手停步",15,v.CREAM,true)
+	v.center(mid-Vector2(0,3),"下拖收柳叶" if willow.ribbon!=0 else "松手停步",15,Ink.HONEY if willow.ribbon!=0 else v.CREAM,true)
 	sighting(v,g)
 
 func sighting(v,g)->void:

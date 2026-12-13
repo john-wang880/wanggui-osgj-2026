@@ -97,6 +97,11 @@ static func pressed(v,card:Rect2)->void:
 	v.draw_polyline(vein,Color("#ffeaa9"),1.3,true)
 	v.draw_set_transform(Vector2.ZERO)
 
+func pinched(g,point:Vector2)->bool:
+	if ribbon==0 or not g.kite.can_take(g):return false
+	var tip:Vector2=g.kite.ribbon_tip(g.kite.center_of(g),ribbon)
+	return point.distance_squared_to((tip-g.cam)*g.zoom_factor)<=22.*22.
+
 func paint(v,g,at:Vector2)->void:
 	if elapsed<0.:return
 	var k=g.kite
@@ -109,3 +114,10 @@ func paint(v,g,at:Vector2)->void:
 	Light.wash(v,p,Vector2(30,23),0.,Color("#ffcb5899"))
 	blade(v,p,.45*sin(elapsed*8.) if ribbon==0 else -.62+sin(t*2.)*.21,1.)
 	Ink.drop(v,p+Vector2(4,-10),Color("#fff5bd"),3.+sin(t*5.))
+	if ribbon==0 or k.tending() or g.moving or not k.can_take(g):return
+	var words:=p-Vector2(112,42)
+	var cue:=PackedVector2Array([words+Vector2(48,5),p-Vector2(42,32),p-Vector2(28,14),p-Vector2(17,8)])
+	v.draw_polyline(cue,Color("#12302fda"),3.4,true)
+	v.draw_polyline(cue,Ink.HONEY,1.4,true)
+	Ink.wash(v,words,Vector2(91,30),.97)
+	v.center(words+Vector2(0,5),"按住柳叶收线",15,v.CREAM,true)
