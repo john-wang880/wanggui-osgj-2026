@@ -22,6 +22,7 @@ var hover := Rect2()
 var cup:=preload("res://cup_fit.gd").new()
 var music:=preload("res://journal_song.gd").new()
 var wind:=preload("res://leaf_wind.gd").new()
+var link:=preload("res://quay_thread.gd").new()
 var echo:=preload("res://journal_echo.gd").new()
 
 func action(box: Rect2, code: Key, label: String) -> Dictionary:
@@ -82,6 +83,7 @@ func row(g, index: int) -> Rect2:
 	return rect
 
 func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
+	if g.pair_index>=0 and link.pointer(g,e,at):return true
 	if e is InputEventMouseButton and not e.pressed: return false
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:
 		hover = Rect2()
@@ -258,21 +260,28 @@ func compare(v,g) -> void:
 	var pairs: Array = g.Notebook.related(g.notes,g.current_note())
 	if pairs.is_empty():return
 	var pair: Array = pairs[g.pair_index]
+	var linking:=link.available(g)
 	for i in 2:
 		var x := 95.+416*i
 		var key: String = pair[i]
 		var info: Array = g.Notebook.entry(g,key)
-		v.journal_label(Vector2(x,90),g.Notebook.source_for(g,key),15,RUST)
+		if linking:
+			Fold.portrait(v,g,"mother" if i==0 else "boatwoman",Vector2(x+20,82))
+		v.journal_label(Vector2(x+46 if linking else x,90),g.Notebook.source_for(g,key),15,RUST)
 		label(v,Vector2(x,134),str(info[0]),25,338,PEN,true)
 		rule(v,x,154,338)
 		v.journal_body(Vector2(x,188),g.Notebook.text_for(g,key),338,17,PEN,26)
 	if cup.available(g):
 		cup.shard(v,0,Vector2(278,261),-.10,.84)
 		cup.shard(v,1,Vector2(686,296),.10,.93)
+	if linking:link.paint(v,g)
 	if echo.comparison(g):echo.spread(v,g)
 	var slip := Rect2(88,311,784,111)
 	v.draw_texture_rect(g.piling.PAPER,Rect2(slip.position+Vector2(2,5),slip.size),false,Color("#32271860"))
 	v.draw_texture_rect(g.piling.PAPER,slip,false,MOSS)
+	if linking:
+		link.caption(v,g)
+		return
 	v.journal_label(Vector2(115,345),"放在一处看　　%d / %d"%[g.pair_index+1,pairs.size()],17,Color("#ffdc95"),true)
 	v.journal_body(Vector2(115,376),pair[2],730,17,PAPER,24)
 

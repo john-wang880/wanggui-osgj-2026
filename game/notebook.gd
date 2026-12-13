@@ -162,6 +162,7 @@ const ENTRIES={
 	"cloth_layers":["一前一后的木夹","亲眼所见","market","gauze_clip","染坊前杆"],
 	"cloth_vine":["花枝接上了","亲手试过","market","dyer","南市染布架"],
 	"two_knocks":["一前一后的木声","亲耳分辨","bridge","bridge","柳桥桥心"],
+	"two_empty_places":["两处空位","把两句话系在一起","west","boatwoman","西渡沈娘处"],
 	"departure":["出门前的那句话","娘的口述","home","mother","家中饭桌"],
 	"mooring":["没系缆绳的木桩","沈娘口述","west","lamp","西渡低木阶"],
 	"lamp_account":["爹说起那一滑","陈和口述","mill","frame","旧纸坊干阶"],
@@ -287,6 +288,8 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="two_empty_places" and g.notes.has("fold_ferry_word"):
+		return "饭桌上留着爹的位子，西渡空着爹的船桩。我拿娘的话问过沈娘。她说，那趟船还留着一张约船条。"
 	if id=="quay_carp":
 		if g.world.get("on_shoulders",false):
 			return "那一年我比爹高。高多少？爹说，整整一个阿澄。我坐在他肩上，笑得差点把他的头巾扯下来。"

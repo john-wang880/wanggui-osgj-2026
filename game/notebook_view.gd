@@ -50,6 +50,10 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id in ["mooring","two_empty_places"]:
+		var dock:Texture2D=preload("res://painting_cache.gd").fetch("res://assets/west_mooring.webp")
+		draw_texture_rect_region(dock,card,Rect2(52,174,695,302))
+		return
 	if id=="quay_carp" and not g.fishing.print_page.table(g).is_empty():
 		g.fishing.print_page.vignette(self,card)
 		return

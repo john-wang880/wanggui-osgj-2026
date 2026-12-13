@@ -1,0 +1,108 @@
+extends RefCounted
+
+const NOTE:="two_empty_places"
+const CARDS:=[Rect2(102,228,324,70),Rect2(518,228,324,70)]
+const PINS:=[Vector2(399,263),Vector2(545,263)]
+const CORD:=Color("#a53b23")
+const INK:=Color("#293a35")
+var first:=-1
+var drag:=-1
+var tip:=Vector2.ZERO
+
+func available(g)->bool:
+	if g.screen!="journal" or g.journal_page!=0 or g.pair_index<0 or g.reading_hint:return false
+	var pairs:Array=g.Notebook.related(g.notes,g.current_note())
+	return g.pair_index<pairs.size() and pairs[g.pair_index][0]=="departure" and pairs[g.pair_index][1]=="mooring"
+
+func reset()->void:
+	first=-1
+	drag=-1
+
+func choose(g,side:int)->void:
+	if g.notes.has(NOTE):return
+	if first<0 or first==side:
+		first=side if first<0 else -1
+		g.play_foley(preload("res://assets/pin_bump.wav"))
+		return
+	reset()
+	g.fact(NOTE)
+	# Appending to the journal should leave the reader on this spread.
+	g.note_scroll+=1
+	g.persist()
+	g.play_foley(preload("res://assets/paper_rustle.wav"))
+
+func over(p:Vector2)->int:
+	for side in 2:
+		if CARDS[side].has_point(p):return side
+	return -1
+
+func pointer(g,e:InputEventMouse,p:Vector2)->bool:
+	if not available(g) or g.notes.has(NOTE):return false
+	if e is InputEventMouseMotion and drag>=0:
+		if (e.button_mask&MOUSE_BUTTON_MASK_LEFT)==0:
+			drag=-1
+			return true
+		var next:=p.clamp(Vector2(101,227),Vector2(840,298))
+		if tip.distance_squared_to(next)<1.:return false
+		tip=next
+		return true
+	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return false
+	var side:=over(p)
+	if not e.pressed:
+		if drag<0:return false
+		var from:=drag
+		drag=-1
+		if side>=0 and side!=from:choose(g,side)
+		return true
+	if side<0:return false
+	choose(g,side)
+	drag=first
+	tip=PINS[side]
+	return true
+
+func line(v,a:Vector2,b:Vector2)->void:
+	var span:=a.distance_to(b)
+	if span<3.:return
+	var path:=PackedVector2Array()
+	for j in 17:
+		var t:=j/16.
+		path.append(a.lerp(b,t)+Vector2(0,4.*t*(1.-t)*minf(14.,span*.1)))
+	v.draw_polyline(path,Color("#73201499"),4.1,true)
+	v.draw_polyline(path,CORD,2.7,true)
+	v.draw_polyline(path,Color("#fa9565"),.8,true)
+
+func paint(v,g)->void:
+	var tied:bool=g.notes.has(NOTE)
+	for side in 2:
+		var area:Rect2=CARDS[side]
+		var photo:=Rect2(area.position+Vector2(6 if side==0 else 181,5),Vector2(137,60))
+		var label:=area.position+Vector2(155 if side==0 else 53,41)
+		v.draw_rect(photo.grow(4.),CORD if first==side else Color("#8b684a"))
+		v.draw_rect(photo.grow(3.),Color("#fff4d8"))
+		v.note_scene("departure" if side==0 else "mooring",photo)
+		v.journal_label(label,("饭桌" if side==0 else "空桩") if tied else ("1  饭桌" if side==0 else "2  空桩"),17,CORD if first==side else INK,true)
+	if tied:line(v,PINS[0],PINS[1])
+	elif drag>=0:line(v,PINS[drag],tip)
+	elif first>=0:line(v,PINS[first],Vector2(481,270))
+	for i in 2:
+		var pin:Vector2=PINS[i]
+		v.draw_circle(pin,9.,Color("#845223"),true,-1,true)
+		v.draw_circle(pin,7.5,Color("#ffde9c"),true,-1,true)
+		v.draw_circle(pin,5.4,CORD if tied or first==i else Color("#99643c"),true,-1,true)
+		v.draw_circle(pin-Vector2(2,2),1.7,Color("#fff0bc"),true,-1,true)
+	if tied:
+		v.draw_circle(Vector2(472,277),5.,CORD,true,-1,true)
+		for dx in [-1,1]:v.draw_line(Vector2(472,277),Vector2(472+dx*8,291+dx*3),CORD,2.6,true)
+
+func caption(v,g)->void:
+	var question:="饭还温着。西渡那边，爹的船也该靠岸了吧？"
+	var hint:="点两幅小画，或从一边牵线到另一边。"
+	if first>=0:hint="再点右页的空桩。" if first==0 else "再点左页的饭桌。"
+	if g.notes.has(NOTE):
+		question="家里留着爹的位子，西渡空着爹的船桩。爹那天去接的是谁？"
+		hint="记下了「两处空位」。翻到最新一页，带去问沈娘。"
+		if g.notes.has("fold_ferry_word"):
+			question="爹说的客人，沈娘记得。约船条一撕两半，一半在她手里。"
+			hint="记下了「两处空位」。"
+	v.journal_label(Vector2(115,350),question,19,Color("#fff0c8"),true)
+	v.journal_label(Vector2(115,394),hint,16,Color("#ffdb93"),true)

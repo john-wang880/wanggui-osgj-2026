@@ -54,7 +54,7 @@ const FOLDS := {
 	"quay_carp":["mother","fold:height"],
 	"pear_fold":["mother","fold:pear"],
 	"ran_with_egret":["mother","fold:egret"],
-	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
+	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"two_empty_places":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
 	"ferry_guest_stub":["boatwoman","guest_ticket:match"],"piling_hemp":["boatwoman","piling_twist"],"piling_print":["boatwoman","read_piling"],
 	"heel_walk_west":["boatwoman","heel_witness"],"heel_quay":["boatwoman","heel_witness"],
 	"ticket_fibre":["boatwoman","ticket_stock"],"skipping_arch":["boatwoman","skip_echo"],

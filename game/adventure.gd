@@ -405,6 +405,8 @@ func _notification(what:int)->void:
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		journal_leaf.cup.held=false
+		journal_leaf.link.reset()
+		if journal_leaf.link.available(self):renderer.queue_redraw()
 		journal_leaf.echo.stop(self)
 		journal_leaf.music.stop(self)
 		journal_leaf.wind.stop(self)
@@ -1464,6 +1466,10 @@ func select()->void:
 					persist()
 				_:return_to_title()
 func journal_key(k: Key) -> void:
+	if k in [KEY_1,KEY_2] and journal_leaf.link.available(self):
+		journal_leaf.link.choose(self,0 if k==KEY_1 else 1)
+		return
+	journal_leaf.link.reset()
 	if k==KEY_L and journal_leaf.wind.entry(self):
 		journal_leaf.wind.toggle(self)
 		return
@@ -1527,6 +1533,7 @@ func journal_key(k: Key) -> void:
 	return
 
 func open_book()->void:
+	journal_leaf.link.reset()
 	knocking.stop()
 	journal_leaf.cup.close()
 	journal_leaf.hover=Rect2()
