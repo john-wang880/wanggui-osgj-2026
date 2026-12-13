@@ -1,5 +1,16 @@
 extends RefCounted
 
+const REQUEST := "门别掩紧"
+
+static func invited(g)->bool:
+	return g.screen=="talk" and g.room=="home" and g.source=="mother" and g.speaker=="阿芸" \
+		and not g.lines.is_empty() and str(g.lines[0]).begins_with(REQUEST) and g.local_spots.has("exit") \
+		and not g.world.get("father_home",false) and g.world.get("door_wedge_gap",0.)<=0.
+
+static func follow(g)->void:
+	g.lines.clear();g.after="";g.screen="walk"
+	g.greeting.reply.choose(g,"door")
+
 const WEDGE := preload("res://assets/family_door_wedge.webp")
 static var FLOOR: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/home_threshold.webp")

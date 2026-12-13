@@ -1,0 +1,51 @@
+extends "res://tests/first_question_route.gd"
+
+func hear_request()->void:
+	new_morning()
+	tap(KEY_E);arrive()
+	check(g.renderer.Voice.clue(g)==g.stub.PHRASE,"the first sentence still leads to the ferry ticket")
+	tap(KEY_E);g._process(.24)
+	check(g.door_wedge.invited(g) and g.renderer.Voice.clue(g)==g.door_wedge.REQUEST,"the next sentence offers the door")
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	hear_request()
+	var v=g.renderer
+	var boxes:Array=v.Voice.phrase_boxes(v,v.speech_rect(),g.lines[0],g.door_wedge.REQUEST)
+	check(boxes.size()==1,"one underlined phrase")
+	var actions:Array=v.Voice.buttons(v,g,v.speech_rect())
+	check(actions.map(func(a):return a.code)==[KEY_P,KEY_E,KEY_F,KEY_ESCAPE],"ask for the route or leave the door open")
+	for item in actions:
+		check(v.speech_rect().encloses(item.box) and v.Voice.key_at(v,g,v.speech_rect(),item.box.get_center())==item.code,"each answer has its own target")
+	tap(KEY_RIGHT)
+	check(g.voice_focus.hot(KEY_F),"choose the wedge on the right of listen")
+	await capture("request")
+	if boxes.size()==1:click_book(boxes[0].get_center())
+	check(g.screen=="walk" and g.scene_walk.reply_action=="door" and not g.notes.has("door_left_ajar"),"point to the request, no automatic wedge")
+	key(KEY_D,true);g._physics_process(.06);key(KEY_D,false);arrive()
+	check(g.screen=="walk" and g.room=="home" and not g.world.has("door_wedge_gap"),"stop the walk to the threshold")
+	g.hush();g.writer.poll(true);cleanup()
+	hear_request();tap(KEY_F)
+	for n in 41:g._physics_process(1./60.);g._process(1./60.)
+	await capture("walk")
+	arrive()
+	check(g.room=="home" and g.screen=="door_wedge" and g.lines.is_empty(),"kneel down instead of crossing the threshold")
+	await capture("wedge")
+	for n in 7:tap(KEY_RIGHT)
+	tap(KEY_TAB);tap(KEY_RIGHT);tap(KEY_E);flow(2.1)
+	check(g.door_wedge.seated and g.notes.has("door_left_ajar") and g.world.door_wedge_gap>=g.threshold.STRIDE,"a full step for the way back")
+	await capture("gap")
+	tap(KEY_ESCAPE);use("exit")
+	check(g.room=="street" and g.world.door_wedge_gap>=g.threshold.STRIDE,"step over the sill")
+	use("home");choose_at("mother","问爹几时离的家")
+	check(g.room=="home" and g.world.door_wedge_gap>=g.threshold.STRIDE,"keep the original wedge")
+	g.hush();g.writer.poll(true);cleanup()
+	hear_request();tap(KEY_E)
+	check(g.screen=="walk" and not g.scene_walk.destination.is_finite() and not g.notes.has("door_left_ajar"),"can still simply close the conversation")
+	g.hush();g.writer.poll(true);cleanup()
+	await process_frame
+	await create_timer(.4).timeout
+	print("DOOR_REQUEST ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

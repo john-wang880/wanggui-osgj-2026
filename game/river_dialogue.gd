@@ -44,6 +44,7 @@ static func clue(g) -> String:
 	if g.paper_current.invited(g):return g.paper_current.BANK
 	if g.repair_drawer.invited(g):return g.repair_drawer.CABINET
 	if not g.landing.phrase(g).is_empty(): return g.landing.phrase(g)
+	if g.door_wedge.invited(g):return g.door_wedge.REQUEST
 	if g.window_knock.original(g): return g.window_knock.PHRASE
 	return g.stub.phrase(g)
 
@@ -89,12 +90,24 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var phrase := clue(g)
 	var offer: String = g.present_label(g.source)
+	# Keep the sketch and continue targets under the same fingers when
+	# the next line also lets us go and wedge the door.
+	if phrase == g.door_wedge.REQUEST and g.wayslip.Match.invitation(g):
+		result.append({"code":KEY_P,"key":"P","label":"请娘画路","box":Rect2(start,Vector2(104,34))})
+		start.x += 104
+		result.append({"code":KEY_E,"key":"E","label":"听完","box":Rect2(start,Vector2(78,34))})
+		start.x += 78
+		result.append({"code":KEY_F,"key":"F","label":"留门","box":Rect2(start,Vector2(72,34))})
+		start.x += 72
+		result.append({"code":KEY_ESCAPE,"key":"Esc","label":"收起","box":Rect2(start,Vector2(75,34))})
+		return result
 	if phrase != "":
 		var words := "追问西渡"
 		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
 		elif phrase == g.paper_current.BANK: words = "一起放船"
 		elif phrase == g.repair_drawer.CABINET: words = "去翻抽屉"
+		elif phrase == g.door_wedge.REQUEST: words = "去给爹留门"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
 	elif g.skiff.can_fetch_shen(g):
