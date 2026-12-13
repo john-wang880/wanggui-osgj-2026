@@ -277,6 +277,7 @@ static func entry(g,id:String)->Array:
 	return ENTRIES.get(id,[id,"手记","","",""])
 
 static func source_for(g,id:String)->String:
+	if id=="quay_carp" and g.world.has("fish_height"):return "娘告诉我的"
 	if id=="pear_fold" and g.world.get("pear_hairpin",false):return "娘告诉我的"
 	if id=="tide_print":return entry(g,id)[1]
 	if id=="mill_iron" and g.world.get("iron_examined",false):return "亲手查验"
@@ -284,6 +285,8 @@ static func source_for(g,id:String)->String:
 
 static func text_for(g,id:String)->String:
 	if id=="quay_carp":
+		if g.world.has("fish_height"):
+			return "我把"+str(g.fishing.print_page.NAMES[g.world.fish_height])+"的拓片拿给娘看。原来门框上的鱼都是爹画的。我每长高一截，鱼就往上游一点。"
 		var sheets:Dictionary=g.fishing.print_page.table(g)
 		var names:=PackedStringArray()
 		for i in sheets:names.append(g.fishing.print_page.NAMES[i])

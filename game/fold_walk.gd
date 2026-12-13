@@ -7,6 +7,7 @@ const AT := {"mother":"home","boatwoman":"street","teaman":"tea"}
 const ASK := Rect2(337,333,306,40)
 
 static func answered(g,note:String)->bool:
+	if note=="quay_carp":return not g.fishing.print_page.can_show(g)
 	if note=="pear_fold":return g.world.get("pear_hairpin",false)
 	if note in g.seed_rain.PAGES:
 		var i:int=g.seed_rain.PAGES.find(note)

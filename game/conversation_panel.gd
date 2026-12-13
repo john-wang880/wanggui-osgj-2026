@@ -51,6 +51,7 @@ const FOLDS := {
 	"cup_together":["teaman","cup:mend"],
 	"moon_cup":["teaman","cup_witness"],
 	"wooden_carp":["mother","fold:fish"],"moon_hare":["teaman","fold:moon"],
+	"quay_carp":["mother","fold:height"],
 	"pear_fold":["mother","fold:pear"],
 	"ran_with_egret":["mother","fold:egret"],
 	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
@@ -83,6 +84,7 @@ static func prepare(g)->void:
 		if not binding.is_empty() and action==binding[1]:g.talk_fold=action
 	if not binding.is_empty():
 		if binding[1] in ["fold:fish","fold:moon","fold:egret","fold:pear"]:g.talk_fold=binding[1]
+		if binding[1]=="fold:height" and g.fishing.print_page.can_show(g):g.talk_fold=binding[1]
 		if binding[1]=="fold:fare" and g.room=="street":g.talk_fold=binding[1]
 		if binding[1]=="fold:stub" and g.room=="home":g.talk_fold=binding[1]
 	for group in g.talk_lists:group.append(g.options.size())
@@ -99,6 +101,7 @@ static func show_fold(g)->void:
 			g.say("沈娘","「西渡还有客」……他跟你娘是这么说的？约船的条子一撕两半，我倒还收着。",reply)
 			g.persist()
 		"fold:stub":g.stub.ask(g)
+		"fold:height":g.fishing.print_page.show_mother(g)
 		"fold:pear":
 			g.play_foley(g.repair_drawer.RUSTLE)
 			g.world["pear_hairpin"]=true

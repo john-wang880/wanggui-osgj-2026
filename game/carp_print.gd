@@ -46,6 +46,18 @@ func table(g)->Dictionary:
 				papers[i]=entry
 	return papers
 
+func can_show(g)->bool:
+	return not g.world.has("fish_height") and not table(g).is_empty()
+
+func show_mother(g)->void:
+	var papers:=table(g)
+	if papers.is_empty() or g.world.has("fish_height"):return
+	var kind:=newest(papers)
+	g.play_foley(Rustle)
+	g.world["fish_height"]=kind
+	g.say("阿芸","是"+NAMES[kind]+"呀。你爹也爱画鱼，就画在咱家门框上，一年添一尾。","你背靠门框站好，他拿根筷子往你头顶一搁。等你跑出去玩，那道横杠就长出头尾来了。")
+	g.persist()
+
 func journal_entry(g)->bool:
 	return g.current_note()=="quay_carp" and not table(g).is_empty()
 
