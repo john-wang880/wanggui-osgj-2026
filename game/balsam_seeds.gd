@@ -99,6 +99,28 @@ func end(g)->void:
 func focus_lost(g)->void:
 	sweep.release();moving=0;target=cloth;paused=true;keep(g)
 
+func animating()->bool:
+	# A missed seed still twinkles until it is picked up.
+	return not paused and (moving!=0 or target!=cloth or not sweep.jumps.is_empty() or marks.has(FLYING) or marks.has(STONE))
+
+func pod_zone(at:Vector2)->int:
+	if BACK.has_point(at):return 1
+	if ACTION.has_point(at):return 2
+	if marks.is_empty() and POD_RECT.grow(8).has_point(at):return 3
+	return 0
+
+func paint_pointer(g,e:InputEventMouse,at:Vector2)->bool:
+	var motion:=e is InputEventMouseMotion
+	if g.screen=="balsam_sow":
+		var hand:=picked
+		var before:int=planting.zone(self,g,planting.hover)
+		sow_pointer(g,e,at)
+		return not motion or hand or before!=planting.zone(self,g,at)
+	var old:=pod_zone(sweep.finger)
+	pointer(g,e,at)
+	# Actual cloth motion is drawn by tick, even if the mouse has stopped.
+	return not motion or old!=pod_zone(at) or marks.has(STONE)
+
 func tick(g,dt:float)->void:
 	if paused:return
 	var span:=minf(dt,.12)

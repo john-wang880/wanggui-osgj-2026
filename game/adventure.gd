@@ -810,7 +810,9 @@ func _process(dt:float)->void:
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="seed_rain":seed_rain.tick(self,dt)
-	if screen=="balsam_pod":seeds.tick(self,dt);renderer.queue_redraw()
+	if screen=="balsam_pod" and seeds.animating():
+		seeds.tick(self,dt)
+		renderer.queue_redraw()
 	if screen in ["eaves_garden","balsam_pod"] or (screen=="walk" and room=="street" and world.get("tried_eaves",false) and not notes.has("balsam_eaves")):
 		garden.tick(self,dt)
 		if screen=="eaves_garden":renderer.queue_redraw()
@@ -1828,7 +1830,10 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="balsam_pod":
-		if e is InputEventMouse:seeds.pointer(self,e,renderer.make_input_local(e).position)
+		if e is InputEventMouse:
+			if seeds.paint_pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
 		elif e is InputEventKey and not e.echo:seeds.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -1836,7 +1841,10 @@ func _input(e:InputEvent)->void:
 		seed_rain.input(self,e)
 		get_viewport().set_input_as_handled();return
 	if screen=="balsam_sow":
-		if e is InputEventMouse:seeds.sow_pointer(self,e,renderer.make_input_local(e).position)
+		if e is InputEventMouse:
+			if seeds.paint_pointer(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
 		elif e is InputEventKey and e.pressed and not e.echo:seeds.sow_key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return

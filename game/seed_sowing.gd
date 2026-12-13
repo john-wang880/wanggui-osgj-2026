@@ -30,6 +30,12 @@ func closest(p,at:Vector2,count:int)->int:
 func over_soil(p,g,at:Vector2)->bool:
 	return p.plant_pos(g).distance_squared_to(at)<RADIUS*RADIUS
 
+func zone(p,g,at:Vector2)->int:
+	if ACTION.has_point(at):return 1
+	if p.BACK.has_point(at):return 2
+	if p.SOW_CLOTH.has_point(at):return 3+closest(p,at,p.stock(g.world))
+	return 0
+
 func pointer(p,g,e:InputEvent,at:Vector2)->void:
 	hover=at
 	if e is InputEventMouseMotion:
