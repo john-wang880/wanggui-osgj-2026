@@ -120,6 +120,8 @@ func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 
 func deliver(g,who:String,selected:String)->void:
 	if not g.carried_items().has(selected) or not g.local_spots.get(who,{}).get("person",false):return
+	if who==g.Map.Sill.ID and selected==Lantern.ITEM and g.Map.Sill.offer(g)==g.Map.Sill.SHOW:
+		g.Map.Sill.present(g);return
 	g.prepare_options(who)
 	var allowed:Array=ACTIONS.get(selected,[])
 	for i in g.options.size():

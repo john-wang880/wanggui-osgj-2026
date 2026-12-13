@@ -990,6 +990,7 @@ func dialogue_key(k: Key) -> void:
 	if k==KEY_F and paper_current.invited(self):paper_current.follow(self);return
 	if k==KEY_F and repair_drawer.invited(self):repair_drawer.visit(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
+	if k==KEY_F and Map.Sill.next_stop(self):Map.Sill.go(self);return
 	if k==KEY_F and door_wedge.invited(self):door_wedge.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 	if k==KEY_F and not stub.phrase(self).is_empty():
@@ -1261,6 +1262,8 @@ func interact()->void:
 	if id=="bridge":Story.run(self,"bridge");return
 	choices(id)
 func present_label(id:String)->String:
+	if id==Map.Sill.ID:return Map.Sill.offer(self)
+	if id=="boatwoman" and screen=="talk" and last_action=="showlamp" and speaker=="沈娘":return ""
 	if screen=="talk" and id=="mother" and last_action=="motherlamp" and speaker=="阿芸":return ""
 	if world.get("rescued",false) or (room=="mill" and id=="boatwoman"):return ""
 	if id=="mother" and world.get("met_father",false):return "" if told.get("firsthand",false) else "给娘报平安"
@@ -1272,6 +1275,7 @@ func present_label(id:String)->String:
 	return ""
 
 func present_to(id:String)->bool:
+	if id==Map.Sill.ID:return Map.Sill.present(self)
 	if present_label(id)=="":return false
 	if id=="mother" and world.get("met_father",false):Mill.act(self,"tell_home");return true
 	if id=="boatwoman" and world.lamp:Story.run(self,"showlamp");return true
