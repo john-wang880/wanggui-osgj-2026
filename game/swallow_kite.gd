@@ -34,7 +34,10 @@ func knot()->int:
 	return roundi((cord-SHORT)/(LONG-SHORT)*144.)
 
 func changed_grip()->bool:
-	var current:=-1 if not steering() else knot()*3+winding+1
+	var current:=-1
+	if steering() or winding!=0:
+		current=knot()*3+winding+1
+		if steering():current+=3*145
 	if previous_grip==current:return false
 	previous_grip=current
 	return true
@@ -234,10 +237,19 @@ func flight(v,g)->void:
 
 func hud(v,g)->void:
 	if not held(g) or g.minimap.expanded:return
-	for i in 2:
-		var box:=PAY if i==0 else REEL_IN
-		var pressed:=winding==(1 if i==0 else -1)
-		v.draw_rect(Rect2(box.position+Vector2(2,2),box.size),Color("#23372e75"))
-		v.draw_texture_rect(g.piling.PAPER,box,false)
-		if pressed:v.draw_line(box.position+Vector2(5,box.size.y-3),box.end-Vector2(5,3),Color("#a05a42"),2)
-		v.center(box.get_center()+Vector2(0,5),"空格  放线" if i==0 else "Z  收线",15,Color("#4b4132"),true)
+	var center:=Vector2(474,505)
+	Ink.wash(v,center,Vector2(174,61),.95)
+	var left:=Vector2(402,478)
+	var right:=left+Vector2(144,0)
+	var at:=left+Vector2(knot(),0)
+	v.draw_line(left,right,Color("#a1cebeae"),1.4,true)
+	if at!=left:v.draw_line(left,at,Ink.HONEY,1.7,true)
+	for mark in [left,right]:Ink.drop(v,mark,Ink.GREEN,3.)
+	Ink.drop(v,at,Color("#702110"),8.)
+	Ink.drop(v,at,Ink.HONEY,5.7)
+	Ink.drop(v,at,Color("#dc6b41"),3.)
+	Ink.action(v,PAY,"空格","放线",winding>0,Ink.HONEY)
+	Ink.action(v,REEL_IN,"Z","收线",winding<0,Ink.GREEN)
+	if winding!=0:
+		var tip:=at+Vector2(winding*11,0)
+		v.draw_polyline(PackedVector2Array([tip-Vector2(winding*4,3),tip,tip-Vector2(winding*4,-3)]),Ink.HONEY,1.6,true)
