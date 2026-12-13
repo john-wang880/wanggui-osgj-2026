@@ -111,6 +111,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		var words := "追问西渡"
 		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
+		elif phrase == g.stub.BOWL: words = "回家问娘"
 		elif phrase == g.paper_current.BANK: words = "一起放船"
 		elif phrase == g.repair_drawer.CABINET: words = "去翻抽屉"
 		elif phrase == g.lamp_bench.BRIDGE: words = "去贴栏听"

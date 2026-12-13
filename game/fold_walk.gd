@@ -40,7 +40,9 @@ static func destination(g, note: String) -> String:
 
 static func begin(g) -> void:
 	if g.journal_page!=0 or g.pair_index>=0 or g.reading_hint or g.came_from!="walk": return
-	var note: String = g.current_note()
+	carry(g,g.current_note())
+
+static func carry(g,note:String) -> void:
 	var target := destination(g,note)
 	if target.is_empty(): return
 	g.folded_note=note

@@ -7,6 +7,8 @@ const OTHERS:=[preload("res://assets/ferry_ticket_0.webp"),preload("res://assets
 const ID:="ferry_ticket"
 const PHRASE:="西渡还有客"
 const CORNER := "桌角"
+const BOWL := "碗边"
+const FARE := "fold_ferry_word"
 var corner := preload("res://ticket_corner.gd").new()
 const FOOT:=Vector2(508,521)
 const PROP:=Rect2(509,433,28,17)
@@ -32,6 +34,8 @@ func original(g)->bool:
 
 func phrase(g) -> String:
 	if original(g): return PHRASE
+	if g.screen=="talk" and g.source=="boatwoman" and g.speaker=="沈娘" and g.room=="street" and not g.lines.is_empty() and BOWL in g.lines[0]:
+		if not g.world.get("home_stub",false) and not g.journal_leaf.Fold.destination(g,FARE).is_empty():return BOWL
 	if g.screen == "talk" and g.source == "mother" and g.speaker == "阿芸" and g.room == "home" \
 			and g.local_spots.has(ID) and g.told.has("heard_stub") and not g.lines.is_empty() and CORNER in g.lines[0]:
 		return CORNER
@@ -43,7 +47,13 @@ func boxes(v,g,card:Rect2)->Array[Rect2]:
 	return v.Voice.phrase_boxes(v,card,g.lines[0],clue)
 
 func ask(g)->void:
-	if phrase(g) == CORNER:
+	var clue:=phrase(g)
+	if clue==BOWL:
+		g.lines.clear()
+		g.after=""
+		g.journal_leaf.Fold.carry(g,FARE)
+		return
+	if clue==CORNER:
 		g.lines.clear()
 		g.after = ""
 		g.screen = "walk"
