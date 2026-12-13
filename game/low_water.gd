@@ -37,11 +37,14 @@ static func water(v,g, box: Rect2) -> void:
 	ripple(v,foot,193,g.age,FOAM)
 	v.draw_texture_rect(g.landing.FLOAT,box,false)
 
-static func branch(v, at: Vector2, free: float, age: float) -> void:
-	var root := at-Vector2(59,0)
-	Light.wash(v,root,Vector2(132,24),-.08-free*.34,Color("#12393756"))
-	ripple(v,root,117,age+.48,Color("#83b1a8"))
-	v.draw_set_transform(at,-.03-free*.34+sin(age*1.7)*.017)
+static func branch(v, at: Vector2, free: float, age: float, near_post:=false) -> void:
+	var scale_:=.81 if near_post else 1.
+	var turn:=-.03-free*(.78 if near_post else .34)
+	var tilt:=turn+sin(age*1.7)*.017
+	var root:=at-Vector2.from_angle(tilt)*31. if near_post else at-Vector2(59,0)
+	Light.wash(v,root,Vector2(132,24)*scale_,turn-.05,Color("#12393756"))
+	ripple(v,root,117*scale_,age+.48,Color("#83b1a8"))
+	v.draw_set_transform(at,tilt,Vector2.ONE*scale_)
 	var box := Rect2(-170,-96,288,136)
 	v.draw_texture_rect(WILLOW,Rect2(box.position+Vector2(2,7),box.size),false,Color("#2032294c"))
 	v.draw_texture_rect(WILLOW,box,false)

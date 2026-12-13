@@ -3,7 +3,7 @@ extends RefCounted
 # The near end of the fork lifts in the eddy. A splash can turn it, but
 # getting the lamp itself still takes a pole or two people on the net.
 const STEP := Vector2(299, 347)
-const FORK := Vector2(448, 273)
+const FORK := Vector2(412, 277)
 const REACH := 246.
 const RADIUS := 41.
 const WATER := Color("#b7ffef")

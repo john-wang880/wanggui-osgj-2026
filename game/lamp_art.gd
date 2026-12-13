@@ -4,21 +4,14 @@ const EDDY_FLOAT=Vector2(665,284)
 const NET_MOUTH=Vector2(355,318)
 const DRY_STEP=Vector2(167,320)
 
+# The end of the branch stays in the water on the near side of the post.
+# The hook and its pull span both follow this path.
 func twig_root(free_amount:float)->Vector2:
-	return Vector2(470,278).lerp(Vector2(241,284),smoothstep(0,1,free_amount))
+	return Vector2(470,278).lerp(Vector2(306,310),smoothstep(0,1,free_amount))
 
 func water_twig(amount:float)->void:
-	draw_set_transform(twig_root(amount),lerpf(-.09,-.63,amount))
-	var spine:=PackedVector2Array([Vector2(-53,1),Vector2(-27,-3),Vector2(6,0),Vector2(47,-6),Vector2(91,-3)])
-	draw_polyline(spine,Color("#473a2c"),7,true)
-	draw_polyline(spine,Color("#937657"),3,true)
-	for fork:PackedVector2Array in [
-		PackedVector2Array([Vector2(-29,-3),Vector2(-47,-22),Vector2(-69,-27)]),
-		PackedVector2Array([Vector2(8,0),Vector2(25,12),Vector2(46,14)]),
-		PackedVector2Array([Vector2(49,-5),Vector2(64,-23),Vector2(87,-28)])]:
-		draw_polyline(fork,Color("#69523a"),3,true)
-	draw_line(Vector2(78,-28),Vector2(76,-37),Color("#75614a"),2,true)
-	draw_set_transform(Vector2.ZERO)
+	var fork:=twig_root(amount)+Vector2(14,-2)
+	preload("res://low_water.gd").branch(self,fork,amount,g.age,true)
 
 func hoop_at(t:float,center_:Vector2)->Vector2:
 	return center_+Vector2(cos(t)*153,sin(t)*33)
@@ -76,13 +69,17 @@ func lamp_page()->void:
 	var at:=base+bob
 	var hoop:=NET_MOUTH
 	if action.movement=="shore" and action.method=="scoop":hoop=base
+	# The loose willow comes to rest behind the hoop. The lifted tray
+	# passes between us and the branch, never through the lantern glass.
+	var ashore:=free_amount>=1.
+	if ashore:water_twig(free_amount)
 	if scoop:landing_net(hoop,false)
 	draw_set_transform(at+Vector2(-2,-4),0,Vector2(1,.18))
 	draw_circle(Vector2.ZERO,130,Color("#182c244a"),true,-1,true)
 	draw_arc(Vector2.ZERO,151,.1,2.6,34,Color("#d5cfaa9a"),2.9,true)
 	draw_set_transform(Vector2.ZERO)
 	draw_texture_rect(action.FLOAT,Rect2(at-Vector2(158,147),Vector2(316,151)),false)
-	water_twig(free_amount)
+	if not ashore:water_twig(free_amount)
 	if scoop:landing_net(hoop,true)
 	var target:=lamp_part(action.pick,free_amount,at)
 	if in_net and action.method=="scoop":target=hoop_at(PI,hoop)
