@@ -21,6 +21,7 @@ const ENTRIES={
 	"rail_song":["柳桥的三种声音","贴栏听过","bridge","bridge","柳桥石栏"],
 	"rail_pair":["石栏东头的两下震动","亲耳听见","bridge","plank","柳桥东桩"],
 	"skip_paper_gate":["水纹送过苇门的纸船","亲手玩过","west","skipping_bank","西渡石阶"],
+	"swallow_on_ring":["门环上的布燕","亲手系上","home","exit","阿澄家门槛"],
 	"door_left_ajar":["给爹留了门","亲手做过","home","exit","阿澄家门槛"],
 	"held_door":["替爹扶住门","亲手做过","home","exit","阿澄家门槛"],
 	"door_came_home":["爹跨过这道门","亲眼所见","home","exit","阿澄家门槛"],

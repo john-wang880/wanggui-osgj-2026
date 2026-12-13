@@ -49,6 +49,7 @@ var paused := false
 var keys_on_wood := false
 var key_place := 1
 var words := ""
+var silk:=preload("res://swallow_ring.gd").new()
 var slip:=preload("res://door_slip.gd").new()
 
 func open(g)->void:
@@ -120,6 +121,8 @@ func release_wood(g)->void:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
+	if hand=="silk":return
+	if k==KEY_B and hand=="" and not wind and silk.available(g):silk.change(g,self);return
 	if k==KEY_F and hand=="" and g.fish_jamb.available(g):g.fish_jamb.open(g);return
 	if k==KEY_P and slip.take(g,self):return
 	if k==KEY_TAB:
@@ -152,9 +155,11 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseMotion:
 		if hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN)
 		elif hand=="wood":move_chip(p+offset)
+		elif hand=="silk":silk.finger=p
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
+		if hand=="silk":silk.finish(g,self,p);return
 		if hand=="wood":move_chip(p+offset);release_wood(g)
 		elif hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN);hand="";g.persist()
 		return
@@ -168,6 +173,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if Geometry2D.get_closest_point_to_segment(p,chip,chip+Vector2(62,30)).distance_to(p)<20.:
 		if seated:take_ring(g)
 		wind=false;hand="wood";offset=chip-p;keys_on_wood=false;return
+	if silk.begin(g,self,p):return
 	var stop:=rest_at(p)
 	if stop>=0:
 		keys_on_wood=true;key_place=stop
@@ -199,11 +205,13 @@ func draw(v,g)->void:
 	leaf(v,edge)
 	Sight.draw(v,self)
 	slip.draw(v,g,self)
+	silk.draw(v,g,self)
 	if g.fish_jamb.available(g):
 		g.fish_jamb.Ink.action(v,g.fish_jamb.BUTTON,"F","看门框",false,g.fish_jamb.WARM)
 
 func world_prop(v,g)->void:
 	var gap:float=g.world.get("door_wedge_gap",0.)
+	if silk.tied(g):silk.tag(v,g,Vector2(268,899),.35,-.23)
 	var at:=PROP.get_center()
 	if gap>0.:
 		var a:=at+Vector2(4,5)
