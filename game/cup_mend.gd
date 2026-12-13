@@ -114,6 +114,15 @@ func key(g,k:Key)->void:
 			if not filled(g,slot):break
 	elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:set_pin(g)
 
+func input_changed(g,e:InputEventMouse,p:Vector2)->bool:
+	if e is InputEventMouseMotion and not dragging:
+		var box:=DONE if g.notes.has(NOTE) else BACK
+		var change:=box.has_point(tip)!=box.has_point(p)
+		tip=p
+		return change
+	pointer(g,e,p)
+	return true
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	tip=p
 	if not e is InputEventMouseButton:return

@@ -859,7 +859,8 @@ func _process(dt:float)->void:
 		fieldbook.tick(self,dt)
 		renderer.queue_redraw()
 	if screen=="skiff_cast_off":cast_off.tick(dt);renderer.queue_redraw()
-	if screen=="river_skiff":skiff.update(self,dt);renderer.queue_redraw()
+	if screen=="river_skiff" and not skiff.sight.reading:
+		skiff.update(self,dt);renderer.queue_redraw()
 	if screen=="petal_press":petal_press.tick(self,dt)
 	if screen=="paper_current" and paper_current.moving():
 		paper_current.tick(self,dt)
@@ -1598,8 +1599,7 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_leaf.cup.opened:
-		journal_leaf.cup.control(self,e)
-		renderer.queue_redraw()
+		if journal_leaf.cup.input_changed(self,e):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_leaf.echo.control(self,e):
@@ -1960,6 +1960,9 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="river_skiff":
+		if skiff.sight.reading and e is InputEventMouseMotion and skiff.sight.grip<0:
+			get_viewport().set_input_as_handled()
+			return
 		if e is InputEventMouse:skiff.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey and not e.echo:skiff.press(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		else:return
@@ -2017,8 +2020,7 @@ func _input(e:InputEvent)->void:
 		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="cup_mend" and e is InputEventMouse:
-		cup_mend.pointer(self,e,renderer.make_input_local(e).position)
-		renderer.queue_redraw()
+		if cup_mend.input_changed(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="ring_fit" and e is InputEventMouse:

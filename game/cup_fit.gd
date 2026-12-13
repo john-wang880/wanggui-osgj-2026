@@ -75,6 +75,21 @@ func close()->void:
 	held=false
 	opened=false
 
+func hover_zone(g,p:Vector2)->int:
+	if BACK.has_point(p):return 1
+	if g.notes.has(NOTE):return 0
+	if TURN.has_point(p):return 2
+	return 3 if on_piece(p) else 0
+
+func input_changed(g,e:InputEvent)->bool:
+	if e is InputEventMouseMotion and not held:
+		var previous:=hover_zone(g,hover)
+		hover=g.renderer.make_input_local(e).position
+		return previous!=hover_zone(g,hover)
+	if e is InputEventKey and not e.pressed:return false
+	control(g,e)
+	return true
+
 func control(g,e:InputEvent)->void:
 	var whole:bool=g.notes.has(NOTE)
 	if e is InputEventKey and e.pressed:
