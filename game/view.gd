@@ -1,4 +1,5 @@
 extends "res://mill_fit_art.gd"
+var supper_ink := preload("res://supper_ink.gd").new()
 const Hud := preload("res://hud_ink.gd")
 const INK=Color("#213932")
 const Portraits=preload("res://speaker_portraits.gd")
@@ -32,7 +33,7 @@ func front_menu_box()->Rect2:
 		"skiff_pause":return Dusk.BOAT
 		"pause":return Dusk.CHAPTER if g.sample_index>=0 else Dusk.PAUSE
 		"overwrite":return Dusk.KEEP
-		"ending":return Rect2(43,294 if g.sample_index>=0 else 334,207,40)
+		"ending":return supper_ink.box(g)
 		"samples":return Rect2(28,110,254,53)
 	var height:int=mini(9,g.menu_items().size())*40+120
 	return Rect2(283,int((540-height)/2)+54,393,40)
@@ -491,16 +492,6 @@ func fish_watermark(ink:Color)->void:
 const SHEET_KEEP:=preload("res://light_sheet.gd").KEEP
 const SHEET_EXIT:=preload("res://light_sheet.gd").LEAVE
 
-func supper_scene()->void:
-	draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/meal.png"),Rect2(0,0,960,540),Rect2(0,55,1536,864))
-	for i in 45:
-		rect(i*9,0,9,540,Color(.035,.08,.08,.78*(1.0-smoothstep(150,403,i*9))))
-	label_text(Vector2(41,116),"饭还热着",40,GOLD,true)
-	label_text(Vector2(44,177),"爹翻过阿澄给他留的碗，轻轻搁在她手边。" if g.notes.has("rice_saved") else "爹把扣着的碗翻了过来。",18,CREAM)
-	label_text(Vector2(44,214),"「回来了。添饭吧。」",22,CREAM,true)
-	front_menu()
-	label_text(Vector2(44,472),"W / S 选择　 E 确认",14,MINT)
-
 func overlay()->void:
 	match g.screen:
 		"samples":g.Samples.draw(self,g)
@@ -602,7 +593,7 @@ func overlay()->void:
 		"tide_window":g.tide_window.draw(self,g)
 		"compare_rubbings":g.rubbing.Art.compare(self,g)
 		"sketch":sketch_page()
-		"ending":supper_scene()
+		"ending":supper_ink.draw(self,g)
 		"returned_bite":g.returned_bite.draw(self,g)
 		"supper_serving":g.serving.draw(self,g)
 		"shed_bench":g.shed_trace.draw(self,g)

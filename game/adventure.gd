@@ -1505,6 +1505,10 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="ending" and renderer.supper_ink.control(self,e):
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="title" and dusk_lamp.tow.control(self,dusk_lamp,e):
 		if screen!="title":renderer.queue_redraw()
 		get_viewport().set_input_as_handled()

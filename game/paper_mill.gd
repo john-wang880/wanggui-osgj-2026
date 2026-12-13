@@ -265,7 +265,8 @@ static func act(g,verb:String)->void:
 				_:g.say("沈娘","头缆是你接的，跳板我来搭。送你爹回家吧。" if w.get("moored_family",false) else "缆绳系好了。送你爹回家吧。")
 		"welcomed":g.say("阿芸","先吃一口再说。灶上的热气都熏了我一脸。")
 		"supper":
-			w["supper"]=true;g.told["mother"]=true;g.fact("supper");g.screen="ending";g.focus=0
+			w["supper"]=true;g.told["mother"]=true;g.fact("supper");g.screen="ending"
+			g.focus=g.menu_items().find("坐下夹一筷菜") if g.serving.next_seat(w)>=0 else 0
 	g.persist()
 
 static func land(g,show_arrival:=false)->void:
