@@ -26,6 +26,13 @@ var held:=""
 var at:=Vector2.ZERO
 var focus:=-1
 var message:=""
+var wiping := false
+var stroke := 0.
+var grip := 0.
+var glint := 0.
+var polished := Vector2.ZERO
+var dragged := false
+const INTERVAL := .43
 
 const PLACE := "借用台"
 
@@ -49,6 +56,9 @@ func open(g)->void:
 	g.screen="lamp_bench"
 
 func cancel() -> void:
+	wiping = false
+	dragged = false
+	glint = 0.
 	message = ""
 	picked = ""
 	held = ""
@@ -63,8 +73,35 @@ func read(g) -> void:
 	g.play_foley(RUSTLE)
 	g.ticket_light.open(g)
 
-func tick(dt: float) -> void:
-	glow = minf(1., glow + dt * 1.25)
+func busy(g)->bool:
+	return wiping or glint>0. or (g.world.lit and glow<1.)
+
+# Each pass is a quarter of the brass arch. Use the same contact points
+# and saved mask as a player who applies the cloth one drop at a time.
+func along(t:float)->Vector2:
+	var a:=clampf(t,0.,2.)
+	var i:=mini(1,floori(a))
+	if i==0:return DROPS[0].bezier_interpolate(Vector2(381,47),Vector2(415,21),DROPS[1],a)
+	return DROPS[1].bezier_interpolate(Vector2(498,21),Vector2(531,50),DROPS[2],a-1.)
+
+func tick(g,dt:float)->void:
+	glint=maxf(0.,glint-dt*2.65)
+	if g.world.lit:glow=minf(1.,glow+dt*1.25)
+	if not wiping:return
+	if grip>0.:
+		grip-=dt
+		if grip>0.:return
+		dt=-grip
+	stroke+=dt/INTERVAL
+	while stroke>=focus-1:
+		at=position_of(focus)
+		rub(g,at,at)
+		focus=next_drop(dry(g))
+		if focus==4:
+			wiping=false
+			held=""
+			return
+	at=along(stroke)
 
 func dry(g)->int:
 	return clampi(int(g.world.get("lamp_handle_dry",0)),0,ALL_DRY)
@@ -93,6 +130,8 @@ func rub(g,previous:Vector2,current:Vector2)->void:
 		var nearest:=current if previous.is_equal_approx(current) else Geometry2D.get_closest_point_to_segment(DROPS[i],previous,current)
 		if nearest.distance_to(DROPS[i])<=20:mask|=1<<i
 	if mask==before:return
+	glint=1.
+	polished=DROPS[0] if (mask^before)&1 else (DROPS[1] if (mask^before)&2 else DROPS[2])
 	g.world["lamp_handle_dry"]=mask
 	if mask == ALL_DRY: picked = ""
 	message="提梁干了。右边纸包里的火种还红着。" if mask==ALL_DRY else "布上洇开一小块深色，提梁这头干了。"
@@ -136,10 +175,19 @@ func pointer(g, event: InputEventMouse, point: Vector2) -> bool:
 			if focus == hit: return false
 			focus = hit
 		else:
+			if not dragged:return false
 			if held == "cloth": rub(g, at, point)
 			at = point
 		return true
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT: return false
+	if not event.pressed and not dragged:return false
+	# A click with a keyboard-held tool applies it at that one point.
+	# Never sweep the line from the previous keyboard target to the pointer.
+	if event.pressed and not dragged and held!="":
+		picked=held
+		held=""
+	wiping=false
+	dragged=event.pressed
 	if event.pressed:
 		if CLOSE.has_point(point) or (g.world.lit and TAKE.has_point(point)):
 			leave(g)
@@ -200,7 +248,10 @@ func key(g,k:Key)->void:
 		if k == KEY_L: read(g)
 		elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:leave(g)
 		return
-	if picked != "" and k in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+	if k not in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:return
+	wiping=false
+	dragged=false
+	if picked != "":
 		held = picked
 		picked = ""
 		focus = 5 if held == "ember" else next_drop(dry(g))
@@ -210,20 +261,29 @@ func key(g,k:Key)->void:
 		focus=posmod(focus+step,6) if focus>=0 else (5 if step<0 else 0)
 		if held!="":at=position_of(focus)
 		return
-	if k not in [KEY_E,KEY_ENTER,KEY_SPACE]:return
 	if focus<0:focus=0 if dry(g)!=ALL_DRY else 4
 	match focus:
 		0:
-			held="cloth"
 			focus=next_drop(dry(g))
+			if focus==4:
+				held=""
+				return
+			held="cloth"
 			at=position_of(focus)
+			stroke=focus-1
+			grip=.24
+			wiping=k==KEY_E
 		1,2,3:
 			if held!="cloth":message="水是擦得掉的。先取台角那块干布。";return
 			at=position_of(focus)
 			rub(g,at,at)
+			stroke=focus-1
+			grip=0.
 			focus=next_drop(dry(g))
 			if focus==4:held=""
-			else:at=position_of(focus)
+			else:
+				wiping=k==KEY_E and focus>stroke+1
+				if not wiping:at=position_of(focus)
 		4:
 			if lift_ember(g):focus=5;at=WICK
 		5:

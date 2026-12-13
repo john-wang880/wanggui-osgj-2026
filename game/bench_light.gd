@@ -53,6 +53,21 @@ static func ticket(v,g,b) -> void:
 	v.draw_texture_rect(g.stub.HOME,Rect2(-173,-127,645,255),false,Color("#fff3c9"))
 	v.draw_set_transform(Vector2.ZERO)
 
+static func cloth(v,b,p:Vector2,mask:int)->void:
+	b.rag(v,p)
+	for i in 3:
+		if mask & (1<<i):
+			var dot:=p+Vector2(-27+26*i,-3+7*(i%2))
+			Light.wash(v,dot,Vector2(24,16),-.34,Color("#00161fd9"))
+			Light.wash(v,dot+Vector2(5,9),Vector2(12,8),-.5,Color("#04121d91"))
+
+static func shine(v,p:Vector2,t:float)->void:
+	var size:=sin(sqrt(t)*PI)
+	var tint:=Color(CREAM,size)
+	Light.wash(v,p,Vector2(42,27),-.26,Color(HONEY,size*.7))
+	for d in [Vector2(11,1),Vector2(-1,16)]:
+		v.draw_line(p-d*size,p+d*size,tint,1.5,true)
+
 static func tools(v,g,b) -> void:
 	var mask: int = b.dry(g)
 	var drying: bool = mask != b.ALL_DRY
@@ -61,7 +76,8 @@ static func tools(v,g,b) -> void:
 			if (mask & (1<<i)) != 0: continue
 			bead(v,b.DROPS[i])
 			if b.picked=="cloth" or b.held=="cloth": accent(v,b.DROPS[i],16,Study.MINT)
-	if b.held!="cloth": b.rag(v,b.CLOTH)
+	if b.held!="cloth":cloth(v,b,b.CLOTH,b.ALL_DRY if g.world.lit else mask)
+	if b.glint>0.:shine(v,b.polished,b.glint)
 	if g.world.lit:
 		flame(v,b.WICK,b.glow)
 		if b.has_ticket(g): ticket(v,g,b)
@@ -76,7 +92,10 @@ static func tools(v,g,b) -> void:
 		v.draw_line(b.at+Vector2(32,26),b.at,Color("#e2c384"),2,true)
 		Light.wash(v,b.at,Vector2(31,34),0,Color("#ff963ddd"))
 		v.draw_circle(b.at,3.4,Color("#fff3aa"),true,-1,true)
-	if b.held=="cloth": b.rag(v,b.at)
+	if b.held=="cloth":
+		var p:Vector2=b.at+Vector2(-18,33)
+		# The high fold touches the contact point, leaving the bead visible.
+		cloth(v,b,p,mask)
 	if b.focus>=0 and b.held=="" and b.picked=="":
 		var p: Vector2 = b.position_of(b.focus)
 		accent(v,p,17,CREAM)
@@ -114,6 +133,6 @@ static func draw(v,g,b) -> void:
 		Study.caption(v,b.TAKE,"E　提灯起身",true)
 		if b.has_ticket(g): v.label_text(Vector2(58,504),"把左手边的渡条拖到灯前",16,Study.MINT)
 	else:
-		var tip := "把火种引到棉芯上" if b.dry(g)==b.ALL_DRY else "拿起干布，擦过提梁上的水珠"
+		var tip := "把火种引到棉芯上" if b.dry(g)==b.ALL_DRY else "拖动干布或按住 E，沿提梁擦去水珠"
 		v.label_text(Vector2(58,504),tip,17,Study.MINT)
-		v.label_text(Vector2(639,504),"点按或拖动　　 ← →  选物　 E  动手",15,Study.MINT)
+		v.label_text(Vector2(639,504),"← →  选物　　 E  动手",15,Study.MINT)
