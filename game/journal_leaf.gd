@@ -19,6 +19,7 @@ const NEXT := Rect2(182,444,115,36)
 const RETURN := Rect2(394,442,159,38)
 var hover := Rect2()
 var cup:=preload("res://cup_fit.gd").new()
+var music:=preload("res://journal_song.gd").new()
 var echo:=preload("res://journal_echo.gd").new()
 
 func action(box: Rect2, code: Key, label: String) -> Dictionary:
@@ -47,6 +48,7 @@ func actions(g) -> Array:
 	if g.note_scroll+1<g.notes.size(): out.append(action(NEXT,KEY_S,"S   下页"))
 	out.append(action(HINT,KEY_H,"H   想一想"))
 	if id.is_empty(): return out
+	if music.entry(g):out.append(action(music.HEAR,KEY_L,"L   停下" if music.age>=0. else "L   再听脚步"))
 	if echo.entry(g):out.append(action(echo.HEAR,KEY_L,"L   再听两声"))
 	var folded: bool = g.folded_note==id
 	if can_ask(g,id):
@@ -93,6 +95,12 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 	if g.reading_hint and g.hint_level<3 and HintInk.picture(g.hint_topic,g.hint_level).has_point(at):
 		box=HintInk.ROW
 		code=KEY_H
+	if music.entry(g):
+		for i in 5:
+			if music.box(i).has_point(at):
+				box=music.box(i)
+				code=music.KEYS[i]
+				break
 	if echo.LINE.has_point(at) and echo.entry(g):
 		code=KEY_L
 		box=echo.HEAR
@@ -116,6 +124,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 		if code!=KEY_NONE: g.journal_key(code)
 		elif index>=0:
 			echo.stop(g)
+			music.stop(g)
 			g.reading_hint=false
 			g.note_scroll=index
 		return true
@@ -211,6 +220,7 @@ func record(v,g) -> void:
 	while n>15 and v.page_rows(words,964,n*2).size()>4: n-=1
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
 	if echo.entry(g):echo.draw(v)
+	if music.entry(g):music.draw(v,g,hover)
 	var person: String = g.Conversation.fold_recipient(id)
 	if not person.is_empty() and not can_ask(g,id) and not Fold.answered(g,id):
 		var prompt := "折角留好了，带去问" if id==g.folded_note else "折起这一页，可以问"

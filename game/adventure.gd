@@ -404,6 +404,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		journal_leaf.cup.held=false
 		journal_leaf.echo.stop(self)
+		journal_leaf.music.stop(self)
 		dusk_lamp.tow.release()
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -785,6 +786,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	if journal_leaf.music.age>=0. or journal_leaf.music.lit>=0:journal_leaf.music.tick(self,dt)
 	if journal_leaf.echo.age>=0.:journal_leaf.echo.tick(self,dt)
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
@@ -1445,6 +1447,14 @@ func select()->void:
 					persist()
 				_:return_to_title()
 func journal_key(k: Key) -> void:
+	var music=journal_leaf.music
+	if k==KEY_L and music.entry(self):
+		music.play(self)
+		return
+	music.stop(self)
+	if k in music.KEYS and music.entry(self):
+		music.strike(self,music.KEYS.find(k))
+		return
 	if k==KEY_L and (journal_leaf.echo.entry(self) or journal_leaf.echo.comparison(self)):
 		journal_leaf.echo.play(self)
 		return

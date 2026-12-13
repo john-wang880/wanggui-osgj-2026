@@ -122,6 +122,7 @@ static func release_marked(g,from:String)->void:
 	if from==NORTH:
 		g.world.erase("float_west_loose")
 		g.world.erase("channel_steps")
+		g.world.erase("channel_times")
 		g.world["float_trip"]=int(g.world.get("float_trip",0))+1
 	g.world["float_run_knot"]=g.world.get("float_knot",0)
 	if from==NORTH:

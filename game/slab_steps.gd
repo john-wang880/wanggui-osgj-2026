@@ -5,6 +5,8 @@ const WASH:=preload("res://room_light.gd")
 const NOTE:="singing_stones"
 const STEPS:="channel_steps"
 const SONG:="channel_song"
+const TEMPO:="channel_tempo"
+const TIMES:="channel_times"
 const SCALE:=[.75,.84185,1.,1.123,1.26]
 
 static func chasing(g)->bool:
@@ -30,10 +32,15 @@ static func tick(g)->void:
 		if gap.length_squared()>1.:continue
 		hits|=1<<i
 		g.world[STEPS]=hits
+		var times:Array=g.world.get(TIMES,[])
+		while times.size()<5:times.append(-1.)
+		times[i]=t
+		g.world[TIMES]=times
 		g.skipping.bells.chime(SCALE[i],-12.)
 		var n:=count(hits)
 		if n>=3 and n>count(int(g.world.get(SONG,0))):
 			g.world[SONG]=hits
+			g.world[TEMPO]=times.duplicate()
 			if not g.notes.has(NOTE):
 				g.fact(NOTE)
 				g.alert("爹补鞋时也这么敲。再往前，就是石嘴了。",2.)
