@@ -22,10 +22,36 @@ static func picture(v, chapter: Array) -> void:
 		v.draw_texture_rect(plate, FRAME, false)
 		if chapter.size()>4:
 			if chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
+			elif chapter[4]=="net_shadow":swim_plate(v)
 			else:Tokens.draw(v,chapter[4])
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)
+
+static func swim_plate(v)->void:
+	var pen=v.g.fish_pen
+	var swim=v.g.wayslip.prints.fish
+	v.draw_rect(FRAME,Color("#06273db3"))
+	var opening:=Vector2(666,188)
+	swim.shine(v,opening,Vector2(283,190),Color("#64e6c973"))
+	for i in 26:
+		var dust:=Vector2(368+(i*157+i*i*13)%557,33+(i*83+i*i*7)%293)
+		swim.Ink.drop(v,dust,Color("#fee6b080"),1.5+(i%3)*.8)
+	for side in [-1.,1.]:
+		var start:=opening+Vector2(-24.*side,100.*side)
+		swim.rope(v,start,Vector2(651,0 if side<0. else 410),Color("#ffda8ece"))
+		swim.shine(v,start,Vector2(60,45),Color("#fcb5699f"))
+		v.draw_set_transform(start,.13)
+		v.draw_rect(Rect2(-22,-7,44,14),Color("#a4432b"))
+		v.draw_rect(Rect2(-21,-5,42,6),Color("#ffdc91"))
+		for x in [-12,12]:v.draw_line(Vector2(x,-7),Vector2(x,8),Color("#48301f"),3.)
+		v.draw_set_transform(Vector2.ZERO)
+	for i in 9:
+		var dot:=Vector2(437+i*11,268-i*4+6*sin(i*.83))
+		v.draw_arc(dot,1.3+(i%4)*.6,0.,TAU,12,Color("#d2ffeed0"),1.,true)
+	var at:=Vector2(627,191)
+	swim.shine(v,at,Vector2(245,97),Color("#ffdc788e"))
+	pen.fish_art(v,{"at":at,"angle":-.28,"speed":182.,"fish":{"size":244.,"kind":0,"id":3}},1.4)
 
 static func scenery(v, chapter: Array) -> void:
 	v.draw_rect(Rect2(0,0,960,540), DEEP)
@@ -89,8 +115,7 @@ static func draw(v, g) -> void:
 	if book.has_other(g):
 		var switcher:Rect2=book.EARLIER
 		v.Hud.tag(v,switcher,true)
-		var alternate:="换到排座上船" if g.sample_steps else "换到搭跳板"
-		if not book.at_ferry(g):alternate="换到扬帆" if g.sample_moon else "水底半轮月"
+		var alternate:String=book.switch_label(g)
 		v.center(switcher.get_center()+Vector2(0,6),"F   "+alternate,17,AMBER,true)
 	if book.can_replay(g):
 		var box:Rect2=book.REPLAY

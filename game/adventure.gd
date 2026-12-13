@@ -184,6 +184,7 @@ var sample_index:=-1
 var sample_replay:=false
 var sample_steps:=false
 var sample_moon:=false
+var sample_swim:=false
 var sample_error:=""
 var sample_saves: Array[bool] = []
 const Samples=preload("res://sample_stories.gd")
