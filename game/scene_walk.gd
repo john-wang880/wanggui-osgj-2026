@@ -249,6 +249,9 @@ func click(g,at:Vector2)->void:
 	if g.hailing_scarf.available(g) and g.hailing_scarf.ENTER.has_point(at):g.hailing_scarf.open(g);return
 	if g.mother_walk.on_step(g) and g.mother_walk.ACTION.has_point(at):
 		g.mother_walk.hailed(g);return
+	click_world(g,at)
+
+func click_world(g,at:Vector2)->void:
 	var place:Vector2=g.cam+at/g.zoom_factor
 	if g.bamboo_inlet.at_quay(g) and g.bamboo_inlet.TIE.has_point(place):g.bamboo_inlet.home(g);return
 	if g.market_lock.return_trip(g) and Rect2(g.market_lock.Reach.MILL_TIE-Vector2(65,60),Vector2(148,75)).has_point(place):

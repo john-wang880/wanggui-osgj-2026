@@ -71,10 +71,34 @@ static func portrait(v,g,who: String, at: Vector2) -> void:
 	v.draw_circle(at,17.8,Color("#ebd6a5"),true,-1,true)
 	v.Portraits.paint(v,who,Rect2(at-Vector2(17,17),Vector2(34,34)),true)
 
+const ON_FOOT := Rect2(365,16,230,46)
+
+static func control(g,e:InputEvent)->bool:
+	if e is InputEventMouse:
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+			var at:Vector2=g.renderer.make_input_local(e).position
+			g.scene_walk.stop()
+			g.scene_walk.hover_id=""
+			if e.button_index==MOUSE_BUTTON_LEFT and not ON_FOOT.has_point(at):
+				g.scene_walk.click_world(g,at)
+			g.renderer.queue_redraw()
+		return true
+	if e is InputEventKey and e.pressed:
+		var key:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+		if key in [KEY_E,KEY_F,KEY_SPACE,KEY_ENTER]:return true
+		if key==KEY_T:
+			if not e.echo:
+				g.scene_walk.stop()
+				g.renderer.queue_redraw()
+			return true
+	return false
+
 static func walking(v,g,note: String) -> void:
 	var who: String = g.Conversation.FOLDS[note][0]
 	var to: String = g.Conversation.NAMES[who]
-	var box := Rect2(387,18,184,41)
-	v.Hud.tag(v,box,true)
-	portrait(v,g,who,box.position+Vector2(26,20))
-	v.label_text(box.position+Vector2(53,26),"带着折页去问"+to,15,v.Hud.RICE,true)
+	var base:=ON_FOOT.position
+	v.Hud.tag(v,ON_FOOT,true)
+	portrait(v,g,who,base+Vector2(25,23))
+	v.label_text(base+Vector2(52,29),"去问"+to,16,v.Hud.RICE,true)
+	v.draw_line(base+Vector2(137,13),base+Vector2(137,33),Color("#d6b57288"),1.)
+	v.label_text(base+Vector2(152,29),"T   停步",15,v.MINT,true)

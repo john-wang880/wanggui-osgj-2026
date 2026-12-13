@@ -663,6 +663,9 @@ func _draw()->void:
 			g.bowl_setting.room_hint(self,g)
 			return
 		g.scene_walk.draw(self,g)
+		if not g.scene_walk.folded_visit.is_empty():
+			if g.fade>0:rect(0,0,960,540,Color(.03,.08,.08,g.fade*2))
+			return
 		if g.bank_hook.available(g):g.bank_hook.draw(self,g)
 		g.bowl_setting.room_hint(self,g)
 		hud()

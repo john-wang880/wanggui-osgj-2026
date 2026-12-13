@@ -978,12 +978,13 @@ func _process(dt:float)->void:
 	scene_view.sync(dt)
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
-	if kite.tending() and screen=="walk":
+	var visiting:bool=screen=="walk" and not scene_walk.folded_visit.is_empty()
+	if visiting or (kite.tending() and screen=="walk"):
 		minimap.visible=false
 	else:
 		minimap.sync(dt)
 	if wayslip.stride>0. or wayslip.tucked or (moving and room=="street"):wayslip.travel(self,dt)
-	if egret_run.active() or greeting.reply.opened or kite.tending():
+	if visiting or egret_run.active() or greeting.reply.opened or kite.tending():
 		minimap.visible=false
 		scene_view.pin_steps.visible=false
 	else:
@@ -1625,6 +1626,9 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="walk" and not scene_walk.folded_visit.is_empty() and journal_leaf.Fold.control(self,e):
+		get_viewport().set_input_as_handled()
+		return
 	# The kite has the pointer until release. Don't give its movement
 	# or the release over a hidden corner to the bag, map or prompts.
 	if screen=="walk" and kite.tending() and e is InputEventMouse:
