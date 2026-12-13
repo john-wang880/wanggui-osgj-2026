@@ -11,6 +11,7 @@ static func follow(g)->void:
 	g.lines.clear();g.after="";g.screen="walk"
 	g.greeting.reply.choose(g,"door")
 
+const Sight := preload("res://wedge_sight.gd")
 const WEDGE := preload("res://assets/family_door_wedge.webp")
 static var FLOOR: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/home_threshold.webp")
@@ -53,7 +54,10 @@ func save(g)->void:
 	g.world["door_wedge_work"]={"angle":angle,"chip":chip,"shoulder":shoulder,"wind":wind,"seated":seated,"key_place":key_place}
 
 func leave(g)->void:
-	hand="";g.persist();g.screen="walk";g.chosen_spot="";g.scene_view.queue_redraw()
+	hand="";g.persist();g.screen="walk"
+	# The nearby heel print is also in range at the end of the guided walk.
+	g.chosen_spot="exit" if seated else ""
+	g.scene_view.queue_redraw()
 
 func tip()->Vector2:return HINGE+Vector2.from_angle(angle)*LENGTH
 func ring()->Vector2:return HINGE+Vector2.from_angle(angle)*LENGTH*.835+Vector2(0,-HEIGHT*.32)
@@ -162,14 +166,7 @@ func draw(v,g)->void:
 		var ray:=PackedVector2Array([Vector2(HINGE.x+LENGTH,HINGE.y),edge,edge+Vector2(-92,159),Vector2(956,326)])
 		v.draw_polygon(ray,PackedColorArray([Color("#fff0b98c"),Color("#fff2bd65"),Color("#ffebaa00"),Color("#ffedb900")]))
 	leaf(v,edge)
-	for p:Vector2 in KEY_PLACES:
-		v.draw_arc(p+Vector2(6,2),9,.35,1.2,9,Color("#8a694cb0"),1.3,true)
-	wood(v,chip,1.)
-	v.draw_rect(CLOSE,Color("#384239ed"));v.center(CLOSE.get_center()+Vector2(0,5),"Esc　回屋",15,v.CREAM)
-	v.draw_rect(Rect2(0,451,960,89),Color("#303a31f2"))
-	v.label_text(Vector2(22,481),words,18,v.CREAM)
-	v.label_text(Vector2(22,516),"拖门环开门，拖木楔到门后　·　左右调整，Tab 换门或楔",15,v.DIM)
-	v.draw_rect(RELEASE,Color("#ccb68c"));v.center(RELEASE.get_center()+Vector2(0,5),"E　重新撑门" if seated else "E　松肩试门",17,Color("#303b31"))
+	Sight.draw(v,self)
 
 func world_prop(v,g)->void:
 	var gap:float=g.world.get("door_wedge_gap",0.)

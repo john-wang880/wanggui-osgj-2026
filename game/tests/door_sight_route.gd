@@ -1,0 +1,40 @@
+extends "res://tests/door_request_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	hear_request();tap(KEY_F);arrive()
+	var d=g.door_wedge
+	check(g.screen=="door_wedge" and d.Sight.forecast(d)=="","no forecast before pulling the door")
+	await capture("start")
+	drag_piece(d.ring(),d.ring()+Vector2(0,238))
+	var offset:=Vector2(17,8)
+	mouse(d.chip+offset,true);lift_at(Vector2(215,178)+offset)
+	check(not d.insertable() and d.Sight.forecast(d).contains("门轴"),"avoid the hinge")
+	lift_at(Vector2(705,387)+offset)
+	check(not d.insertable() and d.Sight.forecast(d).contains("往上"),"outside the sweep")
+	await capture("miss")
+	var goal:=Vector2(672,291)
+	lift_at(goal+offset)
+	var predicted:float=d.stop_angle()
+	check(d.insertable() and d.Sight.forecast(d).contains("一步宽") and not g.world.has("door_wedge_gap"),"a free placement forecasts a full stride but does not save one")
+	await capture("ready")
+	mouse(goal+offset,false);tap(KEY_E);flow(2.2)
+	check(d.seated and is_equal_approx(g.world.door_wedge_gap,predicted) and d.Sight.forecast(d)=="","the forecast and actual wind agree")
+	await capture("set")
+	tap(KEY_E);tap(KEY_TAB)
+	for i in [1,0,1,2]:
+		if i!=d.key_place:tap(KEY_RIGHT if i>d.key_place else KEY_LEFT)
+		check(d.Sight.forecast(d).contains(["一线光","一掌宽","一步宽"][i]),"keyboard width "+str(i))
+	await capture("keys")
+	tap(KEY_E);flow(2.);tap(KEY_ESCAPE)
+	check(g.screen=="walk" and g.closest().get("id","")=="exit","the finished wedge keeps the door selected over the muddy heel print")
+	await capture("threshold")
+	tap(KEY_E)
+	check(g.screen=="walk" and g.room=="street","the displayed key really takes us outside")
+	g.hush();g.writer.poll(true);cleanup()
+	await process_frame
+	await create_timer(.4).timeout
+	print("DOOR_SIGHT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
