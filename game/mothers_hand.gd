@@ -8,6 +8,8 @@ const BUTTON:=Rect2(793,406,149,33)
 const GAP:=35.0
 const SPEED:=137.0
 var side:=1.0
+var pause_at_water:=0.
+var snug:=false
 var arc:=Vector2.INF
 var last_child:=Vector2.INF
 var path:Array[Vector2]=[]
@@ -32,7 +34,7 @@ func within_reach(g)->bool:
 	return joined(g) or g.hero.distance_to(g.local_spots.mother.p)<80
 
 func configure(g)->void:
-	arc=Vector2.INF;last_child=Vector2.INF
+	arc=Vector2.INF;last_child=Vector2.INF;pause_at_water=0.;snug=false
 	path.clear()
 	links.configure(g);people.clear()
 	for guest in g.Map.objects(g.room,g.world):
@@ -88,10 +90,14 @@ func sidestep(g,foot:Vector2)->bool:
 	if absf(delta.x)>17. or absf(delta.y)<21. or delta.length()>GAP+9.:return false
 	var end:=child+Vector2(-side*GAP,4)
 	var turn:=child+Vector2(-side*26,signf(delta.y)*24)
+	# A last sliver of paving by the covered boat is narrower than a
+	# normal stride. Keep the feet level and draw the joined arms in.
+	var narrow:=not links.clear(g,child,end,people)
+	if narrow:end=child+Vector2(-side*26,4)
 	if not links.clear(g,child,end,people) or not links.clear(g,child,turn,people):return false
 	if not links.clear(g,foot,turn,people) or not links.clear(g,turn,end,people):return false
 	if Geometry2D.get_closest_point_to_segment(child,foot,turn).distance_to(child)<21.:return false
-	side=-side
+	side=-side;snug=narrow
 	arc=turn
 	return true
 
@@ -110,6 +116,8 @@ func step(g,dt:float)->void:
 	var at_rest:bool=g.hero==last_child and not g.scene_walk.destination.is_finite()
 	last_child=g.hero
 	if not at_rest or trip.foot==arc:arc=Vector2.INF
+	if not at_rest:snug=false
+	if snug:target=g.hero+Vector2(side*26,4)
 	if arc.is_finite():target=arc
 	elif not links.clear(g,trip.foot,target,people):
 		if at_rest and path.size()==1 and sidestep(g,trip.foot):target=arc
@@ -121,10 +129,12 @@ func step(g,dt:float)->void:
 		trip.mode="waiting";trip.moving=false;g.persist()
 		g.alert("过不去，娘在这边等我。",2);return
 	if g.room!="street":return
-	# The same stones also lead through to the market. Only a deliberate
-	# visit to the low steps should interrupt a walk to another bank.
-	var through:bool=g.scene_walk.destination.is_finite() and g.scene_walk.destination.distance_to(trip.STREET[-1])>88.
-	if not through and g.hero.distance_to(trip.STREET[-1])<52 and trip.foot.distance_to(trip.STREET[-1])<65:
+	# The same steps lead to the market. Wait for a real pause, including
+	# when the child is using movement keys and has no marked destination.
+	var waiting:bool=at_rest and g.hero.distance_to(trip.STREET[-1])<52 and trip.foot.distance_to(trip.STREET[-1])<65
+	pause_at_water=pause_at_water+minf(.1,dt) if waiting else 0.
+	if pause_at_water>=.3:
+		if g.greeting.words==g.greeting.reply.BANK_LINE:g.greeting.clear()
 		trip.mode="watch";trip.leg=trip.STREET.size();trip.facing=2;trip.moving=false;g.fact("hand_to_ferry");g.persist()
 		g.alert("娘松开手，指着河上的菜船。",2.8)
 	elif not g.notes.has("hand_bridge") and g.hero.distance_to(BRIDGE)<65 and trip.foot.distance_to(BRIDGE)<83:
