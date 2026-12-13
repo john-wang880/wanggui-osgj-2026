@@ -869,7 +869,7 @@ func _process(dt:float)->void:
 	if screen=="rubbing":rubbing.tick(self,dt)
 	if screen=="board_pin":board.pin_tick(self,dt)
 	if screen=="caltrop_yoke":
-		chestnuts.tilt=move_toward(chestnuts.tilt,chestnuts.imbalance(chestnuts.record(world)),minf(dt,.1)*.75);renderer.queue_redraw()
+		chestnuts.advance(world,dt);renderer.queue_redraw()
 	if screen=="ford":
 		var remaining:=minf(dt,.4)
 		while remaining>.00001 and screen=="ford":
