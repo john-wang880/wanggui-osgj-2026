@@ -959,6 +959,11 @@ func dialogue_key(k: Key) -> void:
 		lines.clear();after=""
 		wayslip.take(self,"west")
 		return
+	if k==KEY_O and skiff.can_fetch_shen(self):
+		lines.clear()
+		screen="walk"
+		scene_walk.fetch_shen(self)
+		return
 	if renderer.Narration.follow(self,k):return
 	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return

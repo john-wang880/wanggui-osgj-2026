@@ -97,6 +97,8 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		elif phrase == g.repair_drawer.CABINET: words = "去翻抽屉"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
+	elif g.skiff.can_fetch_shen(g):
+		result.append({"code":KEY_O,"key":"O","label":"划船找沈娘","box":Rect2(start,Vector2(124,34))})
 	elif g.wayslip.Match.invitation(g):
 		result.append({"code":KEY_P,"key":"P","label":"请娘画条路","box":Rect2(start,Vector2(124,34))})
 	elif not offer.is_empty():

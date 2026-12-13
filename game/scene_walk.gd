@@ -18,6 +18,7 @@ var bowl_action:=""
 var inspecting_ticket := false
 var ticket_to_light := false
 var by_serving_dishes:=false
+var fetching_shen := false
 var through_gate:=false
 var by_wedge:=false
 var over_wedge:=false
@@ -34,6 +35,7 @@ func stop()->void:
 	folded_visit = ""
 	lamp_trip.reset()
 	to_secret = false
+	fetching_shen=false
 	through_gate=false
 	slip_site = -1
 	slip_return = false
@@ -247,6 +249,12 @@ func visit(g, id: String, note := "") -> void:
 	spot_id = id
 	route_to(g, g.local_spots[id].p)
 
+func fetch_shen(g) -> void:
+	stop()
+	fetching_shen=true
+	spot_id="river_skiff"
+	route_to(g,g.local_spots[spot_id].p)
+
 func inspect_ticket(g) -> void:
 	stop()
 	spot_id = g.stub.ID
@@ -314,7 +322,11 @@ func act_if_close(g)->bool:
 		var item:=carried;var who:=spot_id
 		stop();g.handoff.deliver(g,who,item);return true
 	if spot_id=="river_skiff":
-		stop();g.skiff.from_bank(g);return true
+		var for_shen:=fetching_shen
+		stop()
+		if for_shen:g.skiff.open(g,true)
+		else:g.skiff.from_bank(g)
+		return true
 	if spot_id in g.punt.IDS:
 		var pier:int=g.punt.IDS.find(spot_id)
 		stop();g.punt.board(g,pier);return true

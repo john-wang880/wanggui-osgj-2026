@@ -33,6 +33,7 @@ func toggle(g,b) -> void:
 	showing = not showing
 	focus = -1
 	pointer = Vector2.INF
+	if showing and b.fetching_shen:focus = PASS if b.inside_reach else 0
 
 func sites(b) -> Array:
 	return CANAL if b.inside_reach else SITES
@@ -177,6 +178,8 @@ func draw(v,g,b,line:String,help:String) -> void:
 		if focus>=0:
 			line="看见"+name_of(b,focus)+"了。"
 			if focus==PASS and reach:line="汊口就在船头。"
+			elif b.fetching_shen and b.inside_reach and focus==PASS:line="先出纸渠，回三岔水。"
+			elif b.fetching_shen and not b.inside_reach and focus==0:line="沈娘在西渡。往红桩下靠。"
 		if shoal.is_finite():
 			line=bend.hint()
 			help="拖动或点水面选转弯处　方向键微调　Esc 取消" if not owned else "方向键微调　Esc 取消"

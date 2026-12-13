@@ -43,6 +43,7 @@ var pulse:=1.0
 var save_time:=0.0
 var held:Dictionary={}
 var inside_reach:=false
+var fetching_shen := false
 var anchored:=true
 var words:=""
 
@@ -61,11 +62,18 @@ func visible_hull(g,place:Vector2)->bool:
 	if dock(g.world)==0 and Rect2(FEET[0]-Vector2(12,25),Vector2(24,30)).has_point(place):return true
 	return Rect2(shore_point(g.world)-Vector2(29,47),Vector2(58,94)).has_point(place)
 
+func can_fetch_shen(g) -> bool:
+	if g.screen!="talk" or g.room!="mill" or g.source!="father" or g.speaker!="陈和":return false
+	if g.lines.size()!=1 or g.after!="" or not g.world.get("met_father",false):return false
+	if g.world.get("crew",false) or g.world.get("rescued",false):return false
+	return waiting(g.room,g.world) and g.local_spots.has("river_skiff")
+
 func from_bank(g)->void:
 	if g.room=="street" and not g.world.get("borrowed_skiff",false):g.cast_off.open(g)
 	else:open(g)
 
-func open(g)->void:
+func open(g,for_shen:=false)->void:
+	fetching_shen=for_shen
 	atlas.clear()
 	var i:=dock(g.world)
 	if g.room!=ROOMS[i]:
@@ -89,7 +97,9 @@ func open(g)->void:
 	words="靛布下是南市，白芦花后有个听鸟棚。咦，芦花前怎么漂来了几片纸？"
 	if g.world.get("skiff_sail",false):words="帆和桨都在船里。小满想知道，靛布能不能兜着风一直到芦湾。" if not sail.raised else "帆还在桅上。转转船头，或点河面继续走。"
 	if inside_reach:words="白纸在墙头晾着，木梯垂到水面。下游的碎纸漂回三岔水。"
-	g.screen="river_skiff";g.moving=false;g.scene_walk.stop();keep(g)
+	g.screen="river_skiff";g.moving=false;g.scene_walk.stop()
+	if fetching_shen:atlas.toggle(g,self)
+	keep(g)
 
 func keep(g)->void:
 	post.record(g)
@@ -115,6 +125,7 @@ func enter_channel(g)->void:
 	velocity=Vector2.ZERO;held.clear();aim=Vector2.INF;anchored=true
 	deck.cancel();sail.dragging=false;pulse=1;oar_time=0
 	words="水里有白纸丝。绕过心滩，墙下的木梯可以搭船。" if inside_reach else "出了纸渠。靛布、白芦花和西渡的红桩又都看得见了。"
+	if fetching_shen and not inside_reach:atlas.toggle(g,self)
 	g.play_foley(DIP);keep(g)
 
 func visible_berths()->Array:
@@ -194,7 +205,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if atlas.bend.pointer(self,e,p):return
 	if e is InputEventMouseMotion:
 		atlas.pointer=p
-		if not atlas.shoal.is_finite():atlas.focus=-1
+		if not atlas.shoal.is_finite() and not fetching_shen:atlas.focus=-1
 	if e is InputEventMouseButton and e.pressed:
 		bird.attentive=true
 		if e.button_index==MOUSE_BUTTON_LEFT and atlas.map_click(g,self,p):return
