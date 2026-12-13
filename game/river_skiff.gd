@@ -151,7 +151,16 @@ func stroke(g,power:float)->void:
 	g.play_foley(DIP)
 
 func pause(g)->void:
-	brake(g);g.screen="skiff_pause";g.focus=0
+	# A pause freezes a committed course, including the next turn. Only
+	# release live input. A saved game still reopens safely at anchor.
+	atlas.clear()
+	if course.tracing:course.clear()
+	deck.cancel()
+	sail.dragging=false
+	post.reset_grip()
+	held.clear()
+	keep(g)
+	g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
 	if k==KEY_TAB:
@@ -319,4 +328,4 @@ func draw(v,g)->void:
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
 	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
-	atlas.draw(v,g,self,line,help)
+	if g.screen!="skiff_pause":atlas.draw(v,g,self,line,help)

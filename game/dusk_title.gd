@@ -10,6 +10,7 @@ const FRAME := Rect2(0,0,960,540)
 const TITLE := Rect2(48,319,294,42)
 const CHAPTER := Rect2(58,188,292,37)
 const PAUSE := Rect2(58,204,292,40)
+const BOAT := Rect2(58,191,292,40)
 const KEEP := Rect2(332,232,296,46)
 
 static func script(v,p:Vector2,word:String,size:int,color:Color) -> void:
@@ -85,6 +86,28 @@ static func pause(v,g) -> void:
 	if g.focus==(6 if g.sample_index>=0 else 5):
 		v.center(Vector2(204,465),"以 960 × 540 绘制，按 E 恢复清晰" if g.picture.lighter else "大窗口卡顿时，按 E 切到流畅",14,GOLD)
 	v.center(Vector2(204,507),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
+
+static func moored(v,g) -> void:
+	var boat = g.skiff
+	var bank: int = boat.nearby()
+	var label := "旧纸坊  ·  纸渠" if boat.inside_reach else "西渡  ·  三岔水"
+	if bank>=0: label=boat.NAMES[bank]
+	elif boat.at_gate():label="纸渠  ·  碎纸汊口"
+	if g.sample_replay:label="重玩中  ·  不存档"
+	v.draw_rect(Rect2(0,451,960,89),Color("#0a2425"))
+	v.draw_rect(Rect2(0,0,960,451),Color("#08222763"))
+	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,583,451),false)
+	Glance.heading(v,label,Vector2(204,73),GOLD if g.sample_replay else JADE)
+	script(v,Vector2(91,158),"歇一歇",76,PAPER)
+	choices(v,g)
+	var option:String=g.menu_items()[g.focus]
+	var tip := "歇桨时，船会留在这里。"
+	if boat.aim.is_finite():tip="水路还留着。继续划船，就沿原来的线走。"
+	if option==g.picture.FULL:tip="大窗口卡顿时，按 E 切到流畅。"
+	elif option==g.picture.LIGHT:tip="当前以 960 × 540 绘制，按 E 恢复清晰。"
+	elif option in ["存档并回标题",g.Samples.ALBUM]:tip="记下现在的位置。下次回来，小船会停在这儿。"
+	v.label_text(Vector2(43,505),tip,17,PAPER,true)
+	v.center(Vector2(779,505),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
 
 static func overwrite(v,g) -> void:
 	v.draw_rect(FRAME,Color("#061a20a2"))

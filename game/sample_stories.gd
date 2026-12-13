@@ -19,7 +19,7 @@ const CHAPTERS:={
 	"tea_moon":["桥东 · 茶铺","炉边挂着的竹筛里，藏着一粒小月亮。转转筛子，让它从三道竹圈里滚出来。","res://assets/tea_knock_window.webp",-1,"moon"],
 	"egret_race":["西岸 · 乌篷边","白鹭要抄水路，咱们跑柳桥。等青羽亮起来，借一阵风，看谁先到家。","res://assets/tea_sight_bridge.webp",-1,"egret"],
 	"duck_ferrier":["西渡 · 借用台","你放枣木鸭，沈娘放白头鸭。谁能先穿过两道苇门，游到岸边？","res://assets/duck_ferrier_cover.webp",-1],
-	"paper_water":["旧纸坊 · 纸渠","一叶小划子停在碎纸漂来的汊口。按住右键画过浅滩，去晾纸墙下的木梯找爹。",SKIFF,0],
+	"paper_water":["旧纸坊 · 纸渠","按 Tab 认岸，点纸坊木梯。拖动小圈绕过心滩，去晾纸墙下找爹。",SKIFF,0],
 	"blue_sail":["南市 · 染坊埠头","小满把靛布帆借给了你。升帆，放松帆脚，试试能不能一路借风到白芦花下。",SKIFF,1],
 	"supper":["阿澄家","门边矮凳上留着一只青碗。端去饭桌，给还没回家的爹留个位子。",PLATES,0],
 	"tea_prints":["桥东茶铺","拿起柜边的拓片，到窗前叠上另一张，找一找薄纸里共用的墨痕。",PLATES,1],

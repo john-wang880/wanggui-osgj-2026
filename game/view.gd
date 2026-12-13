@@ -29,6 +29,7 @@ func front_menu_box()->Rect2:
 	if prop_menu(): return Props.row_box(g)
 	match g.screen:
 		"title":return Dusk.TITLE
+		"skiff_pause":return Dusk.BOAT
 		"pause":return Dusk.CHAPTER if g.sample_index>=0 else Dusk.PAUSE
 		"overwrite":return Dusk.KEEP
 		"ending":return Rect2(43,294 if g.sample_index>=0 else 334,207,40)
@@ -583,8 +584,7 @@ func overlay()->void:
 		"lamp_marks":g.lamp_marks.draw(self,g)
 		"river_skiff","skiff_pause":
 			g.skiff.draw(self,g)
-			if g.screen=="skiff_pause":
-				rect(0,0,960,540,Color("#182e2bdc"));front_menu()
+			if g.screen=="skiff_pause":Dusk.moored(self,g)
 		"ferry_mooring":g.mooring.draw(self,g)
 		"ferry_cargo":g.ferry_cargo.draw(self)
 		"skiff_fieldbook":g.fieldbook.draw(self,g)

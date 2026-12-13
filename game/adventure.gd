@@ -1309,7 +1309,9 @@ func inspect_carried(item:String)->void:
 func menu_items()->Array:
 	match screen:
 		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
-		"skiff_pause":return Samples.pause_options(self,["继续划船","存档并回标题"])
+		"skiff_pause":
+			return Samples.pause_options(self,["继续划船","存档并回标题","打开声音" if muted else "关闭声音",
+				SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL])
 		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":
