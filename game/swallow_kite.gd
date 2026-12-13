@@ -10,6 +10,9 @@ const FOOT:=Vector2(603,511)
 const PROP:=Rect2(591,453,66,38)
 const PAY:=Rect2(373,486,105,39)
 const REEL_IN:=Rect2(480,486,94,39)
+const LINE_START:=Vector2(402,478)
+const LINE_LENGTH:=144
+const SPOOL:=Rect2(390,463,168,23)
 const SHORT:=28.
 const LONG:=172.
 var memory:=preload("res://kite_memory.gd").new()
@@ -20,10 +23,12 @@ var phase:=0.
 var aslant:=0.
 var winding:=0
 var mouse_hold:=false
+var spool_target:=INF
 var unfocused:=false
 var grip:=Vector2.INF
 var finger:=Vector2.ZERO
 var previous_grip:=-1
+var previous_mark:=-1
 const DECK:=Rect2(539,464,420,98)
 
 func steering()->bool:return grip.is_finite()
@@ -31,14 +36,23 @@ func steering()->bool:return grip.is_finite()
 # Update the overlay only as the knot moves or the pointer changes
 # direction. A stationary hand at the bridge end can keep the same ink.
 func knot()->int:
-	return roundi((cord-SHORT)/(LONG-SHORT)*144.)
+	return roundi((cord-SHORT)/(LONG-SHORT)*LINE_LENGTH)
+
+func aim_reel(x:float)->void:
+	var fraction:=clampf((x-LINE_START.x)/LINE_LENGTH,0.,1.)
+	spool_target=lerpf(SHORT,LONG,fraction)
+	winding=int(signf(spool_target-cord))
 
 func changed_grip()->bool:
 	var current:=-1
-	if steering() or winding!=0:
+	var mark:=-1
+	if is_finite(spool_target):
+		mark=roundi(inverse_lerp(SHORT,LONG,spool_target)*LINE_LENGTH)
+	if steering() or winding!=0 or mark>=0:
 		current=knot()*3+winding+1
 		if steering():current+=3*145
-	if previous_grip==current:return false
+	if previous_grip==current and previous_mark==mark:return false
+	previous_mark=mark
 	previous_grip=current
 	return true
 
@@ -71,7 +85,7 @@ func point(at:Vector2)->void:
 func held(g)->bool:return g.active=="kite" and g.room=="street" and g.world.get("swallow_kite",false)
 
 func release()->void:
-	winding=0;mouse_hold=false;grip=Vector2.INF
+	winding=0;mouse_hold=false;grip=Vector2.INF;spool_target=INF
 
 func fold()->void:
 	memory.clear();release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
@@ -105,7 +119,11 @@ func step(g,displacement:Vector2,dt:float)->void:
 	var into_wind:float=displacement.x/(g.SPEED*dt)
 	var lift:=clampf(wind+into_wind*.82,0.,1.)
 	var change:=float(winding)*dt*(115. if winding>0 else 109.)
-	cord=clampf(cord+change,SHORT,LONG)
+	if is_finite(spool_target):
+		cord=move_toward(cord,spool_target,absf(change))
+		if cord==spool_target:winding=0
+	else:
+		cord=clampf(cord+change,SHORT,LONG)
 	phase=fposmod(phase+dt*(1.2+lift*2.4),TAU)
 	pull=lerpf(pull,lift,1.-exp(-dt*3.8))
 	# Paying line into slack air lowers the nose. Reeling supplies brief tension.
@@ -123,6 +141,15 @@ func step(g,displacement:Vector2,dt:float)->void:
 		g.alert(SIGHT,3)
 
 func control(g,e:InputEvent)->bool:
+	if is_finite(spool_target):
+		if e is InputEventMouseMotion:
+			aim_reel(g.renderer.make_input_local(e).position.x)
+			return true
+		if e is InputEventMouseButton:
+			if (e.button_index==MOUSE_BUTTON_LEFT and not e.pressed) or e.button_index==MOUSE_BUTTON_RIGHT:
+				release();g.persist()
+			return true
+		if e is InputEventKey and e.pressed and not e.echo:release()
 	if steering():
 		if e is InputEventMouseMotion:
 			point(g.renderer.make_input_local(e).position)
@@ -146,6 +173,11 @@ func control(g,e:InputEvent)->bool:
 		if mouse_hold and not e.pressed:release();g.persist();return true
 		if not e.pressed or unfocused:return false
 		var at:Vector2=g.renderer.make_input_local(e).position
+		if SPOOL.has_point(at):
+			g.scene_walk.stop();g.scene_walk.hover_id=""
+			mouse_hold=true
+			aim_reel(at.x)
+			return true
 		if PAY.has_point(at) or REEL_IN.has_point(at):
 			winding=1 if PAY.has_point(at) else -1;mouse_hold=true;return true
 		if reach(g,at):
@@ -239,12 +271,16 @@ func hud(v,g)->void:
 	if not held(g) or g.minimap.expanded:return
 	var center:=Vector2(474,505)
 	Ink.wash(v,center,Vector2(174,61),.95)
-	var left:=Vector2(402,478)
-	var right:=left+Vector2(144,0)
+	var left:=LINE_START
+	var right:=left+Vector2(LINE_LENGTH,0)
 	var at:=left+Vector2(knot(),0)
 	v.draw_line(left,right,Color("#a1cebeae"),1.4,true)
 	if at!=left:v.draw_line(left,at,Ink.HONEY,1.7,true)
 	for mark in [left,right]:Ink.drop(v,mark,Ink.GREEN,3.)
+	if is_finite(spool_target):
+		var mark:=left.lerp(right,inverse_lerp(SHORT,LONG,spool_target))
+		v.draw_line(at,mark,Color("#fff3b9ce"),1.7,true)
+		v.draw_arc(mark,10.,0.,TAU,28,Ink.HONEY,1.5,true)
 	Ink.drop(v,at,Color("#702110"),8.)
 	Ink.drop(v,at,Ink.HONEY,5.7)
 	Ink.drop(v,at,Color("#dc6b41"),3.)
