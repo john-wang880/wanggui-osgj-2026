@@ -156,7 +156,7 @@ func target_at(g,place:Vector2)->String:
 		var door:=Front.hit(place)
 		if door!="":return door
 		for i in 2:
-			if g.local_spots.has(g.seeds.PLACES[i]) and place.distance_to(g.seeds.FEET[i])<24:return g.seeds.PLACES[i]
+			if g.local_spots.has(g.seeds.PLACES[i]) and g.seeds.touches(g,place,i):return g.seeds.PLACES[i]
 		if g.jianzi.PROP.grow(3).has_point(place):return g.jianzi.ID
 		if g.local_spots.has(g.kite.ID) and g.kite.PROP.grow(4).has_point(place):return g.kite.ID
 		if g.skipping.PROP.grow(3).has_point(place):return g.skipping.ID

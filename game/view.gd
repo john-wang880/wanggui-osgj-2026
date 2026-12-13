@@ -225,6 +225,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
 	if g.room == "street":
+		if spot.id in g.seeds.PLACES:return g.seeds.FEET[g.seeds.PLACES.find(spot.id)]
 		if g.scene_walk.Front.DOORS.has(spot.id):return g.scene_walk.Front.DOORS[spot.id].get_center()
 		if spot.id==g.skipping.ID:return g.skipping.PROP.get_center()
 		if spot.id==g.jianzi.ID:return g.jianzi.PROP.get_center()

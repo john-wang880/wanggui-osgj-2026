@@ -2,6 +2,7 @@ extends RefCounted
 
 static var BRANCH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/balsam_branch.webp")
+const Wing:=preload("res://seed_butterfly.gd")
 const POD:=preload("res://assets/balsam_pod.webp")
 const SPLIT:=preload("res://assets/balsam_split.webp")
 const CLOTH:=preload("res://assets/balsam_cloth.webp")
@@ -223,12 +224,21 @@ func draw_sow(v,g)->void:
 	v.draw_rect(Rect2(0,479,960,61),Color("#283e35ed"))
 	v.label_text(Vector2(30,515),"把指尖这粒放进石缝　·　E 落籽" if picked else "从手帕里拈一粒，种在"+NAMES[site]+"　·　E 拈籽",17,Color("#fff3d8"))
 
+func butterfly(g,i:int)->bool:
+	return g.room=="street" and g.screen=="walk" and not g.world.get("balsam_sown",[]).has(i) and stock(g.world)>0
+
+func touches(g,place:Vector2,i:int)->bool:
+	if place.distance_squared_to(FEET[i])<24*24:return true
+	return butterfly(g,i) and place.distance_squared_to(Wing.at(FEET[i],g.age,i))<16*16
+
 func street(v,g)->void:
 	for i in 2:
 		if not shows(g.world,i):continue
 		var pos:Vector2=FEET[i]
+		if not v.street_bounds().grow(12).has_point(pos):continue
 		v.draw_colored_polygon(PackedVector2Array([pos+Vector2(-18,0),pos+Vector2(-5,-5),pos+Vector2(10,-4),pos+Vector2(19,0),pos+Vector2(4,4)]),Color("#6d5946"))
 		v.draw_line(pos-Vector2(12,1),pos+Vector2(12,-2),Color("#534332"),1.4,true)
 		if g.world.get("balsam_sown",[]).has(i):
 			v.draw_colored_polygon(PackedVector2Array([pos+Vector2(-4,0),pos+Vector2(-3,-9),pos+Vector2(4,-12),pos+Vector2(6,-3),pos+Vector2(2,1)]),Color("#b77153"))
 			v.draw_line(pos+Vector2(-3,-9),pos+Vector2(4,-12),Color("#e1b88c"),1.2,true)
+		elif butterfly(g,i):Wing.draw(v,pos,g.age,i)
