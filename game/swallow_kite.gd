@@ -15,6 +15,7 @@ const LINE_LENGTH:=144
 const SPOOL:=Rect2(390,463,168,23)
 const SHORT:=28.
 const LONG:=172.
+var willow:=preload("res://kite_willow.gd").new()
 var memory:=preload("res://kite_memory.gd").new()
 var cord:=SHORT
 var height:=0.
@@ -91,7 +92,7 @@ func release()->void:
 	winding=0;mouse_hold=false;grip=Vector2.INF;spool_target=INF
 
 func fold()->void:
-	memory.clear();release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
+	memory.clear();willow.clear();release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
 
 func restore(g)->void:
 	fold();unfocused=false
@@ -136,6 +137,7 @@ func step(g,displacement:Vector2,dt:float)->void:
 	var lift_to:=cord*.84*taut
 	height=clampf(move_toward(height,lift_to,dt*(124. if lift_to>height else 58.)),0.,cord)
 	aslant=lerpf(aslant,clampf((.56-pull)*.30+sin(phase)*.10,-.26,.27),1.-exp(-dt*4))
+	willow.step(g,dt)
 	if g.notes.has("kite_span"):return
 	memory.sample(g.hero.x,height,aslant,dt)
 	if height>105 and g.hero.x>630 and g.hero.x<900:
@@ -216,6 +218,16 @@ func offset_from_hand(g,taut:float,drift:float)->Vector2:
 	var side:=signf(hand_offset(g).x)
 	return Vector2(lerpf(-drift-8*sin(phase)*taut,21.*side,slack),19-height)
 
+func ribbon_root(at:Vector2,side:int)->Vector2:
+	var width:=68.-height*.065
+	return at+Vector2(side*width*.35,width*.07).rotated(aslant)
+
+func ribbon_offset(side:int,t:float,taut:float)->Vector2:
+	return Vector2(-19*t*taut+sin(phase*2-t*5+side)*4*t,t*(20+height*.10))
+
+func ribbon_tip(at:Vector2,side:int)->Vector2:
+	return ribbon_root(at,side)+ribbon_offset(side,1.,clampf(pull*1.3,0,1))
+
 func world(v,g)->void:
 	if not g.world.get("swallow_kite",false):prop(v);return
 	if not held(g):return
@@ -232,13 +244,12 @@ func world(v,g)->void:
 	v.draw_polyline(strand,Color("#503e2caa"),2,true)
 	v.draw_polyline(strand,Color("#f7dda4"),.95,true)
 	for i in [-1,1]:
-		var start:=at+Vector2(i*size_*.35,size_*.07).rotated(aslant)
 		var tail:=PackedVector2Array()
-		for j in 12:
-			var t:=float(j)/11
-			tail.append(start+Vector2(-19*t*taut+sin(phase*2-t*5+i)*4*t,t*(20+height*.10)))
+		var start:=ribbon_root(at,i)
+		for j in 12:tail.append(start+ribbon_offset(i,float(j)/11,taut))
 		v.draw_polyline(tail,Color("#a34d37"),2.8,true)
 	body(v,at,size_,aslant)
+	willow.paint(v,g,at)
 	memory.guide(v,g)
 	if can_take(g) and not tending() and cord<=SHORT+1 and not g.moving and not g.notes.has("kite_span"):
 		var path:=PackedVector2Array([at+Vector2(29,-4),at+Vector2(47,-9),at+Vector2(64,-23),at+Vector2(71,-34)])
@@ -268,10 +279,10 @@ func flight(v,g)->void:
 	sighting(v,g)
 
 func sighting(v,g)->void:
-	if g.notice_time>0 and g.notice==SIGHT:
+	if g.notice_time>0 and g.notice in [SIGHT,willow.WORDS]:
 		var words:=Vector2(480,447)
 		Ink.wash(v,words,Vector2(245,30),.91)
-		v.center(words+Vector2(0,6),SIGHT,16,v.CREAM,true)
+		v.center(words+Vector2(0,6),g.notice,16,v.CREAM,true)
 
 func hud(v,g)->void:
 	if not held(g) or g.minimap.expanded:return

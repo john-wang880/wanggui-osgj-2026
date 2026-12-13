@@ -157,6 +157,10 @@ func note_scene(id:String,card:Rect2)->void:
 		g.wayslip.prints.pear.pressed_scene(self,card);return
 	if id=="singing_stones":
 		preload("res://slab_steps.gd").sketch(self,g,card);return
+	if id=="kite_willow":
+		draw_texture_rect(g.piling.PAPER,card,false)
+		g.kite.willow.pressed(self,card)
+		return
 	if id in ["kite_span","kite_flower"]:
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
 	if id=="skip_paper_gate":
