@@ -3,9 +3,12 @@ extends RefCounted
 static var QUAY: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/net_haul_quay.webp")
 const Ink:=preload("res://towline_ink.gd")
-const FERRY_HAND:=preload("res://assets/ferrier_grip.webp")
-const NEAR_HAND:=preload("res://assets/acheng_grip.webp")
-const TRAY:=preload("res://assets/netted_lamp.webp")
+static var FERRY_HAND: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/ferrier_grip.webp")
+static var NEAR_HAND: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_grip.webp")
+static var TRAY: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/netted_lamp.webp")
 const MIDDLE:=481.0
 const START:=350.0
 const BANK:=99.0

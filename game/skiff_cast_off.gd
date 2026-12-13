@@ -3,8 +3,10 @@ extends RefCounted
 static var QUAY: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/doorstep_quay.webp")
 const POST_ART:=preload("res://assets/red_post.webp")
-const HULL:=preload("res://assets/river_skiff_empty.webp")
-const OAR:=preload("res://assets/skiff_blade.webp")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/river_skiff_empty.webp")
+static var OAR: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_blade.webp")
 const DIP:=preload("res://assets/water_dip.wav")
 const WOOD:=preload("res://assets/board_settle.wav")
 const POST:=Vector2(209,222)

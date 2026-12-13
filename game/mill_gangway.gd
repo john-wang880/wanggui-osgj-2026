@@ -6,8 +6,10 @@ const Framing:=preload("res://gangway_ink.gd")
 const PLANK:=preload("res://assets/boarding_plank.webp")
 static var BOAT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/newboat.png")
-const OLD_HAND:=preload("res://assets/father_gangway.webp")
-const YOUNG_HAND:=preload("res://assets/acheng_gangway.webp")
+static var OLD_HAND: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/father_gangway.webp")
+static var YOUNG_HAND: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_gangway.webp")
 const SHADOW:=preload("res://assets/foot_shadow.tres")
 const HULL:=Rect2(489,197,647,216)
 const NEAR:=Vector2(258,248)

@@ -1,7 +1,9 @@
 extends RefCounted
 
-const GREENS:=preload("res://assets/market_greens_boat.webp")
-const BAMBOO:=preload("res://assets/market_bamboo_boat.webp")
+static var GREENS: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/market_greens_boat.webp")
+static var BAMBOO: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/market_bamboo_boat.webp")
 static var GREENS_TIED:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_greens_tied.webp")
 static var BAMBOO_TIED:Texture2D:

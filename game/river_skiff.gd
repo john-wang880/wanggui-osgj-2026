@@ -3,9 +3,12 @@ extends RefCounted
 const Reach:=preload("res://paper_reach.gd")
 static var FORK: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/river_fork.webp")
-const CREW:=preload("res://assets/river_skiff.webp")
-const EMPTY:=preload("res://assets/river_skiff_empty.webp")
-const FATHER:=preload("res://assets/skiff_passenger.webp")
+static var CREW: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/river_skiff.webp")
+static var EMPTY: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/river_skiff_empty.webp")
+static var FATHER: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_passenger.webp")
 const DIP:=preload("res://assets/water_dip.wav")
 const ROOMS:=["street","market","marsh","mill"]
 const NAMES:=["西渡红桩","南市染坊","芦湾听鸟棚","纸坊木梯"]

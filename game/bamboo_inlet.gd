@@ -2,9 +2,12 @@ extends RefCounted
 
 static var CANAL: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/bamboo_inlet.webp")
-const POLES := preload("res://assets/towed_bamboo.webp")
-const HULL := preload("res://assets/market_bamboo_boat.webp")
-const CHILD := preload("res://assets/acheng_pole.webp")
+static var POLES: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/towed_bamboo.webp")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/market_bamboo_boat.webp")
+static var CHILD: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/acheng_pole.webp")
 static var TIED:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/market_bamboo_tied.webp")
 const SPLASH := preload("res://assets/water_dip.wav")

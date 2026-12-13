@@ -1,7 +1,9 @@
 extends RefCounted
 
-const HELM:=preload("res://assets/sail_helm.webp")
-const CANVAS:=preload("res://assets/indigo_sail.webp")
+static var HELM: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/sail_helm.webp")
+static var CANVAS: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/indigo_sail.webp")
 const TOGGLE:=Rect2(612,480,143,39)
 const SHEET:=Rect2(349,488,180,36)
 const MIN_TRIM:=12.0

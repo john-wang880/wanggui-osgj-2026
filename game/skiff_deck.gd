@@ -1,7 +1,9 @@
 extends RefCounted
 
-const HULL:=preload("res://assets/skiff_at_oars.webp")
-const BLADE:=preload("res://assets/skiff_blade.webp")
+static var HULL: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_at_oars.webp")
+static var BLADE: Texture2D:
+	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_blade.webp")
 const SWITCH:=Rect2(538,16,135,36)
 const MAGNIFY:=2.48
 
