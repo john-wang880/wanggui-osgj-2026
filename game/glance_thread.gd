@@ -41,7 +41,12 @@ var press := Vector2.ZERO
 const SLOP := 10.
 
 func landing(lens)->bool:
-	return found and lens.points[origin].id in ["rack","lamp"]
+	return found and lens.points[origin].id in ["rack","lamp","scoop_post"]
+
+func net(lens)->bool:
+	return landing(lens) and "scoop_post" in [lens.points[origin].id,lens.points[lens.inspected].id]
+
+const HAUL:="把木托送进竹圈，我在低阶提缆，沈娘在上头帮我拉。一个人可拉不动。"
 
 func start(lens, at:Vector2)->bool:
 	var i:int=lens.inspected if found else lens.nearest()
@@ -85,9 +90,12 @@ func prepare(lens, g) -> void:
 		add(visible, ["chair","rice_bench","筷子旁边，还少了什么？","凳上的青碗还在滴水。把它端过来，桌边就有三副碗筷了。"])
 	if g.room=="street" and not g.world.lamp and not g.world.get("landing_in_net",false):
 		var rack:="竹竿够长，钩尖又是朝里弯的。先到台边拿上它，再去低阶试试。"
+		var options:=["scoop_post"]
 		if not g.world.hook:
-			add(visible,["lamp","rack","那盏灯离岸太远了。什么东西能勾住木托？",rack])
+			options.append("rack")
 			add(visible,["rack","lamp","长钩能伸到水里。哪样东西在水上打转？",rack])
+		add(visible,["lamp",options,"那盏灯离岸太远了。有什么办法把它带回来？",rack])
+		add(visible,["scoop_post","lamp","这网口比盆还大，正好能兜住什么？",HAUL])
 	for pair in PAIRS:
 		if pair[0] == "quay_bench" and (not g.Map.Quay.moored(g.world) or g.world.get("quay_tag_reverse",false)): continue
 		if pair[0] == "rice_steamer" and g.Map.Supper.where(g.world) != "bench": continue

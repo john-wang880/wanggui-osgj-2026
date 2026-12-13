@@ -59,6 +59,8 @@ func gather(g)->void:
 			person(g,"boatwoman","沈娘就在这儿。渡条上的红印是不是她的，当面问才晓得。" if g.world.get("home_stub",false) and not g.notes.has("ferry_guest_pair") else "沈娘坐在西岸，身边就是借用台。")
 			if not g.world.lamp:
 				add_point(g,"scoop_post" if g.world.get("landing_in_net",false) and g.active!="hook" else "lamp",g.landing.float_box(g).get_center(),"水上的木托","木边慢慢打着转，中间像是搁着什么。得下到低阶才够得着。")
+				if not g.world.get("landing_in_net",false):
+					add_point(g,"scoop_post",g.landing.HOOP,"竹圈兜网","竹圈上打了个红结。网口的缆绳，一直牵到沈娘脚边。")
 			var dip=g.wayslip.prints.pear
 			var words:="白花落在瓮里，慢慢打着转。小时候我踮着脚，刚好能够到瓮沿。"
 			if g.notes.has(dip.NOTE):words="一瓮春天。隔着这么多年，掌心里好像还握着那根瓢把。"
@@ -179,7 +181,11 @@ func walk_over(g, i: int)->void:
 	if i<0:return
 	var id:String=points[i].id
 	var take_hook:=thread.landing(self)
+	var take_net:=thread.net(self)
 	close(g)
+	if take_net:
+		g.landing.walk_to(g,"scoop_post")
+		return
 	if take_hook and g.scene_walk.lamp_trip.offered(g):
 		g.scene_walk.lamp_trip.begin(g)
 		return

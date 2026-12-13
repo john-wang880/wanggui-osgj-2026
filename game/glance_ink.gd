@@ -94,6 +94,7 @@ static func panel(v,lens) -> void:
 	if link:
 		var pair: Dictionary = thread.links[thread.origin]
 		words = pair.hint if tracing else pair.line
+		if thread.net(lens):words=thread.HAUL
 		if tracing and thread.missed: words = "再找找。"+words
 		if tracing and point.id=="mother": name = "娘的目光"
 		if tracing and point.id=="chair": name = "空着的位置"
@@ -109,7 +110,7 @@ static func panel(v,lens) -> void:
 	var first: Rect2 = lens.walk_button()
 	var second: Rect2 = lens.link_button()
 	var verb := "对一对" if tracing else ("前往" if point.way else "走近")
-	if thread.landing(lens):verb="下阶捞灯"
+	if thread.landing(lens):verb="一起下网" if thread.net(lens) else "下阶捞灯"
 	action(v,first,"E",verb,first.has_point(pointer),HONEY)
 	if link or thread.links.has(active):
 		var caption := "放下" if tracing else ("再看看" if link else "顺着看")
