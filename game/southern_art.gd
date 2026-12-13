@@ -19,11 +19,11 @@ func stair_sign(at:Vector2,id:String)->void:
 func loft_field()->void:
 	var crossing:Vector2=g.Loft.ACROSS.get_center()
 	var parked:Vector2=g.Loft.PARKED.get_center()
-	for width in [-76,76]:
-		var shift:=Vector2(width,10)
+	for width in preload("res://measure_cart_art.gd").WHEELS:
+		var shift:=Vector2(width,24)
 		var marks:=PackedVector2Array([crossing+shift,Vector2(crossing.x,parked.y-15)+shift,Vector2(crossing.x-10,parked.y)+shift,parked+shift])
-		draw_polyline(marks,Color("#705e494e"),2.8,true)
-		draw_arc(parked+shift,5,0,TAU,12,Color("#947746"),1.7,true)
+		draw_polyline(marks,Color("#75452974"),2.8,true)
+		draw_arc(parked+shift,5,0,TAU,20,Color("#89572e"),1.7,true)
 	Waypost.draw(self,"down_front")
 	Waypost.draw(self,"down_back")
 
