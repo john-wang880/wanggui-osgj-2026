@@ -170,7 +170,7 @@ func covered() -> bool:
 			return true
 		"window_knock", "sill_net", "tea_counter", "shared_tea", "table_echo", "tofu_scale", "tofu_fry", "rice_wrap", "rice_parcel":
 			return true
-		"family_map", "travel_bundle", "door_wedge", "mill_rope_match", "paper_vat", "paper":
+		"family_map", "travel_bundle", "door_wedge", "hold_door", "mill_rope_match", "paper_vat", "paper":
 			return true
 		"net_mend", "shed_bench", "reed_hide", "paper_boat", "paper_current", "petal_press":
 			return true

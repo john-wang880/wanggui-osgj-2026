@@ -237,6 +237,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	return spot.p - Vector2(0,9.0/g.zoom_factor)
 
 func secondary_action(b: Dictionary) -> Array:
+	if b.id=="home" and g.threshold.available(g):return ["R","给爹扶门"]
 	if g.table_echo.beside(g,b.id):return ["L","敲给娘听"]
 	if g.testimony.Walk.ready(g,b.id):return ["空格","再看原话"]
 	match b.id:
@@ -521,6 +522,7 @@ func overlay()->void:
 		"quay_detail":quay_page()
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
+		"hold_door":g.threshold.draw(self,g)
 		"door_wedge":g.door_wedge.draw(self,g)
 		"duck_course":g.duck_course.draw(self,g)
 		"bowl_setting":g.bowl_setting.draw(self,g)

@@ -78,6 +78,7 @@ var chestnuts:=preload("res://caltrop_yoke.gd").new()
 var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
+var threshold:=preload("res://hold_door.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
 var float_sketchbook:=preload("res://float_sketchbook.gd").new()
 var rail_sieve:=preload("res://rail_sieve.gd").new()
@@ -284,14 +285,20 @@ func _ready()->void:
 # opaque title, for one frame. Starting immediately always takes precedence.
 func prepare_first_room()->void:
 	if DisplayServer.get_name()=="headless":return
-	await RenderingServer.frame_post_draw
-	if screen!="title" or closing:return
+	if screen=="title" and not closing:
+		RenderingServer.frame_post_draw.connect(warm_title,CONNECT_ONE_SHOT)
+
+func warm_title()->void:
+	if screen!="title" or closing or not is_inside_tree():return
 	hotspots=Map.objects(room,world)
 	zoom_factor=1.08;cam=camera_target()
 	warming_first_room=true
 	scene_view.sync();minimap.sync();renderer.queue_redraw()
-	await RenderingServer.frame_post_draw
+	RenderingServer.frame_post_draw.connect(finish_warming,CONNECT_ONE_SHOT)
+
+func finish_warming()->void:
 	warming_first_room=false
+	if closing or not is_inside_tree():return
 	scene_view.sync();minimap.sync();renderer.queue_redraw()
 
 func play_foley(stream:AudioStream)->void:
@@ -450,6 +457,7 @@ func _notification(what:int)->void:
 		if screen=="market_lock":market_lock.rest(self)
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
+		if screen=="hold_door":threshold.release();threshold.paused=true;persist()
 		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
@@ -804,6 +812,7 @@ func _process(dt:float)->void:
 	if screen=="mill_gangway":gangway.step(self,dt);renderer.queue_redraw()
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip":skipping.advance(self,dt)
+	if screen=="hold_door":threshold.tick(self,dt);renderer.queue_redraw()
 	if screen=="door_wedge":door_wedge.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_duet":duck_duet.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()
@@ -1086,6 +1095,7 @@ func door(id:String)->void:
 			if world.shortcut:enter("alley",Vector2(510,621),0)
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
+	if id=="home" and threshold.available(self):threshold.open(self);return
 	if id==repair_drawer.ID:repair_drawer.open(self);return
 	if id=="exit" and room=="home":door_wedge.open(self);return
 	if id=="chair" and bowl_setting.may_open(self):bowl_setting.open(self);return
@@ -1655,6 +1665,9 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="walk" and e is InputEventMouse and bowl_setting.world_input(self,e,renderer.make_input_local(e).position):
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="hold_door":
+		threshold.input(self,e)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="door_wedge":
 		if e is InputEventMouse:door_wedge.pointer(self,e,renderer.make_input_local(e).position)

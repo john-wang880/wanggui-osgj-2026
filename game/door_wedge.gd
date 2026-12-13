@@ -136,18 +136,21 @@ static func wood(v,p:Vector2,sc:float)->void:
 	v.draw_texture_rect(WEDGE,Rect2(box.position+Vector2(1.7,4)*sc,box.size),false,Color("#2d231878"))
 	v.draw_texture_rect(WEDGE,box,false)
 
+func leaf(v,edge:Vector2)->void:
+	var shadow:=PackedVector2Array([HINGE,edge,edge+Vector2(8,13),HINGE+Vector2(5,8)])
+	v.draw_colored_polygon(shadow,Color("#39271c68"))
+	var drawn:=Transform2D((edge-HINGE)/LENGTH,Vector2.DOWN,HINGE)
+	v.draw_set_transform_matrix(drawn)
+	v.draw_texture_rect(LEAF,Rect2(0,-HEIGHT,LENGTH,HEIGHT),false)
+	v.draw_set_transform(Vector2.ZERO)
+
 func draw(v,g)->void:
 	v.draw_texture_rect(FLOOR,Rect2(0,0,960,540),false)
 	var edge:=tip()
 	if angle>.003:
 		var ray:=PackedVector2Array([Vector2(HINGE.x+LENGTH,HINGE.y),edge,edge+Vector2(-92,159),Vector2(956,326)])
 		v.draw_polygon(ray,PackedColorArray([Color("#fff0b98c"),Color("#fff2bd65"),Color("#ffebaa00"),Color("#ffedb900")]))
-	var shadow:=PackedVector2Array([HINGE,edge,edge+Vector2(8,13),HINGE+Vector2(5,8)])
-	v.draw_colored_polygon(shadow,Color("#39271c68"))
-	var drawn:=Transform2D(Vector2.from_angle(angle),Vector2.DOWN,HINGE)
-	v.draw_set_transform_matrix(drawn)
-	v.draw_texture_rect(LEAF,Rect2(0,-HEIGHT,LENGTH,HEIGHT),false)
-	v.draw_set_transform(Vector2.ZERO)
+	leaf(v,edge)
 	for p:Vector2 in KEY_PLACES:
 		v.draw_arc(p+Vector2(6,2),9,.35,1.2,9,Color("#8a694cb0"),1.3,true)
 	wood(v,chip,1.)
