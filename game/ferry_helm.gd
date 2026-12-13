@@ -19,6 +19,7 @@ const UPPER:=[Vector2(0,0),Vector2(960,0),Vector2(960,85),Vector2(935,111),Vecto
 const LOWER:=[Vector2(0,379),Vector2(86,407),Vector2(234,431),Vector2(382,420),Vector2(424,395),Vector2(512,372),Vector2(528,348),Vector2(574,332),Vector2(614,343),Vector2(634,377),Vector2(694,395),Vector2(724,415),Vector2(850,416),Vector2(960,390),Vector2(960,451),Vector2(0,451)]
 const PIER:=Vector2(623,248)
 
+var line:=preload("res://ferry_line.gd").new()
 var pos:=START
 var heading:=0.0
 var speed:=0.0
@@ -37,6 +38,7 @@ var steering:=0.0
 var under_canopy:=false
 
 func open(g)->void:
+	line.cancel()
 	var draft:Dictionary=g.world.get("ferry_at_helm",{})
 	pos=draft.get("at",START);heading=clampf(float(draft.get("heading",0)),-1.22,1.22)
 	if not fits(pos,heading):pos=START;heading=0
@@ -53,6 +55,7 @@ func keep(g)->void:
 	g.persist()
 
 func rest(g)->void:
+	line.cancel()
 	held.clear();target=Vector2.INF;speed=0;steering=0;stopped=true;rest_words="";keep(g)
 
 func water(p:Vector2)->bool:
@@ -64,8 +67,8 @@ func fits(at:Vector2,angle:float)->bool:
 	var bow:=Vector2.from_angle(angle)
 	var beam:=bow.orthogonal()*6
 	for offset in [-31,0,36]:
-		var line:Vector2=at+bow*offset
-		if not water(line+beam) or not water(line-beam):return false
+		var cross:Vector2=at+bow*offset
+		if not water(cross+beam) or not water(cross-beam):return false
 	return true
 
 func frame()->Transform2D:
@@ -76,7 +79,9 @@ func frame()->Transform2D:
 func drift()->float:
 	return 7.0*sin((pos.x-94)/87.0)+2.5*cos(pos.x/39.0)
 
-func step(g,dt:float)->void:
+# Advance one hull, free of scene, audio and save side effects. The
+# preview runs this exact motion on a second hull with the same trim.
+func advance(dt:float)->bool:
 	var toward:=0.0
 	var drive:=0.0
 	if target.is_finite():
@@ -98,10 +103,14 @@ func step(g,dt:float)->void:
 	var surge:=Vector2.from_angle(heading)*speed
 	surge.y+=(drift()+trim*.65)*minf(absf(speed)/32,1.0)
 	var proposed:=pos+surge*dt
-	if fits(proposed,heading):
-		pos=proposed
-	else:
+	if not fits(proposed,heading):
 		heading=old_heading
+		return false
+	pos=proposed
+	return true
+
+func step(g,dt:float)->void:
+	if not advance(dt):
 		if absf(speed)>7:
 			skimmed=true;words="沈娘：船头擦到浅水了。倒半桨，再顺着深色的水走。";show_words=3.2
 			g.play_foley(DIP)
@@ -120,6 +129,7 @@ func tick(g,dt:float)->void:
 	while left>.00001:
 		var span:=minf(left,1.0/60)
 		step(g,span);left-=span
+	line.follow(self)
 
 func near_quay()->bool:return pos.distance_to(QUAY)<35
 
@@ -138,6 +148,9 @@ func take_line(g)->void:
 	else:finish(g,true)
 
 func key(g,k:Key,down:bool)->void:
+	if down and line.active:
+		line.cancel()
+		if k in [KEY_ESCAPE,KEY_Q]:return
 	if k in [KEY_ESCAPE,KEY_Q] and down:
 		if stopped:stopped=false
 		else:rest(g)
@@ -161,6 +174,7 @@ func key(g,k:Key,down:bool)->void:
 		target=Vector2.INF;held.clear();words="我把桨放平，船还载着我们往前悠悠滑了一段。";show_words=2.3
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if line.pointer(self,e,p):return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT or not e.pressed:return
 	if REST.has_point(p):key(g,KEY_ESCAPE,true);return
 	if stopped:
@@ -173,6 +187,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		else:key(g,KEY_R,true)
 		return
 	if p.y>=WATER_HEIGHT:return
+	line.begin(self,p)
+
+func aim(p:Vector2)->void:
 	var at:Vector2=frame().affine_inverse()*p
 	if at.distance_to(QUAY)<40:at=QUAY
 	if not water(at):
@@ -184,6 +201,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	target=at;held.clear();show_words=0
 
 func caption()->String:
+	if line.active:return line.caption()
 	if stopped:return rest_words if not rest_words.is_empty() else "桨搭在船沿上，一家人陪你歇一会儿。"
 	if show_words>0:return words
 	if near_quay():return "沈娘：到红灯底下了。收了桨，船稳了就去船头接缆。"
@@ -191,10 +209,6 @@ func caption()->String:
 	if pos.x<442:return "爹：过了苇尖，往回收一点舵。看，那边露着两座石脚。"
 	if pos.x<682:return "程素把豆子拢到身旁。他伸手指着残桥外边那道亮水。"
 	return "豆子：那盏红灯！阿澄姐，那边就是西渡。"
-
-func button(v,box:Rect2,text:String,light:=false)->void:
-	v.draw_rect(box,Color("#eccea1") if light else Color("#304339ed"))
-	v.center(box.get_center()+Vector2(0,6),text,16,Color("#344337") if light else v.CREAM)
 
 func draw_wake(v)->void:
 	if wake.size()<2 or absf(speed)<2:return
@@ -211,7 +225,11 @@ func draw(v,g)->void:
 	v.draw_set_transform_matrix(cam)
 	v.draw_texture_rect(BEND,Rect2(0,0,960,WATER_HEIGHT),false)
 	draw_wake(v)
-	if target.is_finite():
+	v.draw_set_transform(Vector2.ZERO)
+	line.margins(v)
+	v.draw_set_transform_matrix(cam)
+	if line.active:line.paint(v)
+	elif target.is_finite():
 		var ring:=PackedVector2Array()
 		for i in 27:
 			var a:=i*TAU/26
@@ -232,16 +250,4 @@ func draw(v,g)->void:
 		lapping.append(Vector2(lerpf(-32,29,t),2.0+sin(PI*t)*2.2+.55*sin(clock*2.4+i*.63)))
 	v.draw_polyline(lapping,Color(.94,.93,.77,.38),.8,true)
 	v.draw_set_transform(Vector2.ZERO)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,330,67),false)
-	v.label_text(Vector2(28,43),"归船 · "+("纸坊水口" if pos.x<327 else ("残桥水湾" if pos.x<710 else "西渡灯下")),23,v.CREAM,true)
-	button(v,REST,"歇桨  Esc" if not stopped else "接着划  Esc")
-	if stopped:
-		v.draw_rect(Rect2(287,166,385,162),Color("#30453cf4"))
-		v.center(Vector2(480,207),"把船稳在水上",24,v.CREAM)
-		v.center(Vector2(480,239),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "下回掌舵，还从这段河湾出发。",15,v.DIM)
-		button(v,SAVE,"回标题  T");button(v,SHEN,"交给沈娘  G")
-	v.rect(0,WATER_HEIGHT,960,89,Color("#2c4038"))
-	v.label_text(Vector2(27,482),caption(),17,v.CREAM)
-	v.label_text(Vector2(28,515),"点前方水面行船　·　↑ ↓ 掌舵　 → 摇桨　 ← 倒桨",15,v.DIM)
-	var label:="继续掌舵  E" if stopped else ("去船头接缆  E" if near_quay() and absf(speed)<=17 else "收桨滑行  R")
-	button(v,HAND,label,true)
+	line.hud(v,self)
