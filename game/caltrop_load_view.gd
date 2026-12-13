@@ -31,6 +31,9 @@ func sync(game,fruit:bool)->void:
 	sway=g.chestnuts.swing*.55 if on_shoulder else 0.0
 	if on_shoulder:position.y+=bob
 	var stand: bool = not on_shoulder and g.room == "home" and bag.at == Yoke.START
+	if stand:
+		# On the short indoor rack only the heavier basket reaches the floor.
+		angle = clampf(g.chestnuts.imbalance(bag) * .73, -.135, .135)
 	if stand != on_stand:
 		on_stand = stand
 		queue_redraw()
@@ -47,9 +50,13 @@ func _draw()->void:
 	var h:=(-66.0 if on_shoulder else -29.0)*factor
 	if not on_shoulder:
 		if on_stand:
-			h = -42.0 * factor
+			h = -48.0 * factor
 			draw_texture_rect(Yoke.SHADOW, Rect2(-26, -5, 52, 13), false)
-			draw_texture_rect(preload("res://assets/yoke_stand.webp"), Rect2(-10, h - 5, 20, 54), false)
+			draw_texture_rect(preload("res://assets/yoke_stand.webp"), Rect2(-10, h - 5, 20, 61), false)
 		for side in [-1,1]:
-			draw_texture_rect(Yoke.SHADOW, Rect2(53 * factor * side - 25, -3, 50, 14), false)
+			var x := 53.0 * factor * cos(angle) * float(side)
+			var contact := clampf(.50 + sin(angle) * float(side) * 4.0, .05, 1.0) if on_stand else 1.0
+			draw_texture_rect(Yoke.SHADOW, Rect2(x - 27, -4, 54, 15), false, Color(1,1,1,.52 + contact * .48))
+			if on_stand:
+				draw_texture_rect(Yoke.SHADOW, Rect2(x - 20, -2, 40, 10), false, Color(1,1,1,contact))
 	Yoke.rig(self,Vector2(0,h),factor,angle,sway,bag)

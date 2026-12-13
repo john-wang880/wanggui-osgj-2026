@@ -174,15 +174,28 @@ static func bamboo(v,a:Vector2,mid:Vector2,b:Vector2,width:float)->void:
 		var p:=line[i]
 		v.draw_line(p-Vector2(0,width*.39),p+Vector2(-1,width*.43),Color("#916b37"),maxf(.85,width*.18),true)
 
+static func binding(v, center:Vector2, angle:float, ratio:float)->void:
+	v.draw_set_transform(center, angle, Vector2.ONE * ratio)
+	var tail:=PackedVector2Array([Vector2(-1,0),Vector2(3,0),Vector2(6,7),Vector2(4,6),Vector2(3,8)])
+	v.draw_colored_polygon(tail,Color("#932e1f"))
+	v.draw_line(Vector2(1,1),Vector2(4,6),Color("#ed8a41"),.8,true)
+	for i in [-2,0,2]:
+		v.draw_line(Vector2(i-.6,-2),Vector2(i+.6,2),Color("#842e1a"),2.25,true)
+		v.draw_line(Vector2(i-.6,-2),Vector2(i+.1,.5),Color("#ed6931"),1.6,true)
+	v.draw_set_transform(Vector2.ZERO)
+
 static func rig(v,at:Vector2,scale_:float,angle:float,sway:float,bag:Dictionary)->void:
 	var direction:=Vector2(cos(angle),sin(angle))
 	var tips:=[at-direction*53*scale_+Vector2(0,3)*scale_,at+direction*53*scale_+Vector2(0,3)*scale_]
 	bamboo(v,tips[0]-direction*4*scale_,at-Vector2(0,8)*scale_,tips[1]+direction*4*scale_,3.8*scale_)
+	binding(v,at-Vector2(0,2.5)*scale_,angle,scale_)
 	for i in 2:
 		var tip:Vector2=tips[i]
 		var base:=tip+Vector2(sin(sway)*26,cos(sway)*28)*scale_
 		for sign_ in [-1,1]:
 			v.draw_line(tip,base+Vector2(14*sign_,-2)*scale_,Color("#6b5137"),maxf(1,1.6*scale_),true)
+		v.draw_line(tip-Vector2(0,2)*scale_,tip+Vector2(0,2)*scale_,Color("#58341e"),2.7*scale_,true)
+		v.draw_line(tip-Vector2(.5,2)*scale_,tip+Vector2(.5,1)*scale_,Color("#dda853"),1.1*scale_,true)
 		basket(v,base+Vector2(0,4)*scale_,37*scale_,bag.left if i==0 else bag.right)
 
 func draw(v,g)->void:
@@ -196,6 +209,7 @@ func draw(v,g)->void:
 	var end:=Vector2(726,115+sin(tilt)*181)
 	var mid:=Vector2(480,82)
 	bamboo(v,start,mid,end,13)
+	binding(v,start.lerp(mid,.5).lerp(mid.lerp(end,.5),.5),tilt * .73,3.5)
 	for i in 2:
 		var p:Vector2=points[i]
 		v.draw_texture_rect(SHADOW,Rect2(p.x-154,386,308,30),false)
