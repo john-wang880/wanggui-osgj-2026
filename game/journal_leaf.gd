@@ -233,7 +233,6 @@ func record(v,g) -> void:
 	var n := 20
 	while n>15 and v.page_rows(words,964,n*2).size()>4: n-=1
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
-	if wind.entry(g):wind.draw(v,g)
 	if echo.entry(g):echo.draw(v)
 	if music.entry(g):music.draw(v,g,hover)
 	var person: String = g.Conversation.fold_recipient(id)

@@ -3,6 +3,7 @@ extends RefCounted
 const WIND:=preload("res://assets/willow_wind.wav")
 const HEAR:=Rect2(334,319,147,40)
 const LENGTH:=3.
+var ink:Node2D
 var age:=-1.
 var trace:=PackedVector3Array()
 
@@ -14,6 +15,14 @@ func toggle(g)->void:
 		stop(g)
 		return
 	if not entry(g):return
+	# The book, its type and the pressed leaf don't move. Let the small
+	# flight keep its own canvas and reuse it when listening again.
+	if not is_instance_valid(ink):
+		ink=Node2D.new()
+		ink.draw.connect(draw.bind(ink,g))
+		g.renderer.add_child(ink)
+	ink.show()
+	ink.queue_redraw()
 	trace=g.kite.memory.saved_path(g)
 	age=0.
 	g.play_foley(WIND)
@@ -22,6 +31,7 @@ func toggle(g)->void:
 func stop(g)->void:
 	if age<0.:return
 	if g.sound.stream==WIND:g.sound.stop()
+	ink.hide()
 	age=-1.
 	trace=PackedVector3Array()
 	g.renderer.queue_redraw()
@@ -33,7 +43,7 @@ func tick(g,dt:float)->void:
 	# The notebook is otherwise still. Re-ink just 24 frames per second.
 	var frame:=floori(age*24.)
 	age+=dt
-	if floori(age*24.)!=frame:g.renderer.queue_redraw()
+	if floori(age*24.)!=frame:ink.queue_redraw()
 
 func point(sample:Vector3)->Vector2:
 	var dx:=clampf((sample.x-trace[-1].x)*.94,-279.,5.)
