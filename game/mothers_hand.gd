@@ -8,6 +8,7 @@ const BUTTON:=Rect2(793,406,149,33)
 const GAP:=35.0
 const SPEED:=137.0
 var side:=1.0
+var path:Array[Vector2]=[]
 var links:=preload("res://walkable_links.gd").new()
 var people:=PackedVector2Array()
 var home_route:=preload("res://walking_route.gd").new()
@@ -29,6 +30,7 @@ func within_reach(g)->bool:
 	return joined(g) or g.hero.distance_to(g.local_spots.mother.p)<80
 
 func configure(g)->void:
+	path.clear()
 	links.configure(g);people.clear()
 	for guest in g.Map.objects(g.room,g.world):
 		if guest.person and guest.id!="mother":people.append(guest.p)
@@ -71,9 +73,17 @@ func take(g)->void:
 func step(g,dt:float)->void:
 	var trip=g.mother_walk
 	var target:Vector2=g.hero+Vector2(side*GAP,4)
-	# Tuck in behind the player at a wall or a narrow bend.
+	# Retain the last bend until she can see the child's path again.
+	# Following a straight chord here can strand her behind the quay rail.
+	if links.clear(g,trip.foot,g.hero,people):
+		path.clear()
+	elif not path.is_empty():
+		while path.size()>1 and links.clear(g,trip.foot,path[1],people):path.pop_front()
+	if path.is_empty() or path.back().distance_squared_to(g.hero)>1.:
+		if path.size()>=2 and links.clear(g,path[-2],g.hero,people):path.pop_back()
+		if path.size()<48:path.append(g.hero)
 	if not links.clear(g,trip.foot,target,people):
-		target=trip.foot.move_toward(g.hero,maxf(0,trip.foot.distance_to(g.hero)-GAP))
+		target=path[0] if path.size()>1 else trip.foot.move_toward(g.hero,maxf(0,trip.foot.distance_to(g.hero)-GAP))
 	var next:Vector2=trip.foot.move_toward(target,dt*(SPEED+50))
 	if links.clear(g,trip.foot,next,people):
 		trip.move_foot(g,next)
@@ -81,7 +91,10 @@ func step(g,dt:float)->void:
 		trip.mode="waiting";trip.moving=false;g.persist()
 		g.alert("过不去，娘在这边等我。",2);return
 	if g.room!="street":return
-	if g.hero.distance_to(trip.STREET[-1])<52 and trip.foot.distance_to(trip.STREET[-1])<65:
+	# The same stones also lead through to the market. Only a deliberate
+	# visit to the low steps should interrupt a walk to another bank.
+	var through:bool=g.scene_walk.destination.is_finite() and g.scene_walk.destination.distance_to(trip.STREET[-1])>88.
+	if not through and g.hero.distance_to(trip.STREET[-1])<52 and trip.foot.distance_to(trip.STREET[-1])<65:
 		trip.mode="watch";trip.leg=trip.STREET.size();trip.facing=2;trip.moving=false;g.fact("hand_to_ferry");g.persist()
 		g.alert("娘松开手，指着河上的菜船。",2.8)
 	elif not g.notes.has("hand_bridge") and g.hero.distance_to(BRIDGE)<65 and trip.foot.distance_to(BRIDGE)<83:
