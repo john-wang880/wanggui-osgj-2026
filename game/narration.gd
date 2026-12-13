@@ -20,8 +20,11 @@ static func cord(g) -> bool:
 	return g.screen=="talk" and g.speaker=="阿澄" and g.source in ["lamp","lamp_detail"] \
 		and g.last_action=="fiber" and g.notes.has("fiber") and g.fit.carried(g.world)
 
+static func can_ask(g) -> bool:
+	return g.room=="street" and not g.notes.has("fiber_witness") and g.local_spots.has("boatwoman")
+
 static func can_pass(g) -> bool:
-	if g.room!="street" or g.notes.has("fiber_witness") or not g.local_spots.has("boatwoman"):return false
+	if not can_ask(g):return false
 	return g.hero.distance_squared_to(g.local_spots.boatwoman.p)<g.REACH_SQUARED
 
 static func follow(g,k: Key) -> bool:
@@ -32,6 +35,12 @@ static func follow(g,k: Key) -> bool:
 		if k==KEY_L:
 			g.lines.clear()
 			g.Story.run(g,"dent")
+			return true
+		if k==KEY_O and can_ask(g) and not can_pass(g):
+			g.lines.clear();g.after=""
+			g.use_carried(Lantern.ITEM)
+			g.alert("",0.)
+			g.greeting.reply.choose(g,"strand")
 			return true
 		if k==KEY_R and can_pass(g):
 			g.source="boatwoman"
@@ -57,7 +66,7 @@ static func key_at(g, at: Vector2) -> Key:
 	if Lantern.RETURN.has_point(at) and Lantern.offer(g):return KEY_O
 	if cord(g):
 		if LIGHT.has_point(at):return KEY_L
-		if VISIT.has_point(at) and can_pass(g):return KEY_R
+		if VISIT.has_point(at) and can_ask(g):return KEY_R if can_pass(g) else KEY_O
 		return KEY_E
 	if paper(g):
 		if LIGHT.has_point(at): return KEY_L
@@ -116,6 +125,7 @@ static func paint(v,g) -> void:
 	elif cord(g):
 		Ink.action(v,LIGHT,"L","翻看灯底",false,Ink.GREEN)
 		if can_pass(g):Ink.action(v,VISIT,"R","递给沈娘摸",false,Ink.HONEY)
+		elif can_ask(g):Ink.action(v,VISIT,"O","带去请沈娘辨认",false,Ink.HONEY)
 	elif paper(g):
 		if g.local_spots.has("home_window"): Ink.action(v,LIGHT,"L","去窗前照照",false,Ink.GREEN)
 		if g.stub.corner.can_visit(g): Ink.action(v,VISIT,"O","带去找沈娘",false,Ink.HONEY)
