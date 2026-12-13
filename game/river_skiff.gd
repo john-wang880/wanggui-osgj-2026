@@ -200,7 +200,11 @@ func press(g,k:Key,down:bool)->void:
 		return
 	if k not in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:return
 	if not down:held.erase(k);return
-	course.clear();aim=Vector2.INF;held[k]=true;words=""
+	# Trimming changes speed. Steering by hand takes over the route.
+	if not sail.raised or k in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+		course.clear()
+		aim=Vector2.INF
+	held[k]=true;words=""
 	if sail.raised:anchored=false
 	if k in [KEY_A,KEY_LEFT]:bearing-=.14
 	elif k in [KEY_D,KEY_RIGHT]:bearing+=.14
@@ -259,11 +263,12 @@ func update(g,dt:float)->void:
 				var target_angle:=pos.direction_to(aim).angle()+PI/2
 				bearing=rotate_toward(bearing,target_angle,step*2.8)
 				if absf(angle_difference(bearing,target_angle))<.5:power=clampf(distance*1.55,18,64)
-		elif sail.raised:
+		elif not sail.raised:
+			if held.has(KEY_W) or held.has(KEY_UP):power=64
+			elif held.has(KEY_S) or held.has(KEY_DOWN):power=-43
+		if sail.raised:
 			var ease:=float(held.has(KEY_S) or held.has(KEY_DOWN))-float(held.has(KEY_W) or held.has(KEY_UP))
 			sail.sheet=clampf(sail.sheet+ease*step*32,sail.MIN_TRIM,sail.MAX_TRIM)
-		elif held.has(KEY_W) or held.has(KEY_UP):power=64
-		elif held.has(KEY_S) or held.has(KEY_DOWN):power=-43
 		if sail.raised and not anchored:sail.drive(self,step)
 		elif not sail.raised and oar_time<=0 and power!=0:stroke(g,power)
 		if not anchored:

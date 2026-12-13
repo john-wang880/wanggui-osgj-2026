@@ -196,7 +196,7 @@ func draw(v,g,b,line:String,help:String) -> void:
 	Ink.action(v,stop,"R","稳船",stop.has_point(pointer),v.CREAM)
 	if owned:
 		Ink.action(v,b.sail.TOGGLE,"F","收帆" if b.sail.raised else "升靛帆",b.sail.TOGGLE.has_point(pointer),v.CREAM)
-		if not b.deck.close and b.sail.raised: b.sail.trim_line(v)
+		if not b.deck.close and b.sail.raised: b.sail.trim_line(v,b)
 	var land: String = "靠岸"
 	if reach: land="回三岔水" if b.inside_reach else "循纸入汊"
 	elif pier>=0: land=TIE[pier]

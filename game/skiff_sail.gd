@@ -32,9 +32,12 @@ func wind(p:Vector2)->Vector2:
 func from_bow(skiff)->float:
 	return rad_to_deg(acos(clampf(Vector2.UP.rotated(skiff.bearing).dot(-wind(skiff.pos)),-1,1)))
 
+func sweet_spot(incidence:float)->float:
+	return lerpf(MIN_TRIM,MAX_TRIM,clampf((incidence-32)/148,0,1))
+
 func fullness(skiff)->float:
 	var incidence:=from_bow(skiff)
-	var ideal:=lerpf(MIN_TRIM,MAX_TRIM,clampf((incidence-32)/148,0,1))
+	var ideal:=sweet_spot(incidence)
 	var sheet_effect:=1.0-smoothstep(5,51,absf(sheet-ideal))
 	return smoothstep(26,63,incidence)*sheet_effect
 
@@ -118,13 +121,36 @@ func rig(v,g,skiff)->void:
 		var mark:=cloth_point(head,edge,Vector2(.55,.50),power,wet_time)
 		v.draw_polyline(PackedVector2Array([mark-Vector2(5,3),mark-Vector2(2,1),mark+Vector2(0,3),mark+Vector2(3,-1),mark+Vector2(5,-2)]),Color("#f1e5bf"),1.7,true)
 
-func trim_line(v)->void:
+func trim_line(v,skiff)->void:
 	var a:=SHEET.position+Vector2(13,18)
 	var b:=Vector2(SHEET.end.x-13,a.y)
-	v.label_text(Vector2(a.x-36,a.y+5),"收",14,v.DIM)
-	v.label_text(Vector2(b.x+10,a.y+5),"放",14,v.DIM)
-	v.draw_line(a,b,Color("#af9878"),3,true)
-	for i in 6:
-		var p:=a.lerp(b,i/5.0);v.draw_line(p+Vector2(0,3),p+Vector2(0,6),Color("#889387"),1)
+	var gold:=Color("#ffdc91")
+	var jade:=Color("#9cebcf")
+	var windward:=from_bow(skiff)
+	var center:=sweet_spot(windward)
+	var filled:=fullness(skiff)>.86
+	v.label_text(Vector2(a.x-34,a.y+5),"收",15,jade if windward>=32. and sheet>center+5. else v.DIM)
+	v.label_text(Vector2(b.x+16,a.y+5),"放",15,jade if windward>=32. and sheet<center-5. else v.DIM)
+	v.draw_line(a,b,Color("#8b633c"),4.,true)
+	v.draw_line(a-Vector2(0,1),b-Vector2(0,1),Color("#d1bb8c"),1.,true)
+	for i in 22:
+		var rib:=a.lerp(b,(i+.5)/22.)
+		v.draw_line(rib+Vector2(-1.9,2),rib+Vector2(1.9,-2),Color("#f1d79e99"),1.,true)
+	# The white bird follows the trim used by the sail simulation.
+	# Heading straight into the wind, turning is the only way to fill it.
+	if windward>=32.:
+		var marker:=a.lerp(b,inverse_lerp(MIN_TRIM,MAX_TRIM,center))
+		var tint:=gold if filled else jade
+		var low:=maxf(a.x,marker.x-16.)
+		var high:=minf(b.x,marker.x+16.)
+		v.draw_line(Vector2(low,a.y),Vector2(high,a.y),tint,3.,true)
+		var tip:=marker-Vector2(0,10)
+		for sign_ in [-1.,1.]:
+			var wing:=Vector2(sign_,0)
+			var middle:=tip+wing*6.-Vector2(0,4)
+			v.draw_polyline(PackedVector2Array([tip,middle,tip+wing*13.-Vector2(0,5)]),tint,1.9,true)
 	var knot:=a.lerp(b,inverse_lerp(MIN_TRIM,MAX_TRIM,sheet))
-	v.draw_circle(knot,7,Color("#34474c"));v.draw_arc(knot,6,0,TAU,18,Color("#ddd1a1"),2,true)
+	if filled:preload("res://room_light.gd").wash(v,knot,Vector2(21,18),0.,Color(gold,.38))
+	v.draw_circle(knot,8,Color("#132e2b"),true,-1,true)
+	v.draw_arc(knot,7,0,TAU,28,gold if filled else Color("#e8d6ac"),2.,true)
+	if filled:v.draw_circle(knot,3.,gold,true,-1,true)

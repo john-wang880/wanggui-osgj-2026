@@ -69,8 +69,11 @@ func pointer(g,skiff,e:InputEventMouse,p:Vector2)->bool:
 				grip=side;break
 	if grip==0:return false
 	start=p;axis=Vector2.DOWN.rotated(skiff.bearing)
-	skiff.course.clear();skiff.aim=Vector2.INF;skiff.held.clear();skiff.words=""
+	skiff.held.clear();skiff.words=""
 	if grip==2:skiff.anchored=false
+	else:
+		skiff.course.clear()
+		skiff.aim=Vector2.INF
 	return true
 
 func draw_oars(v,skiff,frame:Transform2D)->void:
