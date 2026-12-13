@@ -66,13 +66,13 @@ static func anchor(g, who: Dictionary) -> Vector2:
 static func baseline(lines: int) -> float:
 	return BASELINE + (10. if lines == 1 else 0.)
 
-static func phrase_boxes(v, card: Rect2, line: String, phrase: String) -> Array[Rect2]:
+static func phrase_boxes(v, card: Rect2, line: String, phrase: String, layout_phrase:="") -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	if not card.has_area() or phrase.is_empty() or not line.contains(phrase): return result
 	var first := line.find(phrase)
 	var finish := first + phrase.length()
 	var start := 0
-	var rows := spoken_rows(v, line, phrase)
+	var rows := spoken_rows(v,line,phrase if layout_phrase.is_empty() else layout_phrase)
 	var base := card.position + Vector2(FACE + INSET, baseline(rows.size()))
 	for row in rows:
 		var end := start + row.length()
@@ -98,6 +98,11 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	var offer: String = g.present_label(g.source)
 	# Keep the sketch and continue targets under the same fingers when
 	# the next line also lets us go and wedge the door.
+	if g.journal_leaf.link.spoken(g):
+		for item in [[KEY_F,"F",g.landing.TRIPS[g.landing.trip][1],102],[KEY_R,"R","对照",74],[KEY_E,"E","听完",74],[KEY_ESCAPE,"Esc","收起",78]]:
+			result.append({"code":item[0],"key":item[1],"label":item[2],"box":Rect2(start,Vector2(item[3],34))})
+			start.x+=item[3]
+		return result
 	if phrase in g.door_wedge.REQUESTS and g.wayslip.Match.invitation(g):
 		result.append({"code":KEY_P,"key":"P","label":"请娘画路","box":Rect2(start,Vector2(104,34))})
 		start.x += 104
@@ -161,6 +166,9 @@ static func key_at(v, g, card: Rect2, at: Vector2, fallback: Key = KEY_E) -> Key
 	if g.again.available(g) and g.again.area(card).has_point(at):return KEY_TAB
 	for r in phrase_boxes(v, card, g.lines[0], clue(g)):
 		if r.has_point(at): return KEY_F
+	if g.journal_leaf.link.spoken(g):
+		for r in phrase_boxes(v,card,g.lines[0],g.journal_leaf.link.POST,clue(g)):
+			if r.has_point(at):return KEY_R
 	for action in buttons(v, g, card):
 		if action.box.has_point(at): return action.code
 	return fallback
@@ -251,6 +259,9 @@ static func paint(v, g, card: Rect2) -> void:
 	for r in phrase_boxes(v, card, line, phrase):
 		v.draw_line(Vector2(r.position.x, r.end.y - 2), r.end - Vector2(1, 3), CINNABAR, 1.8, true)
 		v.draw_circle(r.end - Vector2(1,3), 2.2, CINNABAR, true, -1, true)
+	if g.journal_leaf.link.spoken(g):
+		for r in phrase_boxes(v,card,line,g.journal_leaf.link.POST,phrase):
+			v.Hud.underline(v,Vector2(r.position.x,r.end.y-2),r.size.x)
 	for action in buttons(v,g,card):choice(v,g,action)
 	if g.testimony.speech(g):
 		var badge: Rect2 = g.testimony.badge(card)

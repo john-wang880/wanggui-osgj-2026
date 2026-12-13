@@ -1059,6 +1059,9 @@ func dialogue_key(k: Key) -> void:
 	if k==KEY_B and testimony.speech(self):testimony.open(self,"talk");return
 	if k==KEY_ESCAPE:
 		lines.clear();after="";screen="walk";return
+	if k==KEY_R and journal_leaf.link.spoken(self):
+		journal_leaf.link.compare(self)
+		return
 	if k==KEY_R and present_to(source):return
 	if k in [KEY_E,KEY_ENTER,KEY_SPACE]:advance()
 

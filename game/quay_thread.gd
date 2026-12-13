@@ -1,5 +1,6 @@
 extends RefCounted
 
+const POST:="那根桩"
 const NOTE:="two_empty_places"
 const VISIT:=Rect2(105,365,272,44)
 const KNOT:=Rect2(448,249,49,48)
@@ -12,6 +13,22 @@ const INK:=Color("#293a35")
 var first:=-1
 var drag:=-1
 var tip:=Vector2.ZERO
+
+func spoken(g)->bool:
+	if g.screen!="talk" or g.source!="boatwoman" or g.landing.trip not in ["eddy","caught"]:return false
+	if g.notes.has(NOTE) or not g.notes.has("mooring") or not g.notes.has("departure"):return false
+	return not g.landing.phrase(g).is_empty() and POST in g.lines[0]
+
+func compare(g)->void:
+	g.lines.clear()
+	g.landing.trip=""
+	g.after=""
+	g.again.person=""
+	g.screen="walk"
+	g.open_book()
+	g.note_scroll=g.notes.size()-1-g.notes.find("mooring")
+	g.pair_index=0
+	g.play_foley(preload("res://assets/paper_rustle.wav"))
 
 func facing(g)->bool:
 	if g.screen!="journal" or g.journal_page!=0 or g.pair_index>=0 or g.reading_hint:return false
