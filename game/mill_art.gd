@@ -42,12 +42,12 @@ func mill_field()->void:
 	var raised:bool=not w.get("span",true) or w.get("clipped",false)
 	if raised:
 		board_between(Vector2(984,666),Vector2(1009,624),24)
-		draw_arc(Vector2(981,685),7,-PI,PI,18,GOLD if w.get("clipped",false) else IRON,3,true)
 	else:
 		board_between(Vector2(965,678),Vector2(1018,672),26)
 		timber(Vector2(1090,674),Vector2(1142,674),9)
 	for id in g.Mill.Planks.BOARDS:
 		g.Mill.Planks.draw(self,g.Mill.Planks.rest(w,id))
+	g.scene_walk.clasp.hardware(self,w)
 	var top:=Vector2(1171,560);var low:=Vector2(1208,627)
 	timber(Vector2(1171,649),top,6);timber(top,top+Vector2(14,0),4)
 	timber(Vector2(1208,650),low,6)

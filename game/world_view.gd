@@ -245,7 +245,7 @@ func sync_room() -> void:
 		state+=int(g.world.get("basket_aside",false))<<8 | int(g.world.get("stool_at","")=="marks")<<9 | int(g.world.get("stool_at","")=="far")<<10 | int(g.world.get("cat_home",false))<<11 | int(g.world.get("bell",false))<<12
 	if scene_room=="mill":
 		room_light.set_landing(g.world.get("lamp_seat","bag") if g.world.lit else "bag")
-		state+=int(g.screen=="crossing")<<15
+		state+=int(g.screen=="crossing")<<15 | int(g.scene_walk.clasp.pulling)<<16
 		state+=int(g.world.get("frame_dry",false))<<8 | int(g.world.get("span",true))<<9 | int(g.world.get("slope",true))<<10 | int(g.world.get("clipped",false))<<11 | int(g.world.get("crew",false))<<12 | int(g.world.get("lamp_seat","bag")=="high")<<13 | int(g.world.get("lamp_seat","bag")=="low")<<14
 	if g.screen=="crossing":
 		for actor in crowd.get_children():

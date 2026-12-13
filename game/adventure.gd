@@ -1511,7 +1511,7 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
-	if scene_walk.plank.control(self,e):
+	if scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return

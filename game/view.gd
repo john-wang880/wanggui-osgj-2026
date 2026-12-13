@@ -218,6 +218,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	if g.room=="mill":
 		if spot.id==g.vat.ID:return g.vat.PROP.get_center()
 		if spot.id=="sheet":return g.light_sheet.STACK.get_center()
+		if spot.id=="clasp" and g.scene_walk.clasp.raised(g.world):return g.scene_walk.clasp.centre(g.world)
 		if spot.id in g.Mill.Planks.BOARDS:return g.Mill.Planks.centre(g.Mill.Planks.rest(g.world,spot.id))
 	if spot.id=="gauge":return Vector2(1057,653)
 	if spot.id=="tea_paper":return Vector2(326,335)
@@ -679,7 +680,7 @@ func _draw()->void:
 		passing_words()
 		return
 	elif g.screen=="walk":
-		if g.scene_walk.lamp_trip.lifted or g.scene_walk.plank.held!="":
+		if g.scene_walk.lamp_trip.lifted or g.scene_walk.plank.held!="" or g.scene_walk.clasp.pulling:
 			g.scene_walk.draw(self,g)
 			return
 		if g.bowl_setting.dragging_bowl():

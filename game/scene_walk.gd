@@ -3,6 +3,7 @@ extends RefCounted
 const Front := preload("res://tea_front.gd")
 const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
+var clasp := preload("res://clasp_pull.gd").new()
 var plank := preload("res://plank_lift.gd").new()
 var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
@@ -34,6 +35,7 @@ var next:=0
 
 func stop()->void:
 	folded_visit = ""
+	clasp.cancel()
 	plank.cancel()
 	lamp_trip.reset()
 	to_secret = false
@@ -128,6 +130,7 @@ func target_at(g,place:Vector2)->String:
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
 	if g.room=="mill":
+		if clasp.hit(g.world,place):return "clasp"
 		var timber:String=g.Mill.Planks.hit(g.world,place)
 		if timber!="":return timber
 		if g.vat.PROP.has_point(place):return g.vat.ID
@@ -234,6 +237,9 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
+	if g.room=="mill" and spot_id=="clasp":
+		clasp.take(g)
+		return
 	if g.room=="mill" and spot_id in plank.Boards.BOARDS:
 		plank.take(g,spot_id,place)
 		return
@@ -297,6 +303,7 @@ func turn_towards(g, gap: Vector2) -> void:
 		g.facing = (2 if gap.x > 0 else 1) if absf(gap.x) > absf(gap.y) else (0 if gap.y > 0 else 3)
 
 func act_if_close(g)->bool:
+	if clasp.walking:return clasp.arrive(g)
 	if lamp_trip.leg != lamp_trip.Leg.NONE: return lamp_trip.arrive(g,self)
 	if spot_id=="" or not g.local_spots.has(spot_id):return false
 	var foot:Vector2=g.local_spots[spot_id].p
@@ -417,6 +424,9 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if g.room=="mill" and plank.held=="":
+		clasp.draw(view,g)
+		if clasp.pulling:return
 	if plank.held!="":
 		plank.draw(view,g)
 		return
@@ -431,6 +441,7 @@ func draw(view,g)->void:
 		if b.person:anchor.y-=88
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id=="clasp" and clasp.can_pull(g):words="把环拖向阿渡"
 		if hover_id in plank.Boards.BOARDS:words+=" · 可拖动"
 		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":
 			words = "端碗　·　可拖到筷子旁"
