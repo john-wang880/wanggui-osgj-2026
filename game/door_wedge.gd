@@ -2,10 +2,19 @@ extends RefCounted
 
 const REQUEST := "门别掩紧"
 
+const AFTER_BOWL := "门给他留条缝吧"
+const REQUESTS := [REQUEST, AFTER_BOWL]
+
+# Use the spoken phrase itself for both the underline and the action.
+static func phrase(g)->String:
+	if g.screen!="talk" or g.room!="home" or g.source!="mother" or g.speaker!="阿芸":return ""
+	if g.lines.is_empty() or not g.local_spots.has("exit") or g.world.get("father_home",false) or g.world.get("door_wedge_gap",0.)>0.:return ""
+	for line in REQUESTS:
+		if str(g.lines[0]).begins_with(line):return line
+	return ""
+
 static func invited(g)->bool:
-	return g.screen=="talk" and g.room=="home" and g.source=="mother" and g.speaker=="阿芸" \
-		and not g.lines.is_empty() and str(g.lines[0]).begins_with(REQUEST) and g.local_spots.has("exit") \
-		and not g.world.get("father_home",false) and g.world.get("door_wedge_gap",0.)<=0.
+	return not phrase(g).is_empty()
 
 static func follow(g)->void:
 	g.lines.clear();g.after="";g.screen="walk"

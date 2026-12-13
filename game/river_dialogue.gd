@@ -47,7 +47,8 @@ static func clue(g) -> String:
 	var quay:String=g.lamp_bench.next_place(g)
 	if quay!="":return quay
 	if g.Map.Sill.next_stop(g):return g.Map.Sill.SEEK
-	if g.door_wedge.invited(g):return g.door_wedge.REQUEST
+	var door:String=g.door_wedge.phrase(g)
+	if door!="":return door
 	if g.window_knock.original(g): return g.window_knock.PHRASE
 	return g.stub.phrase(g)
 
@@ -96,7 +97,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	var offer: String = g.present_label(g.source)
 	# Keep the sketch and continue targets under the same fingers when
 	# the next line also lets us go and wedge the door.
-	if phrase == g.door_wedge.REQUEST and g.wayslip.Match.invitation(g):
+	if phrase in g.door_wedge.REQUESTS and g.wayslip.Match.invitation(g):
 		result.append({"code":KEY_P,"key":"P","label":"请娘画路","box":Rect2(start,Vector2(104,34))})
 		start.x += 104
 		result.append({"code":KEY_E,"key":"E","label":"听完","box":Rect2(start,Vector2(78,34))})
@@ -114,7 +115,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		elif phrase == g.lamp_bench.BRIDGE: words = "去贴栏听"
 		elif phrase == g.lamp_bench.PLACE: words = "去借火点灯"
 		elif phrase == g.Map.Sill.SEEK: words = "提灯找沈娘"
-		elif phrase == g.door_wedge.REQUEST: words = "去给爹留门"
+		elif phrase in g.door_wedge.REQUESTS: words = "去给爹留门"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})
 	elif g.skiff.can_fetch_shen(g):

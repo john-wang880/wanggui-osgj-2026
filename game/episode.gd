@@ -420,7 +420,7 @@ static func run(g,a:String)->void:
 		"askhook":g.landing.invite(g,"沈娘","用吧。钩柄搭在台上。下木阶的时候，脚要踩实。","rack")
 		"askbalsam":g.say("阿芸","你爹从西渡石缝里移回来的。盆太沉，便削了竹槽接檐水。","方才听水滴在石板上，这会儿可听不到了。")
 		"asktime":
-			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。","门别掩紧。我在屋里也能听见他回来。")
+			g.told["departure"]=true;g.fact("departure");g.say("阿芸","落雨前出去的。他说西渡还有客，叫我把饭先温着。",g.door_wedge.REQUEST+"。我在屋里也能听见他回来。")
 		"sit":
 			var words:="你袖口也沾上水了。来，挨着火坐一会儿。"
 			if g.notes.has("warm_cuff"):words="袖口暖着了？来，再挨着娘坐一会儿。"

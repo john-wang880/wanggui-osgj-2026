@@ -118,7 +118,7 @@ func settle(g)->void:
 		if not g.notes.has("departure") and not g.world.get("met_father",false):
 			g.last_action="asktime"
 			g.told["departure"]=true;g.fact("departure")
-			g.say("阿芸","你还记得他的扣法。落雨前他交代我，西渡还有客，饭替他温着。","门给他留条缝吧。你要是去西渡，替娘看一眼。")
+			g.say("阿芸","你还记得他的扣法。落雨前他交代我，西渡还有客，饭替他温着。",g.door_wedge.AFTER_BOWL+"。你要是去西渡，替娘看一眼。")
 		else:g.say("阿芸","还是这个方向。锔碗那年他舍不得丢，说翻过来一样吃饭。")
 	else:
 		g.source="chair";g.say("阿澄","铜钉挨着窗光，竹筷在右。就照爹惯用的样子放着。")
