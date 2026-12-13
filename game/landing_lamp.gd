@@ -127,6 +127,9 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 		return true
 	var free:=float(bool(g.world.get("landing_branch_free",false)))
 	var in_net:bool=g.world.get("landing_in_net",false)
+	if method=="scoop" and in_net and g.renderer.on_bamboo_rim(at):
+		touch(g)
+		return true
 	var base:Vector2=g.renderer.NET_MOUTH if in_net else g.renderer.EDDY_FLOAT
 	var selected:=-1
 	var nearest:=INF

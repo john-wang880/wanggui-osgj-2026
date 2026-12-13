@@ -82,7 +82,7 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 	v.label_text(Vector2(37,451),words,20,PARCHMENT)
 	var controls := "A / D   换一处      R   细看      E   动手"
 	if lamp.method == "hook": controls += "         或按住枝叉、侧环往左拖"
-	if net: controls = "E   和沈娘一起收缆"
+	if net: controls = "点竹圈前沿或按 E    和沈娘一起收缆"
 	if lamp.method == "look":
 		controls = "A / D   换一处     R   细看"
 		if wave.available(g): controls = "点或拖水圈  /  按住空格"

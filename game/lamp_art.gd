@@ -16,6 +16,17 @@ func water_twig(amount:float)->void:
 func hoop_at(t:float,center_:Vector2)->Vector2:
 	return center_+Vector2(cos(t)*153,sin(t)*33)
 
+# Only the exposed front semicircle is a handle. Leave the middle
+# of the net and the hidden rim behind the tray alone.
+func on_bamboo_rim(p:Vector2)->bool:
+	if not Rect2(NET_MOUTH-Vector2(171,18),Vector2(342,69)).has_point(p):return false
+	var last:=hoop_at(0,NET_MOUTH)
+	for i in range(1,31):
+		var next:=hoop_at(PI*i/30.,NET_MOUTH)
+		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,last,next))<=17.*17.:return true
+		last=next
+	return false
+
 func landing_net(center_:Vector2,front:bool)->void:
 	if not front:
 		for n in 15:
@@ -28,6 +39,15 @@ func landing_net(center_:Vector2,front:bool)->void:
 	var rim:=PackedVector2Array()
 	for n in 31:rim.append(hoop_at((0.0 if front else PI)+n*PI/30,center_))
 	draw_polyline(rim,Color("#6d5132"),5,true);draw_polyline(rim,Color("#c39e64"),2,true)
+	if front and g.landing.method=="scoop" and g.world.get("landing_in_net",false) and g.landing.movement.is_empty():
+		var near:=on_bamboo_rim(g.landing.hover)
+		draw_polyline(rim,Color("#fff2ab") if near else Color("#ffe19cbe"),3. if near else 1.5,true)
+		for i in [5,14,23]:
+			var normal:Vector2=(rim[i+1]-rim[i-1]).normalized().orthogonal()
+			for offset in [-3.,0.,3.]:
+				var p:Vector2=rim[i]+normal.orthogonal()*offset
+				draw_line(p-normal*4,p+normal*4,Color("#70291b"),3.,true)
+				draw_line(p-normal*4,p+normal*2,Color("#ffa45a"),1.6,true)
 
 func tool_tip(at:Vector2,hooked:bool)->void:
 	var heel:=Vector2(87,406)
