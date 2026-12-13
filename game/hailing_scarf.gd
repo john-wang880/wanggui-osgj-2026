@@ -9,6 +9,7 @@ static var SLEEVE:Texture2D:
 const WOOD:=preload("res://assets/board_settle.wav")
 const REST:=Vector2(180,386)
 const BERTH:=Vector2(247,368)
+const HIGH := 267.
 const STAIR:=Rect2(43,344,227,109)
 const ENTER:=Rect2(737,405,205,34)
 const LEAVE:=Rect2(810,17,126,36)
@@ -54,9 +55,13 @@ func visible_to_pilot(g)->bool:
 	return t>.14 and t<.83
 
 func swing(g,old:Vector2)->void:
-	if tip.y>267 or not visible_to_pilot(g):
+	if tip.y>HIGH or not visible_to_pilot(g):
 		reset_swing();return
-	if old.y>267:reset_swing();return
+	if old.y>HIGH:
+		# Count only the part above the parapet. A quick diagonal lift can
+		# cross it between two pointer events, especially on slow displays.
+		reset_swing()
+		swing_start=lerpf(old.x,tip.x,inverse_lerp(old.y,tip.y,HIGH))
 	if swing_dir==0:
 		if absf(tip.x-swing_start)>=63:
 			swing_dir=1 if tip.x>swing_start else -1;swing_end=tip.x
@@ -73,7 +78,7 @@ func move(g,p:Vector2)->void:
 	var trip=g.mother_walk
 	if trip.mode=="watch":swing(g,old)
 	elif trip.mode=="listens":
-		if tip.y<267 and (raised.is_zero_approx() or tip.x>raised.x):raised=tip
+		if tip.y<=HIGH and (raised.is_zero_approx() or tip.x>raised.x):raised=tip
 		if not raised.is_zero_approx() and STAIR.has_point(tip) and tip.y-raised.y>83 and raised.x-tip.x>58:
 			if not g.notes.has("scarf_berth"):g.world["scarf_boat_kind"]=trip.kind()
 			g.fact("scarf_berth");trip.start_approach(g)
@@ -99,6 +104,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		move(g,p);return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
+		# The last position can arrive with the release. A pilot must
+		# already be listening before a release can indicate a berth.
+		if held and g.mother_walk.mode=="listens" and STAIR.has_point(p):move(g,p)
 		if held:rest()
 		return
 	if LEAVE.has_point(p):close(g);return
