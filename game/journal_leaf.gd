@@ -49,6 +49,8 @@ func actions(g) -> Array:
 	out.append(action(HINT,KEY_H,"H   想一想"))
 	if id.is_empty(): return out
 	if music.entry(g):out.append(action(music.HEAR,KEY_L,"L   停下" if music.age>=0. else "L   再听脚步"))
+	if music.linked(g):out.append(action(music.STRIP,KEY_L,"L   听石缝里的曲子"))
+	if music.can_return(g):out.append(action(music.BACK,KEY_B,"B   翻回原页"))
 	if echo.entry(g):out.append(action(echo.HEAR,KEY_L,"L   再听两声"))
 	var folded: bool = g.folded_note==id
 	if can_ask(g,id):
@@ -125,6 +127,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 		elif index>=0:
 			echo.stop(g)
 			music.stop(g)
+			music.source=""
 			g.reading_hint=false
 			g.note_scroll=index
 		return true
@@ -282,6 +285,7 @@ func draw(v,g) -> void:
 		if hot:
 			v.draw_texture_rect(g.piling.PAPER,box,false,color)
 			color = PAPER
+		if box==music.STRIP:music.draw_strip(v,g,hot)
 		if item.key in [KEY_T,KEY_O]:
 			var who: String=HintWalk.offer(g) if item.key==KEY_O else g.Conversation.FOLDS[g.current_note()][0]
 			Fold.portrait(v,g,who,box.position+Vector2(25,20))

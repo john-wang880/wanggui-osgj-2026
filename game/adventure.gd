@@ -1451,6 +1451,9 @@ func select()->void:
 				_:return_to_title()
 func journal_key(k: Key) -> void:
 	var music=journal_leaf.music
+	if k==KEY_L and music.linked(self):
+		music.follow(self)
+		return
 	if k==KEY_L and music.entry(self):
 		music.play(self)
 		return
@@ -1458,6 +1461,10 @@ func journal_key(k: Key) -> void:
 	if k in music.KEYS and music.entry(self):
 		music.strike(self,music.KEYS.find(k))
 		return
+	if k==KEY_B and music.can_return(self):
+		music.return_to_page(self)
+		return
+	music.source=""
 	if k==KEY_L and (journal_leaf.echo.entry(self) or journal_leaf.echo.comparison(self)):
 		journal_leaf.echo.play(self)
 		return
@@ -1504,6 +1511,7 @@ func open_book()->void:
 	knocking.stop()
 	journal_leaf.cup.close()
 	journal_leaf.hover=Rect2()
+	journal_leaf.music.source=""
 	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
 func current_note()->String:
 	return str(notes[notes.size()-1-note_scroll]) if note_scroll<notes.size() else ""

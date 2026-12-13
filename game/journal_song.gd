@@ -2,6 +2,10 @@ extends RefCounted
 
 const Song:=preload("res://slab_steps.gd")
 const HEAR:=Rect2(334,324,148,40)
+const CHANNEL_PAGES:=["water","float_mouth","float_sketch_begin","float_west","sieve_mark","float_sketch_filed"]
+const STRIP:=Rect2(334,326,294,40)
+const BACK:=Rect2(522,375,163,38)
+var source:=""
 const KEYS:=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5]
 var age:=-1.
 var pulse:=0.
@@ -11,6 +15,32 @@ var score:=[]
 
 func entry(g)->bool:
 	return g.screen=="journal" and g.journal_page==0 and not g.reading_hint and g.pair_index<0 and g.current_note()==Song.NOTE
+
+func linked(g)->bool:
+	return g.screen=="journal" and g.journal_page==0 and not g.reading_hint and g.pair_index<0 \
+		and g.current_note() in CHANNEL_PAGES and g.notes.has(Song.NOTE) and int(g.world.get(Song.SONG,0))!=0
+
+func can_return(g)->bool:
+	return entry(g) and source in CHANNEL_PAGES and g.notes.has(source)
+
+func follow(g)->void:
+	source=g.current_note()
+	g.note_scroll=g.notes.size()-1-g.notes.find(Song.NOTE)
+	play(g)
+
+func return_to_page(g)->void:
+	g.note_scroll=g.notes.size()-1-g.notes.find(source)
+	source=""
+
+func draw_strip(v,g,hot:bool)->void:
+	var marks:=int(g.world.get(Song.SONG,0))
+	for i in 5:
+		var p:=Vector2(498+27*i,352-3*i)
+		var ink:=Color("#fbe6af") if hot else Color("#3b594b")
+		if marks&(1<<i):
+			if not hot:v.draw_texture_rect(g.piling.PAPER,Rect2(p-Vector2(11,9),Vector2(22,18)),false,ink)
+			Song.bloom(v,p,.94)
+		else:v.draw_arc(p,4.,0.,TAU,16,ink,1.3,true)
 
 func box(i:int)->Rect2:
 	return Rect2(493+68*i,320,64,45)
