@@ -10,6 +10,7 @@ const TWIG := Vector2(545,705)
 const LEVER := Vector2(-12,-23)
 const SHORE := Vector2(539,715)
 const BACK := Rect2(22,20,109,32)
+var tap:=preload("res://water_tap.gd").new()
 var tip := Vector2.ZERO
 var latch := ""
 var held := false
@@ -40,6 +41,7 @@ func tray_shift(g)->Vector2:
 	return Vector2.ZERO
 
 func enter(g)->void:
+	tap.reset()
 	g.scene_walk.stop();g.greeting.clear();g.moving=false;g.facing=2
 	latch="";sliding="";held=false;pull=0.;message=""
 	g.screen="bank_hook"
@@ -48,17 +50,22 @@ func enter(g)->void:
 	tip=rest(g)
 
 func leave(g)->void:
+	tap.reset()
 	latch="";sliding="";held=false;pull=0.;message=""
 	g.screen="walk";g.zoom_factor=.94;g.cam=g.camera_target()
 	g.renderer.queue_redraw()
 
 func loosen(g)->void:
+	tap.reset()
 	if latch!="":
 		sliding=latch if pull>0. else ""
 		message="枝梢弹回去了。" if latch=="twig" else "木托又随水漂开了。"
 	latch="";held=false;tip=rest(g)
 
 func tick(g,dt:float)->void:
+	if tap.elapsed>=0.:
+		tap.tick(g,self,dt)
+		return
 	if latch=="ring":
 		# The point of contact follows the swell even with a still pointer.
 		tip=ring(g).lerp(SHORE,pull)
@@ -120,6 +127,8 @@ func control(g,e:InputEvent)->bool:
 		if k==KEY_SPACE and not e.echo:loosen(g);return true
 		var dir:Vector2={KEY_A:Vector2.LEFT,KEY_LEFT:Vector2.LEFT,KEY_D:Vector2.RIGHT,KEY_RIGHT:Vector2.RIGHT,KEY_W:Vector2.UP,KEY_UP:Vector2.UP,KEY_S:Vector2.DOWN,KEY_DOWN:Vector2.DOWN}.get(k,Vector2.ZERO)
 		if dir!=Vector2.ZERO:
+			if tap.elapsed>=0.:return true
+			tap.reset()
 			held=true;reach(g,tip+dir*3.0)
 		return true
 	if not e is InputEventMouse:return g.screen=="bank_hook"
@@ -128,17 +137,20 @@ func control(g,e:InputEvent)->bool:
 		if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and on_rod(g,at):
 			enter(g);held=true;return true
 		return false
-	if e is InputEventMouseMotion and held:reach(g,at/g.zoom_factor+g.cam)
+	if e is InputEventMouseMotion and held and tap.drifted(at):reach(g,at/g.zoom_factor+g.cam)
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			if BACK.has_point(at):leave(g)
+			elif tap.press(g,self,at):return true
 			elif sliding=="":
 				held=true
 				# Pressing the visible fork or ring reaches it directly.
 				# A press along the shaft keeps the old grip for dragging.
 				var p:Vector2=at/g.zoom_factor+g.cam
 				if p.distance_to(TWIG)<5.8 or p.distance_to(ring(g))<5. or not on_rod(g,at):reach(g,p)
+				if latch!="":tap.start=at
 		elif held:
+			if tap.rest(self,at):return true
 			reach(g,at/g.zoom_factor+g.cam)
 			if g.screen=="bank_hook" and held:loosen(g)
 	return true

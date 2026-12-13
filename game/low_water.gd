@@ -74,6 +74,7 @@ static func draw(v,g,hook) -> void:
 	if not hook.latch.is_empty():
 		var goal: Vector2 = hook.canvas(g,hook.SHORE if free else hook.TWIG+hook.LEVER)
 		tug(v,focus,goal,g.age)
+		if hook.tap.waiting:hook.tap.draw(v,g,hook)
 		ripple(v,focus,62,g.age,GOLD)
 	else:
 		Light.wash(v,focus,Vector2(66,51),0,Color("#ffcf652f"))
@@ -87,7 +88,10 @@ static func draw(v,g,hook) -> void:
 	Ink.wash(v,Vector2(347,540),Vector2(800,114),.97)
 	v.label_text(Vector2(35,485),words,22,v.Hud.RICE,true)
 	v.Hud.underline(v,Vector2(41,497),235)
-	v.label_text(Vector2(35,522),"按住铁环往岸边拉" if free else "按住枝叉往左上拨",15,GOLD)
-	v.label_text(Vector2(181,522),"·　也能用方向键伸钩",15,FOAM)
+	if hook.tap.waiting or hook.tap.elapsed>=0.:
+		v.label_text(Vector2(35,522),"空格   松钩",15,GOLD)
+	else:
+		v.label_text(Vector2(35,522),"轻点铁环，或往岸边拖" if free else "轻点枝叉，或往左上拖",15,GOLD)
+		v.label_text(Vector2(212,522),"·　也能用方向键伸钩",15,FOAM)
 	v.Hud.tag(v,hook.BACK)
 	v.center(hook.BACK.get_center()+Vector2(0,5),"Esc   收钩",15,v.Hud.RICE,true)
