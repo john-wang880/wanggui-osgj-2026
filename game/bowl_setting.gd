@@ -7,7 +7,6 @@ const BENCH_FACE := Rect2(278,659,50,36)
 const PLACE_FACE := Rect2(557,420,49,29)
 # The right edge and seat are valid drops. Never accept the dishes to the left.
 const PLACE_DROP := Rect2(552,407,70,83)
-const WASH := preload("res://assets/bowl_wash.tres")
 const RING := Vector2(677,283)
 const WINDOW := Vector2(94,10)
 const RADIUS := 55.
@@ -16,6 +15,7 @@ const CLOSE := Rect2(837,16,104,32)
 const Sun := preload("res://bowl_sun.gd")
 const SET := Sun.PRESS
 var sun := Sun.new()
+var touch:=preload("res://bowl_touch.gd").new()
 const RACK_ROUTE := "bowl_from_bench"
 const TABLE_ROUTE := "bowl_to_table"
 
@@ -86,12 +86,12 @@ func open(g)->void:
 	center=draft.get("p",RING if g.notes.has("bowl_by_window") else START)
 	angle=float(draft.get("angle",(WINDOW-RING).angle() if g.notes.has("bowl_by_window") else 0.))
 	words="碗底常搁的地方，木头比别处浅。爹惯把锔钉转向窗那头。" if not g.notes.has("bowl_by_window") else "青碗扣在水印上，那枚铜钉正朝着窗光。"
-	grip="";g.screen="bowl_setting";g.scene_walk.stop();g.moving=false
+	touch.clear();grip="";g.screen="bowl_setting";g.scene_walk.stop();g.moving=false
 
 func snapshot(g)->void:g.world["bowl_laying"]={"p":center,"angle":angle}
 
 func cancel(g)->void:
-	grip=""
+	touch.clear();grip=""
 	if g.screen=="bowl_setting":g.persist()
 
 func nail()->Vector2:return center+Vector2.from_angle(angle)*RADIUS*.93
@@ -126,6 +126,8 @@ func settle(g)->void:
 
 func key(g,k:Key)->void:
 	if sun.holding(self) and k not in [KEY_ESCAPE,KEY_Q]:return
+	if k in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_LEFT,KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_R,KEY_SPACE,KEY_E,KEY_ENTER]:
+		touch.clear()
 	match k:
 		KEY_ESCAPE,KEY_Q:leave(g)
 		KEY_LEFT,KEY_A:set_center(center+Vector2(-23,0))
@@ -136,6 +138,15 @@ func key(g,k:Key)->void:
 		KEY_SPACE:sun.begin(self,"space")
 		KEY_E,KEY_ENTER:settle(g)
 
+func changed(g,e:InputEventMouse,p:Vector2)->bool:
+	if e is InputEventMouseMotion and grip=="":
+		var next:=touch.target(self,p)
+		if next==touch.hover:return false
+		touch.hover=next
+		return true
+	pointer(g,e,p)
+	return true
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if sun.holding(self):
 		if grip=="sun" and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and not e.pressed:
@@ -143,7 +154,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			else: cancel(g)
 		return
 	if e is InputEventMouseMotion:
-		if grip=="move":set_center(p+offset)
+		if grip=="move":
+			touch.follow(p)
+			set_center(p+offset)
 		elif grip=="turn" and center.distance_to(p)>12.:angle=(p-center).angle()
 		return
 	if not e is InputEventMouseButton:return
@@ -151,11 +164,16 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		angle=wrapf(angle+(-PI/12. if e.button_index==MOUSE_BUTTON_WHEEL_UP else PI/12.),-PI,PI);return
 	if e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
-		if grip!="":grip="";g.persist()
+		if grip!="":
+			grip=""
+			touch.finish(self,g,p)
+			g.persist()
 		return
 	if CLOSE.has_point(p):leave(g);return
+	touch.clear()
 	if SET.has_point(p):sun.begin(self,"sun");return
 	if p.distance_to(nail()) < 22: grip = "turn";return
+	if touch.begin(self,p):return
 	if p.distance_to(center)<RADIUS+4:grip="move";offset=center-p
 
 func room_hint(v,g)->void:
@@ -172,7 +190,8 @@ func draw_table(v)->void:
 func draw(v,g)->void:
 	draw_table(v)
 	var on_mark := center.distance_to(RING)<=33.
-	if on_mark: sun.reflection(v,self)
+	if on_mark:sun.reflection(v,self)
+	else:touch.imprint(v,self)
 	var lift:=4. if grip=="move" or (sun.holding(self) and sun.slide>0.) else 0.
 	v.draw_circle(center+Vector2(4+lift,6+lift),RADIUS*.99,Color("#332b2142"),true,-1,true)
 	v.draw_set_transform(center-Vector2(0,lift),angle,Vector2.ONE)
@@ -181,13 +200,10 @@ func draw(v,g)->void:
 	v.draw_line(Vector2(repair,-4),Vector2(repair+.5,4),Color("#5c3925"),2.7,true)
 	v.draw_line(Vector2(repair-1,-3),Vector2(repair,1),Color("#f0c78a"),1.4,true)
 	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-	if not on_mark:
-		for i in 4:
-			var a := i * PI / 2.0 + .37
-			v.draw_arc(RING, 56, a, a + .82, 14, Color("#ffdfa3a8"), 1.4, true)
-	else:
-		sun.glint(v,self)
-	v.draw_rect(CLOSE,Color("#203330df"))
-	v.center(CLOSE.get_center() + Vector2(0, 5), "Esc　起身", 15, v.CREAM)
-	v.draw_texture_rect(WASH, Rect2(0, 411, 960, 129), false)
+	if on_mark:sun.glint(v,self)
+	touch.shine(v,self)
+	touch.Ink.wash(v,Vector2(916,16),Vector2(147,70),.91)
+	touch.Ink.action(v,CLOSE,"Esc","起身",touch.hover==touch.EXIT,touch.Ink.HONEY)
+	touch.Ink.wash(v,Vector2(228,545),Vector2(675,112),.96)
+	touch.Ink.wash(v,Vector2(861,524),Vector2(247,99),.93)
 	sun.instructions(v,self,on_mark)

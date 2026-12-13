@@ -119,9 +119,13 @@ func instructions(v,b,on_mark:bool) -> void:
 	if pressing: hint="看碗沿。等铜钉闪光，再轻轻松手。"
 	if ready: hint="就是这道光。松手吧。" if pressing else "铜钉亮了。就照爹常放的样子，扣在这儿。"
 	v.label_text(Vector2(33,482),hint,19,v.CREAM,true)
-	v.label_text(Vector2(34,515),"拖碗底挪动，捏铜钉转碗　　方向键移动　 R 旋转　 E 放下",14,v.MINT)
+	var move:="点水印或拖碗底　·　方向键挪碗"
+	if on_mark:move="点左上方的窗光，或捏住铜钉转碗　·　R 旋转"
+	if ready:move="点碗底或按 E 放下"
+	if pressing:move="松得早了，还能接着转。"
+	v.label_text(Vector2(34,515),move,15,v.MINT)
 	var at:=PRESS.get_center()
-	if pressing or ready: Light.wash(v,at,Vector2(133,41),0.,Color(BEAM,.27 if ready else .10))
+	if pressing or ready or b.touch.hover==b.touch.PRESS: Light.wash(v,at,Vector2(133,41),0.,Color(BEAM,.27 if ready else .10))
 	if ready: v.wick_cursor(at-Vector2(86,0))
 	var words := "按住空格迎光"
 	if pressing: words = "松手放下" if ready else "等铜钉发亮"

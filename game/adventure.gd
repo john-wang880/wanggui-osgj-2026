@@ -784,7 +784,9 @@ func _process(dt:float)->void:
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)
-	if screen=="bowl_setting":bowl_setting.sun.advance(bowl_setting,self,dt)
+	if screen=="bowl_setting":
+		bowl_setting.touch.tick(bowl_setting,self,dt)
+		bowl_setting.sun.advance(bowl_setting,self,dt)
 	cat_pounce.advance(self,dt)
 	sandal.advance(self,dt)
 	tea_sight.advance(self,dt)
@@ -1750,7 +1752,10 @@ func _input(e:InputEvent)->void:
 		elif e is InputEventKey and not e.echo:duck_course.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.pressed)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="bowl_setting":
-		if e is InputEventMouse:bowl_setting.pointer(self,e,renderer.make_input_local(e).position)
+		if e is InputEventMouse:
+			if bowl_setting.changed(self,e,renderer.make_input_local(e).position):renderer.queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
 		elif e is InputEventKey:
 			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 			if not e.pressed and code==KEY_SPACE:bowl_setting.sun.release(bowl_setting,self,"space")
