@@ -54,7 +54,33 @@ static func bloom(v,p:Vector2,scale_:float)->void:
 		v.draw_colored_polygon(petal,Color("#ffdf99") if i%2==0 else Color("#fff4cf"))
 	v.draw_circle(p,2.*scale_,Color("#c45b38"),true,-1,true)
 
+# The wet rim shrinks towards the drip at the moment it can be heard.
+# The same cue gates the picture, Space, and the hit on the paving.
+static func rim(v,i:int,t:float)->void:
+	var p:Vector2=Seams.JOINTS[i]
+	var dt:=t-Seams.time_at(i)
+	var r:=17.+12.*(1.-smoothstep(-.61,.02,dt))+5.*smoothstep(.02,.46,dt)
+	v.draw_texture_rect(WASH.wash_texture(),Rect2(p-Vector2(41,24),Vector2(82,48)),false,Color("#78fdecbb"))
+	v.draw_set_transform(p,0.,Vector2(1.,.48))
+	for start in [.11,PI+.11]:
+		v.draw_arc(Vector2(0,1.2),r,start,start+PI-.22,18,Color("#113537bd"),4.,true)
+		v.draw_arc(Vector2.ZERO,r,start,start+PI-.22,18,Color("#fffad2"),2.5,true)
+	v.draw_set_transform(Vector2.ZERO)
+	var drop:=p+Vector2(0,-14.+11.*smoothstep(-.48,.03,dt))
+	v.draw_circle(drop,5.,Color("#1c4646"),true,-1,true)
+	v.draw_circle(drop,3.6,Color("#f8fff0"),true,-1,true)
+	v.draw_circle(drop+Vector2(0,1),2.,Color("#5ee9cf"),true,-1,true)
+	v.draw_line(p-Vector2(12,0),p+Vector2(12,0),Color("#fff9cb"),2.,true)
+
+static func aim(g,at:Vector2,i:int)->bool:
+	if i<0:return false
+	var pin:Vector2=(Seams.JOINTS[i]-g.cam)*g.zoom_factor
+	return ((at-pin)/Vector2(32,23)).length_squared()<=1.
+
 static func draw(v,g,t:float)->void:
+	if t<g.Channel.MOUTH_TIME:
+		var i:=cue(g)
+		if i>=0:rim(v,i,t)
 	var hits:=int(g.world.get(STEPS,0))
 	if hits==0 or t>=9.:return
 	for i in Seams.JOINTS.size():

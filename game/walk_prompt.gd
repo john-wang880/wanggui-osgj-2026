@@ -88,9 +88,10 @@ func layout(v,g,b: Dictionary) -> Array:
 
 func hit(v,g,at: Vector2) -> Key:
 	if Waypost.visible(g,g.scene_walk.spot_id): return KEY_NONE
-	if ZONE.has_point(at):
+	if g.active=="float":
 		var cue:=Song.cue(g)
-		if cue!=Song.OFF:
+		if Song.aim(g,at,cue):return KEY_SPACE
+		if cue!=Song.OFF and ZONE.has_point(at):
 			return KEY_SPACE if cue>=0 and song_button(v).box.has_point(at) else KEY_NONE
 	if not ZONE.has_point(at) or g.screen != "walk" or g.minimap.expanded or g.punt.aboard(g) or g.handoff.slot >= 0 or g.bowl_setting.drag_from_room: return KEY_NONE
 	for item in layout(v,g,active_spot(g)):
@@ -115,6 +116,8 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 		return true
 	if g.hold: return false
 	var code := hit(g.renderer,g,at)
+	# A tap just after the beat must never walk the player to the corner.
+	if code==KEY_NONE and Song.cue(g)==Song.WAIT and song_button(g.renderer).box.has_point(at):return true
 	if code == KEY_NONE: return false
 	if code==KEY_SPACE and Song.step(g):return true
 	g.scene_walk.stop()

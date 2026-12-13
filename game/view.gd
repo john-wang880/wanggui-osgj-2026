@@ -293,6 +293,8 @@ func hud()->void:
 	if g.willow_title.showing() and place=="柳桥" and not tracking and stop.is_empty():needs_title=false
 	var can_glance: bool = g.glance.available(g)
 	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
+	var stepping:bool=g.StoneSong.cue(g)!=g.StoneSong.OFF
+	if stepping and g.notice_time>0:direction=g.notice
 	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0 and not tracking and stop.is_empty() and g.guide_target.is_empty():
 		direction = g.greeting.DOORSTEP_WORDS
@@ -328,7 +330,7 @@ func hud()->void:
 			Hud.underline(self,Vector2(place_x+5,44),heading_width-place_x)
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
-	if g.notice_time>0 and g.map_arrival.is_empty() and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
+	if not stepping and g.notice_time>0 and g.map_arrival.is_empty() and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
 		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
 		draw_texture_rect(g.piling.PAPER,Rect2(480-sw*.5-6,414,sw+12,42),false,Color("#102c29ee"))
 		center(Vector2(480,441),g.notice,16,CREAM)
