@@ -9,6 +9,9 @@ var heard:Dictionary={}
 
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	if reply.can_answer_father(g) and heard.has(reply.FATHER_LINE) and g.hero.distance_to(g.local_spots.father.p)<=244:
+		speaker="father";words=reply.FATHER_LINE;left=6.
+		return
 	var id:="mother" if g.room=="home" else "boatwoman"
 	if not g.local_spots.has(id) or g.hero.distance_to(g.local_spots[id].p)>152:return
 	var line:=""
@@ -52,12 +55,19 @@ func update(g,dt:float)->void:
 		elif g.testimony.ask.here(g):return
 	if left>0:
 		if not reply.opened:left-=dt
-		if left<=0 or not g.local_spots.has(speaker) or g.hero.distance_squared_to(g.local_spots[speaker].p)>215*215:
+		if left<=0 or not g.local_spots.has(speaker) or g.hero.distance_squared_to(g.local_spots[speaker].p)>(264*264 if speaker=="father" else 215*215):
 			clear();g.renderer.queue_redraw()
 		return
 	next_check-=dt
 	if next_check>0:return
 	next_check=.18
+	# The ladder is farther from Dad than the usual passing distance.
+	# Keep walking and ordinary conversations available while he calls.
+	if reply.can_answer_father(g) and not heard.has(reply.FATHER_LINE) and not g.minimap.expanded and g.chosen_spot=="" and not g.scene_walk.destination.is_finite():
+		if g.hero.distance_squared_to(g.local_spots.father.p)<=244*244:
+			speaker="father";words=reply.FATHER_LINE;left=7.;heard[words]=true
+			g.renderer.queue_redraw()
+			return
 	var id:="xiaoman" if g.room=="market" else ("boatwoman" if g.room=="street" else "")
 	if g.room=="home" and not g.world.get("met_father",false) and not g.notes.has("departure") and not g.world.lamp:id="mother"
 	if g.local_spots.has("douzi") and g.world.get("rescued",false) and g.hero.distance_squared_to(g.local_spots.douzi.p)<104*104:id="douzi"

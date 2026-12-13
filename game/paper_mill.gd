@@ -175,11 +175,15 @@ static func act(g,verb:String)->void:
 		"dry":
 			w["frame_dry"]=true;g.alert("纸框立稳了，露出两级干石阶。")
 		"step":g.say("阿澄","石阶已经让开。贴着墙往右，就是纸坊。")
-		"meet","found","lamp_story":
+		"meet","found","lamp_story","saved_bowl":
 			w["met_father"]=true;g.fact("mill_meet")
 			var from_water:bool=g.notes.has("paper_channel")
 			if verb=="lamp_story":
 				g.fact("lamp_account");g.say("陈和","灯原是照门槽的。铁钩断了半截，绳一磨开，连木托一道漂走了。","船好好的。我是扶豆子上这道阶时，脚底下一滑。")
+			elif verb=="saved_bowl" and g.notes.has("rice_saved"):
+				var line:="还用我那只青碗吧？你娘说换一只，我总舍不得。"
+				if g.notes.has("bowl_by_window"):line="铜钉朝着窗了？你小时候总说，那儿藏着一粒太阳。"
+				g.say("陈和",line,"爹扭了脚。你去西渡，请沈娘从外河来接。等她到了，咱们再搭宽跳板。")
 			elif verb=="found":g.say("陈和","阿澄？你娘肯定还给我温着饭。来，手给爹捂一捂。","你能爬木梯，可我这脚踩不实。程婶还牵着豆子。咱们得从宽跳板一起上船。" if from_water else "我这脚踩不实。程婶牵着豆子，也过不去你来时那道窄阶。")
 			else:g.say("陈和","坐着就不疼了。你别蹲在风口，挨爹近些。","小划子在木梯下头吧？我脚蹬不上直梯。得搭条宽跳板，再请沈娘来接。" if from_water else "窄阶只能侧着走。要搭把手，得有条宽点的路，再从外河上船。")
 		"iron":w["iron_examined"]=true;g.fact("mill_iron");g.say("阿澄","这截麻丝咬在铁口里。一边毛，一边亮。水把木托带走，系灯的绳却留在这儿。")

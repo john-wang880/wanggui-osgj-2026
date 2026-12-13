@@ -4,8 +4,9 @@ const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
 const WATER_LINE := "水打着转儿，把什么抵在桩边了？"
 const HOOK_LINE := "上头差一截。底下那级还露着。"
-const LABELS := {"bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const FATHER_LINE := "阿澄？慢点儿，石板滑。"
+const LABELS := {"found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 var opened := false
 var selected := 0
 var choosing_key:Key = KEY_NONE
@@ -29,10 +30,15 @@ func movement(v:Vector2)->Vector2:
 	if is_zero_approx(v.x) and choosing_key!=KEY_NONE:return Vector2.ZERO
 	return Vector2.ZERO if opened else v
 
+func can_answer_father(g)->bool:
+	return g.room=="mill" and g.local_spots.has("father") and not g.world.get("met_father",false) and not g.world.get("rescued",false)
+
 func actions(g)->Array:
 	var talk=g.greeting
 	if g.screen!="walk" or g.minimap.expanded or g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room:return []
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
+	if talk.speaker=="father" and talk.words==FATHER_LINE and can_answer_father(g):
+		return ["rice" if g.notes.has("rice_saved") else "found","wait"]
 	if talk.speaker=="mother" and g.room=="home" and talk.words in [BOWL_LINE,SET_LINE] and g.mother_walk.location=="" and not g.notes.has("departure") and not g.world.get("father_home",false):
 		return [{"bench":"bowl","hand":"place","table":"door"}.get(g.Map.Supper.where(g.world),"door"),"ask"]
 	if talk.speaker=="boatwoman" and g.room=="street" and talk.words in [WATER_LINE,HOOK_LINE] and not g.world.lamp:
@@ -56,6 +62,9 @@ func focus_at(g,action:String)->Vector2:
 	return at
 
 func stamp(g,action:String)->Vector2:
+	# Both answers go to the same person. Do not cover his face
+	# with two numbered markers in the same place.
+	if SPOTS[action]=="father":return Vector2.INF
 	var at:=focus_at(g,action)
 	if not at.is_finite():return at
 	if action in ["ask","net"]:at.x+=-36 if (action=="ask" and at.x>65) or at.x>=820 else 36
@@ -151,6 +160,10 @@ func reach(g,action:String)->void:
 	var id:String=SPOTS[action]
 	g.source=id
 	match action:
+		"found","wait","rice":
+			if not can_answer_father(g):return
+			var verb: String={"found":"found","wait":"meet","rice":"saved_bowl"}[action]
+			g.Mill.act(g,verb)
 		"bowl":
 			if g.Map.Supper.where(g.world)=="bench":g.Map.Supper.handle(g,id)
 		"place":
