@@ -18,7 +18,10 @@ func reset() -> void:
 	lifted = false
 
 func offered(g) -> bool:
-	return g.room == "street" and not g.world.hook and not g.world.lamp and not g.world.get("landing_in_net",false) and g.glance.available(g) and not g.egret_run.active() and not g.greeting.reply.opened and not g.pocket.edge.opened()
+	return not g.world.hook and can_land(g)
+
+func can_land(g) -> bool:
+	return g.room == "street" and not g.world.lamp and not g.world.get("landing_in_net",false) and g.glance.available(g) and not g.egret_run.active() and not g.greeting.reply.opened and not g.pocket.edge.opened()
 
 func over_tray(g, at: Vector2) -> bool:
 	var world: Vector2 = g.cam+at/g.zoom_factor
@@ -58,6 +61,15 @@ func begin(g) -> void:
 	g.scene_walk.stop()
 	g.greeting.clear()
 	g.chosen_spot = ""
+	# Playing with the wooden duck can put the long hook in hand first.
+	if g.world.hook:
+		g.active = "hook"
+		if g.bank_hook.available(g):
+			g.bank_hook.enter(g)
+		else:
+			leg = Leg.STEP
+			g.scene_walk.route_to(g,LOW)
+		return
 	leg = Leg.RACK
 	g.scene_walk.spot_id = "rack"
 	g.scene_walk.route_to(g,g.local_spots.rack.p)

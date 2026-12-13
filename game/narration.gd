@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WASH := preload("res://assets/bowl_wash.tres")
+
 # The inventory close-up and the action beneath it are both live. Prefer the
 # dialogue above a resident whenever the speaker is still standing nearby.
 const Lantern := preload("res://hand_lantern.gd")
@@ -104,7 +106,7 @@ static func paint(v,g) -> void:
 	var words: String = "" if g.lines.is_empty() else g.lines[0]
 	var rows: PackedStringArray = v.Voice.spoken_rows(v, words, "", 913.-left, 20)
 	var shift := maxf(0,rows.size()-2)*27
-	v.draw_texture_rect(g.bowl_setting.WASH,Rect2(0,249-shift,960,291+shift),false)
+	v.draw_texture_rect(WASH,Rect2(0,249-shift,960,291+shift),false)
 	if practice: g.whistle.lesson(v,g)
 	else: still_life(v,g)
 	var title := Vector2(left,386-shift)

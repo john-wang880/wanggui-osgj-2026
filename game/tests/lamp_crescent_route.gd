@@ -70,6 +70,9 @@ func run() -> void:
 	glide(middle)
 	mouse(right,false)
 	check(g.screen=="talk" and g.world.get("lamp_tracing",[]).size()==7,"a sparse forward drag still follows the crescent")
+	g.renderer.queue_redraw()
+	await process_frame
+	await capture("caption")
 	g.hush()
 	g.writer.poll(true)
 	await create_timer(.2).timeout

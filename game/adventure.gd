@@ -474,6 +474,7 @@ func _notification(what:int)->void:
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		talk_scroll.cancel()
 		wayslip.matching.cancel()
+		wayslip.canopy.reset()
 		wayslip.carp.dragging=false
 		wayslip.moon.release()
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
@@ -782,6 +783,7 @@ func _process(dt:float)->void:
 	if journal_leaf.echo.age>=0.:journal_leaf.echo.tick(self,dt)
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
+	if wayslip.canopy.beat>0:wayslip.canopy.tick(self,wayslip,dt)
 	if wayslip.impression.id>=0:wayslip.impression.tick(self,wayslip,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)

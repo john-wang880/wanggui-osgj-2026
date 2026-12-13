@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WASH := preload("res://assets/bowl_wash.tres")
+
 const Light := preload("res://room_light.gd")
 const Ink := preload("res://glance_ink.gd")
 const KNOT := preload("res://assets/bundle_knot.webp")
@@ -138,7 +140,7 @@ func draw(v, g) -> void:
 			var lines := PackedVector2Array([mark - Vector2(0, 16*direction.y), mark, mark - Vector2(16*direction.x, 0)])
 			v.draw_polyline(lines, Color("#8f432bcc"), 2.1, true)
 	v.draw_set_transform(Vector2.ZERO)
-	v.draw_texture_rect(bowl.WASH, Rect2(0, 360, 960, 180), false)
+	v.draw_texture_rect(WASH, Rect2(0, 360, 960, 180), false)
 	var line: String = "爹留下的半张渡条。另一半呢？"
 	if selected >= 0: line = OBSERVATIONS[selected]
 	if grip.is_finite():

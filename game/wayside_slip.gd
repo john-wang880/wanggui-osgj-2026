@@ -27,6 +27,7 @@ const PAGE:=[Rect2(704,194,36,55),Rect2(905,194,36,55)]
 const THRESHOLD:=Rect2(715,97,138,38)
 const COMPARE:=Rect2(715,305,113,35)
 const FOLD:=Rect2(838,305,94,35)
+var canopy:=preload("res://canopy_echo.gd").new()
 var impression:=preload("res://wayside_seal.gd").new()
 var drawn_offset:=Vector2.ZERO
 var selected:=-1
@@ -196,6 +197,7 @@ func input(g,e:InputEvent)->bool:
 	var comparing:bool=g.screen=="wayside_look"
 	if prints.input(g,e):return true
 	if not comparing and secret(g).card_input(g,e):return true
+	if not comparing and canopy.input(g,self,e):return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var at:Vector2=g.renderer.make_input_local(e).position
 		var paper_at:=at-paper_offset(g)
@@ -254,6 +256,7 @@ func draw(v,g)->void:
 		prints.draw(v,g)
 		return
 	if comparing:Ink.frame(v,g,self)
+	elif canopy.available(g,self):canopy.draw(v,g)
 	if not matching.dragging:
 		drawn_offset=paper_offset(g)
 		Ink.card(v,g,self,comparing)
