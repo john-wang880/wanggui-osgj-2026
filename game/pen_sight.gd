@@ -73,6 +73,9 @@ static func show(v,g,p)->void:
 		marker(v,p.DISH.get_center(),p.DISH.has_point(p.finger),Quay.CREAM)
 		marker(v,p.PIN,gate,Quay.BLUE if p.gate_open else Quay.GOLD)
 		if gate:words="点一下红绳，把竹门放回去。" if p.gate_open else "提起红绳，让竹门朝里开。"
+		if p.trail.offered(g):
+			p.trail.invite(v,g,p)
+			if p.swimmers.is_empty() and not basket:hint="红绳外头，还有一道水光。"
 		Ink.action(v,action,"1" if basket else "F","倾篓" if basket else "撒米",item,Quay.GOLD)
 		Ink.action(v,LATCH,"R","落网门" if p.gate_open else "开网门",gate,Quay.BLUE)
 	var aim:Vector2=p.preview_at()

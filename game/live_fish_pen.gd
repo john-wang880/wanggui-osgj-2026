@@ -25,6 +25,7 @@ const SHELF := [Vector2(246,401),Vector2(160,354),Vector2(90,310),Vector2(61,270
 const SWIMS := [Vector2(334,276),Vector2(522,185),Vector2(671,312)]
 
 var swimmers:Array[Dictionary]=[]
+var trail:=preload("res://fish_trail.gd").new()
 var age:=0.
 var grain:=Vector2.INF
 var eater:=-1
@@ -58,6 +59,7 @@ func spawn_fish(f:Dictionary,at:Vector2)->void:
 	swimmers.append({"fish":f,"at":at,"angle":0.0,"speed":0.0,"home":SWIMS[swimmers.size()%3]})
 
 func open(g)->void:
+	trail.last={};trail.time=-1.
 	swimmers.clear();grain=Vector2.INF;eater=-1;age=0;ripple_age=2
 	clear_hand();finger=Vector2.INF;gate_open=false;rest=false;key_aim=false;target=Vector2(546,272)
 	for f in residents(g):spawn_fish(f,SWIMS[swimmers.size()%3])
@@ -154,6 +156,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 				clear_hand()
 			else:drop(g,p)
 			return
+		if trail.offered(g) and (trail.TRACK.has_point(p) or outside(p)):
+			trail.begin(g,self)
+			return
 		if Sight.LATCH.has_point(p):toggle_gate();return
 		if Sight.SERVE.has_point(p):
 			if g.world.get("quay_carp_basket",false):tip(g,target)
@@ -177,6 +182,7 @@ func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	rest=false;clear_hand();finger=Vector2.INF
 	match k:
+		KEY_T:trail.begin(g,self)
 		KEY_1:tip(g,target)
 		KEY_F,KEY_SPACE:scatter(g,target)
 		KEY_R:toggle_gate()
@@ -192,6 +198,7 @@ func return_fish(g,s:Dictionary)->void:
 	for i in stock.size():
 		if int(stock[i].id)==id:stock.remove_at(i);break
 	g.world["west_pen_fish"]=stock
+	trail.last=s.fish.duplicate()
 	words="%s从掀起的网门钻了出去，尾巴闪了最后一下。"%NAMES[int(s.fish.kind)]
 	g.fact("west_pen_river");g.play_foley(SPLASH);g.persist()
 

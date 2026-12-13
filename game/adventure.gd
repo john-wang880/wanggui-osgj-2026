@@ -722,6 +722,7 @@ func follow_step()->void:
 	local_spots.father.p=follow_foot
 
 func _physics_process(dt:float)->void:
+	if fish_pen.trail.time>=0.:fish_pen.trail.step(self,dt)
 	previous_hero=hero;previous_foot=follow_foot
 	moving=false
 	if screen!="walk" or hold or minimap.aiming:
@@ -2384,7 +2385,8 @@ func _input(e:InputEvent)->void:
 		match k:
 			KEY_E,KEY_F,KEY_R,KEY_L,KEY_N,KEY_SPACE: walk_action(k)
 			KEY_T:
-				if bamboo_inlet.offer(self):bamboo_inlet.board(self)
+				if fish_pen.trail.swimming(self):scene_walk.visit(self,fish_pen.trail.POST)
+				elif bamboo_inlet.offer(self):bamboo_inlet.board(self)
 				elif bamboo_inlet.at_quay(self):bamboo_inlet.home(self)
 				elif market_lock.offer(self):market_lock.board(self)
 				elif market_lock.return_trip(self):market_lock.home(self)
