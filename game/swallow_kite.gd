@@ -33,6 +33,9 @@ const DECK:=Rect2(539,464,420,98)
 
 func steering()->bool:return grip.is_finite()
 
+func tending()->bool:
+	return steering() or mouse_hold or winding!=0
+
 # Update the overlay only as the knot moves or the pointer changes
 # direction. A stationary hand at the bridge end can keep the same ink.
 func knot()->int:
@@ -237,7 +240,7 @@ func world(v,g)->void:
 		v.draw_polyline(tail,Color("#a34d37"),2.8,true)
 	body(v,at,size_,aslant)
 	memory.guide(v,g)
-	if can_take(g) and not steering() and cord<=SHORT+1 and not g.moving and not g.notes.has("kite_span"):
+	if can_take(g) and not tending() and cord<=SHORT+1 and not g.moving and not g.notes.has("kite_span"):
 		var path:=PackedVector2Array([at+Vector2(29,-4),at+Vector2(47,-9),at+Vector2(64,-23),at+Vector2(71,-34)])
 		v.draw_polyline(path,Color("#092521c4"),3.4,true)
 		v.draw_polyline(path,Color("#ffe8ac"),1.5,true)
@@ -262,6 +265,9 @@ func flight(v,g)->void:
 	Ink.drop(v,tie,Color("#a4422b"),6.)
 	Ink.drop(v,tie,Ink.HONEY,4.)
 	v.center(mid-Vector2(0,3),"松手停步",15,v.CREAM,true)
+	sighting(v,g)
+
+func sighting(v,g)->void:
 	if g.notice_time>0 and g.notice==SIGHT:
 		var words:=Vector2(480,447)
 		Ink.wash(v,words,Vector2(245,30),.91)

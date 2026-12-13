@@ -974,9 +974,12 @@ func _process(dt:float)->void:
 	scene_view.sync(dt)
 	var old_route:int=minimap.walking_route.revision
 	var was_expanded:bool=minimap.cached_expanded
-	minimap.sync(dt)
+	if kite.tending() and screen=="walk":
+		minimap.visible=false
+	else:
+		minimap.sync(dt)
 	if wayslip.stride>0. or wayslip.tucked or (moving and room=="street"):wayslip.travel(self,dt)
-	if egret_run.active() or greeting.reply.opened or kite.steering():
+	if egret_run.active() or greeting.reply.opened or kite.tending():
 		minimap.visible=false
 		scene_view.pin_steps.visible=false
 	else:
@@ -987,7 +990,7 @@ func _process(dt:float)->void:
 	var redraw:=change_screen or egret_run.active() or kite.changed_grip()
 	if screen=="walk":
 		if change_screen or hero!=last_ui_hero or cam.distance_squared_to(last_ui_cam)>.04:
-			if not kite.steering():redraw=motion_changes_hud() or redraw
+			if not kite.tending():redraw=motion_changes_hud() or redraw
 			last_ui_hero=hero;last_ui_cam=cam
 		if (previous_notice>0 and notice_time<=0) or previous_fade>0:redraw=true
 	if redraw:renderer.queue_redraw()
@@ -1606,6 +1609,14 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	# The kite has the pointer until release. Don't give its movement
+	# or the release over a hidden corner to the bag, map or prompts.
+	if screen=="walk" and kite.tending() and e is InputEventMouse:
+		if not kite.control(self,e) and e is InputEventMouseButton and e.pressed:
+			kite.release()
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if (show_first_steps or room=="street") and screen=="walk" and e is InputEventMouseMotion:
 		prompts.point_corner(self,renderer.make_input_local(e).position)
 	if screen=="keyboard" and e is InputEventMouse:
@@ -1773,7 +1784,7 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if bank_hook.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if (kite.winding!=0 or kite.steering()) and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
+	if kite.tending() and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
 	if kite.control(self,e):
 		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
