@@ -11,6 +11,7 @@ const PAY:=Rect2(373,486,105,39)
 const REEL_IN:=Rect2(480,486,94,39)
 const SHORT:=28.
 const LONG:=172.
+var memory:=preload("res://kite_memory.gd").new()
 var cord:=SHORT
 var height:=0.
 var pull:=0.
@@ -57,7 +58,7 @@ func release()->void:
 	winding=0;mouse_hold=false;grip=Vector2.INF
 
 func fold()->void:
-	release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
+	memory.clear();release();cord=SHORT;height=0;pull=0;phase=0;aslant=0
 
 func restore(g)->void:
 	fold();unfocused=false
@@ -98,7 +99,10 @@ func step(g,displacement:Vector2,dt:float)->void:
 	var lift_to:=cord*.84*taut
 	height=clampf(move_toward(height,lift_to,dt*(124. if lift_to>height else 58.)),0.,cord)
 	aslant=lerpf(aslant,clampf((.56-pull)*.30+sin(phase)*.10,-.26,.27),1.-exp(-dt*4))
-	if height>105 and g.hero.x>630 and g.hero.x<900 and not g.notes.has("kite_span"):
+	if g.notes.has("kite_span"):return
+	memory.sample(g.hero.x,height,aslant,dt)
+	if height>105 and g.hero.x>630 and g.hero.x<900:
+		memory.save(g,height,aslant)
 		g.fact("kite_span");g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
 		g.alert("红尾巴越过了柳梢。家里的后窗也望得见。",3)
 

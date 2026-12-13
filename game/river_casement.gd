@@ -75,8 +75,10 @@ static func draw(v,g,h,line:String) -> void:
 	v.label_text(Vector2(43,38),"临河后窗",22,PALE,true)
 	v.label_text(Vector2(147,37),"西渡",16,CELADON,true)
 	Ink.wash(v,Vector2(895,34),Vector2(119,45),.82)
-	v.center(h.EXIT.get_center()+Vector2(0,5),"Esc　离窗",16,GOLD if h.EXIT.has_point(h.hover) else PALE,true)
-	if g.ticket_light.source_at(g)!="":command(v,h,g.ticket_light.ENTRY,"L","举起渡条",GOLD)
+	var memory=g.kite.memory
+	if memory.available(g,h):memory.heading(v,h)
+	v.center(h.EXIT.get_center()+Vector2(0,5),"Esc　回窗前" if memory.active else "Esc　离窗",16,GOLD if h.EXIT.has_point(h.hover) else PALE,true)
+	if not memory.active and g.ticket_light.source_at(g)!="":command(v,h,g.ticket_light.ENTRY,"L","举起渡条",GOLD)
 	v.draw_rect(Rect2(0,440,960,100),NIGHT)
 	v.label_text(Vector2(31,469),line,18,PALE,true)
 	var x:float=SCALE.get_center().x+h.lean*87.
@@ -91,6 +93,11 @@ static func draw(v,g,h,line:String) -> void:
 		var tint:=GOLD if hot else CELADON
 		if hot:Ink.wash(v,box.get_center(),Vector2(82,36),.8)
 		v.center(box.get_center()+Vector2(0,6),["←  向左探","向右探  →"][i],17,tint,true)
+	if memory.active:
+		v.center(Vector2(427,505),"拖动探身　点纸燕细看",16,CELADON)
+		command(v,h,h.WAVE,"R","再看一遍",CELADON)
+		command(v,h,h.LOOK,"E","看纸燕",GOLD)
+		return
 	command(v,h,g.window_study.ENTRY,"N","画窗景",CELADON)
 	v.center(Vector2(491,505),"沿刻线拖动　左右探身" if guiding else "拖动探身　点景物细看",15,Color("#aeccbb"))
 	if lamp:

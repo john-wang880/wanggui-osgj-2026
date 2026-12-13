@@ -58,6 +58,7 @@ const ENTRIES={
 	"ticket_stock":["旧纸坊裁的边纸","沈娘亲口说起","mill","sheet","纸坊抄纸槽"],
 	"rice_packed":["自己裹的粢饭","亲手包过","home","rice_steamer","阿澄家饭桌"],
 	"rice_shared":["掌心里的热饭","亲手递过","home","rice_steamer","阿澄家饭桌"],
+	"kite_flower":["娘眼里的柳桥","隔窗回想","home","home_window","阿澄家后窗"],
 	"kite_span":["红尾巴越过柳梢","亲手放线","bridge","bridge","柳桥桥心"],
 	"skip_three":["一片石头，三声铃","亲手敲过","west","skipping_bank","柳桥西岸石阶"],
 	"skipping_arch":["桥洞里回过一声","亲手掷过","west","skipping_bank","柳桥西岸石阶"],

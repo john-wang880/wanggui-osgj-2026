@@ -32,6 +32,7 @@ var cast_time:=-10.0
 
 func open(g)->void:
 	g.screen="home_window";g.source="home_window";g.moving=false
+	g.kite.memory.active=false
 	hover=Vector2(-1,-1)
 	lean=0;grip=false;sliding=false;age=0;words="";signalling=false;cast_time=-10
 
@@ -108,13 +109,20 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	var memory=g.kite.memory
+	if k in [KEY_A,KEY_LEFT]:move_to(lean-.36);return
+	if k in [KEY_D,KEY_RIGHT]:move_to(lean+.36);return
+	if k==KEY_F:memory.toggle(g,self);return
+	if memory.active:
+		if k==KEY_ESCAPE:memory.toggle(g,self)
+		elif k==KEY_R:memory.replay(g,self)
+		elif k in [KEY_E,KEY_SPACE,KEY_ENTER]:memory.look(g,self)
+		return
 	if k==KEY_G:g.sill_net.open(g);return
 	if k==KEY_N:g.window_study.begin(g);return
 	if k==KEY_L:g.ticket_light.open(g);return
 	if k==KEY_ESCAPE:g.screen="walk";grip=false
 	elif k==KEY_R:wave(g)
-	elif k in [KEY_A,KEY_LEFT]:move_to(lean-.36)
-	elif k in [KEY_D,KEY_RIGHT]:move_to(lean+.36)
 	elif k in [KEY_E,KEY_SPACE,KEY_ENTER]:look(g,aimed_site())
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
@@ -127,20 +135,25 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			moved=true;move_to(start_lean+(p.x-start.x)/170)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
+	var memory=g.kite.memory
 	if e.pressed:
+		if EXIT.has_point(p):key(g,KEY_ESCAPE);return
+		if LEFT.has_point(p):key(g,KEY_LEFT);return
+		if RIGHT.has_point(p):key(g,KEY_RIGHT);return
+		if LOOK.has_point(p):key(g,KEY_E);return
+		if memory.ENTRY.has_point(p) and memory.available(g,self):memory.toggle(g,self);return
 		sliding=Casement.SCALE.has_point(p)
 		if sliding:
 			grip=true
 			move_to(Casement.at_mark(p))
 			return
-		if g.window_study.ENTRY.has_point(p):g.window_study.begin(g);return
-		if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
-		if EXIT.has_point(p):g.screen="walk";grip=false;return
-		if rigged(g) and (WAVE.has_point(p) or p.distance_to(place(g,Site.WOMAN)+Vector2(93,52))<26):g.sill_net.open(g);return
-		if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
-		if LEFT.has_point(p):move_to(lean-.36);return
-		if RIGHT.has_point(p):move_to(lean+.36);return
-		if LOOK.has_point(p):key(g,KEY_E);return
+		if memory.active:
+			if WAVE.has_point(p):memory.replay(g,self);return
+		else:
+			if g.window_study.ENTRY.has_point(p):g.window_study.begin(g);return
+			if g.ticket_light.ENTRY.has_point(p) and g.ticket_light.source_at(g)!="":g.ticket_light.open(g);return
+			if rigged(g) and (WAVE.has_point(p) or p.distance_to(place(g,Site.WOMAN)+Vector2(93,52))<26):g.sill_net.open(g);return
+			if WAVE.has_point(p) and (signalling or can_call(g)):wave(g);return
 		if p.y>430:return
 		start=p;start_lean=lean;grip=true;moved=false;return
 	if not grip:return
@@ -151,6 +164,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if moved or absf(p.x-start.x)>5:
 		move_to(start_lean+(p.x-start.x)/170);return
+	if memory.active:
+		if ((p-memory.center(self))/Vector2(54,34)).length_squared()<=1:memory.look(g,self)
+		return
 	for site in [Site.WOMAN,Site.FLOAT,Site.GLINT]:
 		if ((p-place(g,site))/Vector2(42,37)).length_squared()<=1:look(g,site);return
 	words="近处的木棂遮着远处的水。挪到一边，再细看。" if behind_wood(p) else "水面有倒影，也有真东西。看它是不是随着水一起走。"
@@ -166,7 +182,9 @@ func rig(v,g,foot:Vector2)->void:
 	v.draw_arc(Vector2(0,-1),17,0,TAU,32,Color("#d5b47c"),2,true)
 	v.draw_set_transform(Vector2.ZERO)
 
-func scenery(v,g,layer:="all")->void:
+# Sketch pages supply only their frozen world and clock. Keep the live
+# flight behind the window frame and out of the saved drawing.
+func scenery(v,g,layer:="all",flight:=false)->void:
 	if layer!="near":v.draw_texture_rect(VIEW,Rect2(-29+far_shift(),-48,1018,573),false)
 	if layer=="far":return
 	var reflection:=place(g,Site.GLINT)
@@ -193,6 +211,7 @@ func scenery(v,g,layer:="all")->void:
 			var angle:=PI*.14+j*.15
 			ripple.append(at+Vector2(cos(angle)*25,9+sin(angle)*3))
 		v.draw_polyline(ripple,Color("#d2e3c79e"),1,true)
+	if flight:g.kite.memory.draw(v,g,self)
 	Casement.frame(v,self)
 	if signalling:
 		var palm:=Vector2(127,443)+Vector2(3*sin(age*4.4),2*cos(age*4.4))
@@ -201,7 +220,10 @@ func scenery(v,g,layer:="all")->void:
 		v.draw_set_transform(Vector2.ZERO)
 
 func draw(v,g)->void:
-	scenery(v,g)
+	scenery(v,g,"all",g.kite.memory.active)
+	if g.kite.memory.active:
+		Casement.draw(v,g,self,g.kite.memory.line(self))
+		return
 	var line:=words if words!="" else "岸边有人，水上也有一点亮。挪开木棂，看一眼。"
 	if words=="" and absf(lean)>.1:
 		line=["有人站在埠头。看清是谁了吗？","一点亮光在桩边晃。","那束光，怎么不跟着水走？"][aimed_site()]
