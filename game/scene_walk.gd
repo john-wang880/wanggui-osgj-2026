@@ -24,6 +24,7 @@ var ticket_to_light := false
 var kite_visit:=false
 var by_serving_dishes:=false
 var fetching_shen := false
+var taking_yoke := false
 var through_gate:=false
 var by_wedge:=false
 var over_wedge:=false
@@ -47,6 +48,7 @@ func stop()->void:
 	lamp_trip.reset()
 	to_secret = false
 	fetching_shen=false
+	taking_yoke=false
 	through_gate=false
 	slip_site = -1
 	slip_return = false
@@ -276,6 +278,13 @@ func visit(g, id: String, note := "") -> void:
 	spot_id = id
 	route_to(g, g.local_spots[id].p)
 
+func take_yoke(g)->void:
+	stop()
+	if not g.chestnuts.carrying(g):return
+	spot_id="exit" if g.room=="home" else ("boatwoman" if g.local_spots.has("boatwoman") else "rack")
+	taking_yoke=true
+	route_to(g,g.local_spots[spot_id].p)
+
 func fetch_shen(g) -> void:
 	stop()
 	fetching_shen=true
@@ -336,6 +345,15 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if taking_yoke:
+		# Stop within reach. Only an explicit handoff gives the gift.
+		stop()
+		if g.room=="home":
+			g.door("exit")
+			if g.screen=="walk" and g.room=="street":take_yoke(g)
+		else:
+			g.alert("到了。按 J 把这一担送给沈娘。" if g.local_spots.has("boatwoman") else "沈娘不在。按 J 把红菱留在借用台边。")
+		return true
 	if to_gangway and spot_id=="father" and g.Mill.can_escort(g):
 		stop()
 		g.source="father"

@@ -9,6 +9,7 @@ const SHADOW:=preload("res://assets/foot_shadow.tres")
 const START:=Vector2(210,597)
 const RACK:=Vector2(462,641)
 const BUTTON:=Rect2(759,352,180,35)
+const WALK:=Rect2(562,478,186,46)
 const LIFT:=Rect2(760,479,173,43)
 const BACK:=Rect2(818,16,119,37)
 const Ink:=preload("res://glance_ink.gd")
@@ -129,7 +130,7 @@ func leaving(g,dest:String)->void:
 func at_quay(g)->bool:
 	if g.room!="street" or not carrying(g):return false
 	var at:Vector2=g.local_spots.boatwoman.p if g.local_spots.has("boatwoman") else RACK
-	return g.hero.distance_to(at)<77
+	return g.hero.distance_squared_to(at)<g.REACH_SQUARED
 
 func deliver(g)->void:
 	if not at_quay(g):return
@@ -201,10 +202,22 @@ func motion(g,delta:Vector2,dt:float)->void:
 	var offset:=Vector2.from_angle(angle)*53.*tilt_side+Vector2(26.*sin(swing*.55),-59.+28.*cos(swing*.55))
 	departed=g.hero+offset*(1.08 if g.room=="home" else .94)
 	airborne=FALL
+	if g.scene_walk.taking_yoke:g.scene_walk.stop()
 	travel=0;remember(g,bag,true);g.alert("红菱滚出来了。走回去，或点它拣回。",3)
 
 func side_center(i:int)->Vector2:
 	return Vector2(278 if i==0 else 682,307+(1 if i==1 else -1)*sin(tilt)*145)
+
+func can_depart(g)->bool:
+	var bag:=record(g.world)
+	return drag_side<0 and bag.state=="set" and settled(bag) and not bag.has("loose") and g.room in ["home","street"] and not at_quay(g) and not g.walking_with_father() and not g.mother_walk.hand.joined(g)
+
+func depart(g)->void:
+	if not can_depart(g):return
+	lift(g)
+	g.greeting.clear()
+	g.alert("石路尽头就是西渡。按 E 歇脚，也能自己走。",3.)
+	g.scene_walk.take_yoke(g)
 
 func key(g,k:Key)->void:
 	match k:
@@ -212,6 +225,7 @@ func key(g,k:Key)->void:
 		KEY_LEFT,KEY_A:shift(g,1)
 		KEY_RIGHT,KEY_D:shift(g,0)
 		KEY_E,KEY_ENTER,KEY_SPACE:lift(g)
+		KEY_T:depart(g)
 
 func over(side:int,at:Vector2)->bool:
 	return ((at-side_center(side))/Vector2(155,105)).length_squared()<1.1
@@ -225,6 +239,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if e.pressed:
 		if BACK.has_point(at):key(g,KEY_ESCAPE);return
 		if LIFT.has_point(at):lift(g);return
+		if WALK.has_point(at):depart(g);return
 		var side:=0 if at.x<480 else 1
 		if not over(side,at):return
 		var bag:=record(g.world)
@@ -374,6 +389,8 @@ func draw(v,g)->void:
 		if drag_side==1-i:rim(v,p,over(i,cursor))
 		elif drag_side<0 and count>0 and over(i,cursor):rim(v,p,false)
 	details(v,bag)
+	if can_depart(g):
+		Ink.action(v,Rect2(578,483,163,37),"T","沿石路去西渡",WALK.has_point(cursor),STABLE)
 	if drag_side>=0:raised(v,drag_at-Vector2(0,13),-.14)
 	elif flying>=0:raised(v,flying_at(bag),sin(elapsed/span*PI)*.45*(1 if flying else -1))
 
