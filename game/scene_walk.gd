@@ -231,8 +231,8 @@ func click(g,at:Vector2)->void:
 	if FOLLOW.has_point(at) and can_follow(g):
 		toggle_pin(g)
 		return
-	if g.chestnuts.AGAIN.has_point(at) and (g.chestnuts.returning(g) or g.chestnuts.can_return(g)):
-		g.chestnuts.turn_back(g)
+	if g.chestnuts.AGAIN.has_point(at) and not g.chestnuts.road_label(g).is_empty():
+		g.chestnuts.road_action(g)
 		return
 	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return

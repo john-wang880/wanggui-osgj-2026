@@ -219,6 +219,9 @@ func can_depart(g)->bool:
 func depart(g)->void:
 	if not can_depart(g):return
 	lift(g)
+	walk_on(g)
+
+func walk_on(g)->void:
 	g.greeting.clear()
 	g.alert("石路尽头就是西渡。按 E 歇脚，也能自己走。",3.)
 	g.scene_walk.take_yoke(g)
@@ -407,21 +410,33 @@ func can_return(g)->bool:
 	if g.fish_pen.trail.swimming(g) or g.bamboo_inlet.offer(g) or g.market_lock.offer(g):return false
 	return g.hero.distance_squared_to(g.local_spots.loose_caltrop.p)>=g.REACH_SQUARED
 
-func turn_back(g)->void:
-	if returning(g):
+func road_label(g)->String:
+	if not carrying(g) or g.screen!="walk" or g.minimap.expanded or g.hold or g.greeting.reply.opened:return ""
+	if returning(g) or g.scene_walk.taking_yoke:return "先停下"
+	if g.fish_pen.trail.swimming(g) or g.bamboo_inlet.offer(g) or g.market_lock.offer(g):return ""
+	var bag:=record(g.world)
+	if bag.has("loose"):return "回去拣红菱" if can_return(g) else ""
+	if not settled(bag) or at_quay(g) or g.room not in ["home","street"]:return ""
+	if g.walking_with_father() or g.mother_walk.hand.joined(g):return ""
+	return "沿石路去西渡"
+
+func road_action(g)->void:
+	if road_label(g).is_empty():return
+	if returning(g) or g.scene_walk.taking_yoke:
 		g.scene_walk.stop()
 		g.alert("停一停，担子还在肩上。",1.4)
 	elif can_return(g):
 		g.scene_walk.visit(g,"loose_caltrop")
 		g.notice_time=0.
+	else:walk_on(g)
 	g.renderer.queue_redraw()
 
 func hud(v,g)->void:
 	if not carrying(g):return
 	var give:=at_quay(g)
-	var back:=returning(g)
-	if back or can_return(g):
+	var road:=road_label(g)
+	if not road.is_empty():
 		Ink.wash(v,AGAIN.get_center(),Vector2(142,37),.95)
-		Ink.action(v,AGAIN,"T","先停下" if back else "回去拣红菱",false,GOLD)
+		Ink.action(v,AGAIN,"T",road,false,GOLD)
 	Ink.wash(v,BUTTON.get_center(),Vector2(142,38),.95)
 	Ink.action(v,BUTTON,"J",("送给沈娘" if g.local_spots.has("boatwoman") else "放在借用台边") if give else "歇肩，调一调担",give,GOLD if give else PAPER)
