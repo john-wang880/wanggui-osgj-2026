@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Trim:=preload("res://inlet_ink.gd")
+
 static var CANAL: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/bamboo_inlet.webp")
 static var POLES: Texture2D:
@@ -235,7 +237,7 @@ func sprite(v,img:Texture2D,center:Vector2,angle:float,length:float)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func draw(v,g)->void:
-	v.draw_texture_rect(CANAL,Rect2(0,0,960,456),false)
+	Trim.shore(v,CANAL)
 	var axis:=Vector2.from_angle(heading)
 	var link:=hitch(bow,heading)
 	var end:=tail(bow,heading,tow_angle)
@@ -260,25 +262,7 @@ func draw(v,g)->void:
 		v.draw_arc(impact,7.+3.*sin(clock*5.),0,TAU,27,Color(.95,.91,.77,minf(touch_age,.8)),1.5,true)
 	if ready():
 		v.draw_arc(RING,12.+sin(clock*3.)*2,0,TAU,34,Color("#efe3bd"),2,true)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,342,67),false)
-	v.label_text(Vector2(25,42),"竹船进内埠",26,v.CREAM,true)
-	g.testimony.button(v,PAUSE,"Esc　歇篙")
-	v.draw_rect(Rect2(0,456,960,84),Color("#263e34"))
-	var line:="船工把篙让给我。带着后面的长竹捆，去右岸挂红布的埠头。"
-	if ready():line="竹捆已经顺直。就靠这里，搭住缆圈上岸。"
-	elif touch_age>0:line="竹梢蹭了岸。点水圈用篙撑开，给长竹留个转身的空当。" if hit_tow else "船头挨着石沿了。倒一点，或朝水圈里点一篙。"
-	elif bow.x>664:line="右上方的埠头挂着红布。把船身和长竹顺着岸摆直。"
-	elif bow.x>422:line="南边的小码头伸进河里了。回头瞧瞧，竹尾还在拐弯。"
-	v.label_text(Vector2(24,489),line,17,v.CREAM)
-	v.label_text(Vector2(25,520),"按住水面引船　·　↑ ↓ 撑船或倒船　·　← → 掉头",15,v.MINT)
-	g.testimony.button(v,DIRECTION,"按住倒船　↓")
-	if ready():g.testimony.button(v,ACTION,"E　搭缆上岸")
-	elif touch_age>0:g.testimony.button(v,ACTION,"E　撑离石沿")
-	if paused:
-		v.draw_rect(Rect2(273,173,414,164),Color("#253d33f8"))
-		v.center(Vector2(480,216),"把篙搁在船边",23,v.CREAM,true)
-		v.center(Vector2(480,252),"正在重玩，原来的进度会保留。" if v.g.sample_replay else "下回可以从这段水路接着走。",16,v.MINT)
-		for item in [[RESUME,"E　继续"],[TITLE,"T　回标题"],[HOME,"B　回西渡"]]:g.testimony.button(v,item[0],item[1])
+	Trim.draw(v,g,self)
 
 func quay_boat(v)->void:
 	var poles:=Vector2(TIE.position.x-53.,TIE.end.y-11.)
