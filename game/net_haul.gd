@@ -17,6 +17,17 @@ const POSTS:=[Vector2(351,231),Vector2(611,231)]
 const OUTLINE:=[Vector2(-150,-28),Vector2(-136,-40),Vector2(106,-40),Vector2(120,-22),
 	Vector2(146,-19),Vector2(156,-6),Vector2(156,8),Vector2(146,21),
 	Vector2(118,23),Vector2(106,39),Vector2(-136,39),Vector2(-151,25)]
+const RADIUS:=24.
+static var shape:=PackedVector2Array(OUTLINE)
+static var clearance:=Rect2(shape[0],Vector2.ZERO)
+static var edge_boxes:Array[Rect2]=[]
+
+static func _static_init()->void:
+	for i in shape.size():
+		var edge:=Rect2(shape[i],Vector2.ZERO).expand(shape[(i+1)%shape.size()]).grow(RADIUS)
+		edge_boxes.append(edge)
+		clearance=clearance.merge(edge)
+
 const PULL:=Rect2(661,478,139,40)
 const GIVE:=Rect2(812,478,119,40)
 const EXIT:=Rect2(822,18,110,36)
@@ -179,10 +190,13 @@ func touching(y:float,degrees:float)->int:
 	var inverse:=frame(y,degrees).affine_inverse()
 	for post in POSTS.size():
 		var local:Vector2=inverse*POSTS[post]
-		if Geometry2D.is_point_in_polygon(local,PackedVector2Array(OUTLINE)):return post
-		for i in OUTLINE.size():
-			var nearest:=Geometry2D.get_closest_point_to_segment(local,OUTLINE[i],OUTLINE[(i+1)%OUTLINE.size()])
-			if local.distance_squared_to(nearest)<24*24:return post
+		# Most steering samples clear the long, thin tray altogether.
+		if not clearance.has_point(local):continue
+		if Geometry2D.is_point_in_polygon(local,shape):return post
+		for i in shape.size():
+			if not edge_boxes[i].has_point(local):continue
+			var nearest:=Geometry2D.get_closest_point_to_segment(local,shape[i],shape[(i+1)%shape.size()])
+			if local.distance_squared_to(nearest)<RADIUS*RADIUS:return post
 	return -1
 
 func turn(g,target:float,write:bool)->void:
