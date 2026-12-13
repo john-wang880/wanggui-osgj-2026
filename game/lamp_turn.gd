@@ -62,7 +62,7 @@ static func lift(v,g,page) -> void:
 		Light.lantern(v,front.lerp(far,.25).lerp(corner.lerp(end,.25),.34),112)
 	if page.tilt>.61:
 		v.draw_texture_rect_region(page.BACK,PAGE,page.BACK_CROP,Color(1,1,1,smoothstep(.61,.79,page.tilt)))
-	if page.tilt==0.:
+	if page.tilt==0. and not page.turned:
 		var p:=Vector2(633,213)
 		Ink.wash(v,p,Vector2(70,66))
 		v.center(p+Vector2(0,-10),"往下翻",17,Ink.GREEN,true)
@@ -70,13 +70,14 @@ static func lift(v,g,page) -> void:
 			v.draw_polyline(PackedVector2Array([p+Vector2(-7,y),p+Vector2(0,y+7),p+Vector2(7,y)]),Ink.GREEN,2,true)
 
 static func draw(v,g,page) -> void:
-	if page.turned:v.draw_texture_rect_region(page.BACK,PAGE,page.BACK_CROP)
+	if page.turned and not page.rolling():v.draw_texture_rect_region(page.BACK,PAGE,page.BACK_CROP)
 	else:lift(v,g,page)
 	Chart.mist(v,Rect2(0,0,960,99),Color(DARK,.93),Color(DARK,0))
 	Chart.mist(v,Rect2(0,349,960,125),Color(DARK,0),Color(DARK,.99))
 	v.draw_rect(Rect2(0,474,960,66),DARK)
 	Ink.heading(v,"灯底的印子",Vector2(147,48),v.CREAM)
 	v.center(page.CLOSE.get_center()+Vector2(0,5),"Esc   收起",16,v.MINT)
+	if page.rolling():return
 	if page.turned and g.world.get("lamp_pattern",false):g.testimony.button(v,page.MATCH_PAPER,"R　拿纸样比对")
 	if page.turned and page.focus==1:page.crescent.draw(v)
 	if page.turned and page.focus>=0 and not page.crescent.active():

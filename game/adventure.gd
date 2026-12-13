@@ -811,9 +811,7 @@ func _process(dt:float)->void:
 	if screen=="lamp_bench" and lamp_bench.busy(self):
 		lamp_bench.tick(self,dt)
 		renderer.queue_redraw()
-	if screen=="lamp_marks" and lamp_marks.crescent.keyboard:
-		lamp_marks.crescent.tick(self,lamp_marks,dt)
-		renderer.queue_redraw()
+	if screen=="lamp_marks":lamp_marks.tick(self,dt)
 	if screen=="lamp_fiber" and lamp_fiber.motion!=0:lamp_fiber.tick(self,dt);renderer.queue_redraw()
 	whistle.tick(self,dt)
 	if screen=="seed_rain":seed_rain.tick(self,dt)

@@ -9,6 +9,7 @@ const BODY_BOX:=Rect2(375,38,210,345)
 const CLOSE:=Rect2(822,19,116,36)
 const MATCH_PAPER:=Rect2(664,17,145,36)
 const TURN_DISTANCE:=115.0
+const ROLL_SECONDS:=.46
 const SPOTS:=[Vector2(190,110),Vector2(306,271),Vector2(721,239)]
 const RADII:=[23.0,46.0,42.0]
 const MARKS:=["压边的铆钉","补片上的凹痕","斜过灯底的擦痕"]
@@ -31,6 +32,7 @@ func open(g)->void:
 	g.screen="lamp_marks"
 
 func release_grip()->void:
+	if turned:tilt=1.
 	crescent.reset()
 	if dragging:
 		dragging=false
@@ -44,10 +46,22 @@ func close(g)->void:
 func flip(g,keyboard:bool)->void:
 	turned=true
 	dragging=false
-	tilt=1
+	tilt=0. if keyboard else 1.
 	focus=0 if keyboard else -1
 	feedback=""
 	g.play_foley(g.landing.METAL)
+
+# Confirm the turn on the input frame. The image can catch up or skip
+# straight to the underside if a second deliberate input follows.
+func rolling()->bool:return turned and tilt<1.
+
+func tick(g,dt:float)->void:
+	if rolling():
+		tilt=minf(1.,tilt+minf(dt,.086)/ROLL_SECONDS)
+	elif crescent.keyboard:
+		crescent.tick(g,self,dt)
+	else:return
+	g.renderer.queue_redraw()
 
 func spot_at(at:Vector2)->int:
 	if Geometry2D.get_closest_point_to_segment(at,Vector2(673,311),Vector2(763,174)).distance_to(at)<17:return 2
@@ -68,6 +82,10 @@ func examine(g,index:int)->void:
 			g.persist()
 
 func pointer(g,event:InputEventMouse,at:Vector2)->bool:
+	if rolling():
+		if not event is InputEventMouseButton or not event.pressed:return false
+		tilt=1.
+		g.renderer.queue_redraw()
 	if crescent.active():
 		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 			crescent.reset()
@@ -117,6 +135,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 func trace_key(g, down: bool)->void:
 	if not turned: return
 	if down and not crescent.active():
+		tilt=1.
 		crescent.start(self,crescent.Paper.PATCH+crescent.Paper.DENT[0],true)
 	elif not down and crescent.keyboard:
 		crescent.finish(g,self)
@@ -124,6 +143,7 @@ func trace_key(g, down: bool)->void:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:close(g);return
 	if crescent.active(): return
+	if rolling() and k in [KEY_A,KEY_D,KEY_RIGHT,KEY_LEFT,KEY_R,KEY_E,KEY_ENTER,KEY_SPACE]:tilt=1.
 	if turned and k==KEY_R and g.world.get("lamp_pattern",false):g.repair_drawer.compare(g,"lamp_marks");return
 	if not turned:
 		if k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_DOWN]:flip(g,true)
