@@ -72,7 +72,7 @@ func stop()->void:
 func at_pin(g, id: String) -> bool:
 	if id == g.Mark.ID:
 		return g.map_mark.get("room", "") == g.room and g.hero.distance_to(g.map_mark.p) < g.Mark.ARRIVAL and g.can_stand(g.map_mark.p)
-	return g.local_spots.has(id) and g.hero.distance_squared_to(g.local_spots[id].p) < 72*72 and g.nearest_spot().get("id", "") == id
+	return g.local_spots.has(id) and g.hero.distance_squared_to(g.local_spots[id].p) < 72*72 and (g.chosen_spot == id or g.nearest_spot().get("id", "") == id)
 
 func can_follow(g) -> bool:
 	if not pin_id.is_empty(): return true
@@ -93,6 +93,11 @@ func toggle_pin(g) -> void:
 # The map computes the route in slices. Wait for that same route, then
 # follow its corners without ever requesting the usual click interaction.
 func follow_step(g, nav) -> bool:
+	# Route planning lets a companion stand beside a doorway. Keep that
+	# doorway selected on arrival, even if her hand is closer than the sill.
+	if pin_id != "mother" and g.mother_walk.hand.joined(g) and g.hero.distance_squared_to(destination) < 72*72:
+		if g.local_spots.has(pin_id) and g.nearest_spot().get("id","") == "mother" and nav.can_use_here(g,g.hero,destination,pin_id):
+			g.chosen_spot = pin_id
 	var arrived := at_pin(g, pin_id)
 	if g.guide_target.is_empty() or (not g.show_minimap and not g.minimap.fold.on_trip(g)) or arrived:
 		if arrived and g.local_spots.get(pin_id, {}).get("person", false):
