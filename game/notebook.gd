@@ -12,6 +12,7 @@ const ENTRIES={
 	"scarf_berth":["船工横过了桨","亲手招船","west","lamp","西渡低阶"],
 	"lamp_pattern":["屉底的补灯纸样","亲手翻出","home","repair_drawer","家里的修灯抽屉"],
 	"lamp_pattern_fit":["纸上的弯痕对上了灯底","亲手比过","west","lamp","灯托上岸的低阶"],
+	"singing_stones":["鞋底下的曲子","亲耳听见","bridge","channel_slabs","茶铺前的盖石"],
 	"float_sketch_begin":["红布松手时的第一幅画","亲手画下","bridge","inlet","北渠木沿"],
 	"float_sketch_filed":["一趟排好的行水画","亲手排过","home","mother","阿澄家"],
 	"sieve_mark":["竹筛里的红布木浮","亲手提筛","bridge","bridge","柳桥石栏"],

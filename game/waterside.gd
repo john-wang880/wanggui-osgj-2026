@@ -59,6 +59,7 @@ func channel_piece(at:Vector2,width:float,knot:int,flipped:=false)->void:
 
 func run_piece(course:String,left:float,knot:int)->void:
 	var t:float=g.Channel.duration(course)-left
+	if course==g.Channel.NORTH:preload("res://slab_steps.gd").draw(self,g,t)
 	var pos:Vector2=g.Channel.position_at(course,t)
 	if not pos.is_finite():
 		if course==g.Channel.NORTH:preload("res://channel_seams.gd").glint(self,t)

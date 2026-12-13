@@ -54,14 +54,17 @@ func start(g,s)->void:
 	rung=0
 	wave=0.
 
+func chime(pitch:float,volume:float)->void:
+	sound.stream=Chime
+	sound.volume_db=volume
+	sound.pitch_scale=pitch
+	sound.play()
+
 func strike(g,at:Vector2)->void:
 	if cleared():return
 	var offset:Vector2=at-COURSES[course][rung]
 	if (offset/Vector2(32.,13.)).length_squared()>1.:return
-	sound.stream=Chime
-	sound.volume_db=-9.
-	sound.pitch_scale=[.84,1.06,1.26][rung]
-	sound.play()
+	chime([.84,1.06,1.26][rung],-9.)
 	rung+=1
 	wave=.55
 	if not cleared():return

@@ -121,13 +121,14 @@ static func release_marked(g,from:String)->void:
 		g.screen="walk";g.alert("上一块还在西渡拦枝上。" if from==NORTH else "上一块还在南埠石阶旁。捡回来就能再试。",3.5);return
 	if from==NORTH:
 		g.world.erase("float_west_loose")
+		g.world.erase("channel_steps")
 		g.world["float_trip"]=int(g.world.get("float_trip",0))+1
 	g.world["float_run_knot"]=g.world.get("float_knot",0)
 	if from==NORTH:
 		g.float_sketchbook.record(g,0,int(g.world.float_run_knot));g.fact("float_sketch_begin")
 	g.world["float_course"]=from;g.world.drift="moving";g.float_left=duration(from)
 	g.screen="walk";g.play_foley(RUN)
-	var words:="我松开手。红布在水面翻了一面。"
+	var words:="跟上水光，踩一踩发亮的石缝。"
 	if from==OUT:words="木片贴着墙脚向外漂了。"
 	elif from==GUTTER:words="沿着石槽试一回。红结贴上了水。"
 	g.alert(words,2.8);g.persist()

@@ -150,6 +150,8 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect_region(g.stub.HOME,Rect2(card.position+card.size*Vector2(.16,.21),card.size*Vector2(.65,.61)),Rect2(0,0,346,255));return
 	if id in ["rice_packed","rice_shared"]:
 		draw_texture_rect(g.rice.TABLE,card,false);draw_texture_rect(g.rice.PACKET,Rect2(card.position+card.size*Vector2(.19,.26),card.size*Vector2(.62,.51)),false);return
+	if id=="singing_stones":
+		preload("res://slab_steps.gd").sketch(self,g,card);return
 	if id in ["kite_span","kite_flower"]:
 		draw_texture_rect(g.piling.PAPER,card,false);g.kite.body(self,card.get_center(),card.size.x*.76,-.09);return
 	if id=="skip_paper_gate":

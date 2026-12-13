@@ -946,7 +946,9 @@ func _process(dt:float)->void:
 					alert("已到 · "+route_name(),3)
 					if guide_target==Mark.ID:map_arrival=map_mark.get("landmark","")
 				guide_target="";guide_note="";refresh_open_hint();persist()
-		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
+		if screen!="journal" and (screen!="rail_sieve" or not rail_sieve.paused):
+			Channel.advance(self,dt)
+			if room=="street" and world.drift=="moving":preload("res://slab_steps.gd").tick(self)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
 		if knocking.listening:
 			if screen!="walk" or not knocking.can_hear(hero):knocking.end_listening()
