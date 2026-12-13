@@ -2,8 +2,8 @@ extends RefCounted
 
 static var MEAL: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/meal.png")
-const CROP:=Rect2(286,83,1250,600)
-const PHOTO:=Rect2(0,0,960,461)
+const CROP:=Rect2(286,83,1250,703)
+const PHOTO:=Rect2(0,0,960,540)
 const BACK:=Rect2(813,15,124,37)
 const OFFERS:=[Rect2(651,494,138,34),Rect2(798,494,138,34)]
 const DISHES:=["笋片","青菜","河鱼"]
@@ -19,6 +19,8 @@ const ANSWERS:=[
 	["阿澄咬了一口。脆生生的笋，嚼了两下才舍得咽。","阿澄夹住一片青菜。河风吹了一路，碗边的热气熏上了脸。","阿澄把鱼肉拨进饭里，低头挑刺。爹也正和她做一样的事。"]
 ]
 
+var place:=preload("res://supper_chopsticks.gd").new()
+var hover:=Vector2(-1,-1)
 var held:=-1
 var focus:=0
 var words:=""
@@ -53,7 +55,7 @@ static func journal(world:Dictionary)->String:
 func open(g)->void:
 	if not g.world.get("supper",false):return
 	g.screen="supper_serving"
-	held=-1;focus=0;words="";stop_drag()
+	hover=Vector2(-1,-1);held=-1;focus=0;words="";stop_drag()
 
 func confirm(g)->void:
 	var seat:=next_seat(g.world)
@@ -80,7 +82,7 @@ func confirm(g)->void:
 		held=-1;focus=0
 
 func key(g,k:Key)->void:
-	stop_drag()
+	hover=Vector2(-1,-1);stop_drag()
 	if k in [KEY_1,KEY_2]:
 		g.returned_bite.open(g,k-KEY_1);return
 	match k:
@@ -108,10 +110,14 @@ func stop_drag()->void:
 	touching=false;carried=false
 
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
+	hover=at
 	if e is InputEventMouseMotion:
 		if touching:
 			tip=at
 			if tip.distance_to(start)>6:carried=true
+		elif next_seat(g.world)>=0:
+			var preview:=hit(at,held>=0)
+			if preview>=0:focus=preview
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
@@ -120,7 +126,7 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 			if seat>=0:
 				focus=seat;confirm(g)
 			else:
-				held=-1;words="筷子松开，这口菜放回了盘里。"
+				focus=held;held=-1;words="筷子松开，这口菜放回了盘里。"
 		stop_drag();return
 	if BACK.has_point(at):key(g,KEY_ESCAPE);return
 	if held<0:
@@ -130,38 +136,18 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if next_seat(g.world)<0:return
 	var picking:=held<0
 	var target:=hit(at,not picking)
-	if target<0:return
+	if target<0:
+		if picking:return
+		# A second tap on a plate swaps the bite or puts it back.
+		var plate:=hit(at,false)
+		if plate<0:return
+		var same:=plate==held
+		held=-1;focus=plate;words=""
+		if same:return
+		target=plate;picking=true
 	focus=target;confirm(g)
 	if picking:touching=true;start=at;tip=at;carried=false
 
 func draw(v,g)->void:
 	v.draw_texture_rect_region(MEAL,PHOTO,CROP)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,368,67),false)
-	v.label_text(Vector2(27,44),"桌上的第一筷",26,v.CREAM,true)
-	g.testimony.button(v,BACK,"Esc　回桌边")
-	var done:=next_seat(g.world)<0
-	for seat in FAMILY.size():
-		var dish:=portion(g.world,seat)
-		var bowl:=screen_point(BOWL_AT[seat])
-		if g.notes.has("osmanthus_home"):
-			for petal in [Vector2(-4,-2),Vector2(3,1),Vector2(0,-4)]:v.draw_circle(bowl+petal,1.7,Color("#e9b749"),true,-1,true)
-		if dish>=0:g.returned_bite.draw_food(v,dish,bowl+Vector2(2,-3),22.)
-	if not done:
-		var seat_pick:=held>=0
-		var point:=tip if carried else screen_point(BOWL_AT[focus] if seat_pick else DISH_AT[focus])
-		g.returned_bite.sticks(v,point+Vector2(75,-81),point,2.5)
-		if seat_pick:
-			g.returned_bite.draw_food(v,held,point,26.)
-			var seat:=hit(tip,true) if carried else focus
-			if seat>=0 and portion(g.world,seat)<0:
-				var p:=screen_point(BOWL_AT[seat])
-				v.draw_arc(p+Vector2(0,4),27,.12*PI,.89*PI,20,Color("#ffe6a1"),2,true)
-	v.draw_rect(Rect2(0,461,960,79),Color("#303c35"))
-	var line:=words
-	if line=="":line="一家人都动了筷子。" if done else ("把"+dish_name(g.world,held)+"夹给"+FAMILY[focus]+"。" if held>=0 else "娘把菜盘往桌心送了送。")
-	v.label_text(Vector2(27,486),line,17,v.CREAM)
-	var help:="E 回桌边" if done else ("方向键选碗 · E 放下 · R 换菜" if held>=0 else "从菜盘夹到碗里　·　方向键选择，E 夹菜")
-	v.label_text(Vector2(28,521),help,15,v.MINT)
-	if held<0:
-		for seat in 2:
-			if g.returned_bite.eligible(g,seat):g.testimony.button(v,OFFERS[seat],str(seat+1)+"　接"+FAMILY[seat]+"的菜")
+	place.draw(v,g,self)

@@ -1,0 +1,42 @@
+extends "res://tests/returned_bite_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("plates-%d.cfg"%Time.get_ticks_usec())
+	check(DirAccess.copy_absolute(g_seed(),chapter_file)==OK,"use the homecoming save")
+	spawn();g.set_process(false);tap(KEY_ENTER);sit()
+	var s=g.serving
+	var greens:Vector2=s.screen_point(s.DISH_AT[1])
+	var fish:Vector2=s.screen_point(s.DISH_AT[2])
+	var father:Vector2=s.screen_point(s.BOWL_AT[0])
+	var mother:Vector2=s.screen_point(s.BOWL_AT[1])
+	lift_at(greens)
+	check(s.focus==1 and s.held<0,"preview greens without lifting them")
+	await capture("plate")
+	click_book(greens);click_book(fish)
+	check(s.held==2 and s.next_seat(g.world)==0,"change a bite with touch")
+	click_book(fish)
+	check(s.held==-1 and s.focus==2,"return a bite to the plate")
+	drag_piece(fish,Vector2(253,202))
+	check(s.held==-1 and s.focus==2 and s.next_seat(g.world)==0,"miss puts the chopsticks back on the same dish")
+	mouse(fish,true);lift_at(Vector2(479,286))
+	await capture("between")
+	lift_at(mother);await capture("offer")
+	mouse(mother,false)
+	check(s.portion(g.world,1)==2,"only the released bowl receives the bite")
+	g.fact("rice_saved")
+	g.world["carp_on_table"]=true
+	click_book(fish);lift_at(mother);tap(KEY_E)
+	check(s.held==2 and s.portion(g.world,0)<0,"already served")
+	lift_at(father);tap(KEY_E)
+	check(s.portion(g.world,0)==2 and s.dish_name(g.world,2,0)=="西渡蒸鲫","keyboard confirms the previewed bowl")
+	await capture("line")
+	click_book(s.OFFERS[0].get_center())
+	check(g.screen=="returned_bite","accept father's offer")
+	g.hush();g.writer.poll(true);cleanup()
+	await process_frame
+	await create_timer(.35).timeout
+	print("SUPPER_CHOPSTICKS ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
