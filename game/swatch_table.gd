@@ -10,10 +10,11 @@ const TURN:=Rect2(23,486,170,43)
 const LIFT:=Rect2(217,486,191,43)
 const EXIT:=Rect2(804,486,129,43)
 var fold:=preload("res://dye_fold.gd").new()
+var thread:=preload("res://swallow_thread.gd").new()
 var hover:=Vector2.INF
 
 func clear()->void:
-	hover=Vector2.INF
+	hover=Vector2.INF;thread.clear()
 
 func layer(g)->bool:return g.Dye.veil(g)=="table"
 
@@ -24,6 +25,12 @@ func veil(g)->Rect2:
 	return Rect2(743 if g.swatch_lift else 375,133,120,267)
 
 func key(g,k:Key)->void:
+	if k==KEY_F:thread.sew(g);return
+	if k==KEY_T:thread.home(g);return
+	if thread.active() and k in [KEY_ESCAPE,KEY_Q]:
+		clear();g.renderer.queue_redraw();return
+	if k not in [KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT,KEY_ESCAPE,KEY_Q,KEY_R]:return
+	thread.clear()
 	match k:
 		KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT:
 			g.swatch_face=not g.swatch_face
@@ -36,11 +43,13 @@ func key(g,k:Key)->void:
 
 func hit(g,p:Vector2)->Key:
 	if EXIT.has_point(p):return KEY_ESCAPE
+	if thread.STITCH.has_point(p):return KEY_T if thread.made(g) else KEY_F
 	if layer(g) and (veil(g).has_point(p) or LIFT.has_point(p)):return KEY_R
 	if TURN.has_point(p) or sample(g).has_point(p):return KEY_E
 	return KEY_NONE
 
 func input(g,e:InputEventMouse,at:Vector2)->void:
+	if thread.input(g,e,at):return
 	var focus:=hit(g,at)
 	if hit(g,hover)!=focus:g.renderer.queue_redraw()
 	hover=at
@@ -65,7 +74,8 @@ func draw(v,g)->void:
 	v.draw_rect(Rect2(0,452,960,88),Ink.SHADOW)
 	var words:="针脚都伏在靛蓝面里。" if g.swatch_face else "线头留在浅色这面，沿边有一道凸起的针脚。"
 	Ink.drop(v,Vector2(33,456),Frame.GOLD,5.)
-	v.label_text(Vector2(48,463),words,20,Frame.PALE,true)
+	v.label_text(Vector2(48,463),thread.caption(g,words),20,Frame.PALE,true)
+	thread.draw(v,g)
 	var hot:=hit(g,hover)
 	Ink.action(v,TURN,"E","翻一面",hot==KEY_E,Frame.GOLD)
 	if layer(g):Ink.action(v,LIFT,"R","放回薄纱" if g.swatch_lift else "掀起薄纱",hot==KEY_R,Frame.CELADON)
