@@ -22,7 +22,7 @@ func cycle(map,step:int)->void:
 	if index<0:index=-1 if step==1 else 0
 	focused=choices[posmod(index+step,choices.size())]
 	map.pencil.position=map.map_point(map.g.local_spots[focused].p)
-	map.pencil.visible=true
+	map.pencil.visible=not map.Names.Seal.SIGNS.has(focused)
 	map.queue_redraw()
 
 func select(map,id:String)->void:
@@ -37,6 +37,11 @@ func point_name(map,at:Vector2)->String:
 	if not latched or not map.cached_expanded or map.aiming or not at.is_finite():return ""
 	for item in map.legends:
 		if item.box.has_area() and item.box.grow(-3.).has_point(at):return item.id
+	# A tap on the seal carries the same intent as the written name.
+	# The surrounding paper still takes an exact mark, including drags.
+	for item in map.legends:
+		if map.Names.Seal.SIGNS.has(item.id) and item.point.distance_squared_to(at)<=8.8*8.8:
+			return item.id
 	return ""
 
 func preview(map)->String:
@@ -122,6 +127,7 @@ func control(map, e: InputEvent) -> bool:
 			map.pencil.visible=on_paper
 			if on_paper:
 				var id:=preview(map)
+				map.pencil.visible=not map.Names.Seal.SIGNS.has(id)
 				map.pencil.position=map.map_point(g.local_spots[id].p) if g.local_spots.has(id) else at
 		return true
 	if not e is InputEventMouseButton: return false

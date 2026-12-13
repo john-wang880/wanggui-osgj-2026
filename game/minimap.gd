@@ -82,6 +82,9 @@ var walking_route:=preload("res://walking_route.gd").new()
 var trail_edge:=Line2D.new()
 var trail:=Line2D.new()
 var trail_revision:=-1
+# On open paper let the road pass behind the inked place names. The
+# folded map keeps its cached print and its existing moving trail.
+var lettering:=Node2D.new()
 var printout := preload("res://map_print.gd").new()
 
 func _ready()->void:
@@ -97,6 +100,9 @@ func _ready()->void:
 	trail_edge.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail_edge)
 	trail.width=1.55;trail.default_color=Color("#286753");trail.antialiased=true
 	trail.joint_mode=Line2D.LINE_JOINT_ROUND;add_child(trail)
+	add_child(lettering)
+	lettering.draw.connect(paint_names)
+	lettering.visible=false
 	pin.color=Color("#215e49");pin.antialiased=true;add_child(pin)
 	mark_sprite.width=1.7;mark_sprite.default_color=GOLD;mark_sprite.antialiased=true
 	mark_sprite.points=PackedVector2Array([Vector2(-3,-4),Vector2(3,4),Vector2.ZERO,Vector2(-3,4),Vector2(3,-4)])
@@ -125,6 +131,7 @@ func try_place(at:Vector2) -> bool:
 func aim_step(direction:Vector2,amount:float) -> void:
 	if not fold.focused.is_empty() and not direction.is_zero_approx():
 		fold.focused=""
+		pencil.visible=true
 		queue_redraw()
 	var allowed:=paper_rect().grow(-1)
 	pencil.position=(pencil.position+direction*amount).clamp(allowed.position,allowed.end)
@@ -223,6 +230,7 @@ func sync(delta:=0.0)->void:
 		ramp_open=g.world.get("gangway",false)
 		room=g.room;gate_open=g.world.gate_open;shortcut=g.world.shortcut;cached_open=open
 		cached_expanded=expanded
+		lettering.visible=expanded
 		position=Vector2(941-OPEN_SIZE.x,14) if expanded else Vector2(941-SIZE.x,14)
 		var area:=OPEN_AREA if expanded else MAP_AREA
 		var extent:Rect2=BOUNDS[room]
@@ -286,8 +294,12 @@ func draw_painted_map(v:Node2D,paper:Rect2)->void:
 	if not map_paintings:map_paintings=load("res://assets/map_paintings.webp")
 	v.draw_texture_rect_region(map_paintings,target,source,Color("#f4ebd8d4"),false,true)
 
+func paint_names()->void:
+	if cached_expanded:Names.draw(self,lettering)
+
 func _draw()->void:
 	if not printout.visible:paint(self)
+	if cached_expanded:lettering.queue_redraw()
 
 func paint(v:Node2D)->void:
 	if room=="":return
@@ -333,4 +345,4 @@ func paint(v:Node2D)->void:
 		if not g.world.get("cat_home",false):map_rect(v,Places.Wharf.SHELF,INK)
 		map_rect(v,Places.WEST_STEPS,PATH_COLOR)
 		if gate_open:map_rect(v,Places.GATE,PATH_COLOR)
-	Names.draw(self,v)
+	if not cached_expanded:Names.draw(self,v)

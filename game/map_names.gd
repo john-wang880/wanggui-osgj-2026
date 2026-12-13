@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Seal:=preload("res://map_seals.gd")
 const Ink:=preload("res://glance_ink.gd")
 const FACE:=preload("res://assets/NotoSerifSC-SemiBold.otf")
 const NEEDLE:=preload("res://assets/river_compass.svg")
@@ -39,7 +40,8 @@ static func layout(m)->Array[Dictionary]:
 		var name_:String=m.g.Mark.landmark_name(m.g,b.id,m.cached_expanded)
 		if name_.is_empty():continue
 		var pt:Vector2=m.map_point(b.p)
-		used.append(Rect2(pt-Vector2.ONE*5.,Vector2(10,10)))
+		var margin:=Vector2.ONE*Seal.radius(b.id,m.cached_expanded)
+		used.append(Rect2(pt-margin,margin*2.))
 		if not m.cached_expanded and m.room=="street" and b.id not in ["home","bridge","tea","lamp"]:name_=""
 		labels.append({"id":b.id,"title":name_,"point":pt,"box":Rect2()})
 	# Reserve every landmark first, including pins that come later in walk order.
@@ -100,7 +102,9 @@ static func draw(m,v)->void:
 			v.draw_line(entry.point,end,GOLD,1.,true)
 	for entry in labels:
 		var pos:Vector2=entry.point
-		if m.cached_expanded and entry.id in ["home","tea","exit","lamp","quay_bench","sheet","shed_table","chair","kettle","southbridge","loft_window","landing","winch","yard_hook0","board_post"]:
+		if m.cached_expanded and Seal.SIGNS.has(entry.id):
+			Seal.emblem(v,pos,entry.id,entry.id==hover)
+		elif m.cached_expanded and entry.id in ["exit","sheet","shed_table","southbridge","loft_window","winch","yard_hook0","board_post"]:
 			Ink.drop(v,pos,Ink.SHADOW,7.)
 			Ink.drop(v,pos,GOLD,5.4)
 			Ink.drop(v,pos,Color("#934728"),3.)
