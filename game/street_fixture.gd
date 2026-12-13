@@ -44,17 +44,13 @@ func _draw() -> void:
 		Part.DRAIN:
 			draw_arc(Vector2(971,657),17,PI,TAU,16,Color("#766f57"),8,true)
 			draw_arc(Vector2(971,657),12,PI,TAU,16,Color("#263d3e"),7,true)
-			for stone in [Vector2(1050,470),Vector2(1029,511),Vector2(1007,548),Vector2(997,592),Vector2(982,628)]:
-				draw_colored_polygon(PackedVector2Array([stone+Vector2(-8,1),stone+Vector2(8,-3),stone+Vector2(11,1),stone+Vector2(-6,4)]),Color("#706e5e"))
-				draw_line(stone+Vector2(-8,1),stone+Vector2(8,-3),Color("#aaa68a"),1.4,true)
+			preload("res://channel_seams.gd").joints(self)
 		Part.BRANCH:
 			timber(Vector2(530,680),Vector2(564,672),3.5)
 			timber(Vector2(546,676),Vector2(558,665),2)
 			timber(Vector2(548,676),Vector2(564,679),2)
 		Part.INLET:
-			var inlet:=Vector2(1047,429)
-			timber(inlet-Vector2(25,2),inlet+Vector2(22,1),10)
-			draw_rect(Rect2(1064,416,13,6),Color("#b24e40"))
+			preload("res://channel_seams.gd").inlet(self)
 		Part.STEPS:
 			# A short descent from the existing wooden dock keeps the two southern flows in view.
 			draw_rect(Rect2(975,780,29,28),Color("#857e68"))

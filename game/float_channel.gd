@@ -3,6 +3,7 @@ extends RefCounted
 const NORTH="north"
 const GUTTER="gutter"
 const OUT="out"
+const ENTRY_TIME=1.35
 const MOUTH_TIME=7.8
 const BRIDGE_IN=10.95
 const BRIDGE_OUT=11.85
@@ -10,7 +11,7 @@ const WEST=Vector2(554,675)
 const SOUTH=Vector2(937,846)
 const WEST_STEP=Vector2(516,676)
 const SLABS=Vector2(1007,548)
-const NORTH_TIMES=[0.0,1.35,7.8,8.65,9.55,10.95,11.85,13.15,14.30,15.6]
+const NORTH_TIMES=[0.0,ENTRY_TIME,MOUTH_TIME,8.65,9.55,10.95,11.85,13.15,14.30,15.6]
 const NORTH_POINTS=[Vector2(1026,424),Vector2(1060,427),Vector2(965,655),Vector2(918,664),Vector2(858,626),Vector2(805,547),Vector2(636,547),Vector2(598,594),Vector2(576,652),WEST]
 const GUTTER_TIMES=[0.0,1.2,2.6,4.25,5.5]
 const GUTTER_POINTS=[Vector2(1008,784),Vector2(983,791),Vector2(950,797),Vector2(936,820),SOUTH]
@@ -65,7 +66,7 @@ static func position_at(course:String,t:float)->Vector2:
 	var points:Array
 	match course:
 		NORTH:
-			if (t>=1.35 and t<MOUTH_TIME) or (t>=BRIDGE_IN and t<BRIDGE_OUT):return Vector2.INF
+			if (t>=ENTRY_TIME and t<MOUTH_TIME) or (t>=BRIDGE_IN and t<BRIDGE_OUT):return Vector2.INF
 			times=NORTH_TIMES;points=NORTH_POINTS
 		GUTTER:times=GUTTER_TIMES;points=GUTTER_POINTS
 		OUT:times=OUT_TIMES;points=OUT_POINTS

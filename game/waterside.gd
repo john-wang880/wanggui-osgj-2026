@@ -60,7 +60,9 @@ func channel_piece(at:Vector2,width:float,knot:int,flipped:=false)->void:
 func run_piece(course:String,left:float,knot:int)->void:
 	var t:float=g.Channel.duration(course)-left
 	var pos:Vector2=g.Channel.position_at(course,t)
-	if not pos.is_finite():return
+	if not pos.is_finite():
+		if course==g.Channel.NORTH:preload("res://channel_seams.gd").glint(self,t)
+		return
 	var older:Vector2=g.Channel.position_at(course,maxf(0,t-.16))
 	if older.is_finite() and pos.distance_to(older)>1:
 		var trail:Vector2=(older-pos).normalized()
