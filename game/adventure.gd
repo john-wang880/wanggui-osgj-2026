@@ -966,17 +966,17 @@ func _process(dt:float)->void:
 	var was_expanded:bool=minimap.cached_expanded
 	minimap.sync(dt)
 	if wayslip.stride>0. or wayslip.tucked or (moving and room=="street"):wayslip.travel(self,dt)
-	if egret_run.active() or greeting.reply.opened:
+	if egret_run.active() or greeting.reply.opened or kite.steering():
 		minimap.visible=false
 		scene_view.pin_steps.visible=false
 	else:
 		scene_view.pin_steps.sync(self)
 	if old_route!=minimap.walking_route.revision or was_expanded!=minimap.expanded:renderer.queue_redraw()
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
-	var redraw:=change_screen or egret_run.active()
+	var redraw:=change_screen or egret_run.active() or kite.changed_grip()
 	if screen=="walk":
 		if change_screen or hero!=last_ui_hero or cam.distance_squared_to(last_ui_cam)>.04:
-			redraw=motion_changes_hud() or redraw
+			if not kite.steering():redraw=motion_changes_hud() or redraw
 			last_ui_hero=hero;last_ui_cam=cam
 		if (previous_notice>0 and notice_time<=0) or previous_fade>0:redraw=true
 	if redraw:renderer.queue_redraw()

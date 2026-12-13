@@ -4,6 +4,7 @@ const Ink:=preload("res://glance_ink.gd")
 const PAPER:=preload("res://assets/swallow_kite.webp")
 const REEL:=preload("res://assets/kite_reel.webp")
 const ID:="kite_rail"
+const SIGHT:="红尾巴越过了柳梢。家里的后窗也望得见。"
 const ITEM:="桥头的纸燕"
 const FOOT:=Vector2(603,511)
 const PROP:=Rect2(591,453,66,38)
@@ -22,9 +23,21 @@ var mouse_hold:=false
 var unfocused:=false
 var grip:=Vector2.INF
 var finger:=Vector2.ZERO
+var previous_grip:=-1
 const DECK:=Rect2(539,464,420,98)
 
 func steering()->bool:return grip.is_finite()
+
+# Update the overlay only as the knot moves or the pointer changes
+# direction. A stationary hand at the bridge end can keep the same ink.
+func knot()->int:
+	return roundi((cord-SHORT)/(LONG-SHORT)*144.)
+
+func changed_grip()->bool:
+	var current:=-1 if not steering() else knot()*3+winding+1
+	if previous_grip==current:return false
+	previous_grip=current
+	return true
 
 func steer(g,keyboard:Vector2)->Vector2:
 	if not steering():return keyboard
@@ -104,7 +117,7 @@ func step(g,displacement:Vector2,dt:float)->void:
 	if height>105 and g.hero.x>630 and g.hero.x<900:
 		memory.save(g,height,aslant)
 		g.fact("kite_span");g.play_foley(preload("res://assets/paper_rustle.wav"));g.persist()
-		g.alert("红尾巴越过了柳梢。家里的后窗也望得见。",3)
+		g.alert(SIGHT,3)
 
 func control(g,e:InputEvent)->bool:
 	if steering():
@@ -199,13 +212,28 @@ func world(v,g)->void:
 		Ink.wash(v,guide,Vector2(101,32),.94)
 		v.center(guide+Vector2(0,5),"往右上拖纸燕",15,v.CREAM,true)
 
+func flight(v,g)->void:
+	var mid:=Vector2(480,505)
+	Ink.wash(v,mid,Vector2(223,50),.93)
+	var left:=Vector2(408,516)
+	var tie:=left+Vector2(knot(),0)
+	v.draw_line(left,left+Vector2(144,0),Color("#a1cebe8a"),1.5,true)
+	if tie!=left:v.draw_line(left,tie,Ink.HONEY,1.6,true)
+	for side in [-1,1]:
+		var at:=mid+Vector2(side*105,1)
+		var tint:=Ink.HONEY if winding==side else Ink.GREEN
+		v.center(at+Vector2(0,5),"下收" if side<0 else "上放",16,tint,true)
+		Ink.drop(v,mid+Vector2(side*72,11),Ink.GREEN,2.)
+	Ink.drop(v,tie,Color("#a4422b"),6.)
+	Ink.drop(v,tie,Ink.HONEY,4.)
+	v.center(mid-Vector2(0,3),"松手停步",15,v.CREAM,true)
+	if g.notice_time>0 and g.notice==SIGHT:
+		var words:=Vector2(480,447)
+		Ink.wash(v,words,Vector2(245,30),.91)
+		v.center(words+Vector2(0,6),SIGHT,16,v.CREAM,true)
+
 func hud(v,g)->void:
 	if not held(g) or g.minimap.expanded:return
-	if steering():
-		var mid:=Vector2(480,505)
-		Ink.wash(v,mid,Vector2(200,38),.91)
-		v.center(mid+Vector2(0,5),"向上放线　向下收线　松手停步",16,v.CREAM,true)
-		return
 	for i in 2:
 		var box:=PAY if i==0 else REEL_IN
 		var pressed:=winding==(1 if i==0 else -1)

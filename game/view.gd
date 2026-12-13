@@ -638,6 +638,9 @@ func _draw()->void:
 		g.egret_run.draw(self,g)
 		return
 	elif g.screen=="walk" and g.punt.aboard(g):g.punt.hud(self,g)
+	elif g.screen=="walk" and g.kite.steering():
+		g.kite.flight(self,g)
+		return
 	elif g.screen=="walk" and g.greeting.reply.opened:
 		passing_words()
 		return
