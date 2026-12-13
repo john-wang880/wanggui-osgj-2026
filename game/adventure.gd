@@ -897,8 +897,7 @@ func _process(dt:float)->void:
 	if screen=="ferry_seats" and ferry_seats.switch.settle(ferry_seats,dt):renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
-	if screen=="net_haul" and net_haul.glide<1:
-		net_haul.glide=minf(1,net_haul.glide+dt/.36);renderer.queue_redraw()
+	if screen=="net_haul" and net_haul.tick(dt):renderer.queue_redraw()
 	if screen=="hail_scarf":hailing_scarf.step(self,dt)
 	if screen=="landing_lamp":
 		landing.advance(self,dt);renderer.queue_redraw()

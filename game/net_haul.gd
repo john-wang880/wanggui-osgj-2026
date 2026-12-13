@@ -21,6 +21,7 @@ const PULL:=Rect2(661,478,139,40)
 const GIVE:=Rect2(812,478,119,40)
 const EXIT:=Rect2(822,18,110,36)
 
+var wake:=preload("res://towline_wake.gd").new()
 var depth:=START
 var angle:=0.0
 var moving_from:=START
@@ -125,6 +126,7 @@ func draw_line_in(g,distance:float,sway:float)->void:
 		else:
 			words="我往回收，沈娘也在收。" if travel>0. else "松出去了一截，木托顺水退开。"
 	moving_from=depth;glide=1.
+	wake.trace(frame(depth,angle))
 
 func rest_hand()->void:
 	hauling=false;manual_keys=false;gripping=false;travel=0.;sweep=0.
@@ -147,7 +149,16 @@ func open(g)->void:
 	if blocked(depth,angle):depth=START
 	moving_from=depth;glide=1;rest_hand();words=""
 	foul=-1;hover=Vector2(-1,-1)
+	wake.reset(frame(depth,angle))
 	g.screen="net_haul";g.moving=false
+
+func tick(dt:float)->bool:
+	if glide>=1. and wake.ripples.is_empty():return false
+	wake.age(dt)
+	if glide<1.:
+		glide=minf(1.,glide+dt/.36)
+		wake.trace(frame(shown_depth(),angle))
+	return true
 
 func keep(g)->void:
 	g.world["haul_net"]={"y":depth,"angle":angle}
@@ -182,6 +193,7 @@ func turn(g,target:float,write:bool)->void:
 		if foul>=0:
 			words="木边已经抵住桩了。让沈娘稍稍回缆，留出掉头的地方。";break
 		angle=next;words=""
+	if not hauling:wake.trace(frame(shown_depth(),angle))
 	if write:keep(g)
 
 func stroke(g,toward_bank:bool)->void:
@@ -259,6 +271,7 @@ func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color)->void:
 
 func draw(v,g)->void:
 	v.draw_texture_rect(QUAY,Rect2(0,-35,960,540),false)
+	wake.draw(v,POSTS)
 	Ink.waterline(v)
 	var y:=shown_depth()
 	var hull:=frame(y,angle)
