@@ -10,6 +10,7 @@ const RULE := Color("#936e4678")
 const MOSS := Color("#2e5247")
 const PAPER := Color("#fff1c8")
 const ATLAS := Rect2(705,51,130,40)
+const PICTURE := Rect2(636,123,192,76)
 const CORNER := Rect2(819,33,42,33)
 const CLOSE := Rect2(703,442,135,38)
 const HINT := Rect2(570,442,117,38)
@@ -67,6 +68,7 @@ func actions(g) -> Array:
 	elif g.petal_press.entry(g):out.append(action(album,KEY_V,"V   看花瓣鱼" if g.world.get("petal_ink",false) else "V   摆一尾鱼"))
 	elif g.float_sketchbook.journal(g):out.append(action(album,KEY_V,"V   摊开行水画"))
 	elif g.family_letter.journal_entry(g):out.append(action(album,KEY_V,"V   平安家书"))
+	elif g.fishing.print_page.journal_entry(g):out.append(action(album,KEY_V,"V   翻看鱼拓"))
 	elif g.fieldbook.journal_entry(g):out.append(action(album,KEY_V,"V   白鹭小像"))
 	elif not g.Notebook.related(g.notes,id).is_empty():out.append(action(album,KEY_R,"R   对照两页"))
 	return out
@@ -112,6 +114,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 	if not g.reading_hint and g.pair_index<0 and g.wayslip.carp.found(g) and g.wayslip.carp.MARK.has_point(at):
 		code=KEY_F if g.folded_note=="" else KEY_J
 		box=g.wayslip.carp.MARK
+	if g.pair_index<0 and not g.reading_hint and PICTURE.has_point(at) and g.fishing.print_page.journal_entry(g):
+		box=PICTURE
+		code=KEY_V
 	var index := -1
 	if code==KEY_NONE and g.pair_index<0 and g.Notebook.NOTE_ROWS.has_point(at):
 		index=g.Notebook.first_row(g)+floori((at.y-g.Notebook.NOTE_ROWS.position.y)/38.)
@@ -212,8 +217,8 @@ func record(v,g) -> void:
 	v.journal_label(Vector2(344,140),g.Notebook.source_for(g,id),15,RUST)
 	label(v,Vector2(343,187),str(info[0]),28,278,PEN,true)
 	if g.Notebook.ENTRIES.has(id):
-		var card:=Rect2(636,123,192,76)
-		v.draw_rect(card.grow(5),Color("#73553850"))
+		var card:=PICTURE
+		v.draw_rect(card.grow(5),RUST if hover==card else Color("#73553850"))
 		v.draw_rect(card.grow(3),Color("#fff4db"))
 		v.note_scene(id,card)
 		for p in [card.position,card.end]:
@@ -266,6 +271,9 @@ func compare(v,g) -> void:
 	v.journal_body(Vector2(115,376),pair[2],730,17,PAPER,24)
 
 func draw(v,g) -> void:
+	if g.fishing.print_page.active:
+		g.fishing.print_page.draw(v,g.fishing)
+		return
 	if cup.opened:
 		cup.draw(v,g)
 		return

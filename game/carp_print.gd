@@ -46,12 +46,27 @@ func table(g)->Dictionary:
 				papers[i]=entry
 	return papers
 
+func journal_entry(g)->bool:
+	return g.current_note()=="quay_carp" and not table(g).is_empty()
+
+func newest(papers:Dictionary)->int:
+	var latest:int=papers.keys()[0]
+	for i in papers:
+		if papers[i].id>papers[latest].id:latest=i
+	return latest
+
+func vignette(v,card:Rect2)->void:
+	var kind:=newest(table(v.g))
+	v.draw_texture_rect_region(Paper.DESK,card,Rect2(Paper.DESK.get_size()*.36,card.size*2.))
+	v.draw_texture_rect(impression(v.g.fishing.CARP),Rect2(card.get_center()-Vector2(72,36),Vector2(144,72)),false,PIGMENT[kind])
+	var stamp:=card.end-Vector2(24,23)
+	v.draw_rect(Rect2(stamp,Vector2(16,16)),SEAL)
+	v.center(stamp+Vector2(8,12),"澄",12,Color("#fff0c8"),true)
+
 func browse(g)->void:
 	leaves=table(g)
 	if leaves.is_empty():return
-	var latest:int=leaves.keys()[0]
-	for i in leaves:
-		if leaves[i].id>leaves[latest].id:latest=i
+	var latest:=newest(leaves)
 	active=true;tracking=false;at=Vector2.INF
 	marks.resize(STRIPS);marks.fill(1);count=STRIPS
 	unfold(g,latest)

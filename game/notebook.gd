@@ -283,6 +283,12 @@ static func source_for(g,id:String)->String:
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="quay_carp":
+		var sheets:Dictionary=g.fishing.print_page.table(g)
+		var names:=PackedStringArray()
+		for i in sheets:names.append(g.fishing.print_page.NAMES[i])
+		if not names.is_empty():
+			return "西渡石阶下，漂尖点了两下，才沉下去。我把鱼身上的花纹拓在纸上。翻一翻，已经有了"+"、".join(names)+"。"
 	if id=="pear_fold" and g.world.get("pear_hairpin",false):
 		return "原来最后一朵是娘从鬓边摘下来的。那天我跑过桥，两个人肩挨着肩蹲在石阶上，谁也没告诉我。"
 	if id=="ran_with_egret" and g.world.get("egret_lace",false):

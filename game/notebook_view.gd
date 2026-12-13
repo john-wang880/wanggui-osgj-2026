@@ -50,6 +50,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="quay_carp" and not g.fishing.print_page.table(g).is_empty():
+		g.fishing.print_page.vignette(self,card)
+		return
 	if id in ["cup_mate","cup_together","cup_mended"]:
 		draw_texture_rect_region(g.stub.DESK,card,Rect2(g.stub.DESK.get_size()*.44,card.size*1.8))
 		if id=="cup_mate":g.journal_leaf.cup.shard(self,1,card.get_center()+Vector2(0,33),.15,1.2)

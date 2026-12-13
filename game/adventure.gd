@@ -1493,6 +1493,7 @@ func journal_key(k: Key) -> void:
 	elif k==KEY_V and petal_press.entry(self):petal_press.open(self)
 	elif journal_page==0 and not reading_hint and k==KEY_V and float_sketchbook.journal(self):float_sketchbook.open(self,"journal")
 	elif journal_page==0 and not reading_hint and k==KEY_V and family_letter.journal_entry(self):family_letter.open(self,"journal")
+	elif journal_page==0 and not reading_hint and k==KEY_V and fishing.print_page.journal_entry(self):fishing.print_page.browse(self)
 	elif journal_page==0 and not reading_hint and k==KEY_V and fieldbook.journal_entry(self):fieldbook.album(self,"journal")
 	elif reading_hint and k==KEY_O:journal_leaf.HintWalk.begin(self)
 	elif reading_hint and k==KEY_R:reading_hint=false
@@ -1656,6 +1657,15 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if minimap.fold.control(minimap,e):
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="journal" and fishing.print_page.active:
+		if e is InputEventMouse:
+			fishing.print_page.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:
+			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
+			fishing.print_page.key(self,KEY_B if code in [KEY_TAB,KEY_V] else code)
+		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_leaf.cup.opened:
