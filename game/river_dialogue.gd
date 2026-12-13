@@ -96,23 +96,16 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var phrase := clue(g)
 	var offer: String = g.present_label(g.source)
-	# Keep the sketch and continue targets under the same fingers when
-	# the next line also lets us go and wedge the door.
-	if g.journal_leaf.link.spoken(g):
-		for item in [[KEY_F,"F",g.landing.TRIPS[g.landing.trip][1],102],[KEY_R,"R","对照",74],[KEY_E,"E","听完",74],[KEY_ESCAPE,"Esc","收起",78]]:
-			result.append({"code":item[0],"key":item[1],"label":item[2],"box":Rect2(start,Vector2(item[3],34))})
-			start.x+=item[3]
-		return result
-	if phrase in g.door_wedge.REQUESTS and g.wayslip.Match.invitation(g):
-		result.append({"code":KEY_P,"key":"P","label":"请娘画路","box":Rect2(start,Vector2(104,34))})
-		start.x += 104
-		result.append({"code":KEY_E,"key":"E","label":"听完","box":Rect2(start,Vector2(78,34))})
-		start.x += 78
-		result.append({"code":KEY_F,"key":"F","label":"留门","box":Rect2(start,Vector2(72,34))})
-		start.x += 72
-		result.append({"code":KEY_ESCAPE,"key":"Esc","label":"收起","box":Rect2(start,Vector2(75,34))})
-		return result
-	if phrase != "":
+	# Keep E / Esc in the same slots even if the second sentence adds a
+	# detour. A second tap at the edge of "continue" must never accept it.
+	var compare:bool=g.journal_leaf.link.spoken(g)
+	var door:bool=phrase in g.door_wedge.REQUESTS and g.wayslip.Match.invitation(g)
+	if compare:
+		result.append({"code":KEY_F,"key":"F","label":g.landing.TRIPS[g.landing.trip][1],"box":Rect2(start,Vector2(102,34))})
+		result.append({"code":KEY_R,"key":"R","label":"对照","box":Rect2(start+Vector2(102,0),Vector2(74,34))})
+	elif door:
+		result.append({"code":KEY_P,"key":"P","label":"请娘画路","box":Rect2(start,Vector2(112,34))})
+	elif phrase != "":
 		var words := "追问西渡"
 		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
@@ -132,10 +125,10 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		result.append({"code":KEY_P,"key":"P","label":"请娘画条路","box":Rect2(start,Vector2(124,34))})
 	elif not offer.is_empty():
 		result.append({"code":KEY_R, "key":"R", "label":offer, "box":Rect2(start, Vector2(124, 34))})
-	if not result.is_empty(): start.x += 124
-	result.append({"code":KEY_E, "key":"E", "label":"继续" if g.lines.size() > 1 else "听完", "box":Rect2(start, Vector2(78,34))})
-	start.x += 78
-	result.append({"code":KEY_ESCAPE, "key":"Esc", "label":"收起", "box":Rect2(start, Vector2(87,34))})
+	result.append({"code":KEY_E,"key":"E","label":"继续" if g.lines.size()>1 else "听完","box":Rect2(start+Vector2(176,0),Vector2(78,34))})
+	if door:
+		result.append({"code":KEY_F,"key":"F","label":"留门","box":Rect2(start+Vector2(254,0),Vector2(72,34))})
+	result.append({"code":KEY_ESCAPE,"key":"Esc","label":"收起","box":Rect2(start+Vector2(326,0),Vector2(80,34))})
 	return result
 
 static func box(v, g) -> Rect2:
@@ -147,12 +140,9 @@ static func box(v, g) -> Rect2:
 	var line: String = g.lines[0]
 	var margin := inset(v, g)
 	var rows := spoken_rows(v, line, clue(g))
-	# A short answer should not flip the whole conversation across the
-	# speaker or move the controls while the camera is catching up.
-	var width := 323.0
-	for row in rows:
-		width = maxf(width, v.SANS.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x)
-	var w := width + margin + 2 * INSET
+	# Reserve the full line measure so the speaker stays still across
+	# a long question and a much shorter reply.
+	var w := MAX_WIDTH + margin + 2 * INSET
 	var h := 89.0 + maxi(2,rows.size()) * LEADING
 	var camera:Vector2 = g.camera_target(g.hero)
 	var here: Vector2 = (g.hero - camera) * g.zoom_factor
@@ -244,7 +234,7 @@ static func paint(v, g, card: Rect2) -> void:
 		if g.voice_focus.hot(KEY_TAB):
 			v.Hud.Ink.Light.wash(v,g.again.area(card).get_center(),Vector2(73,71),0.,Color("#f7ca6144"))
 		if g.again.available(g):g.again.draw(v,face_id(g,who),card)
-		else:portrait(v, face_id(g, who), card.position + Vector2(57, card.size.y * .5))
+		else:portrait(v, face_id(g, who), card.position + Vector2(57, card.size.y * .5 - 12))
 	var name_at := card.position + Vector2(INSET + margin, 27)
 	v.label_text(name_at, g.speaker, 19, v.GOLD, true)
 	var rule := name_at + Vector2(v.SERIF.get_string_size(g.speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 15, -6)
