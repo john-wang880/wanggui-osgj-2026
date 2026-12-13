@@ -432,7 +432,7 @@ func _notification(what:int)->void:
 		if screen=="balsam_pod":seeds.focus_lost(self)
 		if screen=="ticket_light":ticket_light.grip="";ticket_light.remember(self)
 		if screen=="supper_serving":serving.stop_drag()
-		if screen=="returned_bite":returned_bite.dragging=false;returned_bite.frozen=true
+		if screen=="returned_bite":returned_bite.freeze()
 		if screen=="rice_split":rice_split.frozen=true;rice_split.cancel();persist()
 		if screen=="rice_wrap":rice.cancel();persist()
 		if screen=="ferry_tickets":stub.dragging=false;stub.remember(self)
@@ -1567,7 +1567,7 @@ func _input(e:InputEvent)->void:
 		return
 	if screen=="returned_bite":
 		if e is InputEventMouse:returned_bite.pointer(self,e,renderer.make_input_local(e).position)
-		elif e is InputEventKey and e.pressed:returned_bite.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo)
+		elif e is InputEventKey:returned_bite.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode,e.echo,e.pressed)
 		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="supper_serving" and e is InputEventMouse:
 		serving.pointer(self,e,renderer.make_input_local(e).position)
