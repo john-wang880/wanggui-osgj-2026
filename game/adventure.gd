@@ -758,6 +758,7 @@ func _physics_process(dt:float)->void:
 	if egret_run.active():egret_run.tick(self,dt)
 	if step_distance>48:
 		step_distance=0
+		if room=="street":seeds.Bloom.across(self)
 		if room=="hinge":
 			steps.stream=preload("res://assets/step_wood.wav") if board.DECK.has_point(hero) else preload("res://assets/step_stone.wav")
 		if room=="quay":
