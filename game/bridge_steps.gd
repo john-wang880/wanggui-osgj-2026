@@ -7,6 +7,12 @@ const KEY:="steps_with_ma"
 const NOTE:="four_slabs"
 const EAST:=[Vector2(739,502),Vector2(792,532),Vector2(838,502),Vector2(890,532)]
 const WEST:=[Vector2(789,502),Vector2(740,532),Vector2(690,502),Vector2(638,532)]
+const RETURN_LINES:=[
+	"第一块，咱俩一起迈。",
+	"才走了一块。第二块，你领着娘。",
+	"数到二了。来，第三块。",
+	"还差第四块。手给娘。"
+]
 const CUES:=["牵着娘，照着脚印数桥板。","一。","一、二。","一、二、三……"]
 
 static func on_bridge(g)->bool:
@@ -82,6 +88,7 @@ static func step(g)->void:
 	var at:Vector2=trail(g)[n]
 	if ((g.hero-at)/Vector2(19,13)).length_squared()>1.:return
 	if g.mother_walk.foot.distance_to(g.hero)>59.:return
+	if g.greeting.by_hand and g.greeting.words in RETURN_LINES:g.greeting.clear()
 	g.world[KEY].count=n+1
 	g.steps.play()
 	g.step_distance=0.

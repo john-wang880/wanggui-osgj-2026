@@ -61,7 +61,8 @@ func take(g)->void:
 	side=1 if trip.foot.x>=g.hero.x else -1
 	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
 	var words:="咱们去靠窗的桌子看看？" if g.room=="tea" else "你带娘走，去西渡看看过路船。"
-	if g.room=="home" and g.notes.has("warm_palms") and not g.told.has("warm_hand_walk"):
+	if Boards.available(g):words=Boards.RETURN_LINES[Boards.number(g)]
+	elif g.room=="home" and g.notes.has("warm_palms") and not g.told.has("warm_hand_walk"):
 		g.told["warm_hand_walk"]=true
 		words="还是热的呢。走，咱们去西渡看看。"
 	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
