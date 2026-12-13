@@ -21,7 +21,7 @@ const MOUTH := Vector2(865,441)
 const OUTLET := Vector2(935,435)
 const NAMES := ["浅金尾","青背","银脊"]
 const TINT := [Color("#ebd59f"),Color("#a4c1a5"),Color("#e5e8d5")]
-const SHELF := [Vector2(273,395),Vector2(97,270),Vector2(124,144),Vector2(320,67),Vector2(807,80),Vector2(896,169),Vector2(895,335),Vector2(854,416),Vector2(782,474),Vector2(441,465)]
+const SHELF := [Vector2(246,401),Vector2(160,354),Vector2(90,310),Vector2(61,270),Vector2(124,144),Vector2(320,67),Vector2(807,80),Vector2(896,169),Vector2(895,335),Vector2(854,416),Vector2(782,474),Vector2(441,465)]
 const SWIMS := [Vector2(334,276),Vector2(522,185),Vector2(671,312)]
 
 var swimmers:Array[Dictionary]=[]
@@ -85,12 +85,31 @@ func tip(g,at:Vector2)->void:
 	words="%s从篓口滑进了水里。石阶的小碟里有米，可以捻几粒给它。"%NAMES[int(one.kind)]
 	g.fact("west_pen_stock");g.persist()
 
-func scatter(g,at:Vector2)->void:
-	if not wet(at) and not outside(at):words="米还在手心。朝水里撒。";return
-	grain=at;eater=-1;var best:=INF
+# A pinch picks exactly one resident, even when two backs overlap.
+func nearest(at:Vector2)->Dictionary:
+	var best:=INF
+	var chosen:Dictionary={}
 	for s in swimmers:
 		var d:float=at.distance_squared_to(s.at)
-		if d<best:best=d;eater=int(s.fish.id)
+		if d<best:
+			best=d
+			chosen=s
+	return chosen
+
+func preview_at()->Vector2:
+	if rest or swimmers.is_empty():return Vector2.INF
+	var at:=Vector2.INF
+	if hand=="rice":at=finger
+	elif key_aim and hand=="":at=target
+	if at.is_finite() and (wet(at) or outside(at)):return at
+	return Vector2.INF
+
+func scatter(g,at:Vector2)->void:
+	if not wet(at) and not outside(at):words="米还在手心。朝水里撒。";return
+	grain=at
+	key_aim=false
+	var fish:=nearest(at)
+	eater=-1 if fish.is_empty() else int(fish.fish.id)
 	ripple=at;ripple_age=0.
 	words="米落在水上，水纹散开了。"
 	if swimmers.is_empty():words="米粒静静漂在水上。围里还没有鱼。"
@@ -196,7 +215,7 @@ func tick(g,dt:float)->void:
 			s.at=at.move_toward(goal,t*speed)
 		s.speed=speed
 		if not seeking or Vector2(s.at).distance_to(grain)>10.:continue
-		ripple=grain;ripple_age=0.;grain=Vector2.INF;eater=-1
+		ripple=grain;ripple_age=0.;grain=Vector2.INF;eater=-1;key_aim=false
 		if returning and gate_open:
 			return_fish(g,s);swimmers.remove_at(i)
 		else:
@@ -255,7 +274,9 @@ func opened_water(v)->void:
 func draw(v,g)->void:
 	v.draw_texture_rect(WATER,Rect2(0,0,960,540),false)
 	if gate_open:opened_water(v)
-	for s in swimmers:fish_art(v,s)
+	for s in swimmers:
+		fish_art(v,s)
+		if int(s.fish.id)==eater and s.speed>32.:Sight.wake(v,s,age)
 	if ripple_age<1.5:g.fishing.rings(v,ripple,4.+ripple_age*27.,.7*(1.-ripple_age/1.5))
 	if grain.is_finite():rice(v,grain+Vector2(0,sin(age*2)))
 	var free:=HINGE+Vector2(-42,-50) if gate_open else PIN

@@ -1,0 +1,62 @@
+extends "res://tests/live_fish_pen_route.gd"
+
+func hover(at:Vector2)->void:
+	var e:=InputEventMouseMotion.new()
+	e.position=g.renderer.get_global_transform_with_canvas()*at
+	root.push_input(e,true)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("wake-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);tap(KEY_ENTER);use("exit")
+	var p=g.fish_pen
+	var first:=take_carp()
+	pen();tap(KEY_1);tap(KEY_ESCAPE)
+	var second:=take_carp()
+	pen();tap(KEY_1)
+	wait_water(3.)
+	var dry:=Vector2(37,320)
+	var left:=Vector2(186,338)
+	var right:=Vector2(664,154)
+	var dish:Vector2=p.DISH.get_center()
+	check(p.wet(left) and not p.wet(dry) and not p.wet(p.BANK.get_center()),"the shallow water off the step can take rice, the rocks cannot")
+	mouse(dish,true);hover(dry)
+	check(not p.preview_at().is_finite(),"stay quiet above the step")
+	hover(left)
+	check(p.preview_at().distance_to(left)<1. and p.nearest(p.preview_at()).fish==first,"see the first fish under the pinch")
+	await capture("first")
+	hover(right)
+	check(p.nearest(p.preview_at()).fish==second and not p.grain.is_finite() and p.eater==-1,"the second fish comes into range, no rice dropped yet")
+	await capture("choose")
+	mouse(right,false)
+	check(not p.preview_at().is_finite() and p.eater==second.id,"feed exactly the promised resident")
+	wait_water(.64)
+	await capture("wake")
+	wait_water(3.)
+	check(p.eater==-1 and g.notes.has("west_pen_feed"),"no trails after it eats")
+	tap(KEY_LEFT)
+	var who:int=p.nearest(p.preview_at()).fish.id
+	check(p.preview_at()==p.target,"keyboard and tap both preview")
+	await capture("point")
+	tap(KEY_F)
+	check(p.eater==who and not p.preview_at().is_finite(),"the keyboard sends the same fish")
+	wait_water(3.)
+	click_book(dish);hover(p.OUTLET)
+	check(p.preview_at().distance_to(p.OUTLET)<1.,"tap then move to a shut gate")
+	await capture("shut")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(not p.preview_at().is_finite() and p.eater==-1,"no ghost preview after focus loss")
+	tap(KEY_R)
+	click_book(dish);hover(p.OUTLET)
+	who=p.nearest(p.preview_at()).fish.id
+	g.picture.switch(g,true)
+	await capture("river")
+	click_book(p.OUTLET);wait_water(9.)
+	check(p.swimmers.size()==1 and p.swimmers[0].fish.id!=who and p.eater==-1,"only the lit fish goes out")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("PEN_WAKE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
