@@ -158,6 +158,7 @@ const ENTRIES={
 	"sketch_west":["夹在西渡的归路图","豆子领我读图","west","board_west","西渡展架"],
 	"sketch_tea":["挂在茶铺的归路图","豆子领我读图","tea","board_tea","茶铺侧墙"],
 	"loft_view":["从楼窗看染架","倚窗所见","loft","loft_window","染坊楼廊"],
+	"paired_thread":["两根线碰在花心","和娘一起缝","market","swatch_table","染坊样桌"],
 	"cloth_swatch":["小样有深浅两面","亲手翻看","market","swatch_table","染坊样桌"],
 	"cloth_layers":["一前一后的木夹","亲眼所见","market","gauze_clip","染坊前杆"],
 	"cloth_vine":["花枝接上了","亲手试过","market","dyer","南市染布架"],

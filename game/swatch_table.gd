@@ -25,9 +25,10 @@ func veil(g)->Rect2:
 	return Rect2(743 if g.swatch_lift else 375,133,120,267)
 
 func key(g,k:Key)->void:
+	if k==KEY_U:thread.invite(g);return
 	if k==KEY_F:thread.sew(g);return
 	if k==KEY_T:thread.home(g);return
-	if thread.active() and k in [KEY_ESCAPE,KEY_Q]:
+	if (thread.active() or thread.paired) and k in [KEY_ESCAPE,KEY_Q]:
 		clear();g.renderer.queue_redraw();return
 	if k not in [KEY_E,KEY_ENTER,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT,KEY_ESCAPE,KEY_Q,KEY_R]:return
 	thread.clear()
@@ -43,7 +44,8 @@ func key(g,k:Key)->void:
 
 func hit(g,p:Vector2)->Key:
 	if EXIT.has_point(p):return KEY_ESCAPE
-	if thread.STITCH.has_point(p):return KEY_T if thread.made(g) else KEY_F
+	if thread.PAIR.has_point(p) and thread.beside(g):return KEY_U
+	if thread.STITCH.has_point(p):return KEY_T if thread.made(g) and not thread.paired else KEY_F
 	if layer(g) and (veil(g).has_point(p) or LIFT.has_point(p)):return KEY_R
 	if TURN.has_point(p) or sample(g).has_point(p):return KEY_E
 	return KEY_NONE
