@@ -813,7 +813,9 @@ func _process(dt:float)->void:
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip":skipping.advance(self,dt)
 	if screen=="hold_door":threshold.tick(self,dt);renderer.queue_redraw()
-	if screen=="door_wedge":door_wedge.tick(self,dt);renderer.queue_redraw()
+	if screen=="door_wedge" and door_wedge.wind and not door_wedge.paused:
+		door_wedge.tick(self,dt)
+		renderer.queue_redraw()
 	if screen=="duck_duet":duck_duet.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_fry":fry.tick(self,dt);renderer.queue_redraw()
@@ -836,7 +838,9 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="cat_greeting":cat_greeting.tick(self,dt);renderer.queue_redraw()
 	if screen=="family_letter":family_letter.tick(dt);renderer.queue_redraw()
-	if screen=="returned_bite":returned_bite.step(self,dt);renderer.queue_redraw()
+	if screen=="returned_bite" and not returned_bite.finished and not returned_bite.frozen:
+		returned_bite.step(self,dt)
+		renderer.queue_redraw()
 	if screen=="rice_split":rice_split.step(self,dt);renderer.queue_redraw()
 	if screen=="hearth_cuff":hearth_cuff.step(self,dt);renderer.queue_redraw()
 	if screen=="bamboo_inlet":bamboo_inlet.step(self,dt);renderer.queue_redraw()

@@ -156,7 +156,7 @@ func set_room()->void:
 # cards and other partial overlays still need the live world around them.
 func covered() -> bool:
 	match g.screen:
-		"title", "overwrite", "samples", "ending", "bag":
+		"title", "overwrite", "samples", "ending", "supper_serving", "returned_bite", "bag":
 			return true
 		"fish_knot", "tea_moon", "ticket_corner", "ticket_light", "home_window", "bowl_setting", "repair_drawer", "repair_fit", "repair_paper", "tea_sight":
 			return true
