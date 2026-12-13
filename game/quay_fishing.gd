@@ -3,6 +3,7 @@ extends RefCounted
 static var PLATE: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/quay_fishing.webp")
 const CARP:=preload("res://assets/quay_carp.webp")
+const Tug:=preload("res://reed_tug.gd")
 const PLUNGE:=preload("res://assets/float_plop.wav")
 const SPLASH:=preload("res://assets/water_dip.wav")
 const FOOT:=Vector2(508,761)
@@ -67,10 +68,10 @@ func hooked(g)->void:
 	words="鱼一甩尾，竿梢就沉了。它歇时收线，它跑时松手。"
 	g.play_foley(SPLASH)
 
-func running()->bool:return phase==Phase.PLAYING and fmod(age,2.55)>.92 and fmod(age,2.55)<1.96
+func running()->bool:return phase==Phase.PLAYING and fmod(age,Tug.CYCLE)>Tug.DART and fmod(age,Tug.CYCLE)<Tug.EASE
 
 func about_to_run()->bool:
-	return phase==Phase.PLAYING and fmod(age,2.55)>.66 and fmod(age,2.55)<=.92
+	return phase==Phase.PLAYING and fmod(age,Tug.CYCLE)>=Tug.GATHER and fmod(age,Tug.CYCLE)<=Tug.DART
 
 func pay_out(x:float)->void:
 	# Measure from the last turning point rather than the initial press.
@@ -85,8 +86,8 @@ func pay_out(x:float)->void:
 			held=true;edge=x
 
 func turn_out()->float:
-	var t:=fmod(age,2.55)
-	return smoothstep(.67,1.07,t)*(1.-smoothstep(1.74,2.05,t))
+	var t:=fmod(age,Tug.CYCLE)
+	return smoothstep(Tug.GATHER+.1,1.07,t)*(1.-smoothstep(1.74,2.05,t))
 
 func fish_below(v,p:Vector2)->void:
 	# The line follows the mouth as the fish swings around. Keep the
@@ -152,6 +153,7 @@ func tick(g,dt:float)->void:
 			Phase.BITE:
 				if age>=1.8:retry("浮漂又慢慢立直了。鱼已松口，再抛一次吧。")
 			Phase.PLAYING:
+				if Tug.crossed(age,step):g.play_foley(Tug.TUG)
 				var dart:=running()
 				beat+=step*(3.6 if dart else (2.3 if about_to_run() else 1.))
 				strain=clampf(strain+step*((.98 if dart else .14) if held else -.91),0,1)
@@ -354,9 +356,7 @@ func draw(v)->void:
 		if phase==Phase.PLAYING:fish_below(v,p)
 		if phase==Phase.FLIGHT:p=rod_tip().lerp(cast_at,age/.46)-Vector2(0,56*sin(PI*age/.46))
 		var tip:=rod_tip()
-		var slack:=0.0 if held else 14.0
-		var middle:=(tip+p)*.5+Vector2(0,slack)
-		v.draw_polyline(PackedVector2Array([tip,tip.lerp(middle,.57),middle,middle.lerp(p,.58),p]),Color("#efe5c6c9"),1.15,true)
+		Tug.strand(v,self,tip,p)
 		if phase==Phase.BITE:plunge(v,p)
 		else:
 			red_tip(v,p)
@@ -392,7 +392,7 @@ func guide(v)->void:
 			if strain>.70 and held:
 				line="竹竿快贴水了，松一松！";tint=Quay.GOLD
 			elif about_to_run():
-				line="尾巴绷紧了，准备放线。"
+				line="线一亮，松手。" if held else "线绷起来了，先别收。";tint=Quay.GOLD
 			elif running():
 				line="鱼往深水里冲了，快放线！" if held else "让它游一会儿，等水纹散了再收。"
 				tint=Quay.GOLD if held else Quay.BLUE
