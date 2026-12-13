@@ -30,6 +30,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var sight:=preload("res://skiff_sight.gd").new()
 var tack:=preload("res://skiff_tack.gd").new()
 var wake:=preload("res://skiff_wake.gd").new()
 var reeds:=preload("res://sail_reeds.gd").new()
@@ -78,6 +79,7 @@ func from_bank(g)->void:
 	else:open(g)
 
 func open(g,for_shen:=false)->void:
+	sight.reset()
 	wake.clear()
 	reeds.rest()
 	fetching_shen=for_shen
@@ -131,6 +133,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
+	sight.reset()
 	wake.clear()
 	reeds.rest()
 	atlas.clear()
@@ -152,6 +155,7 @@ func nearby()->int:
 	return -1
 
 func brake(g)->void:
+	sight.grip=-1
 	atlas.clear()
 	post.reset_grip();course.clear();deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
 	words="双桨压住水。两岸的地标都静下来了。"
@@ -196,6 +200,10 @@ func pause(g)->void:
 	g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
+	if sight.reading:
+		if down:sight.key(g,self,k)
+		return
+	if down and k==KEY_X:sight.chart(g,self);return
 	if k==KEY_TAB:
 		if down:atlas.toggle(g,self)
 		return
@@ -229,6 +237,10 @@ func press(g,k:Key,down:bool)->void:
 	elif oar_time<=0:stroke(g,64 if k in [KEY_W,KEY_UP] else -43)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if sight.reading:sight.pointer(g,self,e,p);return
+	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and sight.DIAL.has_point(p) and not atlas.showing and sight.can_read(g,self):
+		sight.chart(g,self)
+		return
 	if atlas.bend.pointer(self,e,p):return
 	if e is InputEventMouseMotion:
 		atlas.pointer=p
@@ -249,6 +261,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if atlas.HOLD.has_point(p):brake(g);return
 	if p.y>451 or p.y<55:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
+	if sight.solved(g) and sight.can_read(g,self) and wet_point.distance_to(sight.crosspoint())<=24.:
+		sight.chart(g,self)
+		return
 	if not deck.close and tack.hit(g,self,wet_point):return
 	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
 	var site:=atlas.site_at(self,p)
@@ -261,6 +276,8 @@ func head_for(target:Vector2)->void:
 	course.clear();aim=target;held.clear();anchored=false;words=""
 
 func update(g,dt:float)->void:
+	if sight.reading:return
+	sight.reveal=maxf(0.,sight.reveal-dt)
 	deck.tick(dt)
 	atlas.heading.tick(self,dt)
 	reeds.advance(dt)
@@ -329,6 +346,11 @@ func draw(v,g)->void:
 	var frame:=deck.camera(self)
 	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
+	if sight.reading:
+		v.draw_set_transform(Vector2.ZERO)
+		sight.overlay(v)
+		return
+	sight.glint(v,g,self,frame)
 	if not inside_reach:
 		bird.draw(v,frame);v.draw_set_transform_matrix(frame)
 	wake.draw(v)
@@ -369,6 +391,8 @@ func draw(v,g)->void:
 	var post_line:=post.hint(g,self)
 	if not post_line.is_empty():line=post_line
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
+	if sight.solved(g) and sight.can_read(g,self) and sight.close_by(self) and anchored:
+		line="船底下有半轮月亮。点罗盘或按 X，探手捞起来。"
 	if line=="":line=tack.hint(g,self)
 	if line=="":line=reeds.caption(g,self)
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
@@ -376,4 +400,9 @@ func draw(v,g)->void:
 	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
 	if tack.available(g,self):help="G 跟燕影　点水掌舵　↑ ↓ 收放帆"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
-	if g.screen!="skiff_pause":atlas.draw(v,g,self,line,help)
+	if g.screen!="skiff_pause":
+		atlas.draw(v,g,self,line,help)
+		sight.badge(v,g,self)
+		if sight.reveal>0.:
+			var cup:Vector2=(frame*pos-Vector2(0,74)).clamp(Vector2(86,114),Vector2(874,385))
+			sight.porcelain(v,cup,smoothstep(0.,.4,sight.reveal)*smoothstep(0.,.28,2.5-sight.reveal))

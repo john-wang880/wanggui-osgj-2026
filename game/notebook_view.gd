@@ -50,6 +50,9 @@ func wrapped_text(at:Vector2,content:String,width:float,size:int,col:Color,pitch
 	return at.y
 
 func note_scene(id:String,card:Rect2)->void:
+	if id=="moon_cup":
+		g.skiff.sight.page(self,g.skiff,card)
+		return
 	if id=="petal_boat" and g.world.get("petal_ink",false):
 		var petals:Array=g.petal_press.restore(g)
 		if not petals.has(-1):

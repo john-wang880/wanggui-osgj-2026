@@ -115,6 +115,7 @@ const ENTRIES={
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
 	"sail_reeds":["满船是雪","随风捎来","marsh","reeds","芦湾北堤"],
+	"moon_cup":["水底半轮月","从三岔水捞起","west","boatwoman","西渡红桩"],
 	"skiff_tack":["逆风回南市","亲手试过","market","xiaoman","南市染坊"],
 	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
 	"returned_bite":["爹娘夹来的菜","在桌边接过","home","mother","家中饭桌"],
