@@ -34,13 +34,20 @@ func thread_visible(g,s)->bool:
 	var at:Vector2=g.bank_hook.canvas(g,THREAD_TIP)
 	return Rect2(35,116,879,302).has_point(at) and not s.CARD.grow(48).has_point(at-s.paper_offset(g))
 
+# The string, the fish and the C prompt are one visible target.
+func on_thread(g,at:Vector2)->bool:
+	var top:Vector2=g.bank_hook.canvas(g,STRING)
+	var tip:Vector2=g.bank_hook.canvas(g,THREAD_TIP)
+	var p:=Geometry2D.get_closest_point_to_segment(at,top,tip+Vector2(0,29))
+	return at.distance_squared_to(p)<=24.*24. or at.distance_squared_to(tip)<=27.*27.
+
 func thread_input(g,s,e:InputEvent)->bool:
 	var call_fish:bool=e is InputEventKey and e.pressed and not e.echo and KEY_C in [e.keycode,e.physical_keycode]
 	var tap:bool=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
 	if not (call_fish or tap) or not thread_visible(g,s):return false
 	if tap:
 		var at:Vector2=g.renderer.make_input_local(e).position
-		if at.distance_to(g.bank_hook.canvas(g,THREAD_TIP))>27.:return false
+		if not on_thread(g,at):return false
 	if g.scene_walk.to_secret:g.scene_walk.stop()
 	else:approach(g)
 	return true
@@ -50,7 +57,7 @@ func hang(v,g)->void:
 	var top:Vector2=g.bank_hook.canvas(g,STRING)
 	Paint.cord(v,PackedVector2Array([top,top+Vector2(3,11),p-Vector2(2,11)]),.47)
 	Paint.Ink.Light.wash(v,p,Vector2(42,31),0.,Color("#ffc359b3"))
-	Paint.fish(v,p,34,1.3)
+	Paint.charm(v,p)
 	Paint.Ink.wash(v,p+Vector2(0,28),Vector2(19,19))
 	v.center(p+Vector2(0,33),"C",14,Paint.GOLD,true)
 

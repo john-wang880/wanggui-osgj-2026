@@ -18,6 +18,22 @@ static func fish(v,point:Vector2,width:float,rot:float) -> void:
 	v.draw_texture_rect(FISH,Rect2(-size*.5,size),false)
 	v.draw_set_transform(Vector2.ZERO)
 
+# A simplified carving at street scale keeps the eye and fins legible
+# when the much larger painted bookmark would be smaller than a thumb.
+static func charm(v,p:Vector2)->void:
+	v.draw_set_transform(p,1.19)
+	var tail:=PackedVector2Array([Vector2(4,0),Vector2(17,-8),Vector2(15,-1),Vector2(19,6)])
+	var body:=PackedVector2Array([Vector2(-18,1),Vector2(-14,-6),Vector2(-5,-9),Vector2(4,-6),Vector2(10,0),Vector2(4,6),Vector2(-5,8),Vector2(-13,6)])
+	for shape:PackedVector2Array in [tail,body]:
+		v.draw_polyline(shape+PackedVector2Array([shape[0]]),Color("#622912"),3.4,true)
+		v.draw_colored_polygon(shape,Color("#ed8b32"))
+		v.draw_polyline(shape+PackedVector2Array([shape[0]]),GOLD,1.3,true)
+	v.draw_arc(Vector2(-12,0),7.,-.89,.89,10,Color("#97361b"),2.,true)
+	for i in 2:v.draw_arc(Vector2(-5+5*i,0),5.,-1.1,1.1,10,Color("#ffdf82"),1.4,true)
+	v.draw_circle(Vector2(-11,0),3.,Color("#ffedaa"),true,-1,true)
+	v.draw_circle(Vector2(-11,0),1.7,Color("#3b2015"),true,-1,true)
+	v.draw_set_transform(Vector2.ZERO)
+
 static func cord(v,chain: PackedVector2Array, thickness:=1.) -> void:
 	v.draw_set_transform(Vector2(2,3))
 	v.draw_polyline(chain,Color("#1f100ea8"),9*thickness,true)

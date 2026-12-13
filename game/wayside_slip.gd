@@ -219,7 +219,8 @@ func input(g,e:InputEvent)->bool:
 	var comparing:bool=g.screen=="wayside_look"
 	if not comparing and tucked and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var where:Vector2=g.renderer.make_input_local(e).position
-		if not POCKET.has_point(where):return false
+		if not POCKET.has_point(where):
+			return canopy.input(g,self,e) or carp.thread_input(g,self,e)
 		matching.begin(self,g,where)
 		return true
 	if prints.input(g,e):return true
