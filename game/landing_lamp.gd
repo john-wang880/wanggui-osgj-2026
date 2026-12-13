@@ -59,6 +59,9 @@ const WOOD=preload("res://assets/wood_slide.wav")
 const METAL=preload("res://assets/iron_clasp.wav")
 const Controls := preload("res://eddy_controls.gd")
 const TRIPS := {
+	"today": ["上回泊船", "那今天呢？"],
+	"eddy": ["那木托", "去看木托"],
+	"caught": ["进了兜网", "去收网"],
 	"rack": ["钩柄搭在台上", "去借长钩"],
 	"lamp": ["低木阶", "下到水边"],
 	"scoop_post": ["兜网的竹圈", "去兜网"],
@@ -177,10 +180,24 @@ func invite(g, speaker: String, line: String, id: String) -> void:
 
 func phrase(g) -> String:
 	if g.screen != "talk" or trip.is_empty() or g.lines.is_empty(): return ""
+	if trip in ["today","eddy","caught"]:
+		if trip=="caught" and (not g.local_spots.has("scoop_post") or g.world.lamp or not g.world.get("landing_in_net",false)):return ""
+		if g.room!="street" or g.source!="boatwoman" or g.speaker!="沈娘":return ""
+		if trip=="eddy" and (not g.local_spots.has("lamp") or g.world.lamp or g.world.get("landing_in_net",false)):return ""
 	return TRIPS[trip][0] if g.lines[0].contains(TRIPS[trip][0]) else ""
 
 func follow(g) -> void:
-	if trip == "look":
+	if trip == "today":
+		g.Story.run(g,"askfloat")
+		g.persist()
+	elif trip == "caught":
+		walk_to(g,"scoop_post")
+	elif trip == "eddy":
+		g.lines.clear()
+		g.after=""
+		g.screen="walk"
+		g.scene_walk.inspect_eddy(g)
+	elif trip == "look":
 		g.lines.clear()
 		g.after = ""
 		open(g,"look")

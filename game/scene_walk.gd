@@ -19,6 +19,7 @@ var reply_action:=""
 var carried:=""
 var bowl_action:=""
 var inspecting_ticket := false
+var looking_at_tray := false
 var ticket_to_light := false
 var kite_visit:=false
 var by_serving_dishes:=false
@@ -52,6 +53,7 @@ func stop()->void:
 	slip_door = false
 	pin_id = ""
 	inspecting_ticket = false
+	looking_at_tray = false
 	ticket_to_light = false
 	kite_visit=false
 	destination=Vector2.INF
@@ -280,6 +282,13 @@ func fetch_shen(g) -> void:
 	spot_id="river_skiff"
 	route_to(g,g.local_spots[spot_id].p)
 
+func inspect_eddy(g)->void:
+	g.greeting.clear()
+	stop()
+	spot_id="lamp"
+	looking_at_tray=true
+	route_to(g,g.local_spots[spot_id].p)
+
 func inspect_ticket(g) -> void:
 	stop()
 	spot_id = g.stub.ID
@@ -353,6 +362,12 @@ func act_if_close(g)->bool:
 		stop()
 		g.home_window.open(g)
 		g.ticket_light.open(g)
+		return true
+	if looking_at_tray:
+		stop()
+		if not g.world.lamp and not g.world.get("landing_in_net",false):
+			g.source="lamp"
+			g.landing.open(g,"look")
 		return true
 	if inspecting_ticket:
 		stop()

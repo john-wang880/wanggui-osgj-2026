@@ -418,8 +418,12 @@ static func run(g,a:String)->void:
 		"piling_twist":
 			g.fact("piling_twist")
 			g.say("沈娘","反着捻一根红丝……你爹的粗缆。夜里摸不清是哪家的绳，他就想了这个法子。","绳是他的。可这一绺麻，兴许上回泊船就留在那儿了。")
+			if g.room=="street" and not g.world.lamp:g.landing.trip="today"
 		"askfloat":
-			g.told["west_piling"]=true;g.fact("mooring");g.say("沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。")
+			g.told["west_piling"]=true;g.fact("mooring")
+			if g.world.get("landing_in_net",false) and not g.world.lamp:
+				g.landing.invite(g,"沈娘","那木托已经进了兜网。你爹惯停的那根桩呀，绳子还没系回来。","caught")
+			else:g.landing.invite(g,"沈娘","刚才这湾水一兜，就把那木托兜住了。你爹惯停的那根桩呀，绳子还没系回来。","eddy")
 		"askhook":g.landing.invite(g,"沈娘","用吧。钩柄搭在台上。下木阶的时候，脚要踩实。","rack")
 		"askbalsam":g.say("阿芸","你爹从西渡石缝里移回来的。盆太沉，便削了竹槽接檐水。","方才听水滴在石板上，这会儿可听不到了。")
 		"asktime":
