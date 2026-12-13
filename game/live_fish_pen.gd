@@ -4,6 +4,7 @@ static var WATER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/live_fish_pen.webp")
 const FISH := preload("res://assets/carp_overhead.webp")
 const CREEL := preload("res://assets/quay_fish_creel.webp")
+const Sight:=preload("res://pen_sight.gd")
 const SPLASH := preload("res://assets/water_dip.wav")
 const ID := "west_fish_pen"
 const FOOT := Vector2(495,787)
@@ -27,6 +28,8 @@ var eater:=-1
 var target:=Vector2(546,272)
 var finger:=Vector2.ZERO
 var hand:=""
+var tapped:=false
+var start:=Vector2.ZERO
 var gate_open:=false
 var rest:=false
 var key_aim:=false
@@ -53,7 +56,7 @@ func spawn_fish(f:Dictionary,at:Vector2)->void:
 
 func open(g)->void:
 	swimmers.clear();grain=Vector2.INF;eater=-1;age=0;ripple_age=2
-	hand="";gate_open=false;rest=false;key_aim=false;target=Vector2(546,272)
+	clear_hand();finger=Vector2.INF;gate_open=false;rest=false;key_aim=false;target=Vector2(546,272)
 	for f in residents(g):spawn_fish(f,SWIMS[swimmers.size()%3])
 	words="水从竹网眼里过。低阶旁有手竿，可以把钓来的鱼暂养在这里。"
 	if g.world.get("quay_carp_basket",false):words="把鱼篓提到水上，歪一歪篓口，让它自己游出来。"
@@ -95,11 +98,23 @@ func toggle_gate()->void:
 	gate_open=not gate_open
 	words="竹门掀起来了。想送哪一尾回河，就先用米把它引到门边，再向网外撒。" if gate_open else "把红绳挂回桩头。竹门合上了。"
 
+func clear_hand()->void:
+	hand="";tapped=false
+
 func rest_hand()->void:
-	hand="";rest=true
+	clear_hand();rest=true
+
+func at_gate(p:Vector2)->bool:
+	return p.distance_to(PIN)<34 or p.distance_to(MOUTH)<28
+
+func drop(g,p:Vector2)->void:
+	var held:=hand
+	clear_hand()
+	if held=="creel":tip(g,p)
+	elif held=="rice":scatter(g,p)
 
 func leave(g)->void:
-	hand="";g.chosen_spot="";g.screen="walk"
+	clear_hand();g.chosen_spot="";g.screen="walk"
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e is InputEventMouseMotion:
@@ -109,24 +124,36 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if e.pressed:
 		key_aim=false
 		if EXIT.has_point(p):leave(g);return
-		rest=false
+		if rest:
+			rest=false
+			if not DISH.has_point(p) and not BANK.has_point(p):return
+		if tapped:
+			if (hand=="rice" and DISH.has_point(p)) or (hand=="creel" and BANK.has_point(p)):
+				clear_hand()
+			else:drop(g,p)
+			return
+		if Sight.LATCH.has_point(p):toggle_gate();return
+		if Sight.SERVE.has_point(p):
+			if g.world.get("quay_carp_basket",false):tip(g,target)
+			else:scatter(g,target)
+			return
+		start=p
 		if BANK.has_point(p) and g.world.get("quay_carp_basket",false):hand="creel"
 		elif DISH.has_point(p):hand="rice"
-		elif p.distance_to(PIN)<34 or p.distance_to(MOUTH)<28:toggle_gate()
+		elif at_gate(p):toggle_gate()
 		elif wet(p) or outside(p):
 			var closest:=48.
 			for s in swimmers:
 				var d:float=p.distance_to(s.at)
 				if d<closest:
 					closest=d;words="是%s。它侧过身，又在石级下打了个转。"%NAMES[int(s.fish.kind)]
-	else:
-		var held:=hand;hand=""
-		if held=="creel":tip(g,p)
-		elif held=="rice":scatter(g,p)
+	elif not hand.is_empty():
+		if p.distance_to(start)<=6.:tapped=true
+		else:drop(g,p)
 
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
-	rest=false
+	rest=false;clear_hand();finger=Vector2.INF
 	match k:
 		KEY_1:tip(g,target)
 		KEY_F,KEY_SPACE:scatter(g,target)
@@ -248,9 +275,4 @@ func draw(v,g)->void:
 		v.draw_texture_rect(CREEL,box,false)
 	if hand=="rice":rice(v,finger)
 	if key_aim:g.fishing.rings(v,target,13,.93)
-	v.draw_rect(EXIT,Color("#31463eda"));v.center(EXIT.get_center()+Vector2(0,5),"Esc　起身",15,v.CREAM)
-	v.draw_rect(Rect2(0,486,960,54),Color("#233c34f0"))
-	v.label_text(Vector2(19,508),"手里的东西搁稳了。点一下水面，接着看鱼。" if rest else words,16,v.CREAM)
-	var keys:="捻米撒到水中　·　方向键选水面，F 撒米　·　R 提放红绳网门"
-	if g.world.get("quay_carp_basket",false):keys="把篓口放到围里　·　方向键选水面，1 倾篓　·　F 撒米　·　R 提放网门"
-	v.label_text(Vector2(20,530),keys,13,v.DIM)
+	Sight.show(v,g,self)
