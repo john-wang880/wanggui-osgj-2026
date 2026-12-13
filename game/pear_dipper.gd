@@ -185,8 +185,28 @@ func pressed_scene(v,card:Rect2)->void:
 	var crop:=Rect2(size_*Vector2(.584,.228),size_*Vector2(.415,.293))
 	v.draw_texture_rect_region(CANAL,card,crop,Color("#eee4c9"))
 	var p:=card.position+Vector2(20,47)
-	for i in 3:
+	var answered:bool=v.g.world.get("pear_hairpin",false)
+	for i in (2 if answered else 3):
 		flower(v,SHEET,p+Vector2(i*26,-10 if i==1 else 3),38.+4.*i,.45*i,.89)
+	if not answered:return
+	# One blossom slips away from the pair on the water. Ma kept
+	# it tucked into the red thread at the head of her wooden pin.
+	v.draw_set_transform(card.position+Vector2(151,24),-.33)
+	for j in 2:
+		var y:float=j*6.-3.
+		var tip:=Vector2(-102.+j*5.,y*.66)
+		var h:=Vector2(-5,y)
+		v.draw_line(h,tip,Color("#361c14"),4.2,true)
+		v.draw_line(h-Vector2(0,1),tip,Color("#efbb68"),1.6,true)
+	for j in 5:
+		v.draw_line(Vector2(-26+j*2,-6),Vector2(-23+j*2,6),Color("#af3b21" if j%2 else "#ee7650"),2.6,true)
+	for j in 2:
+		var bead:=Vector2(12+7*j,28-6*j)
+		v.draw_line(Vector2.ZERO,bead,Color("#ffdd96"),1.3,true)
+		v.draw_circle(bead,4.,Color("#972d14"),true,-1.,true)
+		v.draw_circle(bead-Vector2(1,1),2.2,Color("#fa8a51"),true,-1.,true)
+	v.draw_set_transform(Vector2.ZERO)
+	flower(v,SHEET,card.position+Vector2(151,24),51.,.52,.91)
 
 func flower(v,atlas:Texture2D,p:Vector2,size_:float,a:float,squash:float,alpha:=1.)->void:
 	v.draw_set_transform(p,a,Vector2(1.,squash))

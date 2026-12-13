@@ -277,11 +277,14 @@ static func entry(g,id:String)->Array:
 	return ENTRIES.get(id,[id,"手记","","",""])
 
 static func source_for(g,id:String)->String:
+	if id=="pear_fold" and g.world.get("pear_hairpin",false):return "娘告诉我的"
 	if id=="tide_print":return entry(g,id)[1]
 	if id=="mill_iron" and g.world.get("iron_examined",false):return "亲手查验"
 	return ENTRIES[id][1] if ENTRIES.has(id) else "手记"
 
 static func text_for(g,id:String)->String:
+	if id=="pear_fold" and g.world.get("pear_hairpin",false):
+		return "原来最后一朵是娘从鬓边摘下来的。那天我跑过桥，两个人肩挨着肩蹲在石阶上，谁也没告诉我。"
 	if id=="ran_with_egret" and g.world.get("egret_lace",false):
 		return "我跟白鹭跑回家，娘提起从前的事。爹每回跑到柳桥上，都要蹲下系鞋带。等我跑到前头，他才起身。爹穿的，分明是一双圆口布鞋。"
 	if id=="owner" and g.world.has("lamp_tracing"):
