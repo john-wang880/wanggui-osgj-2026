@@ -81,7 +81,7 @@ func input(g,e:InputEventMouse,p:Vector2)->bool:
 	return false
 
 func caption(g,normal:String)->String:
-	if made(g):return "缝好了。摊开水街图，点一双白燕，就认得回家的路。"
+	if made(g):return "一只白燕认家。另一只呢，替我记住了从哪里来。"
 	if not available(g):return normal
 	if active():return "顺着白花枝，把线牵到下一针。"
 	return "两头各一朵白花。从哪一头起针，都能缝一枚回家的布签。"
@@ -122,13 +122,27 @@ func draw(v,g)->void:
 # the selected leg can be taken from this room, on foot, right now.
 const RIBBON:=Rect2(258,0,183,57)
 
+# Remember the starting neighbourhood separately from the player's
+# exact pencil mark. A preview, or a doorway en route, cannot move it.
+func departing(g)->void:
+	if not made(g) or g.room=="home":return
+	var origin:String=g.Mark.chart_node(g.room,g.hero)
+	if g.Guide.choices(g).has(origin):g.world["thread_bank"]=origin
+	else:g.world.erase("thread_bank")
+
+func destination(g)->String:
+	var origin=g.world.get("thread_bank","")
+	if g.room=="home" and origin is String and g.Guide.PLACES.has(origin) and g.Guide.choices(g).has(origin):return origin
+	return "home"
+
 func preview(g)->void:
 	if not made(g) or g.chart_thread.held:return
-	g.chart_index=g.Guide.choices(g).find("home")
+	g.chart_index=g.Guide.choices(g).find(destination(g))
 	g.renderer.queue_redraw()
 
 func ribbon(v,g)->void:
-	var selected:bool=g.Guide.choices(g).find("home")==g.chart_index
+	var target:=destination(g)
+	var selected:bool=g.Guide.choices(g).find(target)==g.chart_index
 	var cloth:Texture2D=v.FLOWER_CLOTH
 	var size:=cloth.get_size()
 	var paper:=Frame.GOLD if selected else Frame.PALE
@@ -143,5 +157,5 @@ func ribbon(v,g)->void:
 	for i in 25:
 		var p:=Vector2(264.+7.*i,52.+sin(i*1.5))
 		v.draw_line(p,p+Vector2(4,0),Color(paper,.82),1.3,true)
-	v.center(RIBBON.get_center()+Vector2(0,8),"T  归家",18,paper,true)
+	v.center(RIBBON.get_center()+Vector2(0,8),"T  归家" if target=="home" else "T  回程",18,paper,true)
 	Ink.drop(v,Vector2(350,52),paper,4.)

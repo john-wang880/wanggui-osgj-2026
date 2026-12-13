@@ -1619,9 +1619,11 @@ func open_chart()->void:
 	chart_index=maxi(0,dests.find(initial))
 
 func pin_selection()->void:
+	var on_way_home:=guide_target=="home" and world.has("thread_bank")
 	var dests:=Guide.choices(self)
 	guide_note="";guide_target=dests[clampi(chart_index,0,dests.size()-1)]
 	screen="walk";focus=0
+	if guide_target=="home" and not on_way_home:swatch.thread.departing(self)
 	if guide_target!="":show_minimap=true
 	alert("已收起路签，自由探索" if guide_target=="" else "路签 · "+route_name(),2)
 	persist()
