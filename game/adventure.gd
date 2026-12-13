@@ -1091,7 +1091,9 @@ func prepare_options(id:String)->void:
 	skiff.post.menu(self,id)
 	if id=="boatwoman" and chestnuts.at_quay(self):options.push_front(["把菱角送给沈娘","chestnut_give"])
 	if id=="mother" and room=="home" and steamer.available(world):
-		options.append(["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
+		# Keep the opening question and show the fish on the first page,
+		# even if you walked home by hand or left the pot partway through.
+		options.insert(mini(1,options.size()),["接着照看灶上的鱼" if world.has("carp_steaming") else "把西渡的鲫鱼带到灶边","steam_carp"])
 	if id=="tea_paper":
 		options=[["看柜边这张拓片","see_rubbing"],["把拓片收回手记" if rubbing.saved(world).is_empty() else "用手记里的拓片来换","take_rubbing"]]
 		if not rubbing.saved(world).is_empty() and not rubbing.saved(world,"tide_shop_print").is_empty():

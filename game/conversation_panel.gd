@@ -248,12 +248,14 @@ static func paint(view, g, person: Dictionary) -> void:
 		var words: String = "先告辞" if i == g.options.size() else g.options[i][0]
 		var mark := "R" if i == evidence else ("已问" if asked(g,i) else "")
 		var font_size := 19 if hot else 18
-		var room := row.size.x - (82 if mark != "" else 33)
+		var stove:bool=i<g.options.size() and g.options[i][1]=="steam_carp"
+		var room := row.size.x - (82 if mark != "" or stove else 33)
 		while font_size > 12 and (view.SERIF if hot else view.SANS).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
 			font_size -= 1
 		var tint := LIGHT if hot else (SOFT if mark == "已问" else IVORY)
 		view.label_text(row.position + Vector2(31, 26), words, font_size, tint, hot)
 		if mark != "":Ink.stamp(view,row,mark)
+		elif stove:Ink.kitchen(view,g,row)
 	if ids.size() > ROWS:g.talk_scroll.paint(view,g,panel)
 	if g.talk_fold != "":
 		var fold := folded_box(g, panel)

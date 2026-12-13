@@ -83,3 +83,19 @@ static func stamp(v,row:Rect2,mark:String) -> void:
 		v.draw_circle(at,11,DEEP)
 		v.draw_arc(at,11,0,TAU,24,GOLD_DIM,1.2,true)
 		v.center(at+Vector2(0,5),mark,15,LIGHT,true)
+
+static func kitchen(v,g,row:Rect2)->void:
+	var at:=Vector2(row.end.x-24.,row.get_center().y)
+	Glow.wash(v,at,Vector2(29,21),0.,Color("#ffbb57",.3))
+	if not g.world.has("carp_steaming"):
+		g.pocket.symbol(v,g.Story.ITEMS.carp,at,Vector2(33,32))
+		return
+	v.draw_set_transform(at,0.,Vector2(1.,.37))
+	for y in [3,15,27]:
+		v.draw_arc(Vector2(0,y),13.,0.,PI if y>3 else TAU,24,GOLD,1.4,true)
+	v.draw_set_transform(Vector2.ZERO)
+	for x in [-13,13]:
+		v.draw_line(at+Vector2(x,1),at+Vector2(x,10),GOLD,1.5,true)
+	for x in [-7,0,7]:
+		var a:=at+Vector2(x,-6)
+		v.draw_polyline(PackedVector2Array([a,a+Vector2(1,-3),a+Vector2(-1,-6),a+Vector2(0,-9)]),LIGHT,1.5,true)
