@@ -1,0 +1,32 @@
+extends "res://tests/shed_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("net-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit");use("into_shed")
+	check(g.room=="shed" and g.can_stand(g.hero),"enter by the west stairs")
+	var net=g.scene_view.shed_net
+	walk(Vector2(715,706))
+	check(not g.can_stand(Vector2(766,710)) and not g.can_stand(Vector2(765,525)),"wet hem and well both obstruct")
+	g._process(.6)
+	await capture("low")
+	tap(KEY_E);g._process(.1)
+	net._process(.16)
+	check(net.raised_amount>0 and net.raised_amount<1,"hem is gathered progressively")
+	await capture("pull")
+	net._process(.45)
+	check(net.raised_amount==1 and not net.is_processing(),"gathered mesh stops updating")
+	check(g.can_stand(Vector2(766,710)) and not g.can_stand(Vector2(765,525)),"only the walk opens")
+	await capture("open")
+	walk(Vector2(766,710));tap(KEY_E)
+	check(g.world.shed_net_up and g.can_stand(g.hero),"cannot release the weights on our own feet")
+	walk(Vector2(819,701));tap(KEY_E);g._process(.1);net._process(.5)
+	check(net.raised_amount==0 and not net.is_processing() and not g.can_stand(Vector2(766,710)),"spread and solid again")
+	await capture("east")
+	approach("shed_table");await capture("repair")
+	use("shed_east");check(g.room=="market","blue curtain opens onto market")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.4).timeout
+	print("LOW_NET ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
