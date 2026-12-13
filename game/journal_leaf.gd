@@ -1,5 +1,6 @@
 extends RefCounted
 
+const HintInk := preload("res://hint_ink.gd")
 const Fold := preload("res://fold_walk.gd")
 const PEN := Color("#293a35")
 const RUST := Color("#953d28")
@@ -86,6 +87,10 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 			box = button.box
 			code = button.key
 			break
+	var scene:Rect2=HintInk.FIRST if g.hint_level==1 else HintInk.ROW
+	if g.reading_hint and g.hint_level<3 and scene.has_point(at) and not HintInk.route(g.Hints.topic(g)).is_empty():
+		box=HintInk.ROW
+		code=KEY_H
 	if echo.LINE.has_point(at) and echo.entry(g):
 		code=KEY_L
 		box=echo.HEAR
@@ -217,6 +222,7 @@ func hint(v,g) -> void:
 	rule(v,344,100,486)
 	label(v,Vector2(344,153),g.Hints.hint(g,topic,0),25,488,PEN,true)
 	v.journal_body(Vector2(344,207),g.Hints.hint(g,topic,level),483,20,PEN,31)
+	HintInk.draw(v,g,topic,level,hover)
 	for i in 3:
 		var p := Vector2(351+i*21,396)
 		v.draw_circle(p,4.5,RUST,i<level,-1. if i<level else 1.4,true)
@@ -259,7 +265,7 @@ func draw(v,g) -> void:
 			if g.wayslip.carp.found(g):g.wayslip.carp.Paint.bookmark(v,g,hover==g.wayslip.carp.MARK)
 	for item in actions(g):
 		var box: Rect2 = item.box
-		var hot: bool = box==hover or (hover==CORNER and item.key==KEY_F)
+		var hot: bool = box==hover or (hover==CORNER and item.key==KEY_F) or (hover==HintInk.ROW and item.key==KEY_H)
 		var color := RUST if item.key in [KEY_J,KEY_F,KEY_B] else MOSS
 		if hot:
 			v.draw_texture_rect(g.piling.PAPER,box,false,color)
