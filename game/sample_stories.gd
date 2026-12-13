@@ -19,6 +19,7 @@ const CHAPTERS:={
 	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
 	"net_shadow":["西岸 · 门上的网","晒网那天，爹说我也是一尾漏网的鱼。钻过三道渔网，看看是谁松开了手里的绳。","res://assets/live_fish_pen.webp",-1,"net_shadow"],
 	"carp_knot":["西岸 · 晾网处","娘说家门口有条鱼，掉进网里却不怕晒。捏住它，绕着红绳解开结。","res://assets/cat_shed_eye.webp",-1,"carp"],
+	"bridge_mirror":["柳桥 · 水底的灯","点亮四根石柱的倒影。等水面静下来，再看看桥洞底下还映着谁。","res://assets/skip_bridge.webp",-1,"bridge_mirror"],
 	"tea_moon":["桥东 · 茶铺","炉边挂着的竹筛里，藏着一粒小月亮。转转筛子，让它从三道竹圈里滚出来。","res://assets/tea_knock_window.webp",-1,"moon"],
 	"egret_race":["西岸 · 乌篷边","白鹭要抄水路，咱们跑柳桥。等青羽亮起来，借一阵风，看谁先到家。","res://assets/tea_sight_bridge.webp",-1,"egret"],
 	"duck_ferrier":["西渡 · 借用台","你放枣木鸭，沈娘放白头鸭。谁能先穿过两道苇门，游到岸边？","res://assets/duck_ferrier_cover.webp",-1],
@@ -59,6 +60,7 @@ static func at_ferry(g)->bool:
 const VARIANTS:={
 	"ferry_seats":{"slot":"mill_steps","title":"帮爹搭跳板","turn":"换到搭跳板","back":"换到排座上船"},
 	Moon.SEED:{"slot":Moon.CHAPTER,"title":Moon.TITLE,"turn":"水底半轮月","back":"换到扬帆"},
+	"tea_moon":{"slot":"bridge_mirror","title":"桥上两个人","turn":"桥上两个人","back":"换到竹筛抱月"},
 	"carp_knot":{"slot":"net_shadow","title":"漏网的鱼","turn":"漏网的鱼","back":"换到解鱼结"}
 }
 
@@ -66,12 +68,7 @@ static func has_other(g)->bool:
 	return g.focus>=0 and g.focus<SEEDS.size() and VARIANTS.has(SEEDS[g.focus])
 
 static func other(g,i:int)->bool:
-	if i<0 or i>=SEEDS.size():return false
-	match SEEDS[i]:
-		"ferry_seats":return g.sample_steps
-		Moon.SEED:return g.sample_moon
-		"carp_knot":return g.sample_swim
-	return false
+	return i>=0 and i<SEEDS.size() and g.sample_turns.has(SEEDS[i])
 
 static func switch_label(g)->String:
 	var pair:Dictionary=VARIANTS[SEEDS[g.focus]]
@@ -86,18 +83,15 @@ static func key(i:int,earlier:bool)->String:
 
 static func change_start(g)->void:
 	if not has_other(g):return
-	match SEEDS[g.focus]:
-		"ferry_seats":g.sample_steps=not g.sample_steps
-		Moon.SEED:g.sample_moon=not g.sample_moon
-		"carp_knot":g.sample_swim=not g.sample_swim
+	var seed:String=SEEDS[g.focus]
+	if g.sample_turns.has(seed):g.sample_turns.erase(seed)
+	else:g.sample_turns[seed]=true
 	g.sample_error=""
 	g.sample_saves[g.focus]=has_slot(slot(g.main_save_path,g.focus,other(g,g.focus)))
 	g.renderer.queue_redraw()
 
 static func browse(g) -> void:
-	g.sample_steps=false
-	g.sample_moon=false
-	g.sample_swim=false
+	g.sample_turns.clear()
 	g.sample_error = ""
 	g.screen = "samples"
 	g.focus = 0
@@ -169,7 +163,7 @@ static func open(g,index:int,replay:=false)->void:
 	g.apply_frame_pacing()
 	AudioServer.set_bus_mute(0,g.muted)
 	g.begin(false)
-	if SEEDS[index]==Moon.SEED and g.sample_moon and g.screen=="river_skiff":
+	if SEEDS[index]==Moon.SEED and other(g,index) and g.screen=="river_skiff":
 		var boat=g.skiff
 		if not existing:
 			boat.sight.chart(g,boat)
@@ -185,11 +179,11 @@ static func open(g,index:int,replay:=false)->void:
 	# An unfinished close-up can be resumed here. If the player has
 	# walked away, respect the place they chose to save instead.
 	match key(index,other(g,index)):
-		"net_shadow":
+		"net_shadow","bridge_mirror":
 			# After leaving the memory, let a saved walk continue in place.
 			if not existing:
 				g.wayslip.prints.open(g,0)
-				g.wayslip.prints.fish.open(g)
+				g.wayslip.prints.memory(g).open(g)
 		"yard_feather","yard_duet","water_stones","swallow_tail","hoop_run","eaves_rain":
 			open_street_game(g,SEEDS[index],existing)
 		"red_thread":

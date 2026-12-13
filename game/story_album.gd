@@ -19,6 +19,9 @@ static func picture(v, chapter: Array) -> void:
 	if not plate: return
 	var i: int = chapter[3]
 	if i < 0:
+		if chapter.size()>4 and chapter[4]=="bridge_mirror":
+			bridge_plate(v,plate)
+			return
 		v.draw_texture_rect(plate, FRAME, false)
 		if chapter.size()>4:
 			if chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
@@ -27,6 +30,34 @@ static func picture(v, chapter: Array) -> void:
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)
+
+static func bridge_plate(v,plate:Texture2D)->void:
+	var bridge=v.g.wayslip.prints.bridge
+	var factor:=FRAME.size/Vector2(960,540)
+	var water:float=bridge.WATER*factor.y
+	v.draw_texture_rect(plate,FRAME,false,Color("#7894b6"))
+	v.draw_set_transform(Vector2(FRAME.position.x,water),0,Vector2(1,-1))
+	v.draw_texture_rect_region(plate,Rect2(0,-water,FRAME.size.x,water),Rect2(Vector2.ZERO,Vector2(plate.get_width(),plate.get_height()*bridge.WATER/540.)),Color("#80b5cabb"))
+	v.draw_set_transform(Vector2.ZERO)
+	Ink.mist(v,Rect2(244,water,716,245),Color("#14506640"),DEEP)
+	for stone:Vector2 in bridge.STONES:
+		var foot:Vector2=FRAME.position+stone*factor
+		var image:Vector2=FRAME.position+bridge.mirror(stone)*factor
+		bridge.light(v,foot,Vector2(72,70),Color("#ffbd5eab"))
+		bridge.light(v,image,Vector2(43,60),Color("#ffd37599"))
+		v.draw_circle(foot,5.5,Color("#ffce6e"),true,-1,true)
+		v.draw_circle(foot,3.8,RICE,true,-1,true)
+		for j in 4:
+			var p:=image+Vector2(0,j*5.)
+			v.draw_line(p-Vector2(4+j,0),p+Vector2(4+j,0),Color(AMBER,.79-j*.15),1.6,true)
+	var glow:Vector2=FRAME.position+bridge.PAIR*factor
+	bridge.light(v,glow,Vector2(96,70),Color("#fde4a37c"))
+	for i in 2:
+		var actor:Texture2D=v.actor_sheet("father" if i==0 else "acheng")
+		var cell:=actor.get_size()/4.
+		var size:=Vector2(33,44)*(1. if i==0 else .73)
+		var p:=glow+Vector2(10 if i==0 else -11,9)
+		v.draw_texture_rect_region(actor,Rect2(p-Vector2(size.x*.5,size.y),size),Rect2(Vector2(0,1 if i==0 else 2)*cell,cell))
 
 static func swim_plate(v)->void:
 	var pen=v.g.fish_pen
