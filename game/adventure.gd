@@ -728,7 +728,7 @@ func _physics_process(dt:float)->void:
 	if fish_pen.trail.time>=0.:fish_pen.trail.step(self,dt)
 	previous_hero=hero;previous_foot=follow_foot
 	moving=false
-	if screen!="walk" or hold or minimap.aiming:
+	if screen!="walk" or hold or minimap.aiming or scene_walk.hem.net:
 		kite.release()
 		if scene_walk.destination.is_finite():scene_walk.stop()
 		return
@@ -1681,7 +1681,7 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
-	if scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
+	if scene_walk.hem.control(self,e) or scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return

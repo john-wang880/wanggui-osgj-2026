@@ -3,6 +3,7 @@ extends RefCounted
 const Front := preload("res://tea_front.gd")
 const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
+var hem:=preload("res://hem_pull.gd").new()
 var clasp := preload("res://clasp_pull.gd").new()
 var plank := preload("res://plank_lift.gd").new()
 var lamp_trip := preload("res://lamp_journey.gd").new()
@@ -43,6 +44,7 @@ func stop()->void:
 	hint_visit = ""
 	folded_visit = ""
 	to_gangway=false
+	hem.cancel()
 	clasp.cancel()
 	plank.cancel()
 	lamp_trip.reset()
@@ -142,6 +144,7 @@ func target_at(g,place:Vector2)->String:
 	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
+	if g.room=="shed" and g.scene_view.shed_net.hit(place):return hem.ID
 	if g.room=="mill":
 		if g.sight.carry.post(place):return "lightstand"
 		if clasp.hit(g.world,place):return "clasp"
@@ -265,6 +268,10 @@ func click_world(g,at:Vector2)->void:
 		route_to(g,stone)
 		return
 	spot_id=target_at(g,place)
+	if spot_id==hem.ID and g.local_spots[spot_id].p.distance_squared_to(g.hero)<g.REACH_SQUARED:
+		hem.take(g,place)
+		spot_id=""
+		return
 	if g.room=="mill" and spot_id=="clasp":
 		clasp.take(g)
 		return
@@ -511,6 +518,9 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if hem.net:
+		hem.draw(view,g)
+		return
 	if g.room=="mill" and plank.held=="":
 		clasp.draw(view,g)
 		if clasp.pulling:return
@@ -529,6 +539,7 @@ func draw(view,g)->void:
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		var words:String=view.nearby_caption(b).get_slice("　",1)
 		if hover_id=="lightstand" and g.sight.carry.available(g):words="提着旧灯看台阶"
+		if hover_id==hem.ID and b.p.distance_squared_to(g.hero)<g.REACH_SQUARED:words+=" · 可拖红结"
 		if hover_id=="clasp" and clasp.can_pull(g):words="把环拖向阿渡"
 		if hover_id in plank.Boards.BOARDS:words+=" · 可拖动"
 		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":

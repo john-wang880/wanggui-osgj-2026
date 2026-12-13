@@ -17,11 +17,20 @@ func _process(dt:float)->void:
 
 # The weights run along the walk-blocking seam in NetShed.spread.
 # Lift the back edge off the floor, folding it in as the hem rises.
-func cord(row:float,column:float)->Vector2:
-	var t:=smoothstep(0,1,raised_amount)
+func cord(row:float,column:float,lift:=raised_amount)->Vector2:
+	var t:=smoothstep(0,1,lift)
 	var span:=Vector2(104,135).lerp(Vector2(19,17),t)
 	var width:=Vector2(12,-39).lerp(Vector2(5,-47),t)
 	return Vector2(-57,-138)+row*span+width*column+Vector2(-3,4)*sin(row*PI)
+
+func tie(up:bool)->Vector2:
+	return position+cord(1,1,float(up))
+
+func hit(p:Vector2)->bool:
+	var a:=position+cord(0,.5)
+	var b:=position+cord(1,.5)
+	if p.distance_to(position+cord(1,1))<19:return true
+	return Geometry2D.get_closest_point_to_segment(p,a,b).distance_to(p)<23.
 
 func _draw()->void:
 	var post:=Vector2(-54,-134)
