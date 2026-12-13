@@ -28,7 +28,7 @@ func run()->void:
 	check(yoke.carrying(g) and g.local_spots.has("loose_caltrop"),"the same shoulder load and the fallen fruit return after loading")
 	if g.local_spots.has("loose_caltrop"):
 		var fruit:Vector2=g.local_spots.loose_caltrop.p
-		approach("loose_caltrop");click_book((fruit-Vector2(0,3)-g.cam)*g.zoom_factor);arrive()
+		walk_time(.32);click_book((fruit-Vector2(0,3)-g.cam)*g.zoom_factor);arrive()
 	check(not caltrops().has("loose") and caltrops().left+caltrops().right==8,"approach and pick up the fruit")
 	tap(KEY_J)
 	check(g.screen=="caltrop_yoke" and caltrops().room=="home","set the real load down to redistribute it")

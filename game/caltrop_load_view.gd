@@ -3,6 +3,7 @@ extends Node2D
 const Yoke:=preload("res://caltrop_yoke.gd")
 var g
 var loose:=false
+var last_fall:=-1.
 var bag:Dictionary={}
 var on_shoulder:=false
 var angle:=0.0
@@ -19,7 +20,12 @@ func sync(game,fruit:bool)->void:
 	g=game;loose=fruit;bag=Yoke.record(g.world)
 	if loose:
 		visible=bag.get("loose_room","")==g.room
-		if visible:position=bag.loose
+		if visible:
+			position=bag.loose
+			if last_fall!=g.chestnuts.airborne:
+				last_fall=g.chestnuts.airborne
+				queue_redraw()
+		else:last_fall=-1.
 		return
 	on_shoulder=bag.state=="carried"
 	visible=on_shoulder or bag.room==g.room
@@ -41,11 +47,32 @@ func sync(game,fruit:bool)->void:
 	if on_shoulder or last_weight!=weight:queue_redraw()
 	last_weight=-1 if on_shoulder else weight
 
+func fallen()->void:
+	var y=g.chestnuts
+	if last_fall>0.:
+		var t:=1.-last_fall/Yoke.FALL
+		var p:Vector2=(y.departed-position)*(1.-t)
+		if t<.69:
+			p.y-=sin(PI*t/.69)*17.
+		else:
+			p.y-=sin(PI*(t-.69)/.31)*5.
+		draw_texture_rect(Yoke.SHADOW,Rect2(p.x-12,-3,24,6),false,Color(1,1,1,t))
+		draw_set_transform(p,TAU*(t-1.)*.67*signf(position.x-y.departed.x),Vector2.ONE)
+		draw_texture_rect(Yoke.FRUIT,Rect2(-11,-13,22,16),false)
+		draw_set_transform(Vector2.ZERO)
+		return
+	Yoke.Light.wash(self,Vector2(0,-3),Vector2(26,17),0.,Color("#ffcc6280"))
+	draw_texture_rect(Yoke.SHADOW,Rect2(-15,-4,30,8),false)
+	draw_set_transform(Vector2.ZERO,0.,Vector2(1.,.4))
+	draw_arc(Vector2.ZERO,15,.18,PI-.18,23,Yoke.GOLD,1.3,true)
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(Yoke.FRUIT,Rect2(-11,-13,22,16),false)
+	Yoke.Ink.drop(self,Vector2(-10,-12),Color("#fffab2"),3.)
+
 func _draw()->void:
 	if bag.is_empty():return
 	if loose:
-		draw_texture_rect(Yoke.SHADOW,Rect2(-11,-3,22,5),false)
-		draw_texture_rect(Yoke.FRUIT,Rect2(-10,-12,21,15),false)
+		fallen()
 		return
 	var h:=(-66.0 if on_shoulder else -29.0)*factor
 	if not on_shoulder:

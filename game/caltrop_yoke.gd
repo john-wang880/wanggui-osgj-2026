@@ -26,6 +26,10 @@ var velocity:=0.0
 var last_move:=Vector2.ZERO
 var strides:=0.0
 var travel:=0.0
+const FALL:=.44
+var airborne:=0.
+var departed:=Vector2.ZERO
+var grace:=0.
 var drag_side:=-1
 var drag_at:=Vector2.ZERO
 var drag_from:=Vector2.ZERO
@@ -101,6 +105,7 @@ func shift(g,from:int,slot:=-1,placed:=false)->void:
 
 func reset_swing()->void:
 	swing=0;velocity=0;last_move=Vector2.ZERO;strides=0;travel=0
+	airborne=0.;grace=0.
 
 func lift(g)->void:
 	var bag:=record(g.world);bag.state="carried";drag_side=-1
@@ -151,7 +156,19 @@ func pickup(g)->void:
 	else:
 		var side:String="left" if int(bag.left)<=int(bag.right) else "right"
 		bag[side]+=1;g.alert("我拣起红菱，放回轻一点的那头。")
+	airborne=0.
+	grace=.85
+	g.play_foley(preload("res://assets/wood_slide.wav"))
 	travel=0;remember(g,bag,true)
+
+func recover(g,bag:Dictionary,delta:Vector2)->void:
+	if bag.get("loose_room","")!=g.room:return
+	# An explicit click on the fruit already has a walk-and-pick action.
+	if g.scene_walk.spot_id=="loose_caltrop" or delta.is_zero_approx():return
+	var here:Vector2=g.hero
+	var gap:Vector2=bag.loose-here
+	if gap.length_squared()>16.*16. or gap.length_squared()>=(gap+delta).length_squared():return
+	pickup(g)
 
 func motion(g,delta:Vector2,dt:float)->void:
 	if not carrying(g) or dt<=0:return
@@ -163,7 +180,14 @@ func motion(g,delta:Vector2,dt:float)->void:
 	var wanted:=sin(strides)*minf(speed.length()/550.0,.55)
 	velocity+=((wanted-swing)*17-velocity*3.4)*step
 	swing=clampf(swing+velocity*step,-1.0,1.0)
-	if travel<40 or bag.has("loose") or delta.is_zero_approx():return
+	grace=maxf(0.,grace-dt)
+	if bag.has("loose"):
+		if airborne>0.:
+			airborne=maxf(0.,airborne-dt)
+			if airborne<=0.:g.play_foley(preload("res://assets/tea_wood_tap.wav"))
+		else:recover(g,bag,delta)
+		return
+	if travel<40 or grace>0. or delta.is_zero_approx():return
 	var strain:=absf(swing)+absf(imbalance(bag))*2.6
 	if strain<.92:return
 	var side:String="left" if int(bag.left)>=int(bag.right) else "right"
@@ -172,7 +196,12 @@ func motion(g,delta:Vector2,dt:float)->void:
 	var edge:=Vector2(-21 if side=="left" else 21,6)
 	var drop:Vector2=g.hero+edge
 	bag["loose"]=drop if g.can_stand(drop) else g.hero-delta
-	travel=0;remember(g,bag,true);g.alert("一枚红菱滚到了脚边。停下来，点它就能拣回。",3)
+	var angle:=imbalance(bag)*.8+swing*.13
+	var tilt_side:=(-1. if side=="left" else 1.)
+	var offset:=Vector2.from_angle(angle)*53.*tilt_side+Vector2(26.*sin(swing*.55),-59.+28.*cos(swing*.55))
+	departed=g.hero+offset*(1.08 if g.room=="home" else .94)
+	airborne=FALL
+	travel=0;remember(g,bag,true);g.alert("红菱滚出来了。走回去，或点它拣回。",3)
 
 func side_center(i:int)->Vector2:
 	return Vector2(278 if i==0 else 682,307+(1 if i==1 else -1)*sin(tilt)*145)
@@ -350,5 +379,6 @@ func draw(v,g)->void:
 
 func hud(v,g)->void:
 	if not carrying(g):return
-	v.draw_rect(BUTTON,Color("#374734ee"));v.draw_key(BUTTON.position+Vector2(8,5),"J",23)
-	v.label_text(BUTTON.position+Vector2(42,24),"把菱角送到岸边" if at_quay(g) else "歇肩，调一调担",15,v.CREAM)
+	var give:=at_quay(g)
+	Ink.wash(v,BUTTON.get_center(),Vector2(142,38),.95)
+	Ink.action(v,BUTTON,"J",("送给沈娘" if g.local_spots.has("boatwoman") else "放在借用台边") if give else "歇肩，调一调担",give,GOLD if give else PAPER)
