@@ -5,6 +5,9 @@ static var WALL: Texture2D:
 const BAMBOO:=preload("res://assets/eaves_bamboo.webp")
 const FLOWER:=preload("res://assets/eaves_balsam.webp")
 const DROP:=preload("res://assets/water_dip.wav")
+const Ink:=preload("res://glance_ink.gd")
+const Light:=preload("res://room_light.gd")
+const WHITE:=Color("#fff3d3")
 const FOOT:=Vector2(370,434)
 const PROP:=Rect2(377,381,36,49)
 const SOURCE:=Vector2(258,84)
@@ -34,6 +37,12 @@ var side:=1.0
 var moving:=0
 var highest:=0
 var miss_at:=Vector2.INF
+var hover:=Vector2.INF
+var trace_time:=0.
+var trace:=PackedVector2Array()
+var state:=Vector4.INF
+var reaches:=false
+var ends_in:=0
 
 func soil(g)->int:return clampi(int(g.world.get("balsam_water",0)),0,NEED)
 
@@ -49,6 +58,7 @@ func open(g)->void:
 	slopes=g.world.get("bamboo_slopes",DEFAULT_SLOPES).duplicate()
 	g.world["tried_eaves"]=true
 	selected=0;held=-1;moving=0;highest=0;miss_at=Vector2.INF
+	hover=Vector2.INF;trace_time=0.
 	g.persist()
 	g.scene_walk.stop();g.screen="eaves_garden"
 
@@ -64,8 +74,10 @@ func line_y(i:int,x:float)->float:
 
 func shift(i:int,x:float)->void:
 	xs[i]=clampf(x,MIN_X[i],MAX_X[i])
+	trace_time=1.45
 
 func reverse(i:int)->void:
+	trace_time=1.9
 	var old:=float(slopes[i])
 	slopes[i]=-.19 if old>0 else .19
 
@@ -75,8 +87,10 @@ func trough_at(at:Vector2)->int:
 	return -1
 
 func pointer(g,e:InputEvent,at:Vector2)->void:
+	hover=at
 	if e is InputEventMouseMotion:
 		if held<0:return
+		trace_time=1.45
 		if turning:slopes[held]=clampf((at.y-HEIGHTS[held])/(side*HALF[held]),-.27,.27)
 		else:shift(held,at.x+grab)
 		return
@@ -85,12 +99,17 @@ func pointer(g,e:InputEvent,at:Vector2)->void:
 		if held>=0:rest(g)
 		return
 	if CLOSE.has_point(at):rest(g);g.screen="walk";return
-	if g.seeds.PEEK.has_point(at) or POT.has_point(at):g.seeds.open(g);return
+	if g.seeds.PEEK.has_point(at) or POT.has_point(at):look_closer(g);return
 	if TURN.has_point(at):reverse(selected);remember(g);return
 	var i:=trough_at(at)
 	if i<0:return
+	trace_time=1.45
 	selected=i;held=i;moving=0;grab=xs[i]-at.x
 	turning=absf(grab)>HALF[i]*.67;side=signf(at.x-xs[i])
+
+func look_closer(g)->void:
+	hover=Vector2.INF;trace_time=0.
+	g.seeds.open(g)
 
 func key(g,k:Key,down:bool)->void:
 	if not down:
@@ -98,9 +117,9 @@ func key(g,k:Key,down:bool)->void:
 		return
 	match k:
 		KEY_ESCAPE:rest(g);g.screen="walk"
-		KEY_F:g.seeds.open(g)
-		KEY_UP,KEY_W:selected=0;moving=0
-		KEY_DOWN,KEY_S:selected=1;moving=0
+		KEY_F:look_closer(g)
+		KEY_UP,KEY_W:selected=0;moving=0;trace_time=1.4
+		KEY_DOWN,KEY_S:selected=1;moving=0;trace_time=1.4
 		KEY_R,KEY_E,KEY_ENTER:reverse(selected);remember(g)
 		KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT:
 			moving=-1 if k in [KEY_A,KEY_LEFT] else 1
@@ -131,9 +150,13 @@ func fall(g,d:Dictionary,dt:float)->bool:
 			d.trough=i;d.last=i;d.at.y=y;d.vel=Vector2.ZERO
 			return true
 	if prev.y<=ROOT.y and d.at.y>=ROOT.y and absf(d.at.x-ROOT.x)<38:
-		land(g,d);return false
+		if g==null:d.hit=true
+		else:land(g,d)
+		return false
 	if d.at.y>=BOTTOM:
-		highest=int(d.last)+1;miss_at=d.at;splash(Vector2(d.at.x,BOTTOM));return false
+		if g!=null:
+			highest=int(d.last)+1;miss_at=d.at;splash(Vector2(d.at.x,BOTTOM))
+		return false
 	return true
 
 func roll(d:Dictionary,dt:float)->void:
@@ -143,6 +166,22 @@ func roll(d:Dictionary,dt:float)->void:
 	if absf(d.at.x-xs[i])>HALF[i]:
 		d.trough=-1;d.vel=Vector2(d.vel.x*.19,16)
 	else:d.at.y=line_y(i,d.at.x)
+
+# Send one drop through the same channels without watering or writing progress.
+# Rebuild the dotted path only when one of the two gutters has changed.
+func forecast()->void:
+	var key_now:=Vector4(xs[0],xs[1],slopes[0],slopes[1])
+	if key_now==state:return
+	state=key_now
+	var d:={"at":SOURCE,"vel":Vector2(0,10),"trough":-1,"last":-1,"hit":false}
+	trace=PackedVector2Array([SOURCE])
+	for j in 600:
+		if d.trough>=0:roll(d,1./60.)
+		elif not fall(null,d,1./60.):break
+		if trace[-1].distance_squared_to(d.at)>=210.:trace.append(d.at)
+	reaches=d.hit
+	ends_in=d.last+1
+	trace.append(d.at)
 
 func step(g,dt:float)->void:
 	elapsed+=dt;beat+=dt
@@ -160,6 +199,7 @@ func step(g,dt:float)->void:
 		if splashes[j].life<=0:splashes.remove_at(j)
 
 func tick(g,dt:float)->void:
+	trace_time=maxf(0.,trace_time-dt)
 	var here:bool=g.screen in ["eaves_garden","balsam_pod"]
 	if not here and (g.screen!="walk" or g.room!="street" or xs.is_empty() or soil(g)>=NEED):return
 	if here and moving!=0:shift(selected,xs[selected]+moving*dt*150)
@@ -200,8 +240,29 @@ func bamboo(v,i:int)->void:
 	v.draw_circle(pivot+Vector2(0,9),4.0,Color("#65503c"),true,-1,true)
 	v.draw_circle(pivot+Vector2(-1,8),1.5,Color("#cfaf79"),true,-1,true)
 	if i==selected:
-		var at:=pivot+Vector2(0,18)
-		v.draw_line(at,at+Vector2(2,10),Color("#934832"),2.5,true)
+		var at:=pivot+Vector2(0,9)
+		Light.wash(v,at,Vector2(35,34),0,Color("#ffb757a8"))
+		var tail:=at+Vector2(sin(elapsed*3.)*2.,20.)
+		v.draw_line(at,tail,Color("#8f291c"),2.5,true)
+		Ink.drop(v,tail,Color("#ab4422"),7.)
+		v.draw_arc(at,6.,0.,TAU,18,Color("#784526"),3.,true)
+		v.draw_arc(at,6.,0.,TAU,18,Ink.HONEY,1.5,true)
+		v.draw_circle(at,3.,WHITE,true,-1,true)
+		for sign_x in [-1,1]:
+			var x:float=xs[i]+sign_x*(HALF[i]-7)
+			var tip:=Vector2(x,line_y(i,x))
+			if held==i or trough_at(hover)==i:
+				Ink.ring(v,tip,Ink.HONEY)
+
+func current(v)->void:
+	forecast()
+	for p in trace:
+		v.draw_circle(p,2.5,Color("#134c52ac"),true,-1,true)
+		v.draw_circle(p,1.45,Color("#ceffff"),true,-1,true)
+	var end:=trace[-1]
+	var hue:=Ink.HONEY if reaches else Ink.GREEN
+	Ink.ring(v,end,hue)
+	Light.wash(v,end,Vector2(44,22),0,Color(hue,.32))
 
 func water(v)->void:
 	var previous:=[Vector2.INF,Vector2.INF]
@@ -228,23 +289,48 @@ func water(v)->void:
 			var a:Vector2=s.at+Vector2(n*(3+t*12),-sin(t*PI)*8)
 			v.draw_line(a,a+Vector2(n*2.6,-2),c,2,true)
 
+func line(g,active:bool)->String:
+	if soil(g)>=NEED:return "凤仙舒开了叶子。碰一碰旁边的果荚吧。"
+	if active:
+		if reaches:return "就这样，等雨水落进瓦盆。"
+		if ends_in==0:return "檐水擦过竹梢了。把上槽挪回檐下。"
+		if absf(slopes[ends_in-1])<.02:return "雨水停在槽里了。压低一头试试。"
+		if ends_in==1:return "让上槽的水落在下槽里。"
+		return "水过了两截。把落点挪到凤仙根边。"
+	if soil(g)>0:return "泥土湿了。还差几滴雨。"
+	if miss_at.is_finite() and highest==2:return "水过了两截。把落点挪到凤仙根边。"
+	return "把两截竹槽接起来，给凤仙浇一场雨。"
+
+func dew(v,n:int)->void:
+	for i in NEED:
+		var at:=Vector2(480+(i-3)*17,59)
+		var wet:=i<n
+		var tone:=Ink.GREEN if wet else Color("#fff1d197")
+		if wet:
+			Light.wash(v,at,Vector2(13,13),0,Color("#84ecf676"))
+			v.draw_circle(at,3.7,tone,true,-1,true)
+			Ink.drop(v,at-Vector2(0,2),tone,5.)
+			v.draw_circle(at-Vector2(.9,1.2),1.4,Color.WHITE,true,-1,true)
+		else:
+			v.draw_arc(at,3.7,-.58,PI+.58,15,tone,1.25,true)
+			for side_x in [-1,1]:v.draw_line(at+Vector2(3*side_x,-2),at-Vector2(0,7),tone,1.2,true)
+
 func draw(v,g)->void:
 	v.draw_texture_rect(WALL,Rect2(0,0,960,540),false)
-	v.draw_texture_rect(g.piling.PAPER,Rect2(18,22,181,60),false)
-	v.label_text(Vector2(38,61),"檐下的凤仙",25,Color("#354a3b"),true)
-	g.testimony.button(v,CLOSE,"Esc  起身")
 	for i in 2:support(v,i);bamboo(v,i)
-	v.draw_set_transform(Vector2(ROOT.x,478),0,Vector2(1,.18))
-	v.draw_circle(Vector2.ZERO,45,Color("#4c433d69"),true,-1,true);v.draw_set_transform(Vector2.ZERO)
-	plant(v,POT,soil(g)/float(NEED));water(v)
-	g.testimony.button(v,g.seeds.PEEK,"F  看果荚")
-	v.draw_rect(Rect2(0,479,960,61),Color("#263e36ed"))
-	g.testimony.button(v,TURN,"R  调转"+("上槽" if selected==0 else "下槽"))
-	var help:="把檐水从两截竹槽引进瓦盆。"
-	if soil(g)>=NEED:help="水顺着竹槽落进盆里，凤仙的叶子舒展开了。"
-	elif soil(g)>0:help="水落进根边了。再留一会儿，让土喝透。"
-	elif miss_at.is_finite():
-		if highest<2:help="水滴落在石板上。让上一截的低端对着下一截。"
-		else:help="水已经过了第二截。看看低端对着哪里。"
-	v.label_text(Vector2(210,503),help,16,Color("#fff3d8"))
-	v.label_text(Vector2(210,527),"拖槽身平移，拖竹梢调斜度　·　W / S 选，A / D 挪",13,Color("#c5d2bb"))
+	Light.wash(v,Vector2(ROOT.x,478),Vector2(65,10),0,Color("#341e147d"))
+	plant(v,POT,soil(g)/float(NEED))
+	var active:=trace_time>0. or held>=0 or moving!=0
+	if active:current(v)
+	water(v)
+	Ink.wash(v,Vector2(480,12),Vector2(211,86),.93)
+	Ink.heading(v,"檐下的凤仙",Vector2(480,39),WHITE)
+	dew(v,soil(g))
+	Ink.wash(v,Vector2(908,30),Vector2(148,59),.92)
+	Ink.action(v,CLOSE,"Esc","起身",CLOSE.has_point(hover),WHITE)
+	Ink.wash(v,Vector2(931,437),Vector2(159,55),.91)
+	Ink.action(v,g.seeds.PEEK,"F","看果荚",g.seeds.PEEK.has_point(hover) or POT.has_point(hover),Ink.HONEY)
+	Ink.wash(v,Vector2(236,547),Vector2(574,90),.97)
+	Ink.action(v,TURN,"R","调转"+("上槽" if selected==0 else "下槽"),TURN.has_point(hover),Ink.HONEY)
+	v.label_text(Vector2(172,503),line(g,active),17,WHITE,true)
+	v.label_text(Vector2(35,530),"拖槽身挪动，拖两头调角度　　 W / S 选槽　 A / D 挪动",14,Color("#c4dfce"))

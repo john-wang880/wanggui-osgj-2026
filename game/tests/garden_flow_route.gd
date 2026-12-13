@@ -1,0 +1,36 @@
+extends "res://tests/balsam_seeds_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("rill-%d.cfg"%Time.get_ticks_usec())
+	spawn();tap(KEY_ENTER);use("exit")
+	approach("eaves_flower");tap(KEY_E)
+	var t=g.garden
+	t.forecast()
+	check(t.ends_in==1 and not t.reaches and t.trace[-1].x<220.,"a reversed gutter points left onto the paving")
+	check(t.drops.is_empty() and t.splashes.is_empty() and not t.miss_at.is_finite(),"looking ahead creates no real drops, misses or sounds")
+	flow(3.8)
+	check(t.trace[-1].distance_to(t.miss_at)<7.,"ordinary rain lands at the indicated point")
+	await capture("miss")
+	var tip:=Vector2(455,t.line_y(0,455))
+	mouse(tip,true);hover(Vector2(455,195));t.forecast()
+	check(t.turning and t.ends_in==1 and not t.reaches and t.trace[-1].x>470.,"pivoting shows the other end of the upper gutter")
+	await capture("gap")
+	mouse(Vector2(455,195),false)
+	tap(KEY_S);key(KEY_A,true);flow(.5);key(KEY_A,false)
+	t.forecast()
+	check(t.reaches and t.ends_in==2 and absf(t.trace[-1].x-t.ROOT.x)<38.,"the same path reaches the roots after keyboard adjustment")
+	check(t.soil(g)==0 and not g.notes.has("balsam_eaves"),"a complete preview does not water the plant")
+	await capture("joined")
+	flow(2.);check(t.trace_time==0.,"release clears the on-screen trail")
+	flow(6.5)
+	check(t.soil(g)==7 and g.notes.has("balsam_eaves"),"seven actual drops fill the crown")
+	await capture("bloom")
+	key(KEY_D,true);flow(.15);tap(KEY_F);key(KEY_D,false)
+	var before:float=t.xs[1]
+	flow(.67);tap(KEY_ESCAPE);flow(.33)
+	check(t.moving==0 and t.held==-1 and t.xs[1]==before,"inspecting the pod stops the gutter even when a key was held")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.25).timeout
+	print("GARDEN_FLOW ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}));quit(0 if failures.is_empty() else 1)
