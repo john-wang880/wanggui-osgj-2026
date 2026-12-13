@@ -79,6 +79,7 @@ var cat_pounce:=preload("res://cat_pounce.gd").new()
 var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var threshold:=preload("res://hold_door.gd").new()
+var field_guide:=preload("res://field_guide.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
 var float_sketchbook:=preload("res://float_sketchbook.gd").new()
 var rail_sieve:=preload("res://rail_sieve.gd").new()
@@ -1519,6 +1520,10 @@ func question()->String:
 	return "雨都停了，爹怎么还没回来？"
 
 func _input(e:InputEvent)->void:
+	if screen=="keyboard" and e is InputEventMouse:
+		field_guide.pointer(self,e,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="ending" and renderer.supper_ink.control(self,e):
 		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -2137,7 +2142,7 @@ func _input(e:InputEvent)->void:
 	if e.echo:return
 	renderer.queue_redraw()
 	if screen=="keyboard":
-		if k in [KEY_F1,KEY_ESCAPE]:screen="walk"
+		field_guide.key(self,k)
 		return
 	if screen=="board_pin":board.pin_key(self,k);return
 	if screen=="float_knot":Channel.knot_key(self,k);return
@@ -2240,7 +2245,7 @@ func _input(e:InputEvent)->void:
 			KEY_C:
 				if mother_walk.afloat():mother_walk.hailed(self)
 			KEY_V:Sketch.turn_pocket(self)
-			KEY_F1:release_plank();screen="keyboard";moving=false
+			KEY_F1:field_guide.open(self)
 			KEY_G:release_plank();open_chart()
 			KEY_H:
 				release_plank();open_book();show_hint(false)

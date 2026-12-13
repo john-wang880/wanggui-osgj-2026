@@ -263,20 +263,6 @@ func secondary_action(b: Dictionary) -> Array:
 	if b.id == g.stub.ID: return ["R", "看看桌角"]
 	return []
 
-func keyboard_page()->void:
-	draw_rect(Rect2(0,0,960,540),Color("#0e201f93"))
-	var box:=Rect2(197,65,566,410)
-	draw_rect(box,Color("#eee6d1"))
-	label_text(Vector2(231,109),"行走时的按键",26,PEN,true)
-	var keys:=[["WASD / ↑↓←→","走动，也可点地面或点人交谈"],["X（撑伞、持哨用 I）","环顾四周，方向键选景，E 走近"],["Shift","快走"],["E / R","动手、说话 / 细看"],["Y","接话，点人或物，或按 ↑ ↓ 选、E 回答"],["F","切换身边的人或物"],["G / O","设路签 / 跟着脚印走一段"],["点按 M","显示或收起小地图"],["按住 M","点地面落签，按 Tab 可用键盘选点"],["Q / Tab","行囊 / 手记，1、2 取包边的东西"],["H","想一想眼前的线索"]]
-	if g.notes.has("sketch_fish") or g.notes.has("sketch_pole"):keys.append(["V","看随身草图、换图、收好"])
-	var pitch:=mini(27,floori(251./maxi(1,keys.size()-1)))
-	for i in keys.size():
-		var y:=145+i*pitch
-		label_text(Vector2(232,y),keys[i][0],16,PEN,true)
-		label_text(Vector2(420,y),keys[i][1],16,PEN)
-	draw_line(Vector2(231,407),Vector2(729,407),RULE,1)
-	label_text(Vector2(232,444),"F1 / Esc　回到原地",15,FADED)
 func place_title()->String:
 	var place:String=g.Map.NAMES[g.room]
 	if g.room=="street":place="西渡木埠" if g.hero.x<550 and g.hero.y>555 else ("西岸水街" if g.hero.x<545 else ("柳桥" if g.hero.x<940 else "东岸水街"))
@@ -497,7 +483,7 @@ const SHEET_EXIT:=preload("res://light_sheet.gd").LEAVE
 func overlay()->void:
 	match g.screen:
 		"samples":g.Samples.draw(self,g)
-		"keyboard":keyboard_page()
+		"keyboard":g.field_guide.draw(self,g)
 		"scene_glance":g.glance.draw(self,g)
 		"bank_hook":g.bank_hook.draw(self,g)
 		"wick_glass":g.wick_glass.draw(self,g)

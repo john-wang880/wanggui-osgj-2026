@@ -222,7 +222,7 @@ func click(g,at:Vector2)->void:
 	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
 	if g.pocket.HELP.has_point(at):
-		stop();g.screen="keyboard";return
+		g.field_guide.open(g);return
 	stop()
 	hover_id=""
 	if g.mother_walk.hand.can_offer(g) and g.mother_walk.hand.BUTTON.has_point(at):g.mother_walk.hand.take(g);return
