@@ -66,6 +66,7 @@ static func advance(g,dt:float)->void:
 
 static func open_window(g)->void:
 	g.screen="loft_window";g.moving=false
+	g.loft_pane.choice=0
 	g.loft_pane.settle(g,0)
 	g.fact("loft_view");g.persist()
 

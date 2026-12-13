@@ -7,6 +7,7 @@ var hem:=preload("res://hem_pull.gd").new()
 var clasp := preload("res://clasp_pull.gd").new()
 var plank := preload("res://plank_lift.gd").new()
 var lamp_trip := preload("res://lamp_journey.gd").new()
+var after_stairs:=""
 var pin_id := ""
 var hint_visit := ""
 var folded_visit := ""
@@ -44,6 +45,7 @@ func stop()->void:
 	hint_visit = ""
 	folded_visit = ""
 	to_gangway=false
+	after_stairs=""
 	hem.cancel()
 	clasp.cancel()
 	plank.cancel()
@@ -295,6 +297,13 @@ func click_world(g,at:Vector2)->void:
 		return
 	route_to(g,place if spot_id=="" else g.local_spots[spot_id].p)
 
+func descend(g,which:String)->void:
+	if g.room!="loft" or g.screen!="walk":return
+	stop()
+	after_stairs=which
+	spot_id="down_back" if which=="south" else "down_front"
+	route_to(g,g.local_spots[spot_id].p)
+
 func visit(g, id: String, note := "") -> void:
 	if not g.local_spots.has(id): return
 	g.greeting.clear()
@@ -383,6 +392,13 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if after_stairs!="":
+		var id:=after_stairs
+		stop()
+		g.interact()
+		if g.room=="market" and g.screen=="walk" and id!="south":
+			visit(g,id)
+		return true
 	if taking_yoke:
 		# Stop within reach. Only an explicit handoff gives the gift.
 		stop()

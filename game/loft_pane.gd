@@ -14,6 +14,12 @@ const SCALE:=Rect2(737,441,207,38)
 const WINDOW:=Rect2(0,0,960,425)
 const STREET:=Rect2(119,112,646,286)
 const BACK:=Vector2(26,556)
+const WALK:=Rect2(603,489,214,40)
+const SELECT:=Rect2(314,489,133,40)
+const LOOKS:=["dyer","xiaoman","swatch_table","south"]
+const NAMES:=["去翻晾布","下楼找小满","去看小样","从后梯下楼"]
+var choice:=0
+var brushed:=false
 var position:=0.
 var dragging:=false
 var along_sill:=false
@@ -21,10 +27,36 @@ var origin:=Vector2.ZERO
 var hover:=Vector2(-1,-1)
 
 func settle(g,side:int)->void:
+	if side!=g.loft_look or side==0 and choice==3:choice=0
+	if side==1:choice=3
 	g.loft_look=side
 	position=float(side)
 	dragging=false
 	g.renderer.queue_redraw()
+
+const CAPTION:=["晾布架","小满","样桌","南埠后梯"]
+const ANCHORS:=[Vector2(346,188),Vector2(276,228),Vector2(324,347),Vector2(140,715)]
+
+func pointer()->Vector2:
+	return screen(ANCHORS[choice])-Vector2(0,31)
+
+func landmark(at:Vector2)->int:
+	if (position==0. and choice<3 or position==1. and choice==3) and Rect2(pointer()-Vector2(50,17),Vector2(100,52)).has_point(at):return choice
+	if position==0.:
+		if Rect2(screen(Vector2(285,190)),Vector2(188,138)).has_point(at):return 0
+		if Rect2(screen(Vector2(250,239)),Vector2(72,143)).has_point(at):return 1
+		if Rect2(screen(Vector2(240,337)),Vector2(242,70)).has_point(at):return 2
+	elif position==1. and at.distance_to(screen(Vector2(140,739)))<55.:return 3
+	return -1
+
+func walk_to(g,site:int)->void:
+	if dragging or site<0:return
+	leave(g)
+	g.scene_walk.descend(g,LOOKS[site])
+
+func turn(g)->void:
+	if dragging or position!=0:return
+	choice=(choice+1)%3;g.renderer.queue_redraw()
 
 func leave(g)->void:
 	settle(g,g.loft_look)
@@ -32,6 +64,8 @@ func leave(g)->void:
 
 func key(g,k:Key)->void:
 	match k:
+		KEY_F:turn(g)
+		KEY_T:walk_to(g,choice)
 		KEY_A,KEY_LEFT:settle(g,0)
 		KEY_D,KEY_RIGHT:settle(g,1)
 		KEY_ESCAPE,KEY_R,KEY_E,KEY_ENTER:leave(g)
@@ -45,11 +79,21 @@ func focus(at:Vector2)->int:
 	if SOUTH.has_point(at):return 2
 	if EXIT.has_point(at):return 3
 	if SCALE.has_point(at):return 4
+	if WALK.has_point(at):return 5
+	if SELECT.has_point(at):return 6
+	var site:=landmark(at)
+	if site>=0:return site+10
 	return 0
 
 func input(g,e:InputEventMouse,at:Vector2)->void:
 	if dragging or focus(hover)!=focus(at) or e is InputEventMouseButton:g.renderer.queue_redraw()
 	hover=at
+	if not dragging and e is InputEventMouseMotion:
+		var site:=landmark(at)
+		if site>=0 and choice!=site:
+			choice=site
+			g.renderer.queue_redraw()
+	if dragging and origin.distance_to(at)>8.:brushed=true
 	if e is InputEventMouseButton:
 		if e.pressed:
 			match e.button_index:
@@ -57,15 +101,18 @@ func input(g,e:InputEventMouse,at:Vector2)->void:
 				MOUSE_BUTTON_WHEEL_UP:settle(g,0)
 				MOUSE_BUTTON_WHEEL_DOWN:settle(g,1)
 				MOUSE_BUTTON_LEFT:
-					if EXIT.has_point(at):leave(g)
+					if WALK.has_point(at):walk_to(g,choice)
+					elif SELECT.has_point(at):turn(g)
+					elif EXIT.has_point(at):leave(g)
 					elif FRONT.has_point(at):settle(g,0)
 					elif SOUTH.has_point(at):settle(g,1)
 					elif SCALE.has_point(at) or WINDOW.has_point(at):
-						dragging=true;origin=at;along_sill=SCALE.has_point(at)
+						dragging=true;origin=at;along_sill=SCALE.has_point(at);brushed=along_sill
 						slide(g,at)
 		elif dragging and e.button_index==MOUSE_BUTTON_LEFT:
 			slide(g,at)
 			settle(g,roundi(position))
+			if not brushed and landmark(at)==landmark(origin):walk_to(g,landmark(at))
 	elif dragging:slide(g,at)
 
 func sample()->Rect2:
@@ -121,6 +168,17 @@ func draw(v,g)->void:
 	Frame.ledge(v,self,line)
 	Ink.action(v,FRONT,"A","坊前布架",FRONT.has_point(hover),Ink.HONEY if position<.5 else Frame.CELADON)
 	Ink.action(v,SOUTH,"D","南埠后梯",SOUTH.has_point(hover),Ink.HONEY if position>=.5 else Frame.CELADON)
+	if not dragging:
+		var mark:=pointer()
+		var wing:float=CAPTION[choice].length()*9.+13.
+		Ink.wash(v,mark,Vector2(wing+50.,37.))
+		v.center(mark+Vector2(0,6),CAPTION[choice],17,Frame.PALE,true)
+		for signum in [-1,1]:
+			Ink.drop(v,mark+Vector2(signum*wing,0),Frame.GOLD,4.)
+		Ink.drop(v,mark+Vector2(0,23),Ink.SHADOW,9.)
+		Ink.drop(v,mark+Vector2(0,23),Frame.GOLD,6.)
+		if position==0:Ink.action(v,SELECT,"F","换一处",SELECT.has_point(hover),Frame.CELADON)
+		Ink.action(v,WALK,"T",NAMES[choice],WALK.has_point(hover),Ink.HONEY)
 	Ink.action(v,EXIT,"E","离窗",EXIT.has_point(hover),Frame.CELADON)
 	var middle:=SCALE.get_center()
 	v.draw_line(middle-Vector2(86,0),middle+Vector2(86,0),Color(Frame.CELADON,.64),1.,true)
