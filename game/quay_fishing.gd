@@ -22,6 +22,7 @@ var hover:=Vector2(-1,-1)
 const GRASP:=Vector2(672,237)
 enum Phase { READY, FLIGHT, WAIT, NIBBLE, BITE, PLAYING, LANDED }
 
+var trip:=preload("res://creel_trip.gd").new()
 var fork:=preload("res://rod_rest.gd").new()
 var print_page:=preload("res://carp_print.gd").new()
 var phase:=Phase.READY
@@ -52,6 +53,7 @@ func open(g)->void:
 func school()->Vector2:return POOLS[cast_count%POOLS.size()]
 
 func ready(message:String)->void:
+	trip.clear()
 	print_page.reset()
 	phase=Phase.READY;aim=school()+Vector2(34,12);cast_at=aim
 	held=false;on_line=false;strain=0;progress=0;age=0;words=message
@@ -200,6 +202,7 @@ func carried_creel(view,g)->void:
 	g.pocket.symbol(view,g.Story.ITEMS.carp,basket,Vector2(31,30)*g.zoom_factor)
 
 func key(g,k:Key,down:bool)->void:
+	if down:trip.clear()
 	if print_page.active:
 		if down:print_page.key(g,k)
 		return
@@ -217,6 +220,7 @@ func key(g,k:Key,down:bool)->void:
 	if resting:resting=false;return
 	if phase==Phase.READY and k==KEY_F:fork.toggle(g,self);return
 	if k==KEY_T:bring_home(g);return
+	if k==KEY_V:trip.visit(g,self);return
 	if phase==Phase.LANDED and k==KEY_R:put_away(g,false);return
 	if phase==Phase.READY:
 		var d:=Vector2(int(k in [KEY_RIGHT,KEY_D])-int(k in [KEY_LEFT,KEY_A]),int(k in [KEY_DOWN,KEY_S])-int(k in [KEY_UP,KEY_W]))
@@ -234,15 +238,21 @@ func keep_at(p:Vector2)->bool:
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
 	if print_page.active:print_page.pointer(g,e,p);return
+	if e is InputEventMouseMotion and trip.start.is_finite():trip.follow(p);return
 	if e is InputEventMouseMotion and on_line:
 		pay_out(p.x)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
-	if not e.pressed:held=false;on_line=false;return
+	if not e.pressed:
+		held=false;on_line=false
+		trip.release(g,self,p);return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
 	if phase==Phase.READY and fork.hot(p):fork.toggle(g,self);return
-	if can_cook(g) and (TAKING_HOME.has_point(p) or LID_AREA.has_point(p)):
+	if trip.available(g,self):
+		if trip.VISIT.has_point(p):trip.visit(g,self);return
+		if LID_AREA.has_point(p):trip.start=p;return
+	if can_cook(g) and TAKING_HOME.has_point(p):
 		bring_home(g);return
 	if phase==Phase.READY and print_page.PRESS.has_point(p):print_page.browse(g);return
 	if phase==Phase.LANDED:
@@ -257,6 +267,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			on_line=true;edge=p.x
 
 func rest()->void:
+	trip.clear()
 	if print_page.active:print_page.tracking=false;return
 	held=false;on_line=false;resting=true
 
@@ -439,7 +450,14 @@ func guide(v)->void:
 	if resting:
 		Quay.caption(v,"竿架在石边了。","点一下或按 E，接着看漂。",Quay.PAPER,Quay.BLUE)
 		return
+	if trip.moved:
+		trip.draw(v,v.g,self)
+		return
 	var taking:=can_cook(v.g)
+	if trip.available(v.g,self):
+		help="拖篓到水面"
+		if LID_AREA.has_point(hover):
+			line="点竹篓回家，拖向水面就去鱼围。" if taking else "把竹篓拖到水面，就去鱼围。"
 	if taking:
 		var point:=CREEL.get_center()-Vector2(0,44)
 		var glow:=TAKING_HOME.has_point(hover) or LID_AREA.has_point(hover)
@@ -449,7 +467,9 @@ func guide(v)->void:
 		Ink.wash(v,TAKING_HOME.get_center(),Vector2(147,66),.84)
 		Ink.action(v,TAKING_HOME,"T","回家蒸鱼",glow,Quay.GOLD)
 	Quay.caption(v,line,help,tint,Color("#c3e4d9"),535. if taking or phase==Phase.LANDED else 690.)
-	if phase==Phase.READY:fork.guide(v,self)
+	if phase==Phase.READY:
+		fork.guide(v,self)
+		trip.draw(v,v.g,self)
 	if phase!=Phase.LANDED:Ink.wash(v,HAND.get_center(),Vector2(154,65),.84)
 	if full:
 		v.center(HAND.get_center()+Vector2(0,5),hand,16,Color("#b4c5bc"),true)

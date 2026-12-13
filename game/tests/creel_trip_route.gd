@@ -1,0 +1,41 @@
+extends "res://tests/quay_creel_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("trip-%d.cfg"%Time.get_ticks_usec())
+	sit()
+	var f=g.fishing
+	var pen=g.fish_pen
+	tap(KEY_V)
+	check(not f.trip.available(g,f) and g.screen=="quay_fishing","nothing to carry")
+	await bring_in()
+	var grip:Vector2=f.CREEL.get_center()-Vector2(0,44)
+	tap_mark(grip)
+	var one:Dictionary=pen.basket(g).duplicate()
+	drag_hand(grip)
+	await frame("paths")
+	hold(grip,true);drag_hand(Vector2(750,148));hold(grip,false)
+	check(g.screen=="quay_fishing" and not f.trip.moved and pen.basket(g)==one,"a cancelled drag can't start the walk home")
+	hold(grip,true);drag_hand(Vector2(712,239))
+	await frame("lift")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	hold(Vector2(331,310),false)
+	check(g.screen=="quay_fishing" and not f.trip.moved,"forget the gesture on focus loss")
+	tap(KEY_E)
+	hold(grip,true);drag_hand(Vector2(438,245))
+	await frame("water")
+	hold(Vector2(438,245),false)
+	walk_time(1.4)
+	check(g.screen=="live_fish_pen" and pen.residents(g).is_empty() and pen.basket(g)==one,"the fish stays in the creel by the water")
+	await frame("bank")
+	tap(KEY_ESCAPE);use("fishing_rod");tap(KEY_V);walk_time(1.4)
+	check(g.screen=="live_fish_pen" and pen.basket(g)==one,"same route by keyboard")
+	tap(KEY_1)
+	check(pen.residents(g)==[one] and not g.world.has("quay_carp_basket"),"tip the real fish, once")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("CREEL_TRIP ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
