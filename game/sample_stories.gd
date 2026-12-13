@@ -17,6 +17,7 @@ const CHAPTERS:={
 	"hoop_run":["柳桥 · 西桥头","盯着铁环上的红绳。按 K 推一把，跟紧了，别让它倒在第二道白线前。","res://assets/tea_sight_bridge.webp",-1,"hoop"],
 	"eaves_rain":["西岸 · 檐下","瓦缝里有雨，盆里的土却干了。挪挪竹槽，把檐上的水接给凤仙。","res://assets/eaves_wall.webp",-1,"flower"],
 	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
+	"pear_dipper":["西渡 · 花下","挪一挪瓢柄，去接枝头落下的三朵梨花。风大会吹偏，等花落低了再跟过去。","res://assets/pear_canal.png",-1,"pear_dipper"],
 	"channel":["桥东 · 北渠","系上红布，按 E 放木片。石缝亮时点「踩水光」或按空格，听脚下的曲子。","res://assets/bridge_stone_seam.webp",-1,"channel"],
 	"net_shadow":["西岸 · 门上的网","晒网那天，爹说我也是一尾漏网的鱼。钻过三道渔网，看看是谁松开了手里的绳。","res://assets/live_fish_pen.webp",-1,"net_shadow"],
 	"carp_knot":["西岸 · 晾网处","娘说家门口有条鱼，掉进网里却不怕晒。捏住它，绕着红绳解开结。","res://assets/cat_shed_eye.webp",-1,"carp"],
@@ -59,6 +60,7 @@ static func at_ferry(g)->bool:
 # A second illustration uses a separate save even when it starts at
 # the same mooring. Keep the two directions of the cover switch together.
 const VARIANTS:={
+	"egret_race":{"slot":"pear_dipper","title":"一瓢春天","turn":"一瓢春天","back":"换到与鹭同归"},
 	"tea_prints":{"slot":"channel","title":"鞋底下的曲子","turn":"鞋底下的曲子","back":"换到茶柜对拓"},
 	"ferry_seats":{"slot":"mill_steps","title":"帮爹搭跳板","turn":"换到搭跳板","back":"换到排座上船"},
 	Moon.SEED:{"slot":Moon.CHAPTER,"title":Moon.TITLE,"turn":"水底半轮月","back":"换到扬帆"},
@@ -119,9 +121,10 @@ static func slot(main_path:String,index:int,earlier:=false)->String:
 	return main_path.get_basename()+".sample_"+key(index,earlier)+".cfg"
 
 static func seed_path(index:int,earlier:=false)->String:
-	# The same moored boat, two distinct saves. Start the second cover
-	# looking at the compass without pre-solving anything aboard.
-	var file:String=key(index,earlier and SEEDS[index]!=Moon.SEED)+".cfg"
+	# The compass and the pear blossoms each borrow the front leaf's
+	# starting location. slot() still uses distinct keys on the two sides.
+	var shared:bool=SEEDS[index] in [Moon.SEED,"egret_race"]
+	var file:String=key(index,earlier and not shared)+".cfg"
 	var bundled:=OS.get_executable_path().get_base_dir().path_join("samples").path_join(file)
 	if FileAccess.file_exists(bundled):return bundled
 	if OS.has_feature("editor"):
@@ -193,10 +196,10 @@ static func open(g,index:int,replay:=false)->void:
 	match key(index,other(g,index)):
 		"channel":
 			if not existing:g.Channel.open_knot(g)
-		"net_shadow","bridge_mirror":
+		"net_shadow","bridge_mirror","pear_dipper":
 			# After leaving the memory, let a saved walk continue in place.
 			if not existing:
-				g.wayslip.prints.open(g,0)
+				g.wayslip.prints.open(g,1 if SEEDS[index]=="egret_race" else 0)
 				g.wayslip.prints.memory(g).open(g)
 		"yard_feather","yard_duet","water_stones","swallow_tail","hoop_run","eaves_rain":
 			open_street_game(g,SEEDS[index],existing)

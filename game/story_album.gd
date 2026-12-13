@@ -19,6 +19,10 @@ static func picture(v, chapter: Array) -> void:
 	if not plate: return
 	var i: int = chapter[3]
 	if i < 0:
+		if chapter.size()>4 and chapter[4]=="pear_dipper":
+			v.draw_texture_rect(plate,FRAME,false)
+			v.g.wayslip.prints.pear.cover(v)
+			return
 		if chapter.size()>4 and chapter[4]=="channel":
 			channel_plate(v,plate)
 			return

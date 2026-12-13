@@ -147,6 +147,18 @@ func wake(v,mid:Vector2)->void:
 		var px:=at+Vector2(9.+sin(i*1.3+age)*11.,6.+3.*i)
 		v.draw_line(px-Vector2(28.-4.*i,0.),px+Vector2(19.-i*3.,0.),Color("#ffd786",.36-i*.08),1.25,true)
 
+func cover(v)->void:
+	var art:=SHEET
+	var mid:=Vector2(652,206)
+	v.draw_set_transform(mid,-.095)
+	v.draw_texture_rect_region(art,Rect2(-258,-76.5,402,204),Rect2(0,0,670,340))
+	v.draw_set_transform(Vector2.ZERO)
+	flower(v,art,mid-Vector2(34,0),66.,.16,.59)
+	flower(v,art,mid+Vector2(49,5),68.,-.1,.60)
+	var third:=mid+Vector2(15,-88)
+	glow(v,third,Vector2(77,67),.74)
+	flower(v,art,third,64.,.47,.88)
+
 func floating(mid:Vector2,i:int)->Vector2:
 	var at:Vector2=mid+NEST[i].rotated(tilt)+Vector2(2.*sin(age+i),1.8*cos(age*3+i))
 	# A miss splashes in the canal, not inside the moving scoop.
