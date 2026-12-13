@@ -13,12 +13,23 @@ const LEAVE:=Rect2(809,490,133,41)
 const WOOD_GRAIN:=Rect2(67,24,219,17)
 static var TIMBER:Texture2D:
 	get:return preload("res://room_paintings.gd").fetch("home")
+const MIDDLE:=342.
+const SIDE:=723.
+const SPAN:=SIDE-MIDDLE
+var sliding:=false
+var anchor:=0.
+var offset:=0.
 var hover:=Vector2.INF
 
 func clear()->void:
-	hover=Vector2.INF
+	hover=Vector2.INF;sliding=false;offset=0.
 
 func key(g,k:Key)->void:
+	if sliding:
+		if k in [KEY_ESCAPE,KEY_Q]:
+			clear()
+			g.renderer.queue_redraw()
+		return
 	match k:
 		KEY_A,KEY_LEFT:g.cloth_station=0;g.cloth_line=""
 		KEY_D,KEY_RIGHT:g.cloth_station=1;g.cloth_line=""
@@ -28,7 +39,15 @@ func key(g,k:Key)->void:
 	g.renderer.queue_redraw()
 
 func veil(g)->Rect2:
-	return Rect2(342 if g.Dye.veil(g)=="middle" else 723,118,126,289)
+	return Rect2((MIDDLE if g.Dye.veil(g)=="middle" else SIDE)+offset,118,126,289)
+
+func on_gauze(g,at:Vector2)->bool:
+	return g.Dye.veil(g)!="table" and veil(g).grow_individual(2,27,2,0).has_point(at)
+
+func pull(g,at:Vector2)->void:
+	var direction:=1. if g.Dye.veil(g)=="middle" else -1.
+	offset=direction*clampf(direction*(at.x-anchor),0.,SPAN)
+	g.renderer.queue_redraw()
 
 func hit(g,at:Vector2)->Key:
 	if LEAVE.has_point(at):return KEY_ESCAPE
@@ -36,17 +55,32 @@ func hit(g,at:Vector2)->Key:
 	if NEAR.has_point(at):return KEY_D
 	if TURN.has_point(at):return KEY_E
 	if CHECK.has_point(at):return KEY_R
-	if g.Dye.veil(g)!="table" and veil(g).grow_individual(2,46,2,0).has_point(at):return KEY_D
+	if on_gauze(g,at):return KEY_D
 	if CLOTH.grow_individual(0,43,0,0).has_point(at):return KEY_A
 	return KEY_NONE
 
 func input(g,e:InputEventMouse,at:Vector2)->void:
+	if sliding:
+		if e is InputEventMouseMotion:pull(g,at)
+		elif e is InputEventMouseButton:
+			if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
+				clear();g.renderer.queue_redraw()
+			elif not e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+				pull(g,at)
+				var seated:=absf(offset)>SPAN*.5
+				clear()
+				if seated:g.Dye.act(g,"slide")
+		return
 	var action:=hit(g,at)
 	if hit(g,hover)!=action:g.renderer.queue_redraw()
 	hover=at
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_RIGHT:key(g,KEY_ESCAPE)
-		elif e.button_index==MOUSE_BUTTON_LEFT:key(g,action)
+		elif e.button_index==MOUSE_BUTTON_LEFT:
+			key(g,action)
+			if on_gauze(g,at):
+				sliding=true
+				anchor=at.x
 
 # Keep both rods in view. The darker one passes behind the indigo,
 # while the bright one casts a narrow shadow across its top edge.
@@ -145,10 +179,22 @@ func draw(v,g)->void:
 	Mist.mist(v,Rect2(0,396,960,44),Color("#0a222300"),Frame.NIGHT)
 	v.draw_rect(Rect2(0,440,960,100),Frame.NIGHT)
 	var line:String=g.cloth_line
-	if line=="":
+	if sliding:
+		if absf(offset)>SPAN*.5:line="松手，木夹就能留在这儿了。"
+		elif g.Dye.veil(g)=="middle":line="捏着木夹，往右边空着的地方拉。"
+		else:line="捏着木夹，往左边的花枝拉。"
+	elif line=="":
 		if front:line="浅纱在样桌上，前杆空出来了。" if at_table else "浅纱只挂了一只木夹，顺着前杆能挪动。"
 		else:line="布边的线头在这面。翻过来看一眼？" if not g.world.get("dyeturn",false) else "两只燕子相对而飞，翅膀底下是一枝花。"
 	Frame.ledge(v,self,line)
+	if sliding:
+		var tip:=Vector2(SIDE+63. if g.Dye.veil(g)=="middle" else MIDDLE+63.,124.)
+		var tint:=Frame.GOLD if absf(offset)>SPAN*.5 else Frame.CELADON
+		var from:=Vector2(x,124)
+		v.draw_line(from,tip,Color(tint,.57),1.,true)
+		v.draw_arc(tip,14.,0.,TAU,32,tint,1.75,true)
+		Ink.action(v,LEAVE,"Esc","松手",false,Frame.CELADON)
+		return
 	var hot:=hit(g,hover)
 	Ink.action(v,REAR,"A","后杆",hot==KEY_A,Frame.CELADON if front else Frame.GOLD)
 	Ink.action(v,NEAR,"D","前杆",hot==KEY_D,Frame.GOLD if front else Frame.CELADON)

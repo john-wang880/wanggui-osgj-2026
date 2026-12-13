@@ -415,6 +415,7 @@ func _notification(what:int)->void:
 		journal_leaf.wind.stop(self)
 		dusk_lamp.tow.release()
 		cart_pull.let_go(self,true)
+		if screen=="cloth":dye_rails.clear();renderer.queue_redraw()
 		if screen=="loft_window":loft_pane.settle(self,loft_look)
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
