@@ -192,6 +192,7 @@ func compare_here(g)->void:
 		close(g);g.alert(reply,4)
 
 func key(g,k:Key,echo:bool)->void:
+	thread.grip=-1
 	pointer_at = Vector2.INF
 	if k == KEY_SPACE or (k == KEY_ESCAPE and thread.origin >= 0):
 		if not echo: thread.toggle(self,k == KEY_SPACE)
@@ -225,6 +226,14 @@ func key(g,k:Key,echo:bool)->void:
 
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	pointer_at = at
+	if thread.grip>=0:
+		if e is InputEventMouseMotion:
+			thread.pull(self,g,at,false)
+			return
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and not e.pressed:
+			thread.pull(self,g,at,true)
+			return
+		thread.grip=-1
 	var reading: bool = inspected >= 0 and g.float_sketchbook.carried(g).is_empty() and reading_card().has_point(at)
 	if e is InputEventMouseMotion:
 		if not reading and not thread.found: aim(at)
@@ -240,7 +249,8 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 		return
 	if thread.origin >= 0:
 		if thread.found:
-			if at.distance_to(points[inspected].at) < 33: walk_over(g,inspected)
+			if at.distance_to(points[inspected].at) < 33:
+				if not thread.start(self,at):walk_over(g,inspected)
 			else:
 				thread.toggle(self)
 				aim(at)
@@ -251,7 +261,9 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	if not g.float_sketchbook.carried(g).is_empty():
 		if STOW.has_point(at):g.float_sketchbook.put_away(g);close(g);return
 		aim(at);compare_here(g)
-	else:aim(at);walk_over(g, nearest())
+	else:
+		aim(at)
+		if not thread.start(self,at):walk_over(g,nearest())
 
 func control(g,e:InputEvent)->bool:
 	if g.screen=="scene_glance":
@@ -305,8 +317,10 @@ func draw(v,g)->void:
 		v.draw_arc(eye, 92, start, start + .20, 10, Color("#f6e2b998"), 1.3, true)
 	Ink.wash(v, Vector2(940,17),Vector2(210,57))
 	v.center(LEAVE.get_center()+Vector2(0,5),"X  收回目光",16,v.CREAM,true)
-	Ink.wash(v, Vector2(46,16),Vector2(218,57))
+	var pull:bool=(not tracing or thread.found) and thread.links.has(inspected)
+	Ink.wash(v,Vector2(85 if pull else 46,16),Vector2(373 if pull else 218,57))
 	v.label_text(Vector2(22,35), "方向键选景　F 换一处",15,v.MINT)
+	if pull:v.label_text(Vector2(192,35),"从金圈接着拖" if thread.found else "从亮处拖线，顺着看",15,Ink.HONEY)
 	var sheet:Dictionary=g.float_sketchbook.carried(g)
 	if not sheet.is_empty():
 		g.testimony.button(v,STOW,"Q  收好画")

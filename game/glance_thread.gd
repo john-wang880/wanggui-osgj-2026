@@ -36,8 +36,37 @@ var links := {}
 var origin := -1
 var found := false
 var missed := false
+var grip := -1
+var press := Vector2.ZERO
+const SLOP := 10.
+
+func start(lens, at:Vector2)->bool:
+	var i:int=lens.inspected if found else lens.nearest()
+	if (origin>=0 and not found) or not links.has(i):return false
+	grip=i
+	press=at
+	return true
+
+# A small tap still walks up to the object. Crossing the slop starts
+# the same question as Space, even on devices which coalesce motion.
+func pull(lens,g,at:Vector2,release:bool)->void:
+	var i:=grip
+	if origin<0 or found:
+		if press.distance_squared_to(at)<SLOP*SLOP:
+			if release:
+				grip=-1
+				lens.walk_over(g,i)
+			return
+		lens.aim(lens.points[i].at)
+		toggle(lens,true)
+		grip=i
+	lens.aim(at)
+	if release:
+		grip=-1
+		try_point(lens,g)
 
 func reset() -> void:
+	grip = -1
 	origin = -1
 	found = false
 	missed = false
