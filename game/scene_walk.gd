@@ -328,6 +328,19 @@ func carry_to(g,who:String,item:String)->void:
 	stop();spot_id=who;carried=item
 	route_to(g,g.local_spots[who].p)
 
+# Give both walkers room to turn around Shen before descending.
+# Keep the ordinary destination so one movement key or tap cancels it.
+func walk_to_steps(g,place:Vector2)->void:
+	route_to(g,place)
+	var nav=g.minimap.walking_route
+	var path:=PackedVector2Array([g.hero])
+	for corner:Vector2 in [Vector2(512,517),Vector2(520,623),place]:
+		var leg:PackedVector2Array=nav.links.short_path(g,path[-1],corner,nav.people)
+		if leg.is_empty():return
+		path.append_array(leg.slice(1))
+	points=path
+	next=1
+
 func route_to(g,place:Vector2)->void:
 	var nav=g.minimap.walking_route
 	nav.configure(g);points.clear();next=0;destination=place

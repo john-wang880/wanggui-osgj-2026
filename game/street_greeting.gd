@@ -24,6 +24,9 @@ func after_gift(g)->void:
 
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	if reply.can_lead(g) and g.chosen_spot in ["","mother"]:
+		hand_words(g,reply.BANK_LINE)
+		return
 	if g.mother_walk.hand.Boards.together(g) and g.chosen_spot in ["","mother"] and g.scene_walk.pin_id.is_empty():
 		hand_words(g,g.mother_walk.hand.Boards.FOURTH)
 		return
@@ -128,7 +131,7 @@ func update(g,dt:float)->void:
 	elif id=="mother" and g.mother_walk.location==g.room:
 		if g.mother_walk.mode=="hand":
 			if g.room!="street" or g.mother_walk.hand.Boards.on_bridge(g):return
-			cue="你带娘走。认得西渡那几级石阶吗？"
+			cue=reply.BANK_LINE
 		elif g.mother_walk.mode=="waiting":
 			if g.hero.distance_to(g.mother_walk.foot)<80:return
 			cue="我在这儿。你看好了，咱们再走。"
@@ -168,5 +171,5 @@ func update(g,dt:float)->void:
 		else:cue="两只燕子这回能凑一块儿了。"
 	if heard.has(cue):return
 	heard[cue]=true;speaker=id;words=cue
-	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE] else 3.8
+	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE,reply.BANK_LINE] else 3.8
 	g.renderer.queue_redraw()

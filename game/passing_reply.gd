@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BANK_LINE := "你带娘走。认得西渡那几级石阶吗？"
 const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
 const Eddy:=preload("res://caltrop_eddy.gd")
@@ -9,8 +10,8 @@ const HOOK_LINE := "上头差一截。底下那级还露着。"
 const QUAY_LINE := "阿澄，能陪爹走一段吗？"
 const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
-const LABELS := {"closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const LABELS := {"count":"先去数桥板。","boats":"认得，去看船。","closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"count":"bridge","boats":"mother","closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 const Ink := preload("res://glance_ink.gd")
 const CHART := Rect2(847,12,94,40)
 static var dusk: GradientTexture2D
@@ -46,10 +47,21 @@ func can_answer_father(g)->bool:
 func can_ask_shen(g)->bool:
 	return g.room=="street" and g.local_spots.has("boatwoman") and g.world.get("met_father",false) and not g.world.get("crew",false) and not g.world.get("rescued",false)
 
+func can_lead(g)->bool:
+	return g.room=="street" and g.mother_walk.hand.joined(g) and g.hero.x<541. and g.hero.y<590. \
+		and g.local_spots.has("mother") and g.local_spots.has("bridge") and not g.notes.has("hand_bridge") \
+		and not g.notes.has("hand_to_ferry") and g.scene_walk.pin_id.is_empty() and not g.scene_walk.destination.is_finite()
+
+func outing(g,action:String)->Vector2:
+	if action=="count":return g.mother_walk.hand.BRIDGE
+	return Vector2(503,639) if g.mother_walk.hand.side<0. else Vector2(463,647)
+
 func actions(g)->Array:
 	var talk=g.greeting
 	if g.screen!="walk" or g.minimap.expanded or g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room:return []
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
+	if talk.speaker=="mother" and talk.words==BANK_LINE and can_lead(g):
+		return ["count","boats"]
 	if talk.speaker=="mother" and talk.words==g.mother_walk.hand.Boards.FOURTH and g.mother_walk.hand.Boards.together(g):
 		return ["closer","knock"]
 	if talk.speaker=="boatwoman" and talk.words==SHEN_LINE and can_ask_shen(g):
@@ -80,6 +92,8 @@ func say_box(v,g)->Rect2:
 func focus_at(g,action:String)->Vector2:
 	var id:String=SPOTS[action]
 	if not g.local_spots.has(id):return Vector2.INF
+	if action in ["count","boats"]:
+		return (outing(g,action)-g.cam)*g.zoom_factor
 	if action=="look" and g.greeting.words==LEAF_LINE:
 		return (g.landing.float_box(g).get_center()-g.cam)*g.zoom_factor
 	var spot:Dictionary=g.local_spots[id]
@@ -219,6 +233,12 @@ func choose(g,action:String)->void:
 	var target:String=SPOTS[action]
 	g.greeting.clear()
 	if not g.local_spots.has(target):return
+	if action in ["count","boats"]:
+		if can_lead(g):
+			g.scene_walk.stop()
+			if action=="boats":g.scene_walk.walk_to_steps(g,outing(g,action))
+			else:g.scene_walk.route_to(g,outing(g,action))
+		return
 	if action=="closer":
 		if g.mother_walk.hand.Boards.together(g):
 			g.scene_walk.stop()
