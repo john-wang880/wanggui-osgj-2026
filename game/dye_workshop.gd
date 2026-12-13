@@ -2,6 +2,28 @@ extends RefCounted
 
 const SPOTS=["dyer","gauze_clip","swatch_table","xiaoman"]
 
+const RACK:=Rect2(304,215,85,61)
+
+# Both the painted cloth and the pointer follow the moving clip.
+static func layer(r:Rect2,where:String)->Rect2:
+	if where=="table":return Rect2()
+	var w:=r.size.x
+	var left:=r.position.x+w*(.405 if where=="middle" else 1.08)
+	return Rect2(left,r.position.y+w*.017,w*.225,r.size.y+w*.013)
+
+static func hit(g,p:Vector2)->String:
+	var front:=layer(RACK,veil(g))
+	if front.has_area() and front.grow(4.).has_point(p):return "gauze_clip"
+	if RACK.has_point(p):return "dyer"
+	return ""
+
+static func anchor(g,id:String)->Vector2:
+	var front:=layer(RACK,veil(g))
+	if id=="gauze_clip":
+		if front.has_area():return Vector2(front.get_center().x,front.position.y)
+		return RACK.position+Vector2(103,0)
+	return RACK.position+Vector2(17,27)
+
 static func veil(g)->String:
 	return g.world.get("cloth_veil","middle")
 

@@ -53,8 +53,7 @@ func draw_rack(r:Rect2,front:bool,where:String)->void:
 		draw_line(p,p+Vector2(-w*.004,w*.068),Color("#775034"),maxf(1.5,w*.018),true)
 	rack_timber(Vector2(lo+w*.021,rail_y+w*.037),Vector2(hi+w*.01,rail_y+w*.037),maxf(2,w*.016))
 	if where=="table":return
-	var left:=r.position.x+w*(.405 if where=="middle" else 1.08)
-	var layer:=Rect2(left,r.position.y+w*.017,w*.225,r.size.y+w*.013)
+	var layer:=preload("res://dye_workshop.gd").layer(r,where)
 	draw_rect(Rect2(layer.position+Vector2(w*.01,w*.006),layer.size),Color("#1830393a"))
 	gauze(layer)
 	var clip:=Vector2(layer.get_center().x,rail_y+w*.012)

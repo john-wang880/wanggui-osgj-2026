@@ -29,6 +29,7 @@ var fetching_shen := false
 var taking_yoke := false
 var through_gate:=false
 var by_wedge:=false
+var by_cloth:=false
 var over_wedge:=false
 var by_sieve:=false
 var to_gangway:=false
@@ -65,7 +66,7 @@ func stop()->void:
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
-	by_sieve=false;by_red_strip=false;by_lamp=false;by_duck=false;by_wedge=false
+	by_sieve=false;by_red_strip=false;by_lamp=false;by_duck=false;by_wedge=false;by_cloth=false
 	points.clear()
 	next=0
 
@@ -151,6 +152,8 @@ func target_at(g,place:Vector2)->String:
 		var stair:=preload("res://market_steps.gd").hit(place)
 		if stair!="":return stair
 		if g.Map.South.TABLE.has_point(place):return "swatch_table"
+		var rack:String=g.Dye.hit(g,place)
+		if rack!="":return rack
 	var board := Waypost.hit(g,place)
 	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
@@ -296,6 +299,7 @@ func click_world(g,at:Vector2)->void:
 		return
 	by_lamp=spot_id=="lightstand" and g.sight.carry.post(place) and g.sight.carry.available(g)
 	through_gate=spot_id=="gate" and g.world.gate_open
+	by_cloth=spot_id in ["dyer","gauze_clip"]
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
 	by_duck=spot_id=="rack" and g.duck_course.at_duck(g,place)
@@ -477,6 +481,11 @@ func act_if_close(g)->bool:
 		stop();g.west_catch.open(g);return true
 	if by_sieve:
 		stop();g.rail_sieve.open(g,false);return true
+	if by_cloth:
+		g.source=spot_id
+		stop()
+		g.Dye.open(g,1 if g.source=="gauze_clip" else 0)
+		return true
 	if by_wedge:
 		stop();g.door_wedge.open(g);return true
 	if by_duck:
@@ -588,7 +597,7 @@ func draw(view,g)->void:
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
-		if b.person or hover_id=="swatch_table":pos=g.prompts.Marker.label(g,anchor,width)
+		if b.person or hover_id in ["swatch_table","dyer","gauze_clip"]:pos=g.prompts.Marker.label(g,anchor,width)
 		if g.room=="street" and Front.DOORS.has(hover_id):
 			pos=Vector2(clampf(anchor.x-width*.5,12,948-width),clampf((Front.DOORS[hover_id].end.y-g.cam.y)*g.zoom_factor+6,118,451))
 		if Waypost.visible(g,hover_id) and anchor.y < 62: pos.y = anchor.y + 49

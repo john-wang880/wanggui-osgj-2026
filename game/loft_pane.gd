@@ -127,7 +127,7 @@ func outside(v,g)->void:
 	# The sample follows the same street. Both edges of the pan use
 	# market coordinates so the rack, swatch and stair stay grounded.
 	if screen(Vector2(276,337)).y>0:
-		v.draw_rack(Rect2(screen(Vector2(304,215)),Vector2(85,61)*scale),g.world.get("dyeturn",false),g.Dye.veil(g))
+		v.draw_rack(Rect2(screen(g.Dye.RACK.position),g.Dye.RACK.size*scale),g.world.get("dyeturn",false),g.Dye.veil(g))
 		v.draw_person("xiaoman",screen(Vector2(276,326)),0,0,2*scale.y)
 	if g.Dye.veil(g)=="table":v.gauze(Rect2(screen(Vector2(286,365)),Vector2(32,17)*scale))
 	var stairs:=preload("res://market_steps.gd")
