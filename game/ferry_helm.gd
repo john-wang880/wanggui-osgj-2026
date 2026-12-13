@@ -19,6 +19,15 @@ const UPPER:=[Vector2(0,0),Vector2(960,0),Vector2(960,85),Vector2(935,111),Vecto
 const LOWER:=[Vector2(0,379),Vector2(86,407),Vector2(234,431),Vector2(382,420),Vector2(424,395),Vector2(512,372),Vector2(528,348),Vector2(574,332),Vector2(614,343),Vector2(634,377),Vector2(694,395),Vector2(724,415),Vector2(850,416),Vector2(960,390),Vector2(960,451),Vector2(0,451)]
 const PIER:=Vector2(623,248)
 
+# Geometry2D takes packed points. Pack each bank once instead of
+# converting two arrays for every corner of every predicted hull.
+var upper_bank := PackedVector2Array(UPPER)
+var lower_bank := PackedVector2Array(LOWER)
+var upper_limit := bank_limit(upper_bank,true)
+var lower_limit := bank_limit(lower_bank,false)
+const REACH := 37 # longer than either diagonal, including the beam
+const COLUMN := 32
+static var channel := clear_water()
 var line:=preload("res://ferry_line.gd").new()
 var pos:=START
 var heading:=0.0
@@ -58,12 +67,44 @@ func rest(g)->void:
 	line.cancel()
 	held.clear();target=Vector2.INF;speed=0;steering=0;stopped=true;rest_words="";keep(g)
 
+static func bank_limit(bank:PackedVector2Array,upper:bool)->float:
+	var limit:=bank[0].y
+	for point in bank:
+		limit=maxf(point.y,limit) if upper else minf(point.y,limit)
+	return limit
+
 func water(p:Vector2)->bool:
 	if p.x<21 or p.x>944 or p.y<0 or p.y>448:return false
-	if Geometry2D.is_point_in_polygon(p,UPPER) or Geometry2D.is_point_in_polygon(p,LOWER):return false
+	if p.y<=upper_limit and Geometry2D.is_point_in_polygon(p,upper_bank):return false
+	if p.y>=lower_limit and Geometry2D.is_point_in_polygon(p,lower_bank):return false
 	return ((p-PIER)/Vector2(52,20)).length()>1
 
+# Conservative bounds for the entire hull. Include both endpoints of
+# every shoreline segment that could reach this column, even if they lie
+# outside it. The narrow parts still use all six exact water tests.
+static func clear_water()->PackedVector2Array:
+	var bounds:=PackedVector2Array()
+	for x in range(0,960,COLUMN):
+		var a:=x-REACH
+		var b:=x+COLUMN+REACH
+		var top:=0.
+		var bottom:=448.
+		for edge in [UPPER,LOWER]:
+			var upper:bool=edge==UPPER
+			var p:Vector2=edge[-1]
+			for q:Vector2 in edge:
+				if maxf(p.x,q.x)>=a and minf(p.x,q.x)<=b:
+					if upper:top=maxf(top,maxf(p.y,q.y))
+					else:bottom=minf(bottom,minf(p.y,q.y))
+				p=q
+		bounds.append(Vector2(top+REACH,bottom-REACH))
+	return bounds
+
 func fits(at:Vector2,angle:float)->bool:
+	if at.x>21+REACH and at.x<944-REACH:
+		var span:=channel[floori(at.x/COLUMN)]
+		if at.y>span.x and at.y<span.y and (absf(at.x-PIER.x)>52+REACH or absf(at.y-PIER.y)>20+REACH):
+			return true
 	var bow:=Vector2.from_angle(angle)
 	var beam:=bow.orthogonal()*6
 	for offset in [-31,0,36]:
