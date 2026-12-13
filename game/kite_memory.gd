@@ -126,3 +126,45 @@ func heading(v,h)->void:
 		v.center(ENTRY.get_center()+Vector2(0,7),"娘眼里的柳桥",19,Sill.GOLD,true)
 	else:
 		Sill.command(v,h,ENTRY,"F","窗外的纸燕",Sill.GOLD)
+
+# This invitation belongs to the kite on the bridge. Both legs use the
+# normal walking route, so a new direction or a new destination cancels it.
+func offers_walk(g)->bool:
+	return not g.moving and not g.kite.steering() and not g.kite.mouse_hold and g.kite.winding==0 \
+		and not g.scene_walk.destination.is_finite() and not g.walking_with_father() \
+		and g.notes.has("kite_span") and not g.notes.has("kite_flower") and g.kite.can_take(g)
+
+func tag(g)->Vector2:
+	return g.drawn_hero+Vector2(110,-108)
+
+func guide(v,g)->void:
+	if not offers_walk(g):return
+	var at:=tag(g)
+	Ink.wash(v,at,Vector2(118,34),.96)
+	var key:=at-Vector2(47,0)
+	v.draw_rect(Rect2(key-Vector2(24,11),Vector2(48,22)),Color("#eacc91ac"),false,1.)
+	v.center(key+Vector2(0,5),"Home",14,Sill.GOLD,true)
+	v.center(at+Vector2(29,6),"回家看纸燕",17,Sill.PALE,true)
+
+func follow(g,e:InputEvent)->bool:
+	if e is InputEventKey:
+		if e.echo or not e.pressed or e.keycode!=KEY_HOME:return false
+	elif e is InputEventMouseButton:
+		if not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return false
+		var at:Vector2=g.cam+g.renderer.make_input_local(e).position/g.zoom_factor
+		if not Rect2(tag(g)-Vector2(99,23),Vector2(198,46)).has_point(at):return false
+	else:return false
+	if not offers_walk(g):return false
+	g.scene_walk.visit(g,"home")
+	g.scene_walk.kite_visit=true
+	return true
+
+func arrive(g,walk)->void:
+	var target:String=walk.spot_id
+	walk.stop()
+	g.interact()
+	if target=="home" and g.room=="home" and g.screen=="walk" and g.local_spots.has("home_window"):
+		walk.visit(g,"home_window")
+		walk.kite_visit=true
+	elif target=="home_window" and g.screen=="home_window" and available(g,g.home_window):
+		replay(g,g.home_window)

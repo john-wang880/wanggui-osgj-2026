@@ -20,6 +20,7 @@ var carried:=""
 var bowl_action:=""
 var inspecting_ticket := false
 var ticket_to_light := false
+var kite_visit:=false
 var by_serving_dishes:=false
 var fetching_shen := false
 var through_gate:=false
@@ -52,6 +53,7 @@ func stop()->void:
 	pin_id = ""
 	inspecting_ticket = false
 	ticket_to_light = false
+	kite_visit=false
 	destination=Vector2.INF
 	spot_id="";carried="";bowl_action="";reply_action=""
 	by_serving_dishes=false
@@ -340,6 +342,9 @@ func act_if_close(g)->bool:
 		return true
 	if not folded_visit.is_empty():
 		g.journal_leaf.Fold.reach(g,self)
+		return true
+	if kite_visit:
+		g.kite.memory.arrive(g,self)
 		return true
 	if ticket_to_light:
 		stop()

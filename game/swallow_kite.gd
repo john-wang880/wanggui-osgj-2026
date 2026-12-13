@@ -117,6 +117,7 @@ func control(g,e:InputEvent)->bool:
 			return true
 		if e is InputEventKey and e.pressed:release()
 	if not held(g) or g.screen!="walk" or g.minimap.expanded or g.hold:return false
+	if memory.follow(g,e):return true
 	if e is InputEventKey:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if k not in [KEY_SPACE,KEY_Z]:return false
@@ -187,6 +188,7 @@ func world(v,g)->void:
 			tail.append(start+Vector2(-19*t*taut+sin(phase*2-t*5+i)*4*t,t*(20+height*.10)))
 		v.draw_polyline(tail,Color("#a34d37"),2.8,true)
 	body(v,at,size_,aslant)
+	memory.guide(v,g)
 	if can_take(g) and not steering() and cord<=SHORT+1 and not g.moving and not g.notes.has("kite_span"):
 		var path:=PackedVector2Array([at+Vector2(29,-4),at+Vector2(47,-9),at+Vector2(64,-23),at+Vector2(71,-34)])
 		v.draw_polyline(path,Color("#092521c4"),3.4,true)
