@@ -34,6 +34,7 @@ var life := 0.
 var seen_motion := 0.
 var grip := false
 var pinned := false
+var returning := false
 const GIVE:=.59
 var slack := 0.
 var lowering := 0.
@@ -52,7 +53,7 @@ func open(g,back:="walk")->void:
 	if not present(g):return
 	origin=back;g.scene_walk.stop();g.screen="cat_pounce"
 	paw=Vector2(392,FLOOR);body_x=293.;side=1.;aim=Vector2(700,181);toy=aim;speed=Vector2.ZERO
-	clock=0.;life=0.;seen_motion=0.;slack=0.;pinned=false;frozen=false;mood=Mood.WATCH
+	clock=0.;life=0.;seen_motion=0.;slack=0.;pinned=false;returning=false;frozen=false;mood=Mood.WATCH
 	rest_input()
 	words="草叶编的蚱蜢还挂在细线上。橘子朝它转过脸来。"
 
@@ -64,7 +65,8 @@ func leave(g)->void:
 
 func move_rod(at:Vector2)->void:
 	var next:=at.clamp(AREA.position,AREA.end)
-	if aim.distance_to(next)>1.:
+	if returning or aim.distance_to(next)>1.:
+		returning=false
 		seen_motion=2.5
 		held.erase(KEY_E);held.erase(KEY_SPACE)
 	aim=next
@@ -96,11 +98,28 @@ func axis(a:Key,b:Key,c:Key,d:Key)->float:
 func reach()->Vector2:
 	return aim.lerp(paw,lowering)
 
+# Let the cat drive the toy while the line is loose. Moving the rod
+# anywhere during the return takes up the line at the current velocity.
+func bounce(dt:float)->void:
+	speed.y+=1020.*dt
+	toy+=speed*dt
+	if toy.x<AREA.position.x or toy.x>AREA.end.x:
+		toy.x=clampf(toy.x,AREA.position.x,AREA.end.x)
+		speed.x*=-.56
+	if toy.y>=FLOOR:
+		toy.y=FLOOR
+		speed*=Vector2(.72,-.41)
+		if absf(speed.y)<21.:
+			speed=Vector2.ZERO
+			returning=false
+	aim=toy
+
 func step(g,dt:float)->void:
 	clock+=dt;life+=dt;seen_motion=maxf(0.,seen_motion-dt)
 	var dir:=Vector2(axis(KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT),axis(KEY_S,KEY_DOWN,KEY_W,KEY_UP))
 	if dir!=Vector2.ZERO:move_rod(aim+dir.normalized()*370.*dt)
-	if pinned:toy=paw
+	if returning:bounce(dt)
+	elif pinned:toy=paw
 	else:
 		var before:=toy
 		speed+=(aim-toy)*91.*dt
@@ -154,6 +173,7 @@ func step(g,dt:float)->void:
 			if slack>GIVE:
 				aim=tip;lowering=0.;held.erase(KEY_E);held.erase(KEY_SPACE)
 				pinned=false;mood=Mood.REST;life=0.;seen_motion=0.;toy=paw
+				returning=true;aim=paw;speed=Vector2(251.*side,-224.)
 				if g.world.get("cat_home",false):
 					g.fact("cat_hopper_mat");words="橘子松开白爪，把草蚱蜢拨回我的脚边。"
 				else:
@@ -184,8 +204,12 @@ func cat(v)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func grass(v)->void:
+	if not pinned:
+		var height:=clampf((FLOOR-toy.y)/150.,0.,1.)
+		v.draw_texture_rect(SHADE,Rect2(toy.x-25.,FLOOR+3.,50.,11.),false,Color(1,1,1,.91-height*.78))
 	Light.wash(v,toy,Vector2(40,32),0.,Color("#ffec7b69"))
 	var angle:=clampf(speed.x*.0015,-.38,.38)
+	if returning:angle+=clampf(speed.y*.002,-.36,.36)*side
 	v.draw_set_transform(toy,angle,Vector2.ONE)
 	v.draw_texture_rect(HOPPER,Rect2(-38,-24,76,46),false)
 	v.draw_set_transform(Vector2.ZERO)
@@ -193,6 +217,9 @@ func grass(v)->void:
 func line_and_rod(v)->void:
 	var give:=clampf(slack/GIVE,0.,1.) if mood==Mood.PIN else 0.
 	var tip:=reach()+Vector2(10.+34.*side*give,-86.+57.*give)
+	if returning:
+		var start:=paw+Vector2(10.+34.*side,-29.)
+		tip=start.lerp(Vector2(aim.x+10.,FLOOR-86.),clampf(life*1.65,0.,1.))
 	var knots:=PackedVector2Array()
 	var droop:=clampf(104.-tip.distance_to(toy),4.,51.)
 	for i in 25:
@@ -233,5 +260,6 @@ func draw(v,g)->void:
 	Ink.drop(v,Vector2(27,475),Shed.GOLD,5.)
 	v.label_text(Vector2(42,482),words,19,Shed.CREAM,true)
 	var how:="拖一拖草梢，或按方向键让它荡起来"
+	if returning:how="伸竿接回来，或等它落稳"
 	if mood==Mood.PIN:how="点白爪，或按住 E 松线" if slack==0. else "再等一会儿，它要松爪了"
 	v.label_text(Vector2(42,518),how,16,Shed.GOLD,true)
