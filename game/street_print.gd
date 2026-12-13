@@ -27,6 +27,11 @@ const RETURN_SAMPLE := 4
 var needed_before := false
 var page: SubViewport
 var slow_frames := 0
+# An unusually slow device can spend over a second waiting for ten
+# samples, or never produce a frame inside the ordinary sample window.
+const HEAVY_FRAME := .1
+const HEAVY_SAMPLE := 4
+var consecutive := 0
 
 func _ready() -> void:
 	visible = false
@@ -38,7 +43,13 @@ func _ready() -> void:
 	material = ink
 
 func observe(fixtures: Node2D, dt: float) -> void:
-	if page or dt <= 0.0 or dt >= .24: return
+	if page or dt <= 0.0: return
+	consecutive = consecutive + 1 if dt >= HEAVY_FRAME else 0
+	if consecutive >= HEAVY_SAMPLE:
+		needed_before = true
+		capture(fixtures)
+		return
+	if dt >= .24: return
 	# Ignore single stutters from loading a new room or opening a menu.
 	if dt < 1.0/28.0:
 		slow_frames = maxi(0, slow_frames-2)
@@ -73,6 +84,7 @@ func refresh() -> void:
 
 func release(fixtures: Node2D) -> void:
 	slow_frames = 0
+	consecutive = 0
 	if not page: return
 	hide()
 	texture = null
