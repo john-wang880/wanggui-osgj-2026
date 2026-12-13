@@ -50,6 +50,9 @@ const REACH:=104.
 var hauling:=false
 var manual_keys:=false
 var grab:=Vector2.ZERO
+var wrist:=Vector2.ZERO
+const LOOSE:=13.
+const STRANDS:=26
 var along:=Vector2.RIGHT
 var at_start:=START
 var travel:=0.
@@ -60,7 +63,7 @@ var sweep:=0.
 var creaked:=false
 
 func near_hand()->Vector2:
-	return grab+along*travel-along.orthogonal()*sweep if hauling else PALM+Vector2(4,5)*angle/78.
+	return wrist+along*travel-along.orthogonal()*sweep if hauling else PALM+Vector2(4,5)*angle/78.
 
 # Work in the tilted plane of the wood so either hand can steer it.
 func end_at(p:Vector2)->int:
@@ -69,18 +72,30 @@ func end_at(p:Vector2)->int:
 	if absf(local.x)<48 or absf(local.x)>166. or absf(local.y)>52.:return 0
 	return -1 if local.x<0 else 1
 
+static func thread_at(a:Vector2,b:Vector2,sag:float,i:int)->Vector2:
+	var t:=float(i)/STRANDS
+	return a.lerp(b,t)+Vector2.DOWN*(sag*sin(PI*t))
+
 func line_grip(p:Vector2)->bool:
 	var hand:=near_hand()
-	var end:=knot().lerp(hand,.42)
-	var rope_point:=Geometry2D.get_closest_point_to_segment(p,end,hand)
-	var t:=clampf(end.distance_to(rope_point)/maxf(end.distance_to(hand),1.),0.,1.)
-	rope_point.y+=sin(PI*lerpf(.42,1.,t))*13.
-	return rope_point.distance_to(p)<24. or hand.distance_to(p)<35.
+	if hand.distance_squared_to(p)<35.*35.:return true
+	var ring:=knot()
+	# Test the visible cord, including the long run beyond the second post.
+	if Geometry2D.get_closest_point_to_segment(p,ring,hand).distance_squared_to(p)>pow(24.+LOOSE,2.):return false
+	var last:=hand
+	for i in range(1,STRANDS+1):
+		var next:=thread_at(hand,ring,LOOSE,i)
+		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,last,next))<=24.*24.:return true
+		last=next
+	return false
 
 func grasp(at:Vector2,keyboard:bool)->void:
 	# Finish the previous displayed stroke before attaching a new hand to its rope.
 	glide=1.;gripping=false;manual_keys=keyboard
-	along=knot().direction_to(near_hand())
+	var palm:=near_hand()
+	along=knot().direction_to(palm)
+	# Grabbing farther along the same cord must not stretch the sleeve across the river.
+	wrist=palm+(at-palm).limit_length(66.)
 	grab=at;at_start=depth;travel=0.;hauling=true;creaked=false
 	heading=angle;sweep=0.
 	words="先把绳肚收直。"
@@ -272,14 +287,15 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		glide=1;grip_offset=angle-pointer_angle(p);gripping=true
 	elif line_grip(p):grasp(p,false)
 
-func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color)->void:
+func rope(v,a:Vector2,b:Vector2,sag:float,twine:Color,guide:=false)->void:
 	var points:=PackedVector2Array()
-	for i in 27:
-		var t:=i/26.0
-		points.append(a.lerp(b,t)+Vector2(0,sag*sin(PI*t)))
+	for i in STRANDS+1:points.append(thread_at(a,b,sag,i))
+	if guide:
+		v.draw_polyline(points,Color("#ffdf852e"),10.,true)
+		twine=Color("#ffdb8b")
 	v.draw_polyline(points,twine.darkened(.46),4,true)
 	v.draw_polyline(points,twine,2.5,true)
-	for i in range(2,26,2):
+	for i in range(2,STRANDS,2):
 		var t:=points[i]
 		v.draw_line(t-Vector2(.7,1.1),t+Vector2(.8,.8),twine.lightened(.4),.9,true)
 
@@ -298,7 +314,13 @@ func draw(v,g)->void:
 	if hauling:shen-=Vector2(13,10)*clampf((travel-SLACK)/REACH,-.8,1.)
 	var hand:=near_hand()
 	rope(v,shen,left,3 if glide<1 or hauling and travel>SLACK else 9,Color("#b99c71"))
-	rope(v,hand,right,clampf(14.-travel*.55,1.5,30.) if hauling else (3. if gripping else 13.),Color("#a69977"))
+	var guide:=not gripping and not hauling and end_at(hover)==0 and line_grip(hover)
+	var sag:=clampf(14.-travel*.55,1.5,30.) if hauling else (3. if gripping else LOOSE)
+	rope(v,hand,right,sag,Color("#a69977"),guide or hauling and travel>SLACK)
+	if guide or hauling and travel<=SLACK and foul<0:
+		for i in [10,13]:
+			var p:=thread_at(hand,right,sag,i)
+			Ink.arrow(v,p,p.direction_to(thread_at(hand,right,sag,i-1)))
 	var body:=Rect2(-156,-52,312,104)
 	Ink.reflection(v,hull)
 	var shadow:=hull;shadow.origin+=Vector2(2,5)
