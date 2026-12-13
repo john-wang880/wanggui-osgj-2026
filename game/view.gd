@@ -490,45 +490,6 @@ func fish_watermark(ink:Color)->void:
 const SHEET_KEEP:=preload("res://light_sheet.gd").KEEP
 const SHEET_EXIT:=preload("res://light_sheet.gd").LEAVE
 
-func sightline()->void:
-	var child:bool=g.look_view=="child_view"
-	var seat:String=g.world.get("lamp_seat","bag")
-	var made:bool=g.Mill.ready(g.world)
-	var view_rect:=Rect2(0,0,960,440)
-	if child:
-		var region:=Rect2(0,104,1536,704) if made else Rect2(222,70,1110,509)
-		draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/landing_view.png"),view_rect,region)
-		draw_rect(view_rect,Color(.035,.07,.09,.18 if seat=="low" else .43))
-		if seat=="low":
-			var lamp_at:Vector2=(Vector2(1208,409)-region.position)*view_rect.size/region.size
-			draw_line(lamp_at-Vector2(0,4),lamp_at+Vector2(0,6),Color("#b28b5a"),1.3,true)
-			glow(lamp_at+Vector2(0,15),64)
-			draw_texture_rect(LAMP,Rect2(lamp_at-Vector2(13,0),Vector2(26,33)),false)
-			if made:
-				var light:=Color("#eec782")
-				for i in 13:
-					light.a=.026
-					draw_set_transform(Vector2(630,389),-.1,Vector2(1,.30))
-					draw_circle(Vector2.ZERO,104-i*6,light,true,-1,true)
-				draw_set_transform(Vector2.ZERO)
-	else:
-		draw_texture_rect_region(Scenery.fetch("mill"),view_rect,Rect2(822,496,684,314))
-		draw_rect(view_rect,Color(.035,.07,.09,.36))
-		var light_pos:=Vector2(608,176) if seat=="low" else Vector2(579,61)
-		timber(Vector2(604,232),Vector2(607,173),5);timber(Vector2(576,224),Vector2(578,61),5)
-		if seat!="bag":
-			glow(light_pos,54);draw_texture_rect(LAMP,Rect2(light_pos-Vector2(11,0),Vector2(22,30)),false)
-		draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/newboat.png"),Rect2(-76,353,419,95),Rect2(0,270,1000,260))
-	rect(0,435,960,105,Color("#142b2c"))
-	rect(30,32,153,32,Color("#102829ed"))
-	label_text(Vector2(41,55),"豆子眼里的台阶" if child else "从船头望向岸边",17,CREAM,true)
-	var words:="坡脚暗着。我看不见那一级。" if child else "水面有反光，岸边还没有灯。"
-	if not made:words="下面还缺一段。我和娘得从哪儿过去？" if child else "靠得进岸，台口还接不到船边。"
-	elif seat=="low":words="最后一级也亮了。娘，我自己能走。" if child else "矮柱照着台边，船头就靠在那道亮处。"
-	elif not child and seat=="high":words="高钩上那盏灯，坐在船里也望得见。豆子那头呢？"
-	label_text(Vector2(35,482),words,22,CREAM,true)
-	label_text(Vector2(809,513),"E / R　起身",15,MINT)
-
 func supper_scene()->void:
 	draw_texture_rect_region(preload("res://painting_cache.gd").fetch("res://assets/meal.png"),Rect2(0,0,960,540),Rect2(0,55,1536,864))
 	for i in 45:
@@ -647,7 +608,7 @@ func overlay()->void:
 		"swatch":swatch_detail()
 		"cloth":cloth_detail()
 		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)
-		"sightline":sightline()
+		"sightline":g.sight.draw(self,g)
 		"crossing","arriving":
 			rect(0,446,960,94,Color("#172b2bec"))
 			var caption:="阿渡伸过胳膊。陈和借着他的肩，把伤脚放平。"

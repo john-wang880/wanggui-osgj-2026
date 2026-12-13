@@ -118,6 +118,7 @@ var cat_jump:=0.0
 const Mill=preload("res://paper_mill.gd")
 var crossing_time:=0.0
 var look_view:=""
+var sight:=preload("res://mill_sight.gd").new()
 var light_sheet:=preload("res://light_sheet.gd").new()
 var follow_path:Array[Vector2]=[]
 var follow_foot:=Vector2.ZERO
@@ -1598,6 +1599,9 @@ func _input(e:InputEvent)->void:
 			var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 			if not e.echo or k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S]:mill_rope.key(self,k)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="sightline" and e is InputEventMouse:
+		sight.pointer(self,e,renderer.make_input_local(e).position)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="lamp_fit" and e is InputEventMouse:
 		fit.pointer(self,e,renderer.make_input_local(e).position)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
@@ -2158,7 +2162,7 @@ func _input(e:InputEvent)->void:
 			else:Mill.land(self)
 		return
 	if screen=="sightline":
-		if k in [KEY_R,KEY_ESCAPE,KEY_E,KEY_ENTER]:screen="walk"
+		sight.key(self,k)
 		return
 	if screen=="talk":
 		dialogue_key(k)

@@ -223,7 +223,7 @@ static func act(g,verb:String)->void:
 			else:w["lamp_seat"]=verb;g.active="hands";g.alert("灯挂在盖檐上方。" if verb=="high" else "灯在矮柱上亮起，光落到坡脚。")
 		"take_lamp":w["lamp_seat"]="bag";g.active="lamp";g.alert("把旧灯拿回了手里。")
 		"child_view","boat_view":
-			g.look_view=verb;g.screen="sightline"
+			g.sight.open(g,verb)
 		"board","seats","escort","helm":
 			if w.get("rescued",false):return
 			if not ready(w):g.say("陈和","我能扶栏。可这中间要是少一级，就得有人把我背过去。")

@@ -1,0 +1,37 @@
+extends "res://tests/clasp_pull_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("sight-%d.cfg"%Time.get_ticks_usec())
+	spawn();pick("水街片段");pick("接一家人回西渡")
+	glide(.5)
+	var lens=g.sight
+	choose_at("lightstand","把旧灯取回手里")
+	choose_at("douzi","蹲到豆子身边看台阶")
+	check(g.screen=="sightline" and g.look_view=="child_view","come down to the child's height")
+	await capture("bag")
+	tap(KEY_R)
+	choose_at("lightstand","把灯挂在高钩上")
+	choose_at("prow","从船头高度看台阶")
+	check(g.look_view=="boat_view" and g.world.lamp_seat=="high","the lantern shows from the ferry")
+	await capture("raised")
+	var feet:Vector2=g.hero
+	tap(KEY_TAB)
+	check(g.look_view=="child_view" and g.world.lamp_seat=="high" and g.hero==feet,"changing the view leaves the actual light and feet in place")
+	await capture("high")
+	click_book(lens.BACK.get_center())
+	check(g.screen=="walk","stand up with a click")
+	choose_at("lightstand","把灯挪到矮柱上")
+	choose_at("douzi","蹲到豆子身边看台阶")
+	await capture("low")
+	click_book(lens.TURN.get_center())
+	check(g.look_view=="boat_view" and g.world.lamp_seat=="low","inspect the lit step from the water")
+	await capture("boat")
+	tap(KEY_E)
+	check(g.screen=="walk" and g.Mill.ready(g.world),"leave the ramp ready to cross")
+	g.hush();g.writer.poll(true);cleanup()
+	await create_timer(.4).timeout
+	print("MILL_SIGHT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
