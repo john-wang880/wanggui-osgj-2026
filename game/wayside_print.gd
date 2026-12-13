@@ -19,6 +19,7 @@ const BACK:=Rect2(576,422,126,48)
 const GO:=Rect2(257,422,222,48)
 const TURN:=[Rect2(241,185,56,73),Rect2(663,185,56,73)]
 const SWIM:=Rect2(420,422,155,48)
+var pear:=preload("res://pear_dipper.gd").new()
 var fish:=preload("res://net_shadow.gd").new()
 var bridge:=preload("res://bridge_mirror.gd").new()
 var leaf:=-1
@@ -27,11 +28,12 @@ func memory(g):
 	if leaf<0:return null
 	match id_at(g,leaf):
 		0:return fish
+		1:return pear
 		3:return bridge
 	return null
 
 func playing()->bool:
-	return leaf==0 and (fish.active or bridge.active)
+	return (leaf==0 and (fish.active or bridge.active)) or (leaf==1 and pear.active)
 
 static func center(i:int)->Vector2:
 	return Vector2(873+i*24,153)
@@ -156,5 +158,5 @@ func draw(v,g)->void:
 	var near:bool=g.room==s.ROOMS[id]
 	var action:="E  走回这一处" if near else ("在茶铺里" if s.ROOMS[id]=="tea" else "在柳桥水街")
 	v.label_text(GO.position+Vector2(15,31),action,18,INK if near else s.PEN,true)
-	if scene:v.center(SWIM.get_center()+Vector2(0,6),"F  钻渔网" if id==0 else "F  数倒影",18,INK,true)
+	if scene:v.center(SWIM.get_center()+Vector2(0,6),{0:"F  钻渔网",1:"F  接白花",3:"F  数倒影"}[id],18,INK,true)
 	v.center(BACK.get_center()+Vector2(0,6),"Esc  收好",17,s.PEN,true)

@@ -400,6 +400,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		bridge_trial.paused=false
 		if screen=="seed_rain":seed_rain.pause=false
+		wayslip.prints.pear.paused=false
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		journal_leaf.cup.held=false
@@ -480,6 +481,7 @@ func _notification(what:int)->void:
 		wayslip.canopy.reset()
 		if wayslip.prints.fish.active:wayslip.prints.fish.rest();renderer.queue_redraw()
 		if wayslip.prints.bridge.active:wayslip.prints.bridge.rest()
+		if wayslip.prints.pear.active:wayslip.prints.pear.release();wayslip.prints.pear.paused=true
 		wayslip.carp.dragging=false
 		wayslip.moon.release()
 		if egret_run.active() and egret_run.mode!=egret_run.SCORE:
@@ -793,6 +795,7 @@ func _process(dt:float)->void:
 	if wayslip.canopy.beat>0:wayslip.canopy.tick(self,wayslip,dt)
 	if wayslip.prints.fish.active:wayslip.prints.fish.tick(self,dt)
 	if wayslip.prints.bridge.active:wayslip.prints.bridge.tick(self,dt)
+	if wayslip.prints.pear.active:wayslip.prints.pear.tick(self,dt)
 	if wayslip.impression.id>=0:wayslip.impression.tick(self,wayslip,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
 	dusk_lamp.advance(self,dt)
