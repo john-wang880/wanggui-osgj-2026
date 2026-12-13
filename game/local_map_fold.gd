@@ -101,6 +101,7 @@ func follow(map) -> void:
 	if not can_go(map): return
 	var g=map.g
 	map.cancel_map_key()
+	g.greeting.doorstep_time=0
 	g.scene_walk.toggle_pin(g)
 	map.sync()
 	g.renderer.queue_redraw()

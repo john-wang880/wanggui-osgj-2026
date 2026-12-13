@@ -8,6 +8,15 @@ const RICE := Color("#fff1d4")
 
 # The soft edge extends beyond the text, leaving the corners open to the
 # painting. All four corners reuse the same cached radial texture.
+const Seal:=preload("res://map_seals.gd")
+
+static func named_stop(g,tracking:bool)->String:
+	var id:String=g.map_mark.get("landmark","")
+	if id.is_empty() or g.map_mark.get("room","")!=g.room:return ""
+	if tracking:return id if g.guide_target==g.Mark.ID else ""
+	if g.notice_time<=0 or g.map_arrival!=id or not g.guide_target.is_empty():return ""
+	return id
+
 static func heading(v, width: float, second_line: bool) -> void:
 	var centre := Vector2(width*.40,34 if second_line else 22)
 	Ink.wash(v,centre,Vector2(width*.89+34,67 if second_line else 51),.84)

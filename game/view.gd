@@ -273,18 +273,22 @@ func hud()->void:
 	if g.handoff.dragging:
 		g.pocket.hud(self,g);return
 	var tracking:bool=not g.scene_walk.pin_id.is_empty() and not g.guide_target.is_empty()
+	var stop:=Hud.named_stop(g,tracking)
+	var with_seal:=Hud.Seal.SIGNS.has(stop)
 	var place:String=g.route_name() if tracking else place_title()
-	var needs_title:bool=tracking or not g.show_minimap or place!=g.Map.NAMES[g.room]
+	if not stop.is_empty():place=g.map_mark.near
+	var needs_title:bool=tracking or not stop.is_empty() or not g.show_minimap or place!=g.Map.NAMES[g.room]
 	var can_glance: bool = g.glance.available(g)
-	var direction: String = "" if tracking else g.Guide.cue(g)
+	var direction: String = "" if tracking or not stop.is_empty() else g.Guide.cue(g)
 	if g.show_first_steps and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
-	if direction.is_empty() and g.greeting.doorstep_time > 0:
+	if direction.is_empty() and g.greeting.doorstep_time > 0 and not tracking and stop.is_empty() and g.guide_target.is_empty():
 		direction = g.greeting.DOORSTEP_WORDS
 	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE,g.greeting.reply.QUAY_LINE] and g.guide_target.is_empty():
 		direction = ""
 	var show_steps: bool = can_glance and g.scene_walk.can_follow(g)
 	var place_x := 222 if show_steps else (119 if can_glance else 26)
 	var heading_width := float(place_x - 18) if can_glance else 0.0
+	if with_seal:place_x+=29
 	if needs_title:
 		heading_width = place_x + SERIF.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	var caption_width := SANS.get_string_size(direction, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -301,11 +305,12 @@ func hud()->void:
 			draw_line(base + Vector2(0, 9), base + Vector2(0, 24), Color("#f9dda572"), 1)
 			label_text(base + Vector2(13, 22), "O  " + action, 16, MINT if following else Color("#ffe4a5"), true)
 		if needs_title:
+			if with_seal:Hud.Seal.emblem(self,Vector2(place_x-18,29),stop,not tracking)
 			label_text(Vector2(place_x, 36), place, 18, Hud.RICE, true)
 			Hud.underline(self,Vector2(place_x+5,44),heading_width-place_x)
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
-	if g.notice_time>0 and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
+	if g.notice_time>0 and g.map_arrival.is_empty() and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
 		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
 		draw_texture_rect(g.piling.PAPER,Rect2(480-sw*.5-6,414,sw+12,42),false,Color("#102c29ee"))
 		center(Vector2(480,441),g.notice,16,CREAM)

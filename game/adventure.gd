@@ -247,6 +247,7 @@ var hotspots:Array=[]
 var notice:=""
 var show_first_steps:=false
 var notice_time:=0.0
+var map_arrival:=""
 var step_distance:=0.0
 var renderer:=View.new()
 var dusk_lamp := preload("res://dusk_lamp.gd").new()
@@ -921,7 +922,9 @@ func _process(dt:float)->void:
 				elif guide_note=="ticket_fibre" and point.id=="boatwoman" and ticket_light.may_ask(self):
 					ticket_light.pending = true
 					alert("E　问沈娘渡条里的鱼尾纹",3)
-				else: alert("已到 · "+route_name(),3)
+				else:
+					alert("已到 · "+route_name(),3)
+					if guide_target==Mark.ID:map_arrival=map_mark.get("landmark","")
 				guide_target="";guide_note="";refresh_open_hint();persist()
 		if screen!="rail_sieve" or not rail_sieve.paused:Channel.advance(self,dt)
 		if room=="hinge" and screen!="board_pin":board.advance(self,dt)
@@ -967,7 +970,9 @@ func motion_changes_hud()->bool:
 	var changed:=anchored or last_ui_anchor or not guide_target.is_empty() or knocking.listening or place!=last_ui_place or cue!=last_ui_cue or hearing!=last_ui_hearing
 	last_ui_anchor=anchored;last_ui_place=place;last_ui_cue=cue;last_ui_hearing=hearing
 	return changed or (wayslip.available(self) and wayslip.drawn_offset!=wayslip.paper_offset(self))
-func alert(msg:String,t:=3.2)->void:notice=msg;notice_time=t;renderer.queue_redraw()
+func alert(msg:String,t:=3.2)->void:
+	map_arrival=""
+	notice=msg;notice_time=t;renderer.queue_redraw()
 func refresh_open_hint()->void:
 	if screen=="journal" and journal_page==0 and reading_hint:
 		show_hint(false);renderer.queue_redraw()
