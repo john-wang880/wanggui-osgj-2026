@@ -27,8 +27,20 @@ static func number(g)->int:
 static func trail(g)->Array:
 	return WEST if g.world.get(KEY,{}).get("west",g.hero.x>755.) else EAST
 
+static func can_pace(g)->bool:
+	if not available(g) or g.kite.held(g) or not g.scene_walk.pin_id.is_empty():return false
+	if g.greeting.reply.opened or g.pocket.edge.opened() or g.handoff.dragging:return false
+	if g.StoneSong.cue(g)!=g.StoneSong.OFF or g.testimony.Walk.ready(g,g.closest().get("id","")):return false
+	return g.handoff.suggestion(g).is_empty()
+
 static func cue(g)->String:
-	return CUES[number(g)]
+	var line:String=CUES[number(g)]
+	if g.kite.held(g):return line+"　点鞋印迈步"
+	return line+"　空格 · 迈一步" if can_pace(g) else line
+
+static func pace(g)->void:
+	if not can_pace(g):return
+	g.scene_walk.route_to(g,trail(g)[number(g)])
 
 static func target(g,where:Vector2)->Vector2:
 	if not available(g):return Vector2.INF

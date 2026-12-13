@@ -134,6 +134,7 @@ func person_at(g,place:Vector2)->String:
 	return found
 
 func target_at(g,place:Vector2)->String:
+	if g.mother_walk.hand.Boards.target(g,place).is_finite():return ""
 	var person:=person_at(g,place)
 	if person!="":return person
 	if g.fish_pen.trail.near(g,place):return g.fish_pen.trail.POST
