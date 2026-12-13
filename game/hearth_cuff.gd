@@ -10,6 +10,10 @@ static var OUTSIDE:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/hearth_back.webp")
 static var INSIDE:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/hearth_palm.webp")
+const Light:=preload("res://room_light.gd")
+const HEM_Y:=459.
+const BELOW_WRIST:=.43
+const ARM_HEIGHT:=325.
 const REST := Vector2(280,348)
 const COALS := Vector2(595,331)
 const MA := Vector2(336,165)
@@ -25,7 +29,7 @@ var joined := false
 var settle := 0.
 var frozen := false
 var keys := {}
-var offset := Vector2.ZERO
+var grip := Vector2.ZERO
 var near_time := 0.
 var clock := 0.
 var save_age := 0.
@@ -53,6 +57,7 @@ func close(g)->void:
 	release();g.screen="walk";keep(g)
 
 func flip(g)->void:
+	held=false
 	palm=not palm;near_time=0
 	aside="夹缝里还有一线深色。" if palm and dry.y<.98 else "把手腕轻轻翻了过来。"
 	said_left=1.4;keep(g)
@@ -62,9 +67,9 @@ func cloth()->Texture2D:
 
 func arm_box()->Rect2:
 	var tex:=cloth()
-	var height:=maxf(325.,(459.-wrist.y)/.43)
+	var height:=maxf(ARM_HEIGHT,(HEM_Y-wrist.y)/BELOW_WRIST)
 	var size:=Vector2(height*tex.get_width()/tex.get_height(),height)
-	return Rect2(wrist-size*Vector2(.35,.57),size)
+	return Rect2(wrist-size*Vector2(.35,1.-BELOW_WRIST),size)
 
 func fingertips()->Vector2:
 	var box:=arm_box()
@@ -130,14 +135,26 @@ func key(g,k:Key,down:bool)->void:
 		if down:keys[k]=true
 		else:keys.erase(k)
 
+func on_hand(p:Vector2)->bool:
+	var tip:=fingertips()
+	var along:=Geometry2D.get_closest_point_to_segment(p,wrist,tip)
+	return p.distance_to(along)<53. or p.distance_to(tip)<62. or Rect2(wrist-Vector2(63,65),Vector2(125,129)).has_point(p)
+
+# The cloth stretches as the wrist rises. Keep the spot under the cursor
+# fixed while the hem at y=459 stays below the picture.
+func follow(p:Vector2)->Vector2:
+	var height:=maxf(ARM_HEIGHT,(HEM_Y-p.y)/(BELOW_WRIST-grip.y))
+	return p-grip*height
+
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if frozen:return
 	if e is InputEventMouseMotion:
-		if held:place(g,p+offset)
+		if held:place(g,follow(p))
 		return
 	if not e is InputEventMouseButton:return
-	var on_arm:=Rect2(wrist-Vector2(63,65),Vector2(125,129)).has_point(p) or fingertips().distance_to(p)<62.
-	if e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and on_arm:flip(g);return
+	if e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and not joined and on_hand(p):
+		flip(g)
+		return
 	if e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:held=false;return
 	if LEAVE.has_point(p):close(g);return
@@ -145,7 +162,10 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if TURN.has_point(p):close(g)
 		return
 	if TURN.has_point(p):flip(g);return
-	if on_arm:held=true;offset=wrist-p;keys.clear()
+	if on_hand(p):
+		held=true
+		grip=(p-wrist)/arm_box().size.y
+		keys.clear()
 
 func wet_fold(v,box:Rect2,amount:float)->void:
 	if amount<=.003:return
@@ -159,12 +179,31 @@ func wet_fold(v,box:Rect2,amount:float)->void:
 		for coord in uv:points.append(box.position+box.size*coord)
 		v.draw_polygon(points,blend,uv,cloth())
 
+func firelight(v)->void:
+	var warmth:=1.-smoothstep(.55,1.30,heat())
+	if warmth>0.:
+		var side:=wrist.direction_to(COALS)
+		var warning:=clampf(near_time/.42,0.,1.)
+		var glint:=.24+.028*sin(clock*11.)+.022*sin(clock*17.)
+		var glow:=Color("#ffac51").lerp(Color("#ff481b"),warning)
+		glow.a=warmth*(glint+warning*.32)
+		Light.wash(v,wrist+side*24.,Vector2(69,47),-1.,glow)
+		if warning>0.:
+			for i in 3:
+				var point:=wrist+Vector2(-18+17*i+sin(warning*5.+i)*7,-68*warning-9*i)
+				Light.wash(v,point,Vector2(4,12),.34,Color("#ff9933",sin(warning*PI)*.83))
+				v.draw_circle(point,1.4,Color("#fff8c7",sin(warning*PI)))
+	if done():
+		var reach:=1.-smoothstep(40.,310.,fingertips().distance_to(MA))
+		Light.wash(v,MA,Vector2(70,38),.18,Color("#ffbc66",.19+.055*sin(clock*4.)+reach*.22))
+
 func draw(v,g)->void:
 	v.draw_texture_rect(HEARTH,Rect2(0,0,960,458),false)
 	var box:=arm_box()
 	var water:=1.-(dry.y if palm else dry.x)
 	v.draw_texture_rect(cloth(),box,false)
 	wet_fold(v,box,water)
+	if not joined:firelight(v)
 	if drying and water>.03:
 		for i in 4:
 			var phase:=fposmod(clock*.77+i*.26,1.)
@@ -185,6 +224,7 @@ func draw(v,g)->void:
 	elif (palm and dry.y>=1.) or (not palm and dry.x>=1.):line="这面的布色已经浅了。翻一翻，看看另一面。"
 	elif drying:line="一缕白气从湿布里升起来。"
 	if said_left>0:line=aside
+	if near_time>0:line="烫！往盆沿退一点。"
 	Trim.line(v,485,line)
-	v.label_text(Vector2(40,519),"拖动手腕，或用方向键挪近　·　右键也能翻手",16,Trim.Quay.GOLD,true)
-	Trim.action(v,TURN,"R","翻到手背" if palm else "翻到手心")
+	v.label_text(Vector2(40,519),"拖动手掌，或用方向键挪近　·　右键也能翻手",16,Trim.Quay.GOLD,true)
+	Trim.Ink.action(v,TURN,"R","翻到手背" if palm else "翻到手心",water<=0. and not done(),Trim.Quay.GOLD)
