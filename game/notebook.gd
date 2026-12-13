@@ -114,6 +114,7 @@ const ENTRIES={
 	"heel_tracing":["纸上的左鞋跟","亲手取印","home","doorstep_heel","家门内的泥印"],
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
+	"sail_reeds":["满船是雪","随风捎来","marsh","reeds","芦湾北堤"],
 	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
 	"returned_bite":["爹娘夹来的菜","在桌边接过","home","mother","家中饭桌"],
 	"first_bites":["桌上的第一筷","一家人的晚饭","home","mother","家中饭桌"],

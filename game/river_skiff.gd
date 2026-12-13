@@ -31,6 +31,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var reeds:=preload("res://sail_reeds.gd").new()
 var atlas:=preload("res://skiff_ink.gd").new()
 var bird:=preload("res://skiff_egret.gd").new()
 var course:=preload("res://skiff_course.gd").new()
@@ -76,6 +77,7 @@ func from_bank(g)->void:
 	else:open(g)
 
 func open(g,for_shen:=false)->void:
+	reeds.rest()
 	fetching_shen=for_shen
 	atlas.clear()
 	var i:=dock(g.world)
@@ -121,6 +123,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
+	reeds.rest()
 	atlas.clear()
 	bird.open(g.world);course.clear();inside_reach=not inside_reach
 	pos=Reach.MILL_GATE+Vector2(49,-13) if inside_reach else Reach.FORK_GATE+Vector2(-38,35)
@@ -244,6 +247,7 @@ func head_for(target:Vector2)->void:
 
 func update(g,dt:float)->void:
 	deck.tick(dt)
+	reeds.advance(dt)
 	var time:=minf(dt,.5)
 	while time>.00001:
 		var step:=minf(.025,time);time-=step
@@ -279,7 +283,9 @@ func update(g,dt:float)->void:
 				post.tell("两只船头快挨上了。绕到黄布包垂下的一边。")
 			elif valid_water(next,inside_reach):
 				if sail.raised:sail.distance+=pos.distance_to(next)
+				var previous:=pos
 				pos=next
+				reeds.lift(g,self,previous)
 			else:
 				course.clear();velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
 				words="船底轻轻擦了浅滩。朝开阔的水面换个方向，再送一桨。"
@@ -307,6 +313,7 @@ func draw(v,g)->void:
 	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
 	if not inside_reach:
 		bird.draw(v,frame);v.draw_set_transform_matrix(frame)
+	reeds.draw(v,g,self,frame)
 	Reach.scraps(v,frame,inside_reach,g.age)
 	post.paint(v,g,self,frame);v.draw_set_transform_matrix(frame)
 	course.draw(v,pos)
@@ -346,6 +353,7 @@ func draw(v,g)->void:
 	var post_line:=post.hint(g,self)
 	if not post_line.is_empty():line=post_line
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
+	if line=="":line=reeds.caption(g,self)
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
 	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
