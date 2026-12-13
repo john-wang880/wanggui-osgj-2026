@@ -178,7 +178,11 @@ func close(g)->void:
 func walk_over(g, i: int)->void:
 	if i<0:return
 	var id:String=points[i].id
+	var take_hook:=thread.landing(self)
 	close(g)
+	if take_hook and g.scene_walk.lamp_trip.offered(g):
+		g.scene_walk.lamp_trip.begin(g)
+		return
 	if not g.local_spots.has(id):return
 	g.scene_walk.stop();g.scene_walk.spot_id=id
 	g.scene_walk.route_to(g,g.local_spots[id].p)
@@ -317,7 +321,7 @@ func draw(v,g)->void:
 		v.draw_arc(eye, 92, start, start + .20, 10, Color("#f6e2b998"), 1.3, true)
 	Ink.wash(v, Vector2(940,17),Vector2(210,57))
 	v.center(LEAVE.get_center()+Vector2(0,5),"X  收回目光",16,v.CREAM,true)
-	var pull:bool=(not tracing or thread.found) and thread.links.has(inspected)
+	var pull:bool=(not tracing or thread.found) and thread.links.has(inspected) and not thread.landing(self)
 	Ink.wash(v,Vector2(85 if pull else 46,16),Vector2(373 if pull else 218,57))
 	v.label_text(Vector2(22,35), "方向键选景　F 换一处",15,v.MINT)
 	if pull:v.label_text(Vector2(192,35),"从金圈接着拖" if thread.found else "从亮处拖线，顺着看",15,Ink.HONEY)

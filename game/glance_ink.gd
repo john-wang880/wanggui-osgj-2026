@@ -109,10 +109,11 @@ static func panel(v,lens) -> void:
 	var first: Rect2 = lens.walk_button()
 	var second: Rect2 = lens.link_button()
 	var verb := "对一对" if tracing else ("前往" if point.way else "走近")
+	if thread.landing(lens):verb="下阶捞灯"
 	action(v,first,"E",verb,first.has_point(pointer),HONEY)
 	if link or thread.links.has(active):
 		var caption := "放下" if tracing else ("再看看" if link else "顺着看")
-		if thread.found and thread.links.has(active): caption = "接着找"
+		if thread.found and thread.links.has(active) and not thread.landing(lens): caption = "接着找"
 		action(v,second,"空格",caption,second.has_point(pointer),GREEN)
 	else:
 		action(v,second,"F","换一处",second.has_point(pointer),GREEN)

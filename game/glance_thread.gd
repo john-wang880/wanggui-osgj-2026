@@ -40,9 +40,12 @@ var grip := -1
 var press := Vector2.ZERO
 const SLOP := 10.
 
+func landing(lens)->bool:
+	return found and lens.points[origin].id in ["rack","lamp"]
+
 func start(lens, at:Vector2)->bool:
 	var i:int=lens.inspected if found else lens.nearest()
-	if (origin>=0 and not found) or not links.has(i):return false
+	if (origin>=0 and not found) or not links.has(i) or landing(lens):return false
 	grip=i
 	press=at
 	return true
@@ -80,6 +83,11 @@ func prepare(lens, g) -> void:
 	if g.room == "home" and g.Map.Supper.where(g.world) == "bench" and not g.world.get("father_home",false):
 		add(visible, ["mother","chair","娘把桌边的什么东西摆好，又理了一遍？","筷尖都朝里。给爹留的那一双，旁边偏偏空了一块。"])
 		add(visible, ["chair","rice_bench","筷子旁边，还少了什么？","凳上的青碗还在滴水。把它端过来，桌边就有三副碗筷了。"])
+	if g.room=="street" and not g.world.lamp and not g.world.get("landing_in_net",false):
+		var rack:="竹竿够长，钩尖又是朝里弯的。先到台边拿上它，再去低阶试试。"
+		if not g.world.hook:
+			add(visible,["lamp","rack","那盏灯离岸太远了。什么东西能勾住木托？",rack])
+			add(visible,["rack","lamp","长钩能伸到水里。哪样东西在水上打转？",rack])
 	for pair in PAIRS:
 		if pair[0] == "quay_bench" and (not g.Map.Quay.moored(g.world) or g.world.get("quay_tag_reverse",false)): continue
 		if pair[0] == "rice_steamer" and g.Map.Supper.where(g.world) != "bench": continue
@@ -96,7 +104,7 @@ func add(visible: Dictionary, pair: Array) -> void:
 		links[visible[pair[0]]] = {"hint":pair[2],"line":pair[3],"ends":ends}
 
 func toggle(lens, follow := false) -> void:
-	if follow and found and links.has(lens.inspected): reset()
+	if follow and found and links.has(lens.inspected) and not landing(lens): reset()
 	if origin >= 0:
 		var back: int = lens.inspected if found else origin
 		reset()
