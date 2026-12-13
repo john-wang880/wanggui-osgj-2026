@@ -407,6 +407,7 @@ func _notification(what:int)->void:
 		journal_leaf.cup.held=false
 		journal_leaf.echo.stop(self)
 		journal_leaf.music.stop(self)
+		journal_leaf.wind.stop(self)
 		dusk_lamp.tow.release()
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -792,6 +793,7 @@ func _physics_process(dt:float)->void:
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
 	if journal_leaf.music.age>=0. or journal_leaf.music.lit>=0:journal_leaf.music.tick(self,dt)
+	if journal_leaf.wind.age>=0.:journal_leaf.wind.tick(self,dt)
 	if journal_leaf.echo.age>=0.:journal_leaf.echo.tick(self,dt)
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
@@ -1462,6 +1464,10 @@ func select()->void:
 					persist()
 				_:return_to_title()
 func journal_key(k: Key) -> void:
+	if k==KEY_L and journal_leaf.wind.entry(self):
+		journal_leaf.wind.toggle(self)
+		return
+	journal_leaf.wind.stop(self)
 	var music=journal_leaf.music
 	if k==KEY_L and music.linked(self):
 		music.follow(self)

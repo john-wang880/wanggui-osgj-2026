@@ -21,6 +21,7 @@ const RETURN := Rect2(394,442,159,38)
 var hover := Rect2()
 var cup:=preload("res://cup_fit.gd").new()
 var music:=preload("res://journal_song.gd").new()
+var wind:=preload("res://leaf_wind.gd").new()
 var echo:=preload("res://journal_echo.gd").new()
 
 func action(box: Rect2, code: Key, label: String) -> Dictionary:
@@ -52,6 +53,7 @@ func actions(g) -> Array:
 	if music.entry(g):out.append(action(music.HEAR,KEY_L,"L   停下" if music.age>=0. else "L   再听脚步"))
 	if music.linked(g):out.append(action(music.STRIP,KEY_L,"L   听石缝里的曲子"))
 	if music.can_return(g):out.append(action(music.BACK,KEY_B,"B   翻回原页"))
+	if wind.entry(g):out.append(action(wind.HEAR,KEY_L,"L   听柳桥的风" if wind.age<0. else "L   停下"))
 	if echo.entry(g):out.append(action(echo.HEAR,KEY_L,"L   再听两声"))
 	var folded: bool = g.folded_note==id
 	if can_ask(g,id):
@@ -105,6 +107,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 				box=music.box(i)
 				code=music.KEYS[i]
 				break
+	if PICTURE.has_point(at) and wind.entry(g):
+		code=KEY_L
+		box=PICTURE
 	if echo.LINE.has_point(at) and echo.entry(g):
 		code=KEY_L
 		box=echo.HEAR
@@ -130,6 +135,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 		hover=Rect2()
 		if code!=KEY_NONE: g.journal_key(code)
 		elif index>=0:
+			wind.stop(g)
 			echo.stop(g)
 			music.stop(g)
 			music.source=""
@@ -227,6 +233,7 @@ func record(v,g) -> void:
 	var n := 20
 	while n>15 and v.page_rows(words,964,n*2).size()>4: n-=1
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
+	if wind.entry(g):wind.draw(v,g)
 	if echo.entry(g):echo.draw(v)
 	if music.entry(g):music.draw(v,g,hover)
 	var person: String = g.Conversation.fold_recipient(id)

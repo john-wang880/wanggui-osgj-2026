@@ -38,13 +38,16 @@ func save(g,height:float,tilt:float)->void:
 func available(g,h)->bool:
 	return g.notes.has("kite_span") and not h.signalling
 
-func replay(g,h)->void:
+func saved_path(g)->PackedVector3Array:
 	var saved=g.world.get(KEY)
-	path=PackedVector3Array(FALLBACK)
 	if saved is PackedVector3Array and saved.size()>=2 and saved.size()<=MAX_SAMPLES+1:
-		path=saved
-		for p in path:
-			if not p.is_finite():path=PackedVector3Array(FALLBACK);break
+		for p in saved:
+			if not p.is_finite():return PackedVector3Array(FALLBACK)
+		return saved
+	return PackedVector3Array(FALLBACK)
+
+func replay(g,h)->void:
+	path=saved_path(g)
 	began=h.age;active=true;seen=false
 	h.words="";h.grip=false;h.sliding=false
 	g.play_foley(preload("res://assets/paper_rustle.wav"))

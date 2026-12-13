@@ -1,0 +1,43 @@
+extends "res://tests/kite_leaf_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("wind-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);pick("水街片段");pick("放飞纸燕");settle();fly(.8)
+	var k=g.kite
+	var p:Vector2=k.on_screen(g)
+	mouse(p,true);lead(p+Vector2(130,-100));fly(1.6)
+	lead(p+Vector2(122,94));fly(1.6);mouse(p,false);fly(.3)
+	tap(KEY_TAB);fly(.2)
+	var before:Array=g.notes.duplicate()
+	var trail:PackedVector3Array=g.world[k.memory.KEY].duplicate()
+	check(g.current_note()=="kite_willow","press the leaf by hand")
+	await frame("page")
+	click_book(g.journal_leaf.PICTURE.get_center())
+	fly(.5)
+	await frame("lift")
+	fly(1.25)
+	await frame("above")
+	check(g.sound.stream!=null and g.sound.stream.resource_path.ends_with("willow_wind.wav"),"hear the bridge again by touching the leaf")
+	var wind=g.journal_leaf.wind
+	check(wind.trace==trail and wind.age>1.6,"replay the climb rather than another trace")
+	tap(KEY_L)
+	check(wind.age<0. and not g.sound.playing,"tap to stop")
+	tap(KEY_L);fly(.27);tap(KEY_S)
+	check(wind.age<0. and g.current_note()=="kite_span","the wind stops on the facing page")
+	tap(KEY_W);tap(KEY_L)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(wind.age<0. and not g.sound.playing,"silence on focus loss")
+	click_book(wind.HEAR.get_center());fly(2.62)
+	await frame("last")
+	fly(.66)
+	check(wind.age<0. and not g.sound.playing,"the book goes still")
+	await frame("quiet")
+	check(g.notes==before and g.world[k.memory.KEY]==trail,"keep the first flight")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("LEAF_WIND ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
