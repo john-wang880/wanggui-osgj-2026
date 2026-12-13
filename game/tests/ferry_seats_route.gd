@@ -45,6 +45,10 @@ func run()->void:
 	start_from(args[1],"aft")
 	swap_seats(1,3);click_serving(g.ferry_seats.CAST_OFF.get_center())
 	check(g.screen=="crossing" and g.world.get("ferry_seating",[])==["chengsu","douzi","basket","father"],"father can also brace himself against canopy")
-	g.writer.poll(true);cleanup();await create_timer(.3).timeout
+	g.writer.poll(true);cleanup()
+	# A long synchronous replay can consume the timer in one frame. Give
+	# the audio driver time to release both the river and the final stroke.
+	await process_frame
+	await create_timer(.4).timeout
 	print("FERRY_SEATS ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

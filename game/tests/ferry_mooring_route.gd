@@ -53,6 +53,10 @@ func run()->void:
 	g.writer.poll(true);cleanup()
 	start_from(args[1],"ask-shen");swap_seats(1,3);tap(KEY_G);tap(KEY_ENTER);tap(KEY_ESCAPE)
 	check(g.room=="street" and g.world.get("rescued",false) and not g.world.has("moored_family"),"the ferrier can take over without crediting the player for the line")
-	g.writer.poll(true);cleanup();await create_timer(.3).timeout
+	g.writer.poll(true);cleanup()
+	# A long synchronous replay can consume the timer in one frame. Give
+	# the audio driver time to release both the river and the final stroke.
+	await process_frame
+	await create_timer(.4).timeout
 	print("FERRY_MOORING ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
 	quit(0 if failures.is_empty() else 1)

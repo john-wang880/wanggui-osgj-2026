@@ -488,6 +488,7 @@ func _notification(what:int)->void:
 		if screen=="skiff_fieldbook":fieldbook.rest(self);renderer.queue_redraw()
 		if screen=="skiff_cast_off":cast_off.rest(self)
 		if screen=="river_skiff":skiff.brake(self);skiff.bird.quiet_inputs()
+		if screen=="ferry_seats":ferry_seats.switch.cancel();renderer.queue_redraw()
 		if screen=="ferry_cargo":ferry_cargo.dragging=false;ferry_cargo.keep(self)
 		if screen=="ferry_mooring":mooring.cancel_grip(self)
 		if screen=="net_haul" and (net_haul.gripping or net_haul.hauling):
@@ -842,6 +843,7 @@ func _process(dt:float)->void:
 		renderer.queue_redraw()
 	if screen=="ferry_cargo":ferry_cargo.tick(dt);renderer.queue_redraw()
 	if screen=="ferry_mooring":mooring.update(self,dt);renderer.queue_redraw()
+	if screen=="ferry_seats" and ferry_seats.switch.settle(ferry_seats,dt):renderer.queue_redraw()
 	if screen=="ferry_seats" and ferry_seats.progress<1:
 		ferry_seats.progress=minf(1,ferry_seats.progress+dt/.48);renderer.queue_redraw()
 	if screen=="net_haul" and net_haul.glide<1:

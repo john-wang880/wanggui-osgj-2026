@@ -22,6 +22,7 @@ const MOOR:=Rect2(612,475,160,42)
 const CAST_OFF:=Rect2(786,475,145,42)
 const PIVOT:=Vector2(468,368)
 
+var switch:=preload("res://ferry_switch.gd").new()
 var cargo_side:=""
 var seats:Array=[]
 var before:Array=[]
@@ -38,6 +39,7 @@ func valid_layout(value:Variant)->bool:
 	return true
 
 func open(g)->void:
+	switch.reset()
 	cargo_side=g.world.get("ferry_cargo_side","")
 	var draft:Variant=g.world.get("ferry_seat_draft",[])
 	seats=draft.duplicate() if valid_layout(draft) else INITIAL.duplicate()
@@ -47,15 +49,16 @@ func open(g)->void:
 	if snag()=="":words="豆子挨着娘，爹扶稳了船。沈娘抬起桨，等你招呼一声。"
 	g.screen="ferry_seats";g.moving=false
 
-func moment()->int:
+func moment(layout:=seats)->int:
 	var load:=(-2 if cargo_side=="bow" else 2) if cargo_side in ["bow","canopy"] else 0
-	for i in seats.size():load+=(2*i-3)*int(WEIGHTS[seats[i]])
+	for i in layout.size():load+=(2*i-3)*int(WEIGHTS[layout[i]])
 	return load
 
 func angle()->float:return deg_to_rad(moment()*.83)
 
 func boat_frame()->Transform2D:
 	var tilt:=lerpf(previous_tilt,angle(),smoothstep(0,1,progress))
+	tilt+=switch.roll
 	return Transform2D(tilt,PIVOT-PIVOT.rotated(tilt))
 
 func snag()->String:
@@ -73,6 +76,7 @@ func change(g,i:int)->void:
 		selected=-1;words="";return
 	before=seats.duplicate()
 	previous_tilt=boat_frame().get_rotation()
+	switch.roll=0.
 	var other:String=seats[i];seats[i]=seats[selected];seats[selected]=other
 	selected=-1;progress=0
 	g.world["ferry_seat_draft"]=seats.duplicate();g.persist()
@@ -89,6 +93,9 @@ func release(g,take_line:=false,at_helm:=false)->void:
 	if not at_helm:g.crossing_time=4.96
 
 func key(g,k:Key)->void:
+	if switch.grip>=0:
+		switch.cancel()
+		return
 	match k:
 		KEY_ESCAPE,KEY_Q:g.screen="walk"
 		KEY_A,KEY_LEFT:cursor=posmod(cursor-1,4)
@@ -100,18 +107,15 @@ func key(g,k:Key)->void:
 		KEY_R:selected=-1;words=""
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if switch.pointer(g,self,e,p):return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT or not e.pressed:return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE);return
 	if HELM.has_point(p) and snag()=="":release(g,false,true);return
-	if MOOR.has_point(p):release(g,true);return
+	if MOOR.has_point(p) and snag()=="":release(g,true);return
 	if CAST_OFF.has_point(p):release(g);return
-	var local:=boat_frame().affine_inverse()*p
-	for i in BENCHES.size():
-		if Rect2(BENCHES[i]-Vector2(62,115),Vector2(124,162)).has_point(local):
-			change(g,i);return
 
 func draw(v,g)->void:
-	v.draw_texture_rect(BANK,Rect2(0,-12,960,462),false)
+	switch.water(v,self)
 	var frame:=boat_frame()
 	v.draw_set_transform_matrix(frame)
 	v.draw_texture_rect(HULL,BOAT,false)
@@ -135,23 +139,5 @@ func draw(v,g)->void:
 	# The near gunwale is in front of the passengers' feet.
 	var cut:=.687
 	v.draw_texture_rect_region(HULL,Rect2(BOAT.position+Vector2.DOWN*BOAT.size.y*cut,BOAT.size*Vector2(1,1-cut)),Rect2(Vector2(0,HULL.get_height()*cut),HULL.get_size()*Vector2(1,1-cut)))
-	for i in 4:
-		var p:Vector2=BENCHES[i]+Vector2(0,58)
-		if i==cursor or i==selected:
-			var ink:=Color("#f6db93") if i==selected else Color("#cfe6d5")
-			v.draw_circle(p,8,Color("#283b36"));v.draw_arc(p,7,0,TAU,20,ink,2,true)
-			if i==selected:v.draw_circle(p,3,ink)
 	v.draw_set_transform(Vector2.ZERO)
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,350,68),false)
-	v.label_text(Vector2(27,44),"纸坊渡台 · 坐稳了",24,v.CREAM,true)
-	v.draw_rect(EXIT,Color("#293f38ed"));v.center(EXIT.get_center()+Vector2(0,6),"上岸  Esc",15,v.CREAM)
-	v.rect(0,425,960,115,Color("#293c35"))
-	var line:=words
-	if line=="":line="豆子喊娘，爹的脚还蜷在板下。沈娘把船挨着石阶，等我们坐稳。"
-	v.label_text(Vector2(29,461),line,18,v.CREAM)
-	v.label_text(Vector2(29,504),"点两处换座　·　← → 选座　 E 拾放",15,v.DIM)
-	if snag()=="":
-		v.draw_rect(HELM,Color("#886243"));v.center(HELM.get_center()+Vector2(0,6),"我来掌舵  T",16,v.CREAM)
-	else:v.label_text(Vector2(467,504),str(NAMES[seats[cursor]]),16,Color("#e4c48e"))
-	v.draw_rect(MOOR,Color("#465b4d"));v.center(MOOR.get_center()+Vector2(0,6),"到岸我来接缆  G",15,v.CREAM)
-	v.draw_rect(CAST_OFF,Color("#e2c898"));v.center(CAST_OFF.get_center()+Vector2(0,6),"请沈娘开船  F",16,Color("#303e32"))
+	switch.draw(v,self,frame)
