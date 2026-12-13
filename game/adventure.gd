@@ -394,6 +394,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		returned_bite.frozen=false;rice_split.frozen=false;hearth_cuff.frozen=false;hailing_scarf.paused=false;rail_sieve.paused=false;bridge_listen.paused=false;duck_duet.paused=false;sill_net.paused=false;door_wedge.paused=false;duck_course.frozen=false;fry.still=false;umbrella.unfocused=false;seeds.paused=false;skipping.paused=false;kite.unfocused=false;vat.paused=false;jianzi.unfocused=false;window_knock.paused=false;tea_sight.asleep=false;cat_pounce.frozen=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		journal_leaf.echo.stop(self)
 		dusk_lamp.tow.release()
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
@@ -767,6 +768,7 @@ func _physics_process(dt:float)->void:
 		elif v.y<-.7 and hero.y<404 and absf(hero.x-1233)<42:enter("tea",Vector2(383,862),3)
 	elif room in ["home","tea"] and hero.y>974 and v.y>.7:door("exit")
 func _process(dt:float)->void:
+	if journal_leaf.echo.age>=0.:journal_leaf.echo.tick(self,dt)
 	if net_mend.sheet:net_mend.sync(self)
 	if screen=="shed_bench" and shed_trace.held:shed_trace.tick(self,dt)
 	if screen=="tea_moon":wayslip.moon.tick(self,dt)
@@ -921,7 +923,7 @@ func _process(dt:float)->void:
 			elif knocking.pulse>0:
 				knocking.pulse=maxf(0,knocking.pulse-dt)
 				if knocking.pulse==0:renderer.queue_redraw()
-		if room=="street" and not hold and screen not in ["bridge_trial","bridge_listen"]:
+		if room=="street" and not hold and screen not in ["bridge_trial","bridge_listen","journal"]:
 			var past:=beat;beat=fmod(beat+dt,2.1)
 			if beat<past or (past<.40 and beat>=.40):
 				knocking.strike(self,beat<past)
@@ -1401,6 +1403,10 @@ func select()->void:
 					persist()
 				_:return_to_title()
 func journal_key(k: Key) -> void:
+	if k==KEY_L and journal_leaf.echo.entry(self):
+		journal_leaf.echo.play(self)
+		return
+	journal_leaf.echo.stop(self)
 	if pair_index>=0:
 		var linked:=Notebook.related(notes,current_note())
 		if k in [KEY_W,KEY_UP,KEY_S,KEY_DOWN] and linked.size()>1:pair_index=posmod(pair_index+(-1 if k in [KEY_W,KEY_UP] else 1),linked.size())
@@ -1435,6 +1441,7 @@ func journal_key(k: Key) -> void:
 	return
 
 func open_book()->void:
+	knocking.stop()
 	journal_leaf.hover=Rect2()
 	came_from=screen;screen="journal";journal_page=0;note_scroll=0;pair_index=-1;reading_hint=false
 func current_note()->String:

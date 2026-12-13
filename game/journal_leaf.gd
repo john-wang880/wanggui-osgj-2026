@@ -16,6 +16,7 @@ const PREV := Rect2(77,444,95,36)
 const NEXT := Rect2(182,444,115,36)
 const RETURN := Rect2(394,442,159,38)
 var hover := Rect2()
+var echo:=preload("res://journal_echo.gd").new()
 
 func action(box: Rect2, code: Key, label: String) -> Dictionary:
 	return {"box":box, "key":code, "label":label}
@@ -40,6 +41,7 @@ func actions(g) -> Array:
 	if g.note_scroll+1<g.notes.size(): out.append(action(NEXT,KEY_S,"S   下页"))
 	out.append(action(HINT,KEY_H,"H   想一想"))
 	if id.is_empty(): return out
+	if echo.entry(g):out.append(action(echo.HEAR,KEY_L,"L   再听两声"))
 	var folded: bool = g.folded_note==id
 	if can_ask(g,id):
 		var name_: String = g.Conversation.fold_recipient(id)
@@ -81,6 +83,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 			box = button.box
 			code = button.key
 			break
+	if echo.LINE.has_point(at) and echo.entry(g):
+		code=KEY_L
+		box=echo.HEAR
 	if not g.reading_hint and g.pair_index<0 and CORNER.has_point(at):
 		code=KEY_F
 		box=CORNER
@@ -100,6 +105,7 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 		hover=Rect2()
 		if code!=KEY_NONE: g.journal_key(code)
 		elif index>=0:
+			echo.stop(g)
 			g.reading_hint=false
 			g.note_scroll=index
 		return true
@@ -194,6 +200,7 @@ func record(v,g) -> void:
 	var n := 20
 	while n>15 and v.page_rows(words,964,n*2).size()>4: n-=1
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
+	if echo.entry(g):echo.draw(v)
 	var person: String = g.Conversation.fold_recipient(id)
 	if not person.is_empty() and not can_ask(g,id):
 		var prompt := "折角留好了，带去问" if id==g.folded_note else "折起这一页，可以问"
