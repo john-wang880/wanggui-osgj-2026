@@ -236,10 +236,32 @@ func start_approach(g)->void:
 
 func click_boat(g,at:Vector2)->bool:
 	if not afloat():return false
-	var local:=(at-boat_position()).rotated(-boat_angle())
-	if Rect2(-34,-56,68,113).has_point(local):
-		hailed(g);return true
-	return false
+	var local:=at-boat_position()
+	if mode in ["tied","offer"]:
+		if not on_board(local):return false
+	elif not Rect2(-34,-56,68,113).has_point(local.rotated(-boat_angle())):return false
+	hailed(g)
+	return true
+
+func rock()->float:
+	return sin(age*2.2+travel*3)*.9
+
+func side_box(tex:Texture2D)->Rect2:
+	var size_:=Vector2(122,122.*tex.get_height()/tex.get_width())
+	return Rect2(Vector2(-size_.x*.5,12-size_.y),size_)
+
+# Once moored the boat turns broadside. Use the painted hull and pilot,
+# with a few pixels of leeway for a fingertip, instead of a rotated bow.
+# Outlines in world pixels at 122 wide, relative to the waterline.
+# Keep them on the CPU. Even on Web a tap never has to read back art.
+static var hull_edge:=PackedVector2Array([
+	Vector2(-65,-12),Vector2(-54,-12),Vector2(-50,-21),Vector2(-31,-23),
+	Vector2(-8,-17),Vector2(18,-17),Vector2(30,-15),Vector2(20,-35),
+	Vector2(42,-35),Vector2(52,-21),Vector2(55,-16),Vector2(64,-16),
+	Vector2(65,2),Vector2(56,12),Vector2(23,16),Vector2(-33,15),Vector2(-65,-4)
+])
+func on_board(local:Vector2)->bool:
+	return Geometry2D.is_point_in_polygon(local-Vector2(0,rock()),hull_edge)
 
 func boat_angle()->float:
 	if mode=="coming":return lerpf(-.09,-1.41,smoothstep(0,1,travel))
@@ -255,7 +277,7 @@ func draw_boat(v)->void:
 	var tex:Texture2D=GREENS if kind()==0 else BAMBOO
 	var sz:=Vector2(111.0*tex.get_width()/tex.get_height(),111)
 	var alpha:=clampf((p.y-555)/48,0,1)
-	var bob:=sin(age*2.2+travel*3)*.9
+	var bob:=rock()
 	v.draw_set_transform(p+Vector2(0,bob),angle,Vector2.ONE)
 	var box:=Rect2(-sz*.5,sz)
 	var broadside:=1.0 if mode in ["tied","offer"] else 0.0
@@ -269,11 +291,10 @@ func draw_boat(v)->void:
 	v.draw_texture_rect(tex,box,false,Color(1,1,1,alpha*(1-broadside)))
 	if broadside>0:
 		var tied:Texture2D=GREENS_TIED if kind()==0 else BAMBOO_TIED
-		var size_:=Vector2(122,122.0*tied.get_height()/tied.get_width())
 		v.draw_set_transform(p+Vector2(0,bob),0,Vector2.ONE)
-		var side_box:=Rect2(Vector2(-size_.x*.5,12-size_.y),size_)
-		v.draw_texture_rect(tied,Rect2(side_box.position+Vector2(1,3),size_),false,Color(.13,.25,.18,alpha*broadside*.40))
-		v.draw_texture_rect(tied,side_box,false,Color(1,1,1,alpha*broadside))
+		var moored:=side_box(tied)
+		v.draw_texture_rect(tied,Rect2(moored.position+Vector2(1,3),moored.size),false,Color(.13,.25,.18,alpha*broadside*.40))
+		v.draw_texture_rect(tied,moored,false,Color(1,1,1,alpha*broadside))
 	v.draw_set_transform(Vector2.ZERO)
 
 func draw_hand(v,g)->void:
