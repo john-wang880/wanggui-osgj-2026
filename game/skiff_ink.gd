@@ -4,14 +4,15 @@ const Ink := preload("res://glance_ink.gd")
 const Chart := preload("res://town_chart_art.gd")
 const WATER := Color("#0a2425")
 const MOON := Color("#fff4cb")
-const ATLAS := Rect2(232,16,127,36)
-const HOLD := Rect2(683,16,116,36)
+const ATLAS := Rect2(638,3,78,51)
+const HOLD := Rect2(794,3,78,51)
 const PASS := 4
 const SITES := [0,1,PASS,2]
 const CANAL := [PASS,3]
 const NUDGE := [Vector2(-69,-18),Vector2(-9,-48),Vector2(50,-54),Vector2(-91,1)]
 
 const TIE := ["西渡靠岸","南市靠岸","芦湾靠岸","纸坊靠岸"]
+var heading := preload("res://skiff_heading.gd").new()
 var bend := preload("res://skiff_bend.gd").new()
 var shoal := Vector2.INF
 var focus := -1
@@ -165,12 +166,7 @@ func draw(v,g,b,line:String,help:String) -> void:
 	var reach:bool = b.at_gate()
 	var ready:bool = reach or pier>=0
 	marks(v,b)
-	Chart.mist(v,Rect2(0,0,960,91),Color(WATER,.92),Color(WATER,0.))
-	Ink.heading(v,"纸 渠" if b.inside_reach else "三岔水",Vector2(112,41),MOON)
-	Ink.action(v,ATLAS,"Tab","收起" if showing else "认岸",showing or ATLAS.has_point(pointer),Ink.HONEY)
-	if not b.inside_reach: Ink.action(v,g.fieldbook.READY,"V","举画框",g.fieldbook.READY.has_point(pointer),v.CREAM)
-	Ink.action(v,b.deck.SWITCH,"C","望两岸" if b.deck.close else "坐船边",b.deck.SWITCH.has_point(pointer),v.CREAM)
-	Ink.action(v,b.PAUSE,"Esc","歇桨",b.PAUSE.has_point(pointer),v.CREAM)
+	heading.draw(v,g,b)
 	Chart.mist(v,Rect2(0,393,960,58),Color(WATER,0.),WATER)
 	v.draw_rect(Rect2(0,451,960,89),WATER)
 	if showing:
@@ -192,8 +188,6 @@ func draw(v,g,b,line:String,help:String) -> void:
 				break
 	v.label_text(Vector2(31,479),line,18,v.CREAM,true)
 	v.label_text(Vector2(32,516),help,14,v.MINT)
-	var stop:Rect2=HOLD if owned else b.BRAKE
-	Ink.action(v,stop,"R","稳船",stop.has_point(pointer),v.CREAM)
 	if owned:
 		Ink.action(v,b.sail.TOGGLE,"F","收帆" if b.sail.raised else "升靛帆",b.sail.TOGGLE.has_point(pointer),v.CREAM)
 		if not b.deck.close and b.sail.raised: b.sail.trim_line(v,b)

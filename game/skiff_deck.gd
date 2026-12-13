@@ -4,7 +4,7 @@ static var HULL: Texture2D:
 	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_at_oars.webp")
 static var BLADE: Texture2D:
 	get: return preload("res://painting_cache.gd").props.fetch("res://assets/skiff_blade.webp")
-const SWITCH:=Rect2(538,16,135,36)
+const SWITCH:=Rect2(716,3,78,51)
 const MAGNIFY:=2.48
 
 var close:=false

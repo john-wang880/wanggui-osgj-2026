@@ -16,10 +16,9 @@ const FEET:=[Vector2(523,600),Vector2(413,708),Vector2(1251,465),Reach.MILL_FOOT
 const TIED:=[Vector2(569,599),Vector2(456,749),Vector2(1264,502),Reach.MILL_TIE]
 const BERTHS:=[Vector2(286,376),Vector2(228,169),Vector2(759,183),Reach.LADDER]
 const ANGLES:=[-.10,2.06,-2.05,-1.95]
-const PAUSE:=Rect2(811,16,121,36)
+const PAUSE:=Rect2(872,3,78,51)
 const PIER_ART:=[Rect2(171,329,88,76),Rect2(133,132,92,36),Rect2(737,130,92,41),Reach.LADDER_ART]
 const LAND:=Rect2(770,480,161,39)
-const BRAKE:=Rect2(612,480,143,39)
 # Shoreline sampled at boat-centre clearance, including both paths around the headland.
 static var channel:=PackedVector2Array([
 	Vector2(28,245),Vector2(111,203),Vector2(222,172),Vector2(245,143),
@@ -96,6 +95,7 @@ func open(g,for_shen:=false)->void:
 			var a:=float(state.get("angle",bearing))
 			if is_finite(a):bearing=a
 	post.restore(g)
+	atlas.heading.expanded=1.
 	deck.reset(g.world.get("skiff_close_view",false))
 	sail.reset(state if state is Dictionary else {},g.world.get("skiff_sail",false))
 	aim=Vector2.INF;held.clear();oar_time=0;pulse=1;save_time=0
@@ -232,8 +232,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not inside_reach and g.fieldbook.READY.has_point(p):g.fieldbook.open(g);return
 	if PAUSE.has_point(p):pause(g);return
 	if LAND.has_point(p):land(g);return
-	if (atlas.HOLD if owned else BRAKE).has_point(p):brake(g);return
-	if p.y>451:return
+	if atlas.HOLD.has_point(p):brake(g);return
+	if p.y>451 or p.y<55:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
 	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
 	var site:=atlas.site_at(self,p)
@@ -247,6 +247,7 @@ func head_for(target:Vector2)->void:
 
 func update(g,dt:float)->void:
 	deck.tick(dt)
+	atlas.heading.tick(self,dt)
 	reeds.advance(dt)
 	var time:=minf(dt,.5)
 	while time>.00001:
