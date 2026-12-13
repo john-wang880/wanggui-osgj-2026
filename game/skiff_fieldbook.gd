@@ -14,6 +14,7 @@ const OTHER:=Rect2(569,474,171,44)
 const NEXT:=Rect2(681,358,104,37)
 const PREV:=Rect2(136,358,104,37)
 const FRAME:=Rect2(222,76,516,281)
+const Mount:=preload("res://egret_scroll.gd")
 const Lens:=preload("res://egret_frame.gd")
 var hover:=Vector2.INF
 var still:=false
@@ -180,9 +181,16 @@ func other(g)->void:
 		g.world.erase("egret_drawing");g.persist();mode="look";sheet={};held.clear();drag=false;words=""
 
 func key(g,k:Key,down:bool)->void:
+	if mode=="scroll":
+		if asleep and down:asleep=false
+		Mount.key(self,g,k,down)
+		return
 	if down and k in [KEY_ESCAPE,KEY_V,KEY_Q]:leave(g);return
 	if asleep:
 		if down:asleep=false;g.skiff.bird.attentive=true
+		return
+	if mode=="album" and k==KEY_P and down:
+		mode="scroll"
 		return
 	if bank.key(g,self,k,down):return
 	if k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_S,KEY_W]:
@@ -202,6 +210,10 @@ func key(g,k:Key,down:bool)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if mode=="scroll":
+		if asleep and e is InputEventMouseButton:asleep=false
+		Mount.pointer(self,g,e)
+		return
 	if not asleep and bank.pointer(g,self,e,p):return
 	if e is InputEventMouseMotion:
 		if not drag:return
@@ -223,6 +235,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if asleep:asleep=false;g.skiff.bird.attentive=true;return
 	if mode=="look" and Lens.SEEK.has_point(p):Lens.seek(self,g);return
 	if ACTION.has_point(p):action(g);return
+	if mode=="album" and Mount.OPEN.has_point(p):
+		mode="scroll"
+		return
 	if OTHER.has_point(p):other(g);return
 	if mode=="album":
 		if PREV.has_point(p):select_page(g,-1)
@@ -231,8 +246,9 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		drag=true;drag_at=p;drag_eye=eye;still=true
 		if mode=="draw":cursor=p;pencil(g,p)
 
-func picture(v)->void:
+func picture(v,offset:=Vector2.ZERO)->void:
 	var pose:=int(sheet.pose);var tex:Texture2D=DRAWINGS[pose];var box:=art_box()
+	box.position+=offset
 	if faces_left():v.draw_set_transform_matrix(Transform2D(Vector2.LEFT,Vector2.DOWN,Vector2(2*box.get_center().x,0)))
 	for i in 3:
 		var a:=i/3.0;var b:=(i+1)/3.0
@@ -242,6 +258,7 @@ func picture(v)->void:
 	if faces_left():v.draw_set_transform(Vector2.ZERO)
 
 func draw(v,g)->void:
+	if mode=="scroll":Mount.scroll(v,g,self);return
 	var boat=g.skiff
 	if mode=="look":
 		var frame:=camera()

@@ -151,12 +151,12 @@ static func stroke(v,a:Vector2,z:Vector2,i:int)->void:
 	if reed(a,z):blade(v,a,z,i)
 	else:ring(v,a,z)
 
-func paint(v,pad)->void:
+func paint(v,pad,offset:=Vector2.ZERO)->void:
 	var a:=strokes(pad)
 	for i in mini(a.size(),LIMIT):
 		var pair:Variant=a[i]
 		if pair is PackedVector2Array and pair.size()==2 and PAPER.has_point(pair[0]) and PAPER.has_point(pair[1]):
-			stroke(v,pair[0],pair[1],i)
+			stroke(v,pair[0]+offset,pair[1]+offset,i)
 	if not ready(pad):return
 	if not a.is_empty():
 		v.center(UNDO.get_center()+Vector2(0,6),"Z　收回一笔",17,TEXT,true)
@@ -175,7 +175,8 @@ static func controls(v,g,pad)->void:
 	if pad.mode=="album":
 		if line.is_empty():line="挑一张给豆子看。" if pad.source=="child" else "夹在手记里的白鹭小像。"
 		title="给豆子看" if pad.source=="child" else ("再看一眼" if pad.source=="river_skiff" else "合上画夹")
-		hint="← → 翻页" if pad.pages(g).size()>1 else "白鹭小像"
+		hint="左右翻页　·　展开后点画面收起" if pad.pages(g).size()>1 else "展开后点画面收起"
+		Ink.action(v,pad.Mount.OPEN,"P","展画",pad.Mount.OPEN.has_point(pad.hover),Lens.SHEET)
 		if pad.pages(g).size()>1:
 			for page in [pad.PREV,pad.NEXT]:
 				var point:Vector2=page.get_center()+Vector2(0,7)
