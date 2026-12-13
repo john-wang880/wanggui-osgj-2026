@@ -113,6 +113,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 				box=music.box(i)
 				code=music.KEYS[i]
 				break
+	if link.SKETCHES.has_point(at) and link.facing(g):
+		code=KEY_R
+		box=link.SKETCHES
 	if PICTURE.has_point(at) and wind.entry(g):
 		code=KEY_L
 		box=PICTURE
@@ -228,7 +231,9 @@ func record(v,g) -> void:
 	rule(v,344,100,486)
 	v.journal_label(Vector2(344,140),g.Notebook.source_for(g,id),15,RUST)
 	label(v,Vector2(343,187),str(info[0]),28,278,PEN,true)
-	if g.Notebook.ENTRIES.has(id):
+	if link.facing(g):
+		link.sketches(v,g,hover==link.SKETCHES or hover==g.fieldbook.ALBUM_BUTTON)
+	elif g.Notebook.ENTRIES.has(id):
 		var card:=PICTURE
 		v.draw_rect(card.grow(5),RUST if hover==card else Color("#73553850"))
 		v.draw_rect(card.grow(3),Color("#fff4db"))
@@ -307,7 +312,7 @@ func draw(v,g) -> void:
 			if g.wayslip.carp.found(g):g.wayslip.carp.Paint.bookmark(v,g,hover==g.wayslip.carp.MARK)
 	for item in actions(g):
 		var box: Rect2 = item.box
-		var hot: bool = box==hover or (hover==CORNER and item.key==KEY_F) or (hover==HintInk.ROW and item.key==KEY_H)
+		var hot: bool = box==hover or (hover==link.SKETCHES and item.key==KEY_R and link.facing(g)) or (hover==CORNER and item.key==KEY_F) or (hover==HintInk.ROW and item.key==KEY_H)
 		var color := RUST if item.key in [KEY_J,KEY_F,KEY_B] else MOSS
 		if box==link.VISIT:color=RUST
 		if hot:

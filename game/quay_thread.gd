@@ -3,6 +3,8 @@ extends RefCounted
 const NOTE:="two_empty_places"
 const VISIT:=Rect2(105,365,272,44)
 const KNOT:=Rect2(448,249,49,48)
+const SKETCHES:=Rect2(617,109,220,102)
+const SMALL:=[Rect2(625,118,112,59),Rect2(714,142,112,59)]
 const CARDS:=[Rect2(102,228,324,70),Rect2(518,228,324,70)]
 const PINS:=[Vector2(399,263),Vector2(545,263)]
 const CORD:=Color("#a53b23")
@@ -10,6 +12,10 @@ const INK:=Color("#293a35")
 var first:=-1
 var drag:=-1
 var tip:=Vector2.ZERO
+
+func facing(g)->bool:
+	if g.screen!="journal" or g.journal_page!=0 or g.pair_index>=0 or g.reading_hint:return false
+	return g.current_note() in ["departure","mooring"] and g.notes.has("departure") and g.notes.has("mooring")
 
 func available(g)->bool:
 	if g.screen!="journal" or g.journal_page!=0 or g.pair_index<0 or g.reading_hint:return false
@@ -83,6 +89,32 @@ func line(v,a:Vector2,b:Vector2)->void:
 	v.draw_polyline(path,CORD,2.7,true)
 	v.draw_polyline(path,Color("#fa9565"),.8,true)
 
+func pin_at(v,p:Vector2,r:float,ink:Color)->void:
+	v.draw_circle(p,r,Color("#845223"),true,-1,true)
+	v.draw_circle(p,r*.83,Color("#ffde9c"),true,-1,true)
+	v.draw_circle(p,r*.6,ink,true,-1,true)
+	v.draw_circle(p-Vector2.ONE*(r*.22),r*.19,Color("#fff0bc"),true,-1,true)
+
+func sketches(v,g,hot:bool)->void:
+	for i in 2:
+		var r:Rect2=SMALL[i]
+		v.draw_rect(Rect2(r.position+Vector2(2,4),r.size).grow(6),Color("#3c260f4c"))
+		v.draw_rect(r.grow(6),CORD if hot else Color("#9c7547"))
+		v.draw_rect(r.grow(5),Color("#fff4d8"))
+		v.note_scene("departure" if i==0 else "mooring",r)
+	var a:=Vector2(695,126)
+	var b:=Vector2(751,149)
+	if g.notes.has(NOTE):
+		line(v,a,b)
+		var knot:=Vector2(723,144)
+		v.draw_circle(knot,3.3,CORD,true,-1,true)
+		for i in [-1,1]:v.draw_line(knot,knot+Vector2(i*5,9+i*2),CORD,2.,true)
+	else:
+		line(v,a,Vector2(714,142))
+		line(v,Vector2(732,151),b)
+	pin_at(v,a,6.5,CORD)
+	pin_at(v,b,6.5,CORD)
+
 func paint(v,g)->void:
 	var tied:bool=g.notes.has(NOTE)
 	for side in 2:
@@ -97,11 +129,7 @@ func paint(v,g)->void:
 	elif drag>=0:line(v,PINS[drag],tip)
 	elif first>=0:line(v,PINS[first],Vector2(481,270))
 	for i in 2:
-		var pin:Vector2=PINS[i]
-		v.draw_circle(pin,9.,Color("#845223"),true,-1,true)
-		v.draw_circle(pin,7.5,Color("#ffde9c"),true,-1,true)
-		v.draw_circle(pin,5.4,CORD if tied or first==i else Color("#99643c"),true,-1,true)
-		v.draw_circle(pin-Vector2(2,2),1.7,Color("#fff0bc"),true,-1,true)
+		pin_at(v,PINS[i],9.,CORD if tied or first==i else Color("#99643c"))
 	if tied:
 		v.draw_circle(Vector2(472,277),5.,CORD,true,-1,true)
 		for dx in [-1,1]:v.draw_line(Vector2(472,277),Vector2(472+dx*8,291+dx*3),CORD,2.6,true)
