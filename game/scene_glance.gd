@@ -59,6 +59,11 @@ func gather(g)->void:
 			person(g,"boatwoman","沈娘就在这儿。渡条上的红印是不是她的，当面问才晓得。" if g.world.get("home_stub",false) and not g.notes.has("ferry_guest_pair") else "沈娘坐在西岸，身边就是借用台。")
 			if not g.world.lamp:
 				add_point(g,"scoop_post" if g.world.get("landing_in_net",false) and g.active!="hook" else "lamp",g.landing.float_box(g).get_center(),"水上的木托","木边慢慢打着转，中间像是搁着什么。得下到低阶才够得着。")
+			var dip=g.wayslip.prints.pear
+			var words:="白花落在瓮里，慢慢打着转。小时候我踮着脚，刚好能够到瓮沿。"
+			if g.notes.has(dip.NOTE):words="一瓮春天。隔着这么多年，掌心里好像还握着那根瓢把。"
+			if g.world.get("pear_hairpin",false):words="当时我光顾着数花，怎么就没瞧见，娘鬓边空了呢。"
+			add_point(g,dip.JAR,dip.LIP,"白花下的瓮",words)
 			add_point(g,"rack",Vector2(454,620),"木埠借用台","挂钩处露着一道浅浅的木色。" if g.world.hook else "一根细长的钩柄横在木架边，伸手便能取下来。")
 			add_point(g,g.fog_ferry.ID,g.fog_ferry.WORLD_BOAT.get_center(),"卖豆腐的小船","豆腐盘上还冒着热汽，船家把桨横搭在舷边。")
 			add_point(g,"witness_post",g.testimony.PROP.get_center(),"西渡的缆桩","木头上横着两道不同宽窄的旧槽。")
@@ -275,7 +280,8 @@ func draw(v,g)->void:
 	var tracing: bool = thread.origin >= 0
 	if tracing:
 		var goal: Vector2 = projected(i) if i >= 0 else eye
-		Ink.trail(v,projected(thread.origin),goal,thread.found)
+		var flowers:bool=thread.found and i>=0 and points[i].id==g.wayslip.prints.pear.JAR
+		Ink.trail(v,projected(thread.origin),goal,thread.found,flowers)
 	for j in points.size():
 		var at := projected(j)
 		if tracing and j == thread.origin:

@@ -26,7 +26,7 @@ static func drop(v, at: Vector2, tint: Color, size: float) -> void:
 	var rib := Vector2(size*.53,0)
 	v.draw_colored_polygon(PackedVector2Array([at-tip,at+rib,at+tip,at-rib]),tint)
 
-static func trail(v, a: Vector2, b: Vector2, found: bool) -> void:
+static func trail(v, a: Vector2, b: Vector2, found: bool, flowers:=false) -> void:
 	var distance := a.distance_to(b)
 	if distance < 35: return
 	var curve := PackedVector2Array()
@@ -37,6 +37,13 @@ static func trail(v, a: Vector2, b: Vector2, found: bool) -> void:
 		curve.append(a.lerp(b,t)+Vector2(0,4*t*(1.-t)*bend))
 	v.draw_polyline(curve, Color("#0d201f88"),3.0,true)
 	v.draw_polyline(curve, HONEY if found else Color("#dff4dbba"),1.25,true)
+	if flowers:
+		var dip=v.g.wayslip.prints.pear
+		for j in 3:
+			var at:=curve[roundi(n*(.25+.25*j))]
+			dip.glow(v,at,Vector2(23,23),.93)
+			dip.flower(v,dip.SHEET,at,23.+j*2.,j*.5,.89)
+		return
 	var mid := curve[n/2]
 	Light.wash(v,mid,Vector2(18,18),0,Color("#ffb75677"))
 	drop(v,mid,HONEY,5.)
