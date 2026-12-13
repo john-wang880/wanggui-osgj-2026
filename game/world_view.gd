@@ -196,11 +196,50 @@ func sync(dt:=0.0)->void:
 	if scene_room=="street" and g.screen=="walk":
 		street_print.observe(fixtures,dt)
 
+func place_passengers()->void:
+	var out:bool=g.screen=="crossing"
+	var time:float=g.crossing_time
+	var order:Array=g.Passage.layout(g)
+	var shift:=departure_offset(time)
+	var boat:=quay_boat(time)
+	for actor in crowd.get_children():
+		if not actor is Resident:continue
+		var id:String=actor.kind
+		if id=="adu" and not out:continue
+		if id not in ["acheng","father","chengsu","douzi","boatwoman","adu"]:continue
+		var shore:Vector2=g.drawn_hero if actor==hero_actor else actor.get_meta("home_pos")
+		var seat:Vector2=g.Passage.stand(order,id) if id!="adu" else Vector2.ZERO
+		if id in g.Passage.FAMILY:
+			actor.visible=not g.Passage.seated(g,id)
+			if not actor.visible:
+				actor.position=(g.Passage.DEPART+shift if out else boat)+seat
+				continue
+		var next:Vector2
+		if out:
+			var deck:Vector2=g.Passage.DEPART+seat
+			actor.position=g.Passage.board(shore,id,time,deck)+shift
+			next=g.Passage.board(shore,id,time+.04,deck)+shift
+		else:
+			actor.position=g.Passage.disembark(boat+seat,id,time,shore)
+			next=g.Passage.disembark(boat+seat,id,time+.04,shore)
+		var d:Vector2=next-actor.position
+		var facing:=2 if id=="acheng" else 1
+		var step:=0
+		if d.length_squared()>.01:
+			facing=(2 if d.x>0 else 1) if absf(d.x)>absf(d.y) else (0 if d.y>0 else 3)
+			step=floori(time*5.)%4
+		actor.place_on_surface(scene_room)
+		actor.pose(facing,step,false)
+
 func sync_room() -> void:
 	if scene_room!=g.room:set_room()
-	var origin:Vector2=-g.cam*g.zoom_factor
-	if position!=origin:position=origin
-	if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
+	var passage:bool=g.screen in ["crossing","arriving"]
+	if passage:
+		transform=g.Passage.camera(g)
+	else:
+		var origin:Vector2=-g.cam*g.zoom_factor
+		if position!=origin:position=origin
+		if scale.x!=g.zoom_factor:scale=Vector2.ONE*g.zoom_factor
 	mail_swatch.visible=scene_room=="market" and g.skiff.post.stage(g)=="hung"
 	g.umbrella.visuals(self,g)
 	bedside_whistle.visible=scene_room=="home" and not g.world.get("family_whistle",false)
@@ -247,22 +286,8 @@ func sync_room() -> void:
 		room_light.set_landing(g.world.get("lamp_seat","bag") if g.world.lit else "bag")
 		state+=int(g.screen=="crossing")<<15 | int(g.scene_walk.clasp.pulling)<<16
 		state+=int(g.world.get("frame_dry",false))<<8 | int(g.world.get("span",true))<<9 | int(g.world.get("slope",true))<<10 | int(g.world.get("clipped",false))<<11 | int(g.world.get("crew",false))<<12 | int(g.world.get("lamp_seat","bag")=="high")<<13 | int(g.world.get("lamp_seat","bag")=="low")<<14
-	if g.screen=="crossing":
-		for actor in crowd.get_children():
-			if actor==hero_actor or not actor is Resident:continue
-			if actor.kind in ["father","chengsu","douzi","adu"]:
-				var carried:bool=actor.kind=="father" and g.world.get("gangway_walked",false)
-				var t:=maxf(g.crossing_time,4.0) if carried else float(g.crossing_time)
-				actor.position=boarding_point(actor.get_meta("home_pos"),actor.kind,t,g.world.get("ferry_seating",[]))
-				actor.place_on_surface(scene_room)
-				actor.pose(2,floori(g.crossing_time*5)%4 if g.crossing_time<4.6 and not carried else 0,false)
-			elif actor.kind=="boatwoman":actor.position=Vector2(1334,735)+departure_offset(g.crossing_time)
-	elif g.screen=="arriving":
-		for actor in crowd.get_children():
-			if actor==hero_actor or not actor is Resident or actor.kind not in ["father","chengsu","douzi"]:continue
-			actor.position=disembark_point(actor.get_meta("home_pos"),actor.kind,g.crossing_time)
-			actor.place_on_surface(scene_room)
-			actor.pose(1,floori(g.crossing_time*5)%4,false)
+	if passage:
+		place_passengers()
 	elif g.walking_with_father():
 		for actor in crowd.get_children():
 			if actor==hero_actor or not actor is Resident or actor.kind!="father":continue
@@ -290,7 +315,7 @@ func sync_room() -> void:
 	destination.visible=g.screen=="walk" and not g.egret_run.active() and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room
 	if destination.visible:destination.position=g.map_mark.p
 	var here:Vector2=g.drawn_hero+Vector2(stance.offset,0)
-	if hero_actor.position!=here:hero_actor.position=here
+	if not passage and hero_actor.position!=here:hero_actor.position=here
 	lamp_pool.visible = g.active=="lamp" and g.world.lit
 	kite_winder.visible=g.kite.held(g) and g.screen in ["walk","talk","interact"]
 	if kite_winder.visible:kite_winder.position=g.kite.hand_offset(g)
@@ -301,7 +326,7 @@ func sync_room() -> void:
 	hero_actor.place_on_surface(scene_room)
 	var step:int=floori(g.walk_time*8.4)%4 if g.moving or g.screen=="roll_cart" else 0
 	if stance.offset!=stance.goal:step=1+int(absf(stance.goal-stance.offset)/19.)%3
-	hero_actor.pose(stance.facing(g.facing),step,g.active=="lamp" and g.world.lit)
+	if not passage:hero_actor.pose(stance.facing(g.facing),step,g.active=="lamp" and g.world.lit)
 	hand_lantern.sync(g,hero_actor)
 	var approached: bool = g.greeting.speaker != "" and g.hero.distance_squared_to(listener_at) > 12 * 12
 	if (last_screen!=g.screen or last_greeting!=g.greeting.speaker or approached) and g.screen not in ["crossing","arriving"]:

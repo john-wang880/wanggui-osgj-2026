@@ -1,4 +1,5 @@
 extends Node2D
+const Passage := preload("res://ferry_passage.gd")
 const Channel=preload("res://float_channel.gd")
 var ribbon:=preload("res://float_ribbon.gd").new()
 var knot_pick:=0
@@ -2033,6 +2034,7 @@ func _input(e:InputEvent)->void:
 				if screen=="title":dusk_lamp.splash(self,at)
 				return
 			focus=row;select()
+		elif screen in ["crossing","arriving"] and e.button_index==MOUSE_BUTTON_LEFT and Passage.NEXT.has_point(at):Passage.skip(self)
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT and Sketch.pocket_kind(self)>=0 and Sketch.POCKET_CARD.has_point(at):Sketch.turn_pocket(self)
 		elif screen=="walk" and e.button_index==MOUSE_BUTTON_LEFT:scene_walk.click(self,at)
 		elif screen=="ferry_knock" and e.button_index==MOUSE_BUTTON_LEFT:ferry_knock.click(self,at)
@@ -2160,9 +2162,7 @@ func _input(e:InputEvent)->void:
 		return
 	if screen in ["crossing","arriving"]:
 		if k in [KEY_ESCAPE,KEY_E,KEY_ENTER]:
-			if screen=="arriving":Mill.finish_arrival(self)
-			elif world.get("own_mooring",false):mooring.open(self,true)
-			else:Mill.land(self)
+			Passage.skip(self)
 		return
 	if screen=="sightline":
 		sight.key(self,k)

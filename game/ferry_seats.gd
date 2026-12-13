@@ -114,6 +114,17 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if MOOR.has_point(p) and snag()=="":release(g,true);return
 	if CAST_OFF.has_point(p):release(g);return
 
+func figure(v,order:Array,id:String,p:Vector2,scale:float,frame:=Transform2D.IDENTITY,offset:=Vector2(.5,.65))->void:
+	var texture:Texture2D=FIGURES[id]
+	var h:float=HEIGHTS[id]*scale
+	var size:=Vector2(h*texture.get_width()/texture.get_height(),h)
+	if id=="basket":offset.y=.95
+	var i:=order.find(id)
+	var left:bool=(id=="chengsu" and order.find("douzi")<i) or (id=="douzi" and order.find("chengsu")<i)
+	if left:v.draw_set_transform_matrix(frame*Transform2D(Vector2.LEFT,Vector2.DOWN,Vector2(2*p.x,0)))
+	v.draw_texture_rect(texture,Rect2(p-size*offset,size),false)
+	if left:v.draw_set_transform_matrix(frame)
+
 func draw(v,g)->void:
 	switch.water(v,self)
 	var frame:=boat_frame()
@@ -127,15 +138,7 @@ func draw(v,g)->void:
 		var old:=before.find(id)
 		var p:Vector2=BENCHES[old].lerp(BENCHES[i],t)
 		if old!=i:p.y-=sin(PI*t)*15
-		var texture:Texture2D=FIGURES[id]
-		var h:float=HEIGHTS[id]
-		var size:=Vector2(h*texture.get_width()/texture.get_height(),h)
-		var origin:=p-Vector2(size.x*.52,h*(.95 if id=="basket" else .64))
-		var facing_left:bool=(id=="chengsu" and seats.find("douzi")<i) or (id=="douzi" and seats.find("chengsu")<i)
-		if facing_left:
-			v.draw_set_transform_matrix(frame*Transform2D(Vector2.LEFT,Vector2.DOWN,Vector2(2*p.x,0)))
-		v.draw_texture_rect(texture,Rect2(origin,size),false)
-		if facing_left:v.draw_set_transform_matrix(frame)
+		figure(v,seats,id,p,1.,frame,Vector2(.52,.64))
 	# The near gunwale is in front of the passengers' feet.
 	var cut:=.687
 	v.draw_texture_rect_region(HULL,Rect2(BOAT.position+Vector2.DOWN*BOAT.size.y*cut,BOAT.size*Vector2(1,1-cut)),Rect2(Vector2(0,HULL.get_height()*cut),HULL.get_size()*Vector2(1,1-cut)))

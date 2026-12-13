@@ -609,14 +609,7 @@ func overlay()->void:
 		"cloth":cloth_detail()
 		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)
 		"sightline":g.sight.draw(self,g)
-		"crossing","arriving":
-			rect(0,446,960,94,Color("#172b2bec"))
-			var caption:="阿渡伸过胳膊。陈和借着他的肩，把伤脚放平。"
-			if g.crossing_time>2.5:caption="程素牵住豆子的手，一步一步走下亮着的矮坡。"
-			if g.crossing_time>4.9:caption="沈娘轻轻一撑，船离了纸坊。"
-			if g.screen=="arriving":caption="船头碰上了熟悉的石阶。沈娘搭稳跳板，一家一家接人上岸。"
-			label_text(Vector2(43,488),caption,21,CREAM,true)
-			label_text(Vector2(805,516),"E　踏上西渡" if g.screen=="arriving" else ("E　到船头接缆" if g.world.get("own_mooring",false) else "E　直接靠岸"),14,MINT)
+		"crossing","arriving":g.Passage.draw(self,g)
 		"bag":g.pocket.draw(self,g)
 		"pause":Dusk.pause(self,g)
 		"interact":

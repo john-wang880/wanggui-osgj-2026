@@ -204,14 +204,8 @@ func draw(v,g)->void:
 		var order:Array=g.world.get("ferry_seating",[])
 		for i in order.size():
 			var id:String=order[i]
-			var tex:Texture2D=g.ferry_seats.FIGURES[id]
-			var h:float=g.ferry_seats.HEIGHTS[id]*.78
-			var size:=Vector2(h*tex.get_width()/tex.get_height(),h)
 			var seat:=deck+Vector2(239+i*151,20-i*4)
-			var facing_left:bool=(id=="chengsu" and order.find("douzi")<i) or (id=="douzi" and order.find("chengsu")<i)
-			if facing_left:v.draw_set_transform_matrix(Transform2D(Vector2.LEFT,Vector2.DOWN,Vector2(2*seat.x,0)))
-			v.draw_texture_rect(tex,Rect2(seat-size*Vector2(.5,.65 if id!="basket" else .95),size),false)
-			if facing_left:v.draw_set_transform(Vector2.ZERO)
+			g.ferry_seats.figure(v,order,id,seat,.78)
 	var foot:=shoe()
 	v.draw_set_transform(foot+Vector2(0,-1),0,Vector2(1,.22))
 	v.draw_circle(Vector2.ZERO,30,Color("#2a332c55"))

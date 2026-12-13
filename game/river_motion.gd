@@ -29,11 +29,17 @@ func _draw()->void:
 			draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
 		g.ford.draw_world(self,g,view)
 		g.mother_walk.draw_boat(self)
-		if g.screen=="arriving":boat_at(quay_boat(g.crossing_time))
+		if g.screen=="arriving":
+			var hull:=quay_boat(g.crossing_time)
+			boat_at(hull)
+			g.Passage.passengers(self,g,hull)
 		if g.world.get("rescued",false) and g.notes.has("paper_boat"):paper_skiff(Vector2(534+sin(g.age*.52)*6,713+cos(g.age)*2))
 	elif g.room=="mill":
 		if g.world.get("market_berthed",false) and not g.world.get("crew",false):g.market_lock.quay_boat(self)
-		if g.screen=="crossing":boat_at(Vector2(1286,750)+departure_offset(g.crossing_time))
+		if g.screen=="crossing":
+			var hull:Vector2=g.Passage.DEPART+departure_offset(g.crossing_time)
+			boat_at(hull)
+			g.Passage.passengers(self,g,hull)
 	elif g.room=="marsh":
 		g.punt.draw_world(self,g)
 		if g.bird_time>0:bird_flight()
