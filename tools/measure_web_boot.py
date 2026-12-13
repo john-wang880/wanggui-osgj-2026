@@ -2,6 +2,7 @@
 
 Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 Pass --street to measure the "钩住旧灯" chapter after warmup instead.
+Pass --crossing to time a walk across the bridge in "放飞纸燕".
 Requires Playwright for Python and Chromium. Does not modify either export.
 """
 
@@ -71,6 +72,48 @@ STREET_PROBE = """
 """
 
 
+def movement_summary(rows):
+    if len(rows) < 3:
+        raise RuntimeError("Too few rendered frames while walking")
+    durations = [b[1] - a[1] for a, b in zip(rows, rows[1:])]
+    return {
+        "medianCalls": statistics.median(row[0] for row in rows),
+        "medianIntervalMs": round(statistics.median(durations), 1),
+        "p90IntervalMs": round(sorted(durations)[(9 * len(durations) - 1) // 10], 1),
+        "fps": round(1000 * len(durations) / sum(durations), 1),
+    }
+
+
+def measure_crossing(page):
+    # This sample starts with A-Cheng holding a kite at the west rail.
+    # Let the map settle before starting the eastward crossing.
+    page.wait_for_timeout(1600)
+    for key in ("s", "Enter", *("ArrowRight",) * 3, *("ArrowDown",) * 3, "Enter"):
+        page.keyboard.press(key)
+        page.wait_for_timeout(330)
+    page.wait_for_timeout(1400)
+    page.keyboard.press("Escape")
+    page.wait_for_function("window.framesDrawn.length >= 36", timeout=60000)
+    page.wait_for_timeout(1700)
+    # Timestamp the input in the browser, so launching the driver or
+    # reading back a screenshot cannot count as part of a frame.
+    page.evaluate("""() => {
+        window.startWalk = null;
+        window.addEventListener('keydown', () => {
+            window.startWalk = performance.now();
+            window.framesDrawn = [];
+        }, {capture: true, once: true});
+    }""")
+    page.keyboard.down("ArrowRight")
+    try:
+        page.wait_for_function(
+            "startWalk !== null && performance.now() - startWalk >= 1600", timeout=10000)
+    finally:
+        page.keyboard.up("ArrowRight")
+    rows = page.evaluate("framesDrawn.filter(row => row[1] <= startWalk + 1600)")
+    return movement_summary(rows)
+
+
 def measure_street(page):
     page.wait_for_timeout(1600)
     for key in ("s", "Enter", "ArrowRight", "s", "s", "Enter"):
@@ -80,13 +123,7 @@ def measure_street(page):
     page.evaluate("window.framesDrawn = []")
     page.wait_for_function("window.framesDrawn.length >= 56", timeout=60000)
     rows = page.evaluate("window.framesDrawn.slice(-26)")
-    durations = [b[1] - a[1] for a, b in zip(rows, rows[1:])]
-    return {
-        "medianCalls": statistics.median(row[0] for row in rows),
-        "medianIntervalMs": round(statistics.median(durations), 1),
-        "p90IntervalMs": round(sorted(durations)[22], 1),
-        "fps": round(1000 * len(durations) / sum(durations), 1),
-    }
+    return movement_summary(rows)
 
 
 class QuietServer(SimpleHTTPRequestHandler):
@@ -94,7 +131,7 @@ class QuietServer(SimpleHTTPRequestHandler):
         pass
 
 
-def measure(chromium, executable, folder, street=False):
+def measure(chromium, executable, folder, street=False, crossing=False):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -109,11 +146,17 @@ def measure(chromium, executable, folder, street=False):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-                page.add_init_script(STREET_PROBE if street else PROBE)
+                sampling = street or crossing
+                page.add_init_script(STREET_PROBE if sampling else PROBE)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_selector("#status", state="detached", timeout=130000)
-                result = measure_street(page) if street else page.evaluate("bootStats()")
-                if errors or not result["medianCalls" if street else "firstDrawMs"]:
+                if crossing:
+                    result = measure_crossing(page)
+                elif street:
+                    result = measure_street(page)
+                else:
+                    result = page.evaluate("bootStats()")
+                if errors or not result["medianCalls" if sampling else "firstDrawMs"]:
                     raise RuntimeError(errors or "No WebGL drawing calls")
                 return result
             finally:
@@ -127,7 +170,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exports", type=Path, nargs="+")
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--crossing", action="store_true", help="walk east with the kite")
+    samples.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
     args = parser.parse_args()
     if args.runs < 1:
@@ -139,7 +184,7 @@ def main():
     with sync_playwright() as playwright:
         for run in range(args.runs):
             for folder, rows in results.items():
-                result = measure(playwright.chromium, args.chromium, folder, args.street)
+                result = measure(playwright.chromium, args.chromium, folder, args.street, args.crossing)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():

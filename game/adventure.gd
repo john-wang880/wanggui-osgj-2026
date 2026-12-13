@@ -729,6 +729,7 @@ func _physics_process(dt:float)->void:
 	bell_cat.step(self,dt)
 	mother_walk.step(self,dt)
 	var v:=greeting.reply.movement(Input.get_vector("walk_w","walk_e","walk_n","walk_s"))
+	if kite.steering():v=kite.steer(self,v)
 	if punt.aboard(self):punt.move(self,dt,v);return
 	var travel:=SPEED*(1.6 if running else 1.0)*dt
 	if egret_run.active():travel=egret_run.speed()*dt
@@ -1729,8 +1730,11 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if bank_hook.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if glance.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
-	if kite.winding!=0 and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
-	if kite.control(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if (kite.winding!=0 or kite.steering()) and (screen!="walk" or (e is InputEventKey and e.pressed and e.keycode in [KEY_Q,KEY_ESCAPE,KEY_TAB,KEY_M,KEY_E])):kite.release()
+	if kite.control(self,e):
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="walk" and testimony.pending>=0 and testimony.ask.input(self,e):
 		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()

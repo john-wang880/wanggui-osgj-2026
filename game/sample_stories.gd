@@ -13,7 +13,7 @@ const CHAPTERS:={
 	"yard_feather":["西岸 · 门前石板","左边一个圈，右边一个圈。红羽毛从脚尖飞出去，能落进对面的圈里吗？","res://assets/shuttle_yard.webp",-1,"solo"],
 	"yard_duet":["西岸 · 门前石板","娘卷起袖口，往后退了两步。这回朝她踢，等她把毽子送回来。","res://assets/shuttle_yard.webp",-1,"duet"],
 	"water_stones":["柳桥 · 桥下","青的、白的、黄的，三块石头掂在手里。挑一块，让它贴着水面跳过桥洞。","res://assets/skip_bridge.webp",-1,"stones"],
-	"swallow_tail":["柳桥 · 桥栏","朝桥东跑，等纸燕抬起头，按住空格放线。尾巴要沾水了，就按 Z 收一收。","res://assets/tea_sight_bridge.webp",-1,"kite"],
+	"swallow_tail":["柳桥 · 桥栏","捏住纸燕往右上拖，放线过桥，往下拖收线。也能向东跑，按空格放线、Z 收线。","res://assets/tea_sight_bridge.webp",-1,"kite"],
 	"hoop_run":["柳桥 · 西桥头","盯着铁环上的红绳。按 K 推一把，跟紧了，别让它倒在第二道白线前。","res://assets/tea_sight_bridge.webp",-1,"hoop"],
 	"eaves_rain":["西岸 · 檐下","瓦缝里有雨，盆里的土却干了。挪挪竹槽，把檐上的水接给凤仙。","res://assets/eaves_wall.webp",-1,"flower"],
 	"red_thread":["芦湾 · 晒网架","找回来的梭子还绕着朱线。拎起来，给晒在堤上的旧网补一眼。","res://assets/net_knots.png",-1,"shuttle"],
