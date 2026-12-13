@@ -13,6 +13,27 @@ var start := Vector2.ZERO
 var end := Vector2.ZERO
 var target := ""
 
+# While pulling, retain both the route on paper and the names above
+# the moving thread. Neither needs to repaint between two landmarks.
+var silk:Node2D
+var names:Node2D
+
+func mount(g)->void:
+	if silk:return
+	silk=Node2D.new()
+	names=preload("res://notebook_view.gd").new()
+	silk.hide()
+	g.renderer.add_child(silk)
+	silk.add_child(names)
+	silk.draw.connect(draw.bind(silk,g))
+	names.draw.connect(paint_names.bind(g))
+
+func paint_names(g)->void:
+	if not held:return
+	var options:Array=g.Guide.choices(g)
+	var id:String=options[clampi(g.chart_index,0,options.size()-1)]
+	g.renderer.ChartArt.landmarks(names,g,options,id)
+
 func enabled(g) -> bool:
 	return g.came_from == "walk" and not g.punt.aboard(g) and g.Guide.choices(g).has(here(g))
 
@@ -28,7 +49,11 @@ func begin(g, at: Vector2) -> bool:
 	start = at
 	end = at
 	previous = g.chart_index
+	mount(g)
 	held = true
+	silk.show()
+	silk.queue_redraw()
+	names.queue_redraw()
 	stretched = false
 	target = ""
 	return true
@@ -40,6 +65,7 @@ func cancel(g) -> void:
 	g.renderer.queue_redraw()
 
 func drop() -> void:
+	if silk:silk.hide()
 	held = false
 	stretched = false
 	target = ""
@@ -72,7 +98,13 @@ func handle(g, e: InputEvent) -> bool:
 			return begin(g,g.renderer.make_input_local(e).position)
 		return false
 	if e is InputEventMouseMotion:
+		var last:=target
+		var choice:int=g.chart_index
 		preview(g,g.renderer.make_input_local(e).position)
+		if last!=target or choice!=g.chart_index:
+			g.renderer.queue_redraw()
+			names.queue_redraw()
+		if last!=target or target.is_empty():silk.queue_redraw()
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 			finish(g,g.renderer.make_input_local(e).position)

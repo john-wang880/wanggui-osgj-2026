@@ -1754,7 +1754,7 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_page==1 and pair_index<0 and chart_thread.handle(self,e):
-		renderer.queue_redraw()
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="returned_bite":
