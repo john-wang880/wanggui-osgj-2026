@@ -73,6 +73,19 @@ static func title(v,g) -> void:
 	choices(v,g)
 	v.center(Vector2(195,512),"↑ ↓ 选择      Enter 确认      或点击",14,JADE)
 
+static func display_choices(v,g) -> void:
+	var box:Rect2=g.picture.button(g)
+	var mid:=box.get_center()+Vector2(0,5)
+	var left:Rect2=g.picture.primary_button(g)
+	if g.picture.compact:
+		var at:=box.merge(left).get_center()
+		Glance.wash(v,at,Vector2(162,24),.88)
+		v.center(at+Vector2(0,6),"704 × 396　　E / F  恢复清晰",17,GOLD,true)
+		return
+	v.center(left.get_center()+Vector2(0,5),"E  恢复清晰" if g.picture.lighter else "E  流畅 960 × 540",15,JADE,true)
+	Glance.wash(v,box.get_center(),Vector2(94,24),.8)
+	v.center(mid,"F  轻量 704 × 396",15,GOLD,true)
+
 static func pause(v,g) -> void:
 	v.draw_rect(FRAME,Color("#0c212795"))
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,620,540),false)
@@ -83,8 +96,7 @@ static func pause(v,g) -> void:
 	v.center(Vector2(204,77),place,17 if g.sample_index>=0 else 18,GOLD if g.sample_replay else JADE,true)
 	script(v,Vector2(91,168),"歇一歇",76,PAPER)
 	choices(v,g)
-	if g.focus==(6 if g.sample_index>=0 else 5):
-		v.center(Vector2(204,465),"以 960 × 540 绘制，按 E 恢复清晰" if g.picture.lighter else "大窗口卡顿时，按 E 切到流畅",14,GOLD)
+	if g.picture.selected(g):display_choices(v,g)
 	v.center(Vector2(204,507),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
 
 static func moored(v,g) -> void:
@@ -103,10 +115,9 @@ static func moored(v,g) -> void:
 	var option:String=g.menu_items()[g.focus]
 	var tip := "歇桨时，船会留在这里。"
 	if boat.aim.is_finite():tip="水路还留着。继续划船，就沿原来的线走。"
-	if option==g.picture.FULL:tip="大窗口卡顿时，按 E 切到流畅。"
-	elif option==g.picture.LIGHT:tip="当前以 960 × 540 绘制，按 E 恢复清晰。"
-	elif option in ["存档并回标题",g.Samples.ALBUM]:tip="记下现在的位置。下次回来，小船会停在这儿。"
-	v.label_text(Vector2(43,505),tip,17,PAPER,true)
+	if option in ["存档并回标题",g.Samples.ALBUM]:tip="记下现在的位置。下次回来，小船会停在这儿。"
+	if g.picture.selected(g):display_choices(v,g)
+	else:v.label_text(Vector2(43,505),tip,17,PAPER,true)
 	v.center(Vector2(779,505),"↑ ↓ 选择      E 确认      Esc 继续",14,JADE)
 
 static func overwrite(v,g) -> void:

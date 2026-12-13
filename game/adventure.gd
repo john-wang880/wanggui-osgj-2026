@@ -1390,12 +1390,12 @@ func menu_items()->Array:
 		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
 		"skiff_pause":
 			return Samples.pause_options(self,["继续划船","存档并回标题","打开声音" if muted else "关闭声音",
-				SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL])
+				SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.label()])
 		"samples":return Samples.TITLES
 		"overwrite":return ["保留存档","从头开始"]
 		"pause":
 			if world.has("ford_crossing"):return Samples.pause_options(self,["继续过汀步","回到出发的岸边","存档并回标题"])
-			return Samples.pause_options(self,["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.LIGHT if picture.lighter else picture.FULL])
+			return Samples.pause_options(self,["继续行走","翻开手记","打开声音" if muted else "关闭声音","存档并回标题",SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.label()])
 		"ending":return Samples.pause_options(self,["再沿河走走","坐下夹一筷菜","保存并回标题"])
 		"interact":return options.map(func(x):return x[0])+["收手"]
 		"bag":return carried_items()
@@ -1435,7 +1435,7 @@ func select()->void:
 				"继续行走","再沿河走走":screen="walk"
 				"翻开手记":open_book()
 				"打开声音","关闭声音":muted=not muted;AudioServer.set_bus_mute(0,muted);persist()
-				picture.FULL,picture.LIGHT:picture.switch(self)
+				picture.FULL,picture.LIGHT,picture.LOW:picture.switch(self)
 				SYNC_LABEL,LIMIT_LABEL:
 					sync_to_display=not sync_to_display
 					apply_frame_pacing()
@@ -2163,6 +2163,10 @@ func _input(e:InputEvent)->void:
 		var at:Vector2=renderer.make_input_local(e).position
 		if screen=="samples" and Samples.flip_click(self,at,e.button_index):get_viewport().set_input_as_handled();return
 		if screen in ["title","overwrite","pause","ending","samples","skiff_pause"] and e.button_index==MOUSE_BUTTON_LEFT:
+			if picture.choose(self,at):
+				renderer.queue_redraw()
+				get_viewport().set_input_as_handled()
+				return
 			var row:int=renderer.front_row(at)
 			if row<0:
 				if screen=="title":dusk_lamp.splash(self,at)
@@ -2371,6 +2375,9 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return
 		if k in [KEY_ESCAPE,KEY_Q]:screen="title";focus=0;return
+	if k==KEY_F and picture.selected(self):
+		picture.switch(self,true)
+		return
 	if screen=="pause" and world.has("ford_crossing") and k in [KEY_ESCAPE,KEY_Q]:screen="ford";return
 	if screen=="skiff_pause" and k in [KEY_ESCAPE,KEY_Q]:screen="river_skiff";return
 	if screen in ["interact","pause","overwrite"] and k in [KEY_ESCAPE,KEY_Q]:

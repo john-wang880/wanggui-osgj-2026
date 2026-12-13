@@ -3,6 +3,7 @@
 Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 Pass --street to measure the "钩住旧灯" chapter after warmup instead.
 Pass --crossing to time a walk across the bridge in "放飞纸燕".
+Add --compact to the walk to measure the optional 704 x 396 mode.
 Requires Playwright for Python and Chromium. Does not modify either export.
 """
 
@@ -84,7 +85,19 @@ def movement_summary(rows):
     }
 
 
-def measure_crossing(page):
+COMPACT_PROBE = """
+(() => {
+    const proto = WebGL2RenderingContext.prototype;
+    const viewport = proto.viewport;
+    proto.viewport = function (x, y, width, height) {
+        if (width === 704 && height === 396) window.sawSmallViewport = true;
+        return viewport.call(this, x, y, width, height);
+    };
+})();
+"""
+
+
+def measure_crossing(page, compact=False):
     # This sample starts with A-Cheng holding a kite at the west rail.
     # Let the map settle before starting the eastward crossing.
     page.wait_for_timeout(1600)
@@ -95,6 +108,12 @@ def measure_crossing(page):
     page.keyboard.press("Escape")
     page.wait_for_function("window.framesDrawn.length >= 36", timeout=60000)
     page.wait_for_timeout(1700)
+    if compact:
+        for key in ("Escape", "ArrowUp", "f", "Escape"):
+            page.keyboard.press(key)
+            page.wait_for_timeout(350)
+        page.wait_for_function("window.sawSmallViewport === true", timeout=10000)
+        page.wait_for_timeout(1200)
     # Timestamp the input in the browser, so launching the driver or
     # reading back a screenshot cannot count as part of a frame.
     page.evaluate("""() => {
@@ -131,7 +150,7 @@ class QuietServer(SimpleHTTPRequestHandler):
         pass
 
 
-def measure(chromium, executable, folder, street=False, crossing=False):
+def measure(chromium, executable, folder, street=False, crossing=False, compact=False):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -148,10 +167,12 @@ def measure(chromium, executable, folder, street=False, crossing=False):
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
                 sampling = street or crossing
                 page.add_init_script(STREET_PROBE if sampling else PROBE)
+                if compact:
+                    page.add_init_script(COMPACT_PROBE)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_selector("#status", state="detached", timeout=130000)
                 if crossing:
-                    result = measure_crossing(page)
+                    result = measure_crossing(page, compact)
                 elif street:
                     result = measure_street(page)
                 else:
@@ -173,8 +194,11 @@ def main():
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--crossing", action="store_true", help="walk east with the kite")
     samples.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
+    parser.add_argument("--compact", action="store_true", help="select 704 x 396 for --crossing")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
     args = parser.parse_args()
+    if args.compact and not args.crossing:
+        parser.error("--compact requires --crossing")
     if args.runs < 1:
         parser.error("--runs must be positive")
     results = {p.resolve(): [] for p in args.exports}
@@ -184,7 +208,7 @@ def main():
     with sync_playwright() as playwright:
         for run in range(args.runs):
             for folder, rows in results.items():
-                result = measure(playwright.chromium, args.chromium, folder, args.street, args.crossing)
+                result = measure(playwright.chromium, args.chromium, folder, args.street, args.crossing, args.compact)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():
