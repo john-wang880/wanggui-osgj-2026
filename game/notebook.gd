@@ -285,6 +285,8 @@ static func source_for(g,id:String)->String:
 
 static func text_for(g,id:String)->String:
 	if id=="quay_carp":
+		if g.world.get("fish_eyes",0)>=4:
+			return "爹给我量过四回身高。四尾鱼还在门框上，头三尾贴得近。最上头那尾离得老远，我伸手才摸得到。"
 		if g.world.has("fish_height"):
 			return "我把"+str(g.fishing.print_page.NAMES[g.world.fish_height])+"的拓片拿给娘看。原来门框上的鱼都是爹画的。我每长高一截，鱼就往上游一点。"
 		var sheets:Dictionary=g.fishing.print_page.table(g)

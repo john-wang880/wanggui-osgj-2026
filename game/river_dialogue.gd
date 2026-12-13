@@ -47,6 +47,7 @@ static func clue(g) -> String:
 	var quay:String=g.lamp_bench.next_place(g)
 	if quay!="":return quay
 	if g.Map.Sill.next_stop(g):return g.Map.Sill.SEEK
+	if g.fish_jamb.invited(g):return g.fish_jamb.PHRASE
 	var door:String=g.door_wedge.phrase(g)
 	if door!="":return door
 	if g.window_knock.original(g): return g.window_knock.PHRASE
@@ -115,6 +116,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 		elif phrase == g.lamp_bench.BRIDGE: words = "去贴栏听"
 		elif phrase == g.lamp_bench.PLACE: words = "去借火点灯"
 		elif phrase == g.Map.Sill.SEEK: words = "提灯找沈娘"
+		elif phrase == g.fish_jamb.PHRASE: words = "去看门框"
 		elif phrase in g.door_wedge.REQUESTS: words = "去给爹留门"
 		elif phrase == g.window_knock.PHRASE: words = "去窗边听"
 		result.append({"code":KEY_F, "key":"F", "label":words, "box":Rect2(start, Vector2(124, 34))})

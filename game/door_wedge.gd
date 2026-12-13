@@ -120,6 +120,7 @@ func release_wood(g)->void:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
+	if k==KEY_F and hand=="" and g.fish_jamb.available(g):g.fish_jamb.open(g);return
 	if k==KEY_P and slip.take(g,self):return
 	if k==KEY_TAB:
 		keys_on_wood=not keys_on_wood
@@ -158,6 +159,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		elif hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN);hand="";g.persist()
 		return
 	if CLOSE.has_point(p):leave(g);return
+	if g.fish_jamb.BUTTON.has_point(p) and g.fish_jamb.available(g):g.fish_jamb.open(g);return
 	if slip.take(g,self,p):return
 	if RELEASE.has_point(p):
 		if seated:take_ring(g);g.persist()
@@ -197,6 +199,8 @@ func draw(v,g)->void:
 	leaf(v,edge)
 	Sight.draw(v,self)
 	slip.draw(v,g,self)
+	if g.fish_jamb.available(g):
+		g.fish_jamb.Ink.action(v,g.fish_jamb.BUTTON,"F","看门框",false,g.fish_jamb.WARM)
 
 func world_prop(v,g)->void:
 	var gap:float=g.world.get("door_wedge_gap",0.)

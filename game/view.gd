@@ -533,6 +533,7 @@ func overlay()->void:
 		"carp_steamer":g.steamer.draw(self)
 		"stone_skip":g.skipping.draw(self,g)
 		"hold_door":g.threshold.draw(self,g)
+		"fish_jamb":g.fish_jamb.draw(self,g)
 		"door_wedge":g.door_wedge.draw(self,g)
 		"duck_course":g.duck_course.draw(self,g)
 		"bowl_setting":g.bowl_setting.draw(self,g)

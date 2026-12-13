@@ -83,6 +83,7 @@ var cat_greeting:=preload("res://cat_greeting.gd").new()
 var cat_stool:=preload("res://cat_stool.gd").new()
 var threshold:=preload("res://hold_door.gd").new()
 var field_guide:=preload("res://field_guide.gd").new()
+var fish_jamb:=preload("res://fish_jamb.gd").new()
 var door_wedge:=preload("res://door_wedge.gd").new()
 var float_sketchbook:=preload("res://float_sketchbook.gd").new()
 var rail_sieve:=preload("res://rail_sieve.gd").new()
@@ -473,6 +474,7 @@ func _notification(what:int)->void:
 		if screen=="ferry_helm":helm.rest(self)
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="hold_door":threshold.release();threshold.paused=true;persist()
+		if screen=="fish_jamb":fish_jamb.tracing=false
 		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
@@ -1037,6 +1039,7 @@ func dialogue_key(k: Key) -> void:
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
 	if k==KEY_F and lamp_bench.invited(self):lamp_bench.follow(self);return
 	if k==KEY_F and Map.Sill.next_stop(self):Map.Sill.go(self);return
+	if k==KEY_F and fish_jamb.invited(self):fish_jamb.follow(self);return
 	if k==KEY_F and door_wedge.invited(self):door_wedge.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
 	if k==KEY_F and not stub.phrase(self).is_empty():
@@ -1794,6 +1797,11 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="hold_door":
 		threshold.input(self,e)
+		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+	if screen=="fish_jamb":
+		if e is InputEventMouse:fish_jamb.pointer(self,e,renderer.make_input_local(e).position)
+		elif e is InputEventKey and e.pressed and not e.echo:fish_jamb.key(self,e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode)
+		else:return
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="door_wedge":
 		if e is InputEventMouse:door_wedge.pointer(self,e,renderer.make_input_local(e).position)
