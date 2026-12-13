@@ -1526,6 +1526,7 @@ func journal_key(k: Key) -> void:
 		elif k==KEY_TAB:screen=came_from;focus=0
 		return
 	if k in [KEY_TAB,KEY_ESCAPE,KEY_G]:screen=came_from;focus=0
+	elif journal_page==1 and k in [KEY_T,KEY_HOME] and swatch.thread.made(self):swatch.thread.preview(self)
 	elif journal_page==1 and k==KEY_F:Mark.leave(self)
 	elif journal_page==1 and k==KEY_X:Chart.clear_selection(self)
 	elif journal_page==1 and k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:

@@ -227,6 +227,7 @@ static func draw(v, g) -> void:
 	g.chart_thread.draw(v,g)
 	landmarks(v, g, options, id)
 	legend(v,g)
+	if g.swatch.thread.made(g):g.swatch.thread.ribbon(v,g)
 	preview(v, g, id)
 	var desc := "收起路签，随处走走。"
 	if id == g.Mark.ID: desc = g.Mark.detail(g)

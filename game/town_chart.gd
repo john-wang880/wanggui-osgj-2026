@@ -76,6 +76,9 @@ static func clear_selection(g) -> void:
 static func click(g,at:Vector2)->void:
 	if CLOSE.has_point(at):g.screen=g.came_from;g.focus=0;return
 	if JOURNAL.has_point(at):g.journal_page=0;return
+	if g.swatch.thread.made(g) and g.swatch.thread.RIBBON.has_point(at):
+		g.swatch.thread.preview(g)
+		return
 	if CONFIRM.has_point(at):g.pin_selection();return
 	if DEPART.has_point(at):depart(g);return
 	if MARK_BUTTON.has_point(at):g.Mark.leave(g);return

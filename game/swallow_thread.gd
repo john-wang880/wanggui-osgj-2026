@@ -81,7 +81,7 @@ func input(g,e:InputEventMouse,p:Vector2)->bool:
 	return false
 
 func caption(g,normal:String)->String:
-	if made(g):return "双燕缝在一处了。把它带上，走到哪儿也认得回家的路。"
+	if made(g):return "缝好了。摊开水街图，点一双白燕，就认得回家的路。"
 	if not available(g):return normal
 	if active():return "顺着白花枝，把线牵到下一针。"
 	return "两头各一朵白花。从哪一头起针，都能缝一枚回家的布签。"
@@ -117,3 +117,31 @@ func draw(v,g)->void:
 	if active():
 		if held:v.draw_line(point(g,last),finger,Frame.GOLD,2.,true)
 		eye(v,point(g,next()))
+
+# A bookmark previews the route. The existing chart decides whether
+# the selected leg can be taken from this room, on foot, right now.
+const RIBBON:=Rect2(258,0,183,57)
+
+func preview(g)->void:
+	if not made(g) or g.chart_thread.held:return
+	g.chart_index=g.Guide.choices(g).find("home")
+	g.renderer.queue_redraw()
+
+func ribbon(v,g)->void:
+	var selected:bool=g.Guide.choices(g).find("home")==g.chart_index
+	var cloth:Texture2D=v.FLOWER_CLOTH
+	var size:=cloth.get_size()
+	var paper:=Frame.GOLD if selected else Frame.PALE
+	v.draw_rect(Rect2(RIBBON.position+Vector2(1,3),RIBBON.size),Color("#0b161995"))
+	v.draw_texture_rect_region(cloth,RIBBON,Rect2(size*Vector2(.35,.38),size*Vector2(.29,.10)))
+	v.draw_rect(RIBBON,Color("#1229487c"))
+	for side in [0,1]:
+		var bird:=Vector2(.045 if side==0 else .705,.108)
+		v.draw_texture_rect_region(cloth,Rect2(261+139*side,20,38,25),Rect2(bird*size,Vector2(.248,.35)*size))
+		var x:=RIBBON.position.x+6. if side==0 else RIBBON.end.x-6.
+		for i in 3:v.draw_line(Vector2(x,1+6*i),Vector2(x,4+6*i),Color(paper,.77),1.)
+	for i in 25:
+		var p:=Vector2(264.+7.*i,52.+sin(i*1.5))
+		v.draw_line(p,p+Vector2(4,0),Color(paper,.82),1.3,true)
+	v.center(RIBBON.get_center()+Vector2(0,8),"T  归家",18,paper,true)
+	Ink.drop(v,Vector2(350,52),paper,4.)
