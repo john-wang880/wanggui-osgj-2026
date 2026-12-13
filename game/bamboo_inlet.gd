@@ -29,6 +29,9 @@ const TITLE := Rect2(418,280,115,38)
 const HOME := Rect2(545,280,115,38)
 const TOW_LENGTH := 99.0
 const HITCH := 61.0
+const PACE := 50.
+const THRUST := 99.
+const REACHED := 8.
 
 var bow := START
 var heading := 0.0
@@ -150,7 +153,7 @@ func operate(g)->void:
 	elif touch_age>0:fend(g)
 
 func move_hull(g,dt:float,turn:float,drive:float)->void:
-	speed=move_toward(speed,drive*(50.0 if drive>=0 else 29.0),dt*99)
+	speed=move_toward(speed,drive*(PACE if drive>=0 else 29.0),dt*THRUST)
 	var next_angle:=wrapf(heading+turn*dt*.79,-PI,PI)
 	var next:=bow+Vector2.from_angle(next_angle)*speed*dt
 	var end:=tail(bow,heading,tow_angle)
@@ -178,9 +181,16 @@ func step(g,dt:float)->void:
 	var steer:=float(keys.has(KEY_RIGHT) or keys.has(KEY_D))-float(keys.has(KEY_LEFT) or keys.has(KEY_A))
 	var drive:=float(keys.has(KEY_UP) or keys.has(KEY_W))-float(keys.has(KEY_DOWN) or keys.has(KEY_S) or reverse_mouse)
 	if aim.is_finite():
-		var diff:=angle_difference(heading,bow.angle_to_point(aim))
-		steer=clampf(diff*3.,-1,1)
-		drive=1 if absf(diff)<.95 and bow.distance_to(aim)>8 else 0
+		# Within reach of the finger, let the boat
+		# glide to rest without turning back around the stationary point.
+		var gap:=bow.distance_to(aim)
+		if gap<=REACHED:
+			steer=0.
+			drive=0.
+		else:
+			var diff:=angle_difference(heading,bow.angle_to_point(aim))
+			steer=clampf(diff*3.,-1,1)
+			drive=1. if absf(diff)<.95 else 0.
 	if shove_left>0:
 		var slip:=minf(span,shove_left)
 		var next:=bow+shove*slip*53.
