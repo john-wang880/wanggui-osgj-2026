@@ -63,6 +63,7 @@ func take(g)->void:
 	side=1 if trip.foot.x>=g.hero.x else -1
 	trip.mode="hand";g.screen="walk";g.scene_walk.stop();g.greeting.clear()
 	var words:="咱们去靠窗的桌子看看？" if g.room=="tea" else "你带娘走，去西渡看看过路船。"
+	if g.room=="market":words="慢些，别撞着小满的布架。"
 	if Boards.available(g):words=Boards.RETURN_LINES[Boards.number(g)]
 	elif g.room=="home" and g.notes.has("warm_palms") and not g.told.has("warm_hand_walk"):
 		g.told["warm_hand_walk"]=true
@@ -104,6 +105,8 @@ func step(g,dt:float)->void:
 func walk_home(g,dt:float)->void:
 	var trip=g.mother_walk
 	var door:Vector2=g.local_spots.exit.p if g.room=="tea" else trip.STREET[0]
+	if g.room=="market":
+		door=g.local_spots.north_w.p if trip.foot.x<750 else g.local_spots.north_e.p
 	if walk_to(g,door,dt):trip.clear_walk(g)
 
 func walk_to(g,door:Vector2,dt:float)->bool:
@@ -128,7 +131,7 @@ func prompt(v,g)->void:
 	Ink.action(v,key_box,"U",button_text(g),false,v.CREAM if joined(g) else Ink.HONEY)
 
 func pose(sprite:Sprite2D,g,mother:Vector2,hero:Vector2)->void:
-	var factor:=1.0 if g.room=="street" else 1.15
+	var factor:=1.0 if g.room in g.Map.OUTDOORS else 1.15
 	var delta:=hero-mother
 	var sign_x:=1.0 if delta.x>=0 else -1.0
 	var a:=mother+Vector2(sign_x*7,-48)*factor

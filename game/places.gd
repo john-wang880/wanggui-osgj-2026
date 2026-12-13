@@ -13,6 +13,7 @@ const Wharf=preload("res://wharf_life.gd")
 const Mill=preload("res://paper_mill.gd")
 const Ground=preload("res://floors.gd")
 const South=preload("res://southern_paths.gd")
+const FAMILY_WALK:=["home","street","tea","market"]
 const OUTDOORS=["street","alley","market","marsh","mill","shed","quay","hinge","court"]
 const Stair=preload("res://alley_stair.gd")
 const ALLEY_ZONES=[Rect2(52,589,1420,132),Rect2(468,562,94,90),Rect2(1237,505,87,103)]+Stair.TREADS
@@ -43,8 +44,8 @@ static func objects(room:String,world:Dictionary)->Array:
 	if room=="street" and Sill.waiting(world):
 		result.append(point(Sill.ID,Sill.FOOT.x,Sill.FOOT.y,"阿芸",true))
 	var outing:Dictionary=world.get("mother_walk",{})
-	if room=="home" and outing.get("room","") in ["street","tea"] and outing.get("mode","")=="waiting":result=result.filter(func(b):return b.id!="mother")
-	if outing.get("room","")==room and room in ["home","street","tea"]:
+	if room=="home" and outing.get("room","")!=room and outing.get("room","") in FAMILY_WALK and outing.get("mode","")=="waiting":result=result.filter(func(b):return b.id!="mother")
+	if outing.get("room","")==room and room in FAMILY_WALK:
 		var at:Vector2=outing.at
 		if room!="home":result.append(point("mother",at.x,at.y,"阿芸",true))
 		else:
