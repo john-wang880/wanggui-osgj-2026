@@ -161,7 +161,7 @@ static func draw_food(v,d:int,at:Vector2,width:float)->void:
 	v.draw_texture_rect(tex,Rect2(at-size*.5,size),false)
 
 func draw(v,g)->void:
-	v.draw_texture_rect_region(g.serving.MEAL,Rect2(0,0,960,540),MAP)
+	g.serving.tabletop(v,g,MAP)
 	var rim:=mouth()
 	var piece:=tip()
 	if landing>=0:piece=origin.lerp(rim+Vector2(0,5),landing*landing)

@@ -10,9 +10,9 @@ const DISHES:=["笋片","青菜","河鱼"]
 const FAMILY:=["爹","娘","阿澄"]
 # Points and hit areas are in the original illustration's pixel coordinates.
 const DISH_AT:=[Vector2(918,644),Vector2(1038,534),Vector2(1059,623)]
-const BOWL_AT:=[Vector2(823,564),Vector2(945,577),Vector2(1367,590)]
+const BOWL_AT:=[Vector2(824,540),Vector2(945,577),Vector2(1367,590)]
 const DISH_REACH:=[Vector2(49,20),Vector2(65,20),Vector2(77,22)]
-const BOWL_REACH:=[Vector2(51,25),Vector2(33,24),Vector2(43,27)]
+const BOWL_REACH:=[Vector2(54,33),Vector2(33,24),Vector2(43,27)]
 const ANSWERS:=[
 	["爹慢慢嚼着笋片：「脆的。河上可听不见这么轻的响。」","爹把菜叶卷进饭里：「嗯，还是家里的菜嫩。」","爹挑出鱼刺，搁在碗沿：「这条河里的鱼，我认得。」"],
 	["娘接住筷子尖上的笋：「灶上尝过一片。坐下来吃，又是一个味儿。」","娘低头笑了：「我忙着端这盘菜，倒把自己的碗忘了。」","娘就着鱼肉扒了一口饭：「你们也吃，趁热。」"],
@@ -148,6 +148,11 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 	focus=target;confirm(g)
 	if picking:touching=true;start=at;tip=at;carried=false
 
+const Bowl:=preload("res://supper_bowl.gd")
+
+func tabletop(v,g,crop:Rect2)->void:
+	Bowl.paint(v,g,MEAL,crop)
+
 func draw(v,g)->void:
-	v.draw_texture_rect_region(MEAL,PHOTO,CROP)
+	tabletop(v,g,CROP)
 	place.draw(v,g,self)

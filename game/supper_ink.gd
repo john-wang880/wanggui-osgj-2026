@@ -45,7 +45,7 @@ static func lines(g)->Array:
 	return ["爹把扣着的碗","慢慢翻了过来。"]
 
 func draw(v,g)->void:
-	v.draw_texture_rect_region(g.serving.MEAL,Dusk.FRAME,Rect2(0,55,1536,864))
+	g.serving.tabletop(v,g,Rect2(0,55,1536,864))
 	if clear:return
 	Art.mist(v,Rect2(0,0,227,540),Color(NIGHT,.98),Color(NIGHT,.94),true)
 	Art.mist(v,Rect2(227,0,205,540),Color(NIGHT,.94),Color(NIGHT,0),true)
