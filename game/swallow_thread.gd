@@ -198,8 +198,15 @@ func ribbon(v,g)->void:
 		v.draw_texture_rect_region(cloth,Rect2(261+139*side,20,38,25),Rect2(bird*size,Vector2(.248,.35)*size))
 		var x:=RIBBON.position.x+6. if side==0 else RIBBON.end.x-6.
 		for i in 3:v.draw_line(Vector2(x,1+6*i),Vector2(x,4+6*i),Color(paper,.77),1.)
+	var knot:bool=g.notes.has("paired_thread")
+	var red_left:bool=knot and g.world.get("thread_right",false)
 	for i in 25:
 		var p:=Vector2(264.+7.*i,52.+sin(i*1.5))
-		v.draw_line(p,p+Vector2(4,0),Color(paper,.82),1.3,true)
+		var floss:=paper
+		if knot:floss=Color("#ff9273") if (i<12)==red_left else Frame.GOLD
+		v.draw_line(p,p+Vector2(4,0),Color(floss,.9 if knot else .82),2. if knot else 1.3,true)
+	if knot:
+		for i in 5:
+			v.draw_circle(Vector2(350,52)+Vector2.UP.rotated(i*TAU/5)*3.8,2.5,Frame.PALE,true,-1,true)
 	v.center(RIBBON.get_center()+Vector2(0,8),"T  归家" if target=="home" else "T  回程",18,paper,true)
 	Ink.drop(v,Vector2(350,52),paper,4.)
