@@ -28,6 +28,7 @@ var cloth:=543.0
 var target:=543.0
 var moving:=0
 var paused:=false
+var planting:=preload("res://seed_sowing.gd").new()
 var site:=0
 var picked:=false
 var finger:=Vector2.INF
@@ -187,7 +188,7 @@ func visit(g,i:int)->void:
 	if g.world.get("balsam_sown",[]).has(i):
 		g.say("阿澄","碎瓦还立在这里。底下压着我那一粒凤仙籽。");return
 	if stock(g.world)==0:return
-	site=i;picked=false;finger=Vector2.INF;g.scene_walk.stop()
+	site=i;picked=false;finger=Vector2.INF;planting.reset();g.scene_walk.stop()
 	g.screen="balsam_sow"
 
 func sow(g)->void:
@@ -202,27 +203,15 @@ func sow_key(g,k:Key)->void:
 	if k==KEY_ESCAPE:g.screen="walk";picked=false;return
 	if k in [KEY_ENTER,KEY_E,KEY_SPACE]:
 		if picked:sow(g)
-		else:picked=true;finger=plant_pos(g)+Vector2(0,-24)
+		else:
+			planting.held=stock(g.world)-1
+			picked=true;finger=plant_pos(g)+Vector2(0,-22)
 
 func sow_pointer(g,e:InputEvent,at:Vector2)->void:
-	if e is InputEventMouseMotion:
-		if picked:finger=at
-		return
-	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
-	if picked and plant_pos(g).distance_to(at)<32:sow(g);return
-	if not e.pressed:return
-	if BACK.has_point(at):picked=false;g.screen="walk"
-	elif SOW_CLOTH.has_point(at):picked=true;finger=at
+	planting.pointer(self,g,e,at)
 
 func draw_sow(v,g)->void:
-	v.draw_texture_rect(CLOTH,SOW_CLOTH,false)
-	scatter(v,SOW_CLOTH.get_center(),maxi(0,stock(g.world)-(1 if picked else 0)))
-	if picked:draw_seed(v,finger,0,6)
-	var pos:=plant_pos(g)
-	v.draw_arc(pos,18,0,TAU,32,Color("#eddda7c8"),1.6,true)
-	g.testimony.button(v,BACK,"Esc  收手")
-	v.draw_rect(Rect2(0,479,960,61),Color("#283e35ed"))
-	v.label_text(Vector2(30,515),"把指尖这粒放进石缝　·　E 落籽" if picked else "从手帕里拈一粒，种在"+NAMES[site]+"　·　E 拈籽",17,Color("#fff3d8"))
+	planting.draw(v,g,self)
 
 func butterfly(g,i:int)->bool:
 	return g.room=="street" and g.screen=="walk" and not g.world.get("balsam_sown",[]).has(i) and stock(g.world)>0
