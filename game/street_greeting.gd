@@ -8,6 +8,20 @@ var left:=0.0
 var next_check:=0.0
 var heard:Dictionary={}
 
+func can_follow_leaf(g)->bool:
+	if g.room!="street" or g.world.lamp or not g.local_spots.has("lamp") or not g.local_spots.has("boatwoman"):return false
+	for flag in ["landing_partner","landing_in_net","met_father","crew","rescued","father_home","home_stub"]:
+		if g.world.get(flag,false):return false
+	return true
+
+func after_gift(g)->void:
+	if not can_follow_leaf(g):return
+	clear()
+	g.chosen_spot="boatwoman"
+	speaker="boatwoman";words=reply.LEAF_LINE;left=6.
+	heard[words]=true
+	g.renderer.queue_redraw()
+
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
 	if reply.at_quay(g) and heard.has(reply.QUAY_LINE) and g.hero.distance_to(g.local_spots.father.p)<135:
@@ -23,6 +37,8 @@ func recall(g)->void:
 		line=reply.SHEN_LINE
 	elif g.room=="home" and not g.notes.has("departure") and g.mother_walk.location=="":
 		line=reply.SET_LINE if g.notes.has("rice_saved") else reply.BOWL_LINE
+	elif heard.has(reply.LEAF_LINE) and can_follow_leaf(g):
+		line=reply.LEAF_LINE
 	elif g.room=="street" and g.hero.y>=535 and not g.world.lamp and not g.world.get("landing_partner",false) and not g.world.get("met_father",false):
 		line=reply.HOOK_LINE if g.world.hook else reply.WATER_LINE
 	if heard.has(line):
@@ -138,6 +154,7 @@ func update(g,dt:float)->void:
 			g.told["ferry_answer"]=true
 			g.persist()
 		elif g.world.get("landing_partner",false):cue="上头这截绳我握着呢。"
+		elif heard.has(reply.LEAF_LINE) and can_follow_leaf(g):return
 		elif g.world.hook:cue=reply.HOOK_LINE
 		else:cue=reply.WATER_LINE
 	else:

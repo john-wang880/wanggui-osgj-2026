@@ -2,6 +2,7 @@ extends RefCounted
 
 const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
+const LEAF_LINE := "瞧，菱叶绕着桩打转。底下挂着什么？"
 const WATER_LINE := "水打着转儿，把什么抵在桩边了？"
 const HOOK_LINE := "上头差一截。底下那级还露着。"
 const QUAY_LINE := "阿澄，能陪爹走一段吗？"
@@ -56,7 +57,7 @@ func actions(g)->Array:
 		return ["rice" if g.notes.has("rice_saved") else "found","wait"]
 	if talk.speaker=="mother" and g.room=="home" and talk.words in [BOWL_LINE,SET_LINE] and g.mother_walk.location=="" and not g.notes.has("departure") and not g.world.get("father_home",false):
 		return [{"bench":"bowl","hand":"place","table":"door"}.get(g.Map.Supper.where(g.world),"door"),"ask"]
-	if talk.speaker=="boatwoman" and g.room=="street" and talk.words in [WATER_LINE,HOOK_LINE] and not g.world.lamp:
+	if talk.speaker=="boatwoman" and g.room=="street" and talk.words in [WATER_LINE,HOOK_LINE,LEAF_LINE] and not g.world.lamp:
 		return ["look","net"]
 	return []
 
@@ -65,6 +66,11 @@ func say_box(v,g)->Rect2:
 	var w:float=v.SANS.get_string_size(g.greeting.words,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+94
 	var x:=clampf(person.x-w*.5,15,945-w)
 	var y:=clampf(person.y-153,14,365)
+	# The delivery route leaves the child a step above Shen.
+	# Keep the question above both faces and clear of the answer wash.
+	if g.greeting.words==LEAF_LINE:
+		var child:Vector2=(g.drawn_hero-g.cam)*g.zoom_factor
+		y=clampf(minf(child.y,person.y)-181,14,365)
 	if g.show_minimap and x+w>756 and y<129:x=maxf(15,745-w)
 	return Rect2(x,y,w,38)
 

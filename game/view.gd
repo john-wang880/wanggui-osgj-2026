@@ -302,7 +302,7 @@ func hud()->void:
 	if (g.show_first_steps or g.greeting.by_hand) and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
 	if direction.is_empty() and g.greeting.doorstep_time > 0 and not tracking and stop.is_empty() and g.guide_target.is_empty():
 		direction = g.greeting.DOORSTEP_WORDS
-	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE,g.greeting.reply.QUAY_LINE] and g.guide_target.is_empty():
+	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE,g.greeting.reply.QUAY_LINE,g.greeting.reply.LEAF_LINE] and g.guide_target.is_empty():
 		direction = ""
 	var show_steps: bool = can_glance and g.scene_walk.can_follow(g)
 	var place_x := 222 if show_steps else (119 if can_glance else 26)

@@ -136,9 +136,10 @@ func deliver(g)->void:
 	if not at_quay(g):return
 	var bag:=record(g.world)
 	bag.state="given";bag.room="street";bag.at=RACK+Vector2(-3,-3);bag["received"]=int(bag.left)+int(bag.right)
+	g.notice_time=0.
 	g.fact("caltrop_quay");remember(g,bag,true);reset_swing()
 	if g.local_spots.has("boatwoman"):
-		g.say("沈娘","红菱还带着水呢！替我谢过你娘。","她数了数，收下%d枚，把两只竹篮稳稳搁到借用台旁。"%int(bag.received))
+		g.say("沈娘","红菱还带着水呢！替我谢过你娘。","她数了数，收下%d枚，把两只竹篮稳稳搁到借用台旁。"%int(bag.received),"caltrop_leaf")
 	else:g.say("阿澄","沈娘的凳子空着。我把%d枚红菱搁在借用台边，叶子盖好，她回来就能看见。"%int(bag.received))
 
 func action(g)->void:

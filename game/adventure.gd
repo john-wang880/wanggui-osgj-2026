@@ -1058,6 +1058,7 @@ func advance()->void:
 	lines.pop_front()
 	if not lines.is_empty():return
 	var follow:=after;after="";screen="walk"
+	if follow=="caltrop_leaf":greeting.after_gift(self);return
 	if follow=="hearth_cuff":hearth_cuff.open(self);return
 	if follow!="":choices(follow)
 	if follow=="lamp_detail" and last_action=="ring:ask" and renderer.inspecting_hand_lamp():focus=1
