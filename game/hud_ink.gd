@@ -62,3 +62,21 @@ static func tag(v, box: Rect2, highlight := false) -> void:
 	var y := box.end.y-2
 	v.draw_colored_polygon(PackedVector2Array([Vector2(left,y-.5),Vector2(left,y+.5),Vector2(right,y)]), GOLD if highlight else Color("#dfb879b5"))
 	Ink.drop(v,Vector2(box.position.x+1,box.get_center().y),GOLD,4)
+
+# Keep the corners and the ground between the player and an object visible.
+# The notice inherits the walk canvas' lifetime, with no per-frame tween.
+static func notice(v,words:String)->void:
+	if words.is_empty():return
+	var at:=Vector2(480,434)
+	var size:=17
+	var half:float=v.SERIF.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5
+	while half>410. and size>12:
+		size-=1
+		half=v.SERIF.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5
+	Ink.wash(v,at,Vector2(half*1.52+52,37),.94)
+	for side in [-1.,1.]:
+		var seed:Vector2=at+Vector2((half+12.)*side,0)
+		var tip:=seed+Vector2(21.*side,0)
+		v.draw_colored_polygon(PackedVector2Array([seed-Vector2(0,.8),seed+Vector2(0,.8),tip]),Color("#efcd85c7"))
+		Ink.drop(v,seed,GOLD,3.2)
+	v.label_text(at+Vector2(-half,6),words,size,RICE,true)

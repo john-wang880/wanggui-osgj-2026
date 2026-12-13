@@ -336,9 +336,7 @@ func hud()->void:
 		if caption_width > 0:
 			label_text(Vector2(26, 63 if has_heading else 35), direction, 15, MINT if g.guide_target != "" else CREAM)
 	if not stepping and g.notice_time>0 and g.map_arrival.is_empty() and (not g.notice.begins_with("已到 · ") or g.handoff.suggestion(g).is_empty()):
-		var sw:=SANS.get_string_size(g.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+34
-		draw_texture_rect(g.piling.PAPER,Rect2(480-sw*.5-6,414,sw+12,42),false,Color("#102c29ee"))
-		center(Vector2(480,441),g.notice,16,CREAM)
+		Hud.notice(self,g.notice)
 	var carried:String=g.world.get("yard_load","") if g.room=="court" else ""
 	var item:String="湿布角" if carried=="cloth" else ("空竹筐" if carried=="basket" else (str(g.Story.ITEMS[g.active]) if g.active!="hands" else ""))
 	if g.room=="home" and g.Map.Supper.where(g.world)=="hand":item="爹的饭碗"

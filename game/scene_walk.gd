@@ -357,7 +357,7 @@ func act_if_close(g)->bool:
 			g.door("exit")
 			if g.screen=="walk" and g.room=="street":take_yoke(g)
 		else:
-			g.alert("到了。按 J 把这一担送给沈娘。" if g.local_spots.has("boatwoman") else "沈娘不在。按 J 把红菱留在借用台边。")
+			g.alert("沈娘放下船篙，朝我伸出手。" if g.local_spots.has("boatwoman") else "沈娘不在，借用台边倒有块空地。")
 		return true
 	if to_gangway and spot_id=="father" and g.Mill.can_escort(g):
 		stop()
