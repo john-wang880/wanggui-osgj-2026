@@ -30,6 +30,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var wake:=preload("res://skiff_wake.gd").new()
 var reeds:=preload("res://sail_reeds.gd").new()
 var atlas:=preload("res://skiff_ink.gd").new()
 var bird:=preload("res://skiff_egret.gd").new()
@@ -76,6 +77,7 @@ func from_bank(g)->void:
 	else:open(g)
 
 func open(g,for_shen:=false)->void:
+	wake.clear()
 	reeds.rest()
 	fetching_shen=for_shen
 	atlas.clear()
@@ -123,6 +125,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
+	wake.clear()
 	reeds.rest()
 	atlas.clear()
 	bird.open(g.world);course.clear();inside_reach=not inside_reach
@@ -252,6 +255,7 @@ func update(g,dt:float)->void:
 	var time:=minf(dt,.5)
 	while time>.00001:
 		var step:=minf(.025,time);time-=step
+		wake.step(pos,step)
 		oar_time=maxf(0,oar_time-step);pulse=minf(1,pulse+step*1.5)
 		var angle:=float(held.has(KEY_D) or held.has(KEY_RIGHT))-float(held.has(KEY_A) or held.has(KEY_LEFT))
 		bearing=wrapf(bearing+angle*step*1.85,-PI,PI)
@@ -314,6 +318,7 @@ func draw(v,g)->void:
 	v.draw_texture_rect(Reach.PLATE if inside_reach else FORK,Rect2(0,0,960,460),false)
 	if not inside_reach:
 		bird.draw(v,frame);v.draw_set_transform_matrix(frame)
+	wake.draw(v)
 	reeds.draw(v,g,self,frame)
 	Reach.scraps(v,frame,inside_reach,g.age)
 	post.paint(v,g,self,frame);v.draw_set_transform_matrix(frame)
@@ -323,11 +328,6 @@ func draw(v,g)->void:
 		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform_matrix(frame)
 	var dir:=Vector2.UP.rotated(bearing)
 	var side:=dir.orthogonal()
-	var stern:=pos-dir*17
-	if velocity.length()>4:
-		for sign_ in [-1,1]:
-			var edge:Vector2=side*sign_
-			v.draw_polyline(PackedVector2Array([stern+edge*4,stern-dir*9+edge*10,stern-dir*(15+velocity.length()*.15)+edge*12]),Color("#d0e6cfab"),1.4,true)
 	if pulse<1:
 		for sign_ in [-1,1]:
 			var drop:Vector2=pos+side*sign_*18-dir*6
