@@ -27,6 +27,21 @@ var at:=Vector2.ZERO
 var focus:=-1
 var message:=""
 
+const PLACE := "借用台"
+
+static func available(g)->bool:
+	return g.room=="street" and g.local_spots.has("rack") and g.fit.carried(g.world) and not g.world.lit
+
+static func invited(g)->bool:
+	return g.screen=="talk" and g.speaker=="沈娘" and g.source=="boatwoman" and g.last_action=="showlamp" \
+		and not g.lines.is_empty() and g.lines[0].begins_with(PLACE) and available(g)
+
+static func follow(g)->void:
+	g.lines.clear();g.after=""
+	g.use_carried(g.Story.ITEMS.lamp)
+	g.alert("",0.)
+	g.greeting.reply.choose(g,"dry")
+
 func open(g)->void:
 	if not g.fit.carried(g.world):return
 	cancel()

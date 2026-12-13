@@ -990,6 +990,7 @@ func dialogue_key(k: Key) -> void:
 	if k==KEY_F and paper_current.invited(self):paper_current.follow(self);return
 	if k==KEY_F and repair_drawer.invited(self):repair_drawer.visit(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return
+	if k==KEY_F and lamp_bench.invited(self):lamp_bench.follow(self);return
 	if k==KEY_F and Map.Sill.next_stop(self):Map.Sill.go(self);return
 	if k==KEY_F and door_wedge.invited(self):door_wedge.follow(self);return
 	if k==KEY_F and window_knock.original(self):window_knock.open(self);return
