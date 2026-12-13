@@ -49,9 +49,11 @@ var paused := false
 var keys_on_wood := false
 var key_place := 1
 var words := ""
+var slip:=preload("res://door_slip.gd").new()
 
 func open(g)->void:
 	if g.room!="home":return
+	slip.age=slip.DURATION
 	var d:Dictionary=g.world.get("door_wedge_work",{})
 	angle=clampf(float(d.get("angle",0.)),0,MAX_OPEN);chip=d.get("chip",REST)
 	shoulder=d.get("shoulder",false);wind=d.get("wind",false);seated=d.get("seated",false)
@@ -100,6 +102,7 @@ func tick(g,dt:float)->void:
 	wind=false;seated=stops
 	if seated:
 		g.world["door_wedge_gap"]=angle
+		if slip.offered(g,self):slip.age=0.
 		if not g.world.get("father_home",false):g.fact("door_left_ajar")
 		words="木楔吃住了劲。门稳稳留了"+breadth(angle)+"。"
 	else:
@@ -117,6 +120,7 @@ func release_wood(g)->void:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
+	if k==KEY_P and slip.take(g,self):return
 	if k==KEY_TAB:
 		keys_on_wood=not keys_on_wood
 		if keys_on_wood and not seated:take_ring(g);move_chip(KEY_PLACES[key_place]);release_wood(g)
@@ -145,6 +149,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		elif hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN);hand="";g.persist()
 		return
 	if CLOSE.has_point(p):leave(g);return
+	if slip.take(g,self,p):return
 	if RELEASE.has_point(p):
 		if seated:take_ring(g);g.persist()
 		else:let_go(g)
@@ -176,6 +181,7 @@ func draw(v,g)->void:
 		v.draw_polygon(ray,PackedColorArray([Color("#fff0b98c"),Color("#fff2bd65"),Color("#ffebaa00"),Color("#ffedb900")]))
 	leaf(v,edge)
 	Sight.draw(v,self)
+	slip.draw(v,g,self)
 
 func world_prop(v,g)->void:
 	var gap:float=g.world.get("door_wedge_gap",0.)

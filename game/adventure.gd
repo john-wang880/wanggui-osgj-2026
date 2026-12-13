@@ -832,9 +832,13 @@ func _process(dt:float)->void:
 	if screen=="carp_steamer":steamer.tick(self,dt);renderer.queue_redraw()
 	if screen=="stone_skip":skipping.advance(self,dt)
 	if screen=="hold_door":threshold.tick(self,dt);renderer.queue_redraw()
-	if screen=="door_wedge" and door_wedge.wind and not door_wedge.paused:
-		door_wedge.tick(self,dt)
-		renderer.queue_redraw()
+	if screen=="door_wedge" and not door_wedge.paused:
+		if door_wedge.wind:
+			door_wedge.tick(self,dt)
+			renderer.queue_redraw()
+		elif door_wedge.slip.moving(door_wedge):
+			door_wedge.slip.animate(dt)
+			renderer.queue_redraw()
 	if screen=="duck_duet":duck_duet.tick(self,dt);renderer.queue_redraw()
 	if screen=="duck_course":duck_course.tick(self,dt);renderer.queue_redraw()
 	if screen=="tofu_fry":fry.tick(self,dt);renderer.queue_redraw()
