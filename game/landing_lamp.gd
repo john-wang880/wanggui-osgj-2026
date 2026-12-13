@@ -264,6 +264,7 @@ func land(g)->void:
 	g.refresh_sketch_spots();g.persist()
 
 func advance(g,dt:float)->void:
+	if wave.impact<1.:wave.impact=minf(1.,wave.impact+dt/wave.SETTLE)
 	if wave.aiming or wave.flight < 1:
 		wave.tick(g,dt)
 		return

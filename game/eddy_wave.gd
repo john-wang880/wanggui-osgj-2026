@@ -14,7 +14,10 @@ var press := Vector2.INF
 var keyboard := false
 var elapsed := 0.
 var end := STEP
+const TRAVEL:=.42
+const SETTLE:=.70
 var flight := 1.
+var impact := 1.
 var struck := false
 
 func reset() -> void:
@@ -25,6 +28,7 @@ func reset() -> void:
 	elapsed = 0
 	end = STEP
 	flight = 1
+	impact = 1
 	struck = false
 
 func available(g) -> bool:
@@ -83,8 +87,10 @@ func tick(g, dt: float) -> void:
 		elapsed += minf(dt, .1)
 		aim(STEP + STEP.direction_to(FORK) * pingpong(elapsed * 186., REACH))
 	if flight >= 1: return
-	flight = minf(1, flight + dt / .42)
-	if flight < 1: return
+	var remainder:=dt-(1.-flight)*TRAVEL
+	flight = minf(1, flight + dt/TRAVEL)
+	if flight < 1:return
+	impact = clampf(remainder/SETTLE,0.,1.)
 	var lamp = g.landing
 	if struck:
 		lamp.free_twig(g)
@@ -96,9 +102,40 @@ func tick(g, dt: float) -> void:
 		lamp.words = "水花只碰到了枝梢前头的水。再远一点。" if end.distance_to(STEP) < STEP.distance_to(FORK) - RADIUS else "水花落偏了。对着浮枝靠岸的叉口再试试。"
 
 func arc(t: float) -> Vector2:
-	return STEP.lerp(end,t) - Vector2(0, sin(PI*t)*36.)
+	return STEP.lerp(end,t) - Vector2(0,144.*t*(1.-t))
+
+# The splash stays where it landed, even as the freed branch turns away.
+# Droplets describe short parabolas and return to the plane of the ripples.
+func spray(v)->void:
+	var ink:=GOLD if struck else WATER
+	var fade:=1.-impact
+	var shade:=Color("#103c48",.68*fade)
+	v.draw_set_transform(end,0,Vector2(1,.36))
+	for i in 3:
+		var phase:=impact-i*.12
+		if phase<0.:continue
+		var r:float=9.+(88. if struck else 69.)*phase*(1.45-phase*.5)
+		var a:=.3+i*2.1
+		for b in [a,a+PI]:
+			v.draw_arc(Vector2.ZERO,r,b,b+2.96,22,shade,5.,true)
+			v.draw_arc(Vector2.ZERO,r,b,b+2.96,22,Color(ink,fade),2.5,true)
+	v.draw_set_transform(Vector2.ZERO)
+	if impact>=.63:return
+	for i in 13:
+		var t:=impact/(.36+(i%4)*.09)
+		if t>=1.:continue
+		var drift:=Vector2.from_angle(i*2.4)*float(22+8*(i%5))
+		drift.y*=.36
+		var high:=float(25+17*(i%3))
+		var p:=end+drift*t-Vector2(0,4.*high*t*(1.-t))
+		var speed:=drift-Vector2(0,4.*high*(1.-2.*t))
+		var from:=p-speed.normalized()*(1.+speed.length()*.027)
+		v.draw_line(from+Vector2.DOWN,p+Vector2.DOWN,shade,3.6,true)
+		v.draw_line(from,p,Color(ink,1.-t*.65),2.4,true)
+		v.draw_circle(p,1.5,Color(1,1,1,1.-t*.65),true,-1,true)
 
 func draw(v, g) -> void:
+	if impact<1.:spray(v)
 	if not available(g) and flight >= 1: return
 	if flight < 1:
 		for i in 11:
