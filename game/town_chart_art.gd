@@ -75,26 +75,27 @@ static func path(v, line: PackedVector2Array) -> void:
 
 static func compass(v) -> void:
 	var at := Vector2(337, 234)
-	var brass := Color("#fee4aaac")
-	v.draw_circle(at, 22, Color("#13393f4a"), true, -1, true)
-	v.draw_circle(at, 21, Color("#fee4aa60"), false, .9, true)
-	var ticks := PackedVector2Array()
-	for i in 16:
-		var ray := Vector2.RIGHT.rotated(i*TAU/16)
-		ticks.append(at + ray * 18)
-		ticks.append(at + ray * (27 if i%4 == 0 else 21))
-	v.draw_multiline(ticks, brass, 1, true)
+	var brass:=GOLD
+	v.draw_texture_rect(preload("res://assets/river_compass.svg"),Rect2(at-Vector2(32,32),Vector2(64,64)),false)
 	for sign_ in [-1, 1]:
-		v.draw_colored_polygon(PackedVector2Array([at + Vector2(0, sign_*26),
-			at + Vector2(-5, 0), at + Vector2(5, 0)]), brass if sign_ < 0 else Color("#0a3338b0"))
+		v.draw_colored_polygon(PackedVector2Array([at + Vector2(0, sign_*18),
+			at + Vector2(-5, 0), at + Vector2(5, 0)]), brass if sign_ < 0 else Color("#d5724c"))
 	v.draw_circle(at, 3, INK, true, -1, true)
 	v.draw_circle(at, 1.7, PEARL, true, -1, true)
-	v.center(at - Vector2(0, 32), "北", 14, PEARL, true)
+	v.center(at - Vector2(0, 34), "北", 14, PEARL, true)
 
 # A circle with antialiasing submits several individual primitives. All
 # beads on a trail share one feathered stamp, so they can batch together.
 static var bead: GradientTexture2D
-static var ring: GradientTexture2D
+const SEALS:=preload("res://assets/bank_signs.svg")
+const EMBLEMS:=["home","west","bridge","tea","market","gauge","marsh","hide","mill","alley","shed","quay","loft","court","hinge","east"]
+
+static func seal(v,hub:String,at:Vector2,lit:bool)->void:
+	var index:=EMBLEMS.find(hub)
+	var size:=27. if lit else 24.
+	var src:=Rect2(Vector2(index%4,floori(index/4.))*128.,Vector2(128,128))
+	var box:=Rect2(at-Vector2.ONE*size*.5,Vector2.ONE*size)
+	v.draw_texture_rect_region(SEALS,box,src,Color.WHITE if lit else Color("#ecebdc"))
 
 static func stamp(stops: PackedFloat32Array, colors: PackedColorArray) -> GradientTexture2D:
 	var ink := Gradient.new()
@@ -121,7 +122,7 @@ static func roads(v, g, coords: Dictionary, options: Array, leg: Array, onward: 
 		v.draw_polyline(line, Color("#0f282975"), 1.3, true)
 		beads.append_array(line)
 	for point in beads:
-		v.draw_texture_rect(bead, Rect2(point-Vector2(2.15,2.15),Vector2(4.3,4.3)), false, Color("#ffedbba8"))
+		v.draw_texture_rect(bead, Rect2(point-Vector2(2.15,2.15),Vector2(4.3,4.3)), false, Color("#e3d8af84"))
 	var opened := Color("#9cd7c9")
 	if g.board.locked(g.world): v.draw_line(coords.hinge, coords.market, opened, 1.6, true)
 	if g.world.get("quay_unlatched", false): v.draw_line(coords.quay, coords.alley, opened, 1.6, true)
@@ -150,15 +151,15 @@ static func foot(v, at: Vector2) -> void:
 
 static func selected(v, at: Vector2) -> void:
 	v.draw_circle(at, 20, Color(GOLD, .13), true, -1, true)
-	v.draw_circle(at, 11, INK, false, 4, true)
-	v.draw_circle(at, 11, GOLD, false, 2, true)
+	v.draw_circle(at, 13, INK, false, 4, true)
+	v.draw_circle(at, 13, GOLD, false, 2, true)
 	for d in [Vector2.LEFT, Vector2.RIGHT]:
-		v.draw_line(at + d*12, at + d*18, GOLD, 1.6, true)
+		v.draw_line(at + d*14, at + d*21, GOLD, 1.6, true)
 
 static func label(v, at: Vector2, name_: String, active: bool) -> void:
 	var size := 17 if active else 15
 	var width: float = v.SERIF.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var origin := (at + Vector2(-width/2, 29 if active else 26)).round()
+	var origin := (at + Vector2(-width/2, 31 if active else 28)).round()
 	v.draw_string_outline(v.SERIF, origin, name_, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color("#0c2728d9"))
 	v.journal_label(origin, name_, size, GOLD if active else PEARL, true)
 
@@ -166,15 +167,11 @@ static func landmarks(v, g, options: Array, id: String) -> void:
 	var coords: Dictionary = g.Guide.CHART
 	var current: String = g.Mark.chart_node(g.room, g.hero)
 	var focus: String = g.Chart.physical_node(g, id)
-	if ring == null:
-		ring = stamp([0.,.21,.36,.50,.65,.79,1.],[INK,INK,PEARL,PEARL,INK,INK,Color(INK,0)])
-	for hub in coords:
-		if hub in options:
-			v.draw_texture_rect(ring,Rect2(coords[hub]-Vector2(7,7),Vector2(14,14)),false)
 	for hub in coords:
 		if hub not in options: continue
 		var at: Vector2 = coords[hub]
-		if hub == current: foot(v, at)
+		if hub == current:foot(v, at)
+		else:seal(v,hub,at,hub==focus)
 		if hub == focus: selected(v, at)
 		label(v, at, g.Guide.PLACES[hub][0], hub == focus)
 	if not g.guide_target.is_empty() and g.chart_thread.target != g.guide_target:
