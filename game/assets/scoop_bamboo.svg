@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="186" viewBox="-22.5 -12 45 31">
+ <defs>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#081922"/><stop offset=".58" stop-color="#185252"/><stop offset="1" stop-color="#528979" stop-opacity=".35"/>
+  </linearGradient>
+  <linearGradient id="cane" x2=".27" y2="1">
+   <stop stop-color="#f5da92"/><stop offset=".4" stop-color="#af7736"/><stop offset=".55" stop-color="#f0d189"/><stop offset="1" stop-color="#af6b34"/>
+  </linearGradient>
+ </defs>
+ <path d="M-16 1Q-16 9 -4 16Q3 18 13 10L17 0Z" fill="#092e30" opacity=".56"/>
+ <path stroke="#bdc697" stroke-width="1" stroke-opacity=".6" d="m-12 6 9 10 15-10m-17 2 8 8 12-12M2 9l5 6M-9 12l4-5" fill="none"/>
+ <ellipse rx="15.8" ry="7.7" fill="url(#water)" stroke="#251e17" stroke-width="4"/>
+ <path d="M-14 2l10-9M-10 6L4-7M-4 7L9-5M4 7l10-9 M12 5L-2-7M6 7L-8-6M-2 7L-13-3M15 1L6-7" fill="none" stroke="#a4c7ae" stroke-width="1.2" opacity=".85"/>
+ <ellipse rx="15.8" ry="7.7" fill="none" stroke="url(#cane)" stroke-width="2.3"/>
+ <path d="M-14 3Q-5 10 11 5M-14-3C-10-8 5-9 11-5" fill="none" stroke="#fff3c5" stroke-width=".8"/>
+ <path d="M-9-8l1 3M10-7l-1 3M14.8 2.5l3 .6M-5 8.7l.6-3" fill="none" stroke="#764427" stroke-width="2.2"/>
+ <path d="M-20 0l6-1 .5 3-4 2-3-2z" fill="#a23c25" stroke="#481d14" stroke-width="1.3"/>
+ <path d="M-19 1l5-1" stroke="#ffc886" stroke-width="1.4"/>
+ <path d="M-19 10Q-13 12-10 11 M8 13Q15 12 18 8" fill="none" stroke="#d0eacd" stroke-width=".9"/>
+</svg>

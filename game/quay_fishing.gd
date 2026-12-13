@@ -5,7 +5,7 @@ static var PLATE: Texture2D:
 const CARP:=preload("res://assets/quay_carp.webp")
 const SPLASH:=preload("res://assets/water_dip.wav")
 const FOOT:=Vector2(508,761)
-const PROP:=Rect2(499,735,60,40)
+const PROP:=Rect2(499,735,42,40)
 const POOLS:=[Vector2(388,295),Vector2(235,323),Vector2(520,261)]
 const WATER:=Rect2(87,202,570,195)
 const EXIT:=Rect2(819,17,113,36)
@@ -147,12 +147,16 @@ func rest()->void:
 
 static func prop(v)->void:
 	var grip:=FOOT+Vector2(1,5)
-	v.draw_line(grip,grip+Vector2(46,-26),Color("#50452c"),3.4,true)
-	v.draw_line(grip,grip+Vector2(46,-26),Color("#d3b475"),1.6,true)
+	var tip:=grip+Vector2(22,-30)
+	v.draw_line(grip,tip,Color("#50452c"),3.4,true)
+	v.draw_line(grip,tip,Color("#d3b475"),1.6,true)
 	for i in 4:
-		var joint:=grip+Vector2(10,-5.65)*(i+.7)
-		v.draw_line(joint,joint+Vector2(2.2,-1.3),Color("#62472c"),2.3,true)
-	v.draw_line(grip+Vector2(46,-26),grip+Vector2(39,3),Color("#ddcaa387"),.8,true)
+		var joint:=grip.lerp(tip,.14+i*.22)
+		v.draw_line(joint,joint+Vector2(1.2,-1.7),Color("#62472c"),2.3,true)
+	var bob:=grip+Vector2(28,-3)
+	v.draw_line(tip,bob,Color("#eee4c4bb"),1.2,true)
+	v.draw_circle(bob,2.5,Color("#a9371c"),true,-1.,true)
+	v.draw_circle(bob-Vector2(.5,1.4),1.6,Color("#ffdd91"),true,-1.,true)
 
 func rod_tip()->Vector2:
 	var bend:=0.0

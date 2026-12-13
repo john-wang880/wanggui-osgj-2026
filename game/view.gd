@@ -241,6 +241,7 @@ func focus_point(spot:Dictionary)->Vector2:
 		if spot.id==g.kite.ID:return g.kite.PROP.get_center()
 		if spot.id==g.fish_pen.ID:return g.fish_pen.PROP.get_center()
 		match spot.id:
+			"scoop_post":return g.landing.HOOP
 			"pear_jar":return g.wayslip.prints.pear.LIP
 			"eaves_flower":return g.garden.PROP.get_center()
 			"fishing_rod":return g.fishing.PROP.get_center()

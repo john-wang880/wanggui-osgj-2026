@@ -1,11 +1,41 @@
 extends RefCounted
 
 const POST=Vector2(496,764)
-const HOOP:=Vector2(537,755)
+const HOOP:=Vector2(562,737)
+const NET_INK:=preload("res://assets/scoop_bamboo.svg")
 
 static func float_box(g)->Rect2:
-	var center:=HOOP+Vector2.DOWN if g.world.get("landing_in_net",false) else Vector2(565,709)+Vector2(2*sin(g.age),2*cos(g.age*1.2))
+	var net:bool=g.world.get("landing_in_net",false)
+	var center:=HOOP+Vector2.DOWN if net else Vector2(565,709)+Vector2(2*sin(g.age),2*cos(g.age*1.2))
+	# In the close-up the lever, ring, and pole share physical coordinates.
+	# On the street the painting and the clickable silhouette share a box.
+	if not net and g.screen!="bank_hook":
+		if g.world.get("tofu_ferry_docked",false):return Rect2(center-Vector2(30,21),Vector2(51,24))
+		return Rect2(center-Vector2(27,28),Vector2(68,32.5))
 	return Rect2(center-Vector2(23,19),Vector2(46,22))
+
+static func street_tray(v,g,box:Rect2)->void:
+	if g.world.get("landing_in_net",false) or g.screen=="bank_hook":
+		v.draw_texture_rect(FLOAT,box,false)
+		return
+	var foot:=box.position+box.size*Vector2(.46,.90)
+	var age:float=g.age
+	var wash:=preload("res://room_light.gd").wash_texture()
+	v.draw_texture_rect(wash,Rect2(foot-Vector2(42,10),Vector2(84,20)),false,Color("#04272bea"))
+	# Broken stripes follow the water. Keep the lamp itself unlit.
+	var size_:=FLOAT.get_size()
+	for i in 5:
+		var p:=foot+Vector2(-box.size.x*.46+sin(age*2.+i*3.)*2.,1.+i*3.1)
+		var sample:=Rect2(Vector2(0,.78-i*.164)*size_,size_*Vector2(1,.15))
+		v.draw_texture_rect_region(FLOAT,Rect2(p,Vector2(box.size.x*.97,2.6)),sample,Color(.81,.97,1.,.49-i*.074))
+	v.draw_texture_rect(FLOAT,box,false,Color(1.25,1.2,1.1))
+	var glint:=smoothstep(.45,1.,cos(age*1.74))
+	if glint<=0.:return
+	var ring_:=box.position+box.size*Vector2(.92,.674)
+	var ray:=Vector2(12.,1.85)*glint
+	for span in [ray,Vector2(ray.y,ray.x*.69)]:
+		v.draw_texture_rect(wash,Rect2(ring_-span,span*2.),false,Color(1.,.93,.77,glint))
+	v.draw_texture_rect(wash,Rect2(ring_-Vector2(3,3),Vector2(6,6)),false,Color(1.,1.,.98,glint))
 
 static var WATER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/lamp_eddy.png")

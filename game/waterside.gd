@@ -154,16 +154,13 @@ func landing_motion()->void:
 	var w:Dictionary=g.world
 	if not w.lamp:
 		var hoop:Vector2=g.landing.HOOP
-		draw_set_transform(hoop,0,Vector2(1,.48))
-		draw_arc(Vector2.ZERO,18,0,TAU,24,Color("#c5a270"),2.3,true)
-		for i in range(-12,13,6):draw_line(Vector2(i,-10),Vector2(i+5,14),Color("#9a9d7d"),1,true)
-		draw_set_transform(Vector2.ZERO)
 		draw_line(hoop-Vector2(17,0),Vector2(504,760),Color("#9a8661"),2,true)
+		draw_texture_rect(g.landing.NET_INK,Rect2(hoop-Vector2(22.5,12),Vector2(45,31)),false)
 		if w.get("landing_partner",false):
 			draw_polyline(PackedVector2Array([Vector2(462,574),Vector2(478,615),Vector2(487,684),Vector2(504,760)]),Color("#cfb27a"),1.6,true)
 		var box:Rect2=g.landing.float_box(g)
 		if g.screen=="bank_hook":box.position+=g.bank_hook.tray_shift(g)
-		draw_texture_rect(g.landing.FLOAT,box,false)
+		g.landing.street_tray(self,g,box)
 	if not w.lamp or w.get("landing_branch_free",false):
 		var twig:Vector2=g.bank_hook.twig(g)
 		timber(twig-Vector2(9,0),twig+Vector2(15,-3),3)
