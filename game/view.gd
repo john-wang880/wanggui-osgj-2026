@@ -635,6 +635,7 @@ func overlay()->void:
 		"overwrite":Dusk.overwrite(self,g)
 func _draw()->void:
 	if g==null:return
+	if g.screen!="home_window" and g.home_window.river!=null:g.home_window.release_river()
 	if g.skiff.deck.detail and g.screen not in ["river_skiff","skiff_pause"]:g.skiff.deck.detail=null
 	# Small moving props need stable downsampling as the camera pulls away.
 	var sampling:=TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if g.screen in ["home_window","sill_frame","sill_net","net_haul","shed_bench","river_skiff","skiff_pause"] else TEXTURE_FILTER_PARENT_NODE

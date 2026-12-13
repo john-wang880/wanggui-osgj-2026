@@ -21,6 +21,7 @@ const RIGHT:=Rect2(150,479,109,39)
 const LOOK:=Rect2(788,479,149,39)
 enum Site { WOMAN, FLOAT, GLINT }
 
+var river:Node2D
 var hover:=Vector2(-1,-1)
 var lean:=0.0
 var age:=0.0
@@ -39,6 +40,29 @@ func open(g)->void:
 	g.kite.memory.active=false
 	hover=Vector2(-1,-1)
 	lean=0;grip=false;sliding=false;pointing=false;age=0;words="";signalling=false;cast_time=-10
+
+# Keep the carved bars and the text in the foreground. Only the water,
+# passing light and ferrier behind the bars need to move every frame.
+func tick(g,dt:float)->void:
+	age+=dt
+	if river==null:
+		river=preload("res://art_base.gd").new()
+		river.show_behind_parent=true
+		river.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		river.draw.connect(paint_river.bind(g))
+		g.renderer.add_child(river)
+		g.renderer.queue_redraw()
+	river.queue_redraw()
+	if signalling or g.kite.memory.active:g.renderer.queue_redraw()
+
+func paint_river(g)->void:
+	if river!=null and g.screen=="home_window":
+		scenery(river,g,"water",g.kite.memory.active)
+
+func release_river()->void:
+	river.hide()
+	river.queue_free()
+	river=null
 
 func near_shift()->float:return -lean*143
 func far_shift()->float:return -lean*21
@@ -121,6 +145,7 @@ func aimed_site()->int:
 	return Site.WOMAN if lean<0 else Site.FLOAT
 
 func key(g,k:Key)->void:
+	if river!=null:river.queue_redraw()
 	if guiding():
 		if k==KEY_ESCAPE:grip=false
 		return
@@ -141,6 +166,7 @@ func key(g,k:Key)->void:
 	elif k in [KEY_E,KEY_SPACE,KEY_ENTER]:look(g,aimed_site())
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	if river!=null and (grip or e is InputEventMouseButton):river.queue_redraw()
 	if e is InputEventMouseMotion:hover=p
 	if e is InputEventMouseMotion and grip:
 		if guiding():return
@@ -238,11 +264,16 @@ func scenery(v,g,layer:="all",flight:=false)->void:
 			ripple.append(at+Vector2(cos(angle)*25,9+sin(angle)*3))
 		v.draw_polyline(ripple,Color("#d2e3c79e"),1,true)
 	if flight:g.kite.memory.draw(v,g,self)
+	if layer=="water":return
 	Casement.frame(v,self)
 	if signalling:Casement.scarf(v,g,self)
 
 func draw(v,g)->void:
-	scenery(v,g,"all",g.kite.memory.active)
+	if river==null:
+		scenery(v,g,"all",g.kite.memory.active)
+	else:
+		Casement.frame(v,self)
+		if signalling:Casement.scarf(v,g,self)
 	if g.kite.memory.active:
 		Casement.draw(v,g,self,g.kite.memory.line(self))
 		return
