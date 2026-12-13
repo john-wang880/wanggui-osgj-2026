@@ -679,7 +679,7 @@ func _draw()->void:
 		passing_words()
 		return
 	elif g.screen=="walk":
-		if g.scene_walk.lamp_trip.lifted:
+		if g.scene_walk.lamp_trip.lifted or g.scene_walk.plank.held!="":
 			g.scene_walk.draw(self,g)
 			return
 		if g.bowl_setting.dragging_bowl():

@@ -1,0 +1,60 @@
+extends "res://tests/mill_planks_route.gd"
+
+func socket(id:String,other:=false)->Vector2:
+	var board:Array=g.Mill.Planks.rest(g.world,id,other)
+	return (g.Mill.Planks.centre(board)-g.cam)*g.zoom_factor
+
+func lift_board(id:String)->void:
+	var from:=socket(id)
+	var to:=socket(id,true)
+	mouse(from,true)
+	steer(to)
+	check(g.scene_walk.plank.held==id and g.scene_walk.plank.fits(g),"a matching mortise for "+id)
+	mouse(to,false)
+	arrive()
+	glide(.6)
+	check(g.screen=="walk" and g.scene_walk.plank.pending=="" and socket(id).distance_to(socket(id,true))>50,"finish the walk before moving "+id)
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("carry-%d.cfg"%Time.get_ticks_usec())
+	at_mill()
+	var plank=g.scene_walk.plank
+	var from:=socket("longboard")
+	var to:=socket("longboard",true)
+	var origin:Vector2=g.hero
+	mouse(from,true);steer(Vector2(356,253));mouse(Vector2(356,253),false)
+	check(plank.held=="" and not g.scene_walk.destination.is_finite() and g.world.get("span",true),"a stray drop never touches the board")
+	mouse(from,true);steer(from.lerp(to,.38))
+	await capture("lifting")
+	steer(to)
+	check(plank.fits(g) and g.world.get("span",true),"the fit is just a preview")
+	await capture("preview")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	mouse(to,false)
+	check(plank.held=="" and g.world.get("span",true) and not g.scene_walk.destination.is_finite(),"focus loss releases the board")
+	mouse(from,true);mouse(to,false)
+	check(g.hero==origin and plank.pending=="support" and g.world.get("span",true),"a sparse drag sets up a real walk")
+	key(KEY_A,true);g._physics_process(.03);key(KEY_A,false)
+	check(plank.pending=="" and g.world.get("span",true),"walking away cancels the job")
+	lift_board("longboard")
+	check(not g.world.get("span",true),"the long board props the hatch")
+	mouse(socket("shortboard"),true);steer(socket("shortboard",true))
+	await capture("side")
+	tap(KEY_ESCAPE)
+	mouse(socket("shortboard",true),false)
+	check(g.screen=="walk" and g.world.get("slope",true),"Escape cancels without pausing")
+	lift_board("shortboard")
+	check(g.can_stand(Vector2(968,676)),"the work platform opens")
+	equip("长钩");walk(Vector2(971,717));tap(KEY_E);pick("用长钩够铁环")
+	finish_talk();walk(Vector2(967,625));glide(.6)
+	lift_board("longboard");lift_board("shortboard")
+	check(g.Mill.ready(g.world) and not g.can_stand(Vector2(968,676)),"restore passage by dragging the boards back")
+	await capture("across")
+	g.hush();g.writer.poll(true);cleanup()
+	await create_timer(.4).timeout
+	print("PLANK_LIFT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

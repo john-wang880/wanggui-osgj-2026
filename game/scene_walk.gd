@@ -3,6 +3,7 @@ extends RefCounted
 const Front := preload("res://tea_front.gd")
 const Waypost := preload("res://waypost.gd")
 const FOLLOW := Rect2(115, 14, 102, 32)
+var plank := preload("res://plank_lift.gd").new()
 var lamp_trip := preload("res://lamp_journey.gd").new()
 var pin_id := ""
 var folded_visit := ""
@@ -33,6 +34,7 @@ var next:=0
 
 func stop()->void:
 	folded_visit = ""
+	plank.cancel()
 	lamp_trip.reset()
 	to_secret = false
 	fetching_shen=false
@@ -232,6 +234,9 @@ func click(g,at:Vector2)->void:
 	if g.bell_cat.click(g,place) or g.mother_walk.click_boat(g,place):return
 	if g.heel_walk.walk_click(g,at):return
 	spot_id=target_at(g,place)
+	if g.room=="mill" and spot_id in plank.Boards.BOARDS:
+		plank.take(g,spot_id,place)
+		return
 	through_gate=spot_id=="gate" and g.world.gate_open
 	by_wedge=spot_id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(place)
 	by_sieve=spot_id=="bridge" and g.world.has("rail_sieve_at") and g.rail_sieve.PROP.has_point(place)
@@ -303,6 +308,9 @@ func act_if_close(g)->bool:
 	if g.local_spots[spot_id].person and not nav.clear_line(g,g.hero,approach):return false
 	turn_towards(g, gap)
 	g.chosen_spot=spot_id
+	if plank.pending!="":
+		plank.place_at_shore(g,self)
+		return true
 	if not folded_visit.is_empty():
 		g.journal_leaf.Fold.reach(g,self)
 		return true
@@ -409,6 +417,9 @@ func step(g,travel:float)->Vector2:
 	return (points[next]-g.hero).limit_length(travel)
 
 func draw(view,g)->void:
+	if plank.held!="":
+		plank.draw(view,g)
+		return
 	if lamp_trip.draw(view,g,self): return
 	if hover_id=="rice_bench" and g.bowl_setting.First.offered(g):return
 	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
@@ -420,6 +431,7 @@ func draw(view,g)->void:
 		if b.person:anchor.y-=88
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		var words:String=view.nearby_caption(b).get_slice("　",1)
+		if hover_id in plank.Boards.BOARDS:words+=" · 可拖动"
 		if hover_id == "rice_bench" and g.Map.Supper.where(g.world) == "bench":
 			words = "端碗　·　可拖到筷子旁"
 		if hover_id=="exit" and over_wedge:

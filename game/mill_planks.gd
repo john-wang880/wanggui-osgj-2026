@@ -29,7 +29,7 @@ static func hit(w:Dictionary,p:Vector2)->String:
 		if contains(rest(w,id),p):return id
 	return ""
 
-static func draw(v,board:Array)->void:
+static func draw(v,board:Array,preview:=false)->void:
 	var a:Vector2=board[0]
 	var b:Vector2=board[1]
 	var width:float=board[2]
@@ -40,9 +40,10 @@ static func draw(v,board:Array)->void:
 	var run:=354. if board==SPAN or board==RAMP else 236.
 	var grain:=Rect2(4,2,run,84)
 	v.draw_set_transform(a+Vector2(2,5),theta)
-	v.draw_rect(frame.grow(.7),Color("#10232c93"))
+	v.draw_rect(frame.grow(.7),Color("#10232c45") if preview else Color("#10232c93"))
 	v.draw_set_transform(a,theta)
-	v.draw_rect(frame.grow(1.1),Color("#33241a"))
-	v.draw_texture_rect_region(WOOD,frame,grain,Color("#ffeed4") if board==SPAN or board==BRACE else Color.WHITE)
+	v.draw_rect(frame.grow(1.1),Color("#33241a") if not preview else Color("#ffdd91"),not preview,1.4 if preview else -1.,preview)
+	var tint:=Color("#ffeed4") if board==SPAN or board==BRACE else Color.WHITE
+	v.draw_texture_rect_region(WOOD,frame,grain,Color("#fff4c0bb") if preview else tint)
 	v.draw_line(frame.position,Vector2(size.x,-width*.5),Color("#ffdc94c9"),1.3,true)
 	v.draw_set_transform(Vector2.ZERO)
