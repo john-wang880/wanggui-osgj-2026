@@ -9,7 +9,9 @@ static var CANAL:Texture2D:
 static var SHEET:Texture2D:
 	get:return Paint.props.fetch("res://assets/pear_dipper.png")
 const BACK:=Rect2(10,9,144,47)
-const AGAIN:=Rect2(374,471,212,59)
+const Current:=preload("res://pear_current.gd")
+const AGAIN:=Current.REFILL
+var current:=Current.new()
 const BLOOMS:=[Vector2(196,39),Vector2(852,103),Vector2(618,52)]
 const WIND:=[117.,-144.,-132.]
 const NEST:=[Vector2(-31,-3),Vector2(26,4),Vector2(-2,-9)]
@@ -35,6 +37,7 @@ var tilt:=0.
 var offset:=0.
 
 func open(g)->void:
+	current.reset()
 	active=true;paused=false
 	age=0.;beat=0.;round_=0;caught=0;wave=-1.;wet=false
 	x=480.;target=x;tilt=0.
@@ -62,6 +65,9 @@ func tick(g,dt:float)->void:
 	if g.screen!="wayside_look" or g.wayslip.prints.leaf!=1:
 		active=false;release();return
 	if paused:return
+	if current.active:
+		current.tick(g,dt)
+		return
 	# Split low-refresh frames so a catch is judged when the bloom
 	# actually passes the rim, even if the scoop has moved past it.
 	var remaining:=minf(dt,.16)
@@ -92,6 +98,12 @@ func input(g,e:InputEvent)->void:
 	if e is InputEventKey and not e.echo:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if e.pressed:
+			if finished() and k==KEY_F and not current.active:
+				current.start(g)
+				return
+			if current.active and k==KEY_SPACE:
+				if current.home<3:current.stroke(g)
+				return
 			if k==KEY_ESCAPE or (finished() and k in [KEY_E,KEY_ENTER,KEY_SPACE]):
 				active=false;release();return
 			if k==KEY_R:open(g);return
@@ -114,7 +126,11 @@ func input(g,e:InputEvent)->void:
 			drag=false;return
 		if BACK.has_point(p):active=false;release();return
 		if finished():
-			if AGAIN.has_point(p):open(g)
+			if current.active:
+				if current.home<3:current.push(g,p)
+				elif Rect2(374,471,212,59).has_point(p):open(g)
+			elif AGAIN.has_point(p):open(g)
+			elif Current.LAUNCH.has_point(p) or Rect2(x-80,WATER-33,160,70).has_point(p):current.start(g)
 			return
 		left=false;right=false;drag=true
 		offset=x-p.x if Rect2(x-163,WATER-27,237,96).has_point(p) else 0.
@@ -167,6 +183,10 @@ func floating(mid:Vector2,i:int)->Vector2:
 	return at
 
 func draw(v,g)->void:
+	if current.active:
+		current.draw(v,g,self)
+		back_label(v)
+		return
 	v.draw_texture_rect(CANAL,Rect2(0,0,960,540),false)
 	var art:=SHEET
 	var mid:=Vector2(x,WATER+2.*sin(age*2.))
@@ -198,9 +218,15 @@ func draw(v,g)->void:
 		for d in [-1.,1.]:
 			var q:=spot+Vector2(d*wave*35.,-sin(wave*PI/.55)*25.)
 			v.draw_circle(q,2.2,Color("#fffbdc",1.-wave/.55),true,-1,true)
-	Ink.wash(v,BACK.get_center(),Vector2(140,62),.9)
-	v.center(BACK.get_center()+Vector2(0,6),"Esc  回到纸上",17,Color("#fff7de"),true)
+	back_label(v)
 	Ink.wash(v,Vector2(480,531),Vector2(450,117),.87)
 	var text:="爹乐了，说我舀了一瓢春天。" if finished() else "爹在上头浇花。我在底下接。"
 	v.center(Vector2(480,472),text,20,Color("#fff1ce"),true)
-	v.center(Vector2(480,508),"R   再接一瓢" if finished() else "拖动水瓢   ·   ←  →   接三朵白花",16,Color("#ffda8b"),true)
+	if finished():
+		v.center(Current.LAUNCH.get_center()+Vector2(0,5),"F   送花过桥",17,Current.GOLD,true)
+		v.center(AGAIN.get_center()+Vector2(0,5),"R   再接一瓢",16,Current.CREAM,true)
+	else:v.center(Vector2(480,508),"拖动水瓢   ·   ←  →   接三朵白花",16,Current.GOLD,true)
+
+func back_label(v)->void:
+	Ink.wash(v,BACK.get_center(),Vector2(140,62),.9)
+	v.center(BACK.get_center()+Vector2(0,6),"Esc  回到纸上",17,Color("#fff7de"),true)
