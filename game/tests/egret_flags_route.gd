@@ -57,6 +57,7 @@ func run() -> void:
 	check(not sheet.page,"release just once after leaving")
 	g.hush()
 	g.writer.poll(true)
+	await process_frame
 	cleanup()
 	await create_timer(.3).timeout
 	print("EGRET_FLAGS ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))

@@ -71,6 +71,7 @@ func run() -> void:
 	check(g.notes.count("ran_with_egret")==1,"a single race memory")
 	g.hush()
 	g.writer.poll(true)
+	await process_frame
 	cleanup()
 	await create_timer(.3).timeout
 	print("EGRET_STRIDE ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))

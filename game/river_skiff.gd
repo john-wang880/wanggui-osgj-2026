@@ -31,6 +31,7 @@ static var channel:=PackedVector2Array([
 ])
 
 var sight:=preload("res://skiff_sight.gd").new()
+var luff:=preload("res://skiff_luff.gd").new()
 var tack:=preload("res://skiff_tack.gd").new()
 var wake:=preload("res://skiff_wake.gd").new()
 var reeds:=preload("res://sail_reeds.gd").new()
@@ -79,6 +80,7 @@ func from_bank(g)->void:
 	else:open(g)
 
 func open(g,for_shen:=false)->void:
+	luff.clear()
 	sight.reset()
 	wake.clear()
 	reeds.rest()
@@ -133,6 +135,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
+	luff.clear()
 	sight.reset()
 	wake.clear()
 	reeds.rest()
@@ -155,6 +158,7 @@ func nearby()->int:
 	return -1
 
 func brake(g)->void:
+	luff.clear()
 	sight.grip=-1
 	atlas.clear()
 	post.reset_grip();course.clear();deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
@@ -210,6 +214,7 @@ func press(g,k:Key,down:bool)->void:
 	if down and atlas.showing and k==KEY_ESCAPE:atlas.clear();return
 	if down and atlas.navigate(g,self,k):return
 	if down:atlas.clear()
+	if k==KEY_Z and down and luff.take(g,self):return
 	if k==KEY_G and down and tack.follow(g,self):return
 	if k==KEY_H and post.on_water(g,self):post.key(g,self,down);return
 	if k==KEY_V and down and not inside_reach:g.fieldbook.open(g);return
@@ -266,11 +271,13 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		return
 	if not deck.close and tack.hit(g,self,wet_point):return
 	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
+	if luff.take(g,self,wet_point):return
 	var site:=atlas.site_at(self,p)
 	if site==atlas.PASS and at_gate():enter_channel(g);return
 	head_for(atlas.target(self,site) if site>=0 else wet_point)
 
 func head_for(target:Vector2)->void:
+	luff.clear()
 	if not valid_water(target,inside_reach):
 		words="桨尖碰不到那块地。沿岸边的绿水划，可以靠近栈桥。";return
 	course.clear();aim=target;held.clear();anchored=false;words=""
@@ -325,6 +332,7 @@ func update(g,dt:float)->void:
 				course.clear();velocity=Vector2.ZERO;aim=Vector2.INF;anchored=true
 				words="船底轻轻擦了浅滩。朝开阔的水面换个方向，再送一桨。"
 			if not sail.raised:velocity*=exp(-1.32*step)
+	luff.update(g,self,minf(dt,.5))
 	post.tick(g,self,minf(dt,.5))
 	if not inside_reach:bird.tick(g,self,minf(dt,.5))
 	if (post.on_water(g,self) or not held.is_empty() or not anchored or g.world.get("skiff_afloat",{}).get("foot",pos)!=pos):
@@ -359,6 +367,7 @@ func draw(v,g)->void:
 	tack.draw(v,g,self,frame)
 	post.paint(v,g,self,frame);v.draw_set_transform_matrix(frame)
 	course.draw(v,pos)
+	luff.draw(v,g,self)
 	if aim.is_finite():
 		v.draw_set_transform_matrix(frame*Transform2D(0,Vector2(1,.5),0,aim))
 		v.draw_arc(Vector2.ZERO,8,0,TAU,25,Color("#c3dfc4a0"),1.6,true);v.draw_set_transform_matrix(frame)
@@ -393,6 +402,7 @@ func draw(v,g)->void:
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
 	if sight.solved(g) and sight.can_read(g,self) and sight.close_by(self) and anchored:
 		line="船底下有半轮月亮。点罗盘或按 X，探手捞起来。"
+	if line=="" and luff.visible(g,self):line="帆瘪了。点金色水纹或按 Z，斜着借风。"
 	if line=="":line=tack.hint(g,self)
 	if line=="":line=reeds.caption(g,self)
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
