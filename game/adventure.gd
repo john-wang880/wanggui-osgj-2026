@@ -1870,6 +1870,9 @@ func _input(e:InputEvent)->void:
 		if not e is InputEventMouseMotion:renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
+	if screen=="walk" and greeting.door_input(self,e):
+		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled();return
 	if screen=="walk" and greeting.reply.input(self,e):renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="walk" and e is InputEventMouse and handoff.pointer(self,e,renderer.make_input_local(e).position):
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return

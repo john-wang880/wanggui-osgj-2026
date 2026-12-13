@@ -305,8 +305,6 @@ func hud()->void:
 	var stepping:bool=g.StoneSong.cue(g)!=g.StoneSong.OFF
 	if stepping and g.notice_time>0:direction=g.notice
 	if (g.show_first_steps or g.greeting.by_hand) and g.greeting.speaker=="mother" and g.guide_target.is_empty():direction=""
-	if direction.is_empty() and g.greeting.doorstep_time > 0 and not tracking and stop.is_empty() and g.guide_target.is_empty():
-		direction = g.greeting.DOORSTEP_WORDS
 	if g.greeting.words in [g.greeting.reply.FATHER_LINE,g.greeting.reply.SHEN_LINE,g.greeting.reply.QUAY_LINE,g.greeting.reply.LEAF_LINE,g.greeting.reply.BANK_LINE] and g.guide_target.is_empty():
 		direction = ""
 	var show_steps: bool = can_glance and g.scene_walk.can_follow(g)
@@ -364,6 +362,7 @@ func hud()->void:
 		label_text(Vector2(36,y+23),sound_words,15,CREAM)
 	if g.willow_title.showing():g.willow_title.draw(self)
 	g.prompts.paint(self,g)
+	g.greeting.point_out(self,g)
 	passing_words()
 	g.mother_walk.prompt(self,g)
 	g.heel_walk.hud(self,g)

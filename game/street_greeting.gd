@@ -55,14 +55,62 @@ func recall(g)->void:
 
 var fresh_doorstep := false
 var doorstep_time := 0.0
-const DOORSTEP_WORDS := "下边那条小划子系在红桩上。沈娘就在旁边。"
+const Ink:=preload("res://glance_ink.gd")
+var doorstep_hover:=false
+
+# Show the invitation beside Shen, not over the child's path. It only
+# replaces the one-time hint from the first walk out of the house.
+func door_box(g)->Rect2:
+	if doorstep_time<=0 or not g.glance.available(g) or g.room!="street":return Rect2()
+	if not g.local_spots.has("boatwoman") or g.mother_walk.location==g.room:return Rect2()
+	if g.guide_target!="" or g.scene_walk.destination.is_finite() or speaker!="" or g.testimony.pending>=0:return Rect2()
+	var foot:Vector2=(g.local_spots.boatwoman.p-g.cam)*g.zoom_factor
+	var box:=Rect2(foot+Vector2(131,-130),Vector2(139,44))
+	return box if Rect2(24,125,888,275).encloses(box) else Rect2()
+
+func point_out(v,g)->void:
+	var box:=door_box(g)
+	if not box.has_area():return
+	var at:=box.get_center()
+	var tone:=Ink.GREEN if doorstep_hover else Ink.HONEY
+	Ink.wash(v,at,Vector2(103,35),.98)
+	Ink.action(v,box.grow_individual(-7,-5,0,0),"Y","问沈娘",doorstep_hover,tone)
+	var start:=box.position+Vector2(-111,53)
+	var stem:=PackedVector2Array([start,start+Vector2(78,0),start+Vector2(103,-26),start+Vector2(114,-26)])
+	v.draw_polyline(stem,Ink.SHADOW,3.5,true)
+	v.draw_polyline(stem,tone,1.5,true)
+	Ink.drop(v,start,Ink.SHADOW,7.)
+	Ink.drop(v,start,tone,5.)
+	var boat:=box.end-Vector2(25,23)
+	v.draw_colored_polygon(PackedVector2Array([boat+Vector2(-13,0),boat+Vector2(12,0),boat+Vector2(6,4),boat+Vector2(-8,4)]),tone)
+	v.draw_arc(boat,7.,PI,TAU,16,tone,1.4,true)
+	v.draw_line(boat+Vector2(-8,8),boat+Vector2(9,8),Color(tone,.65),1.4,true)
+	v.draw_line(boat+Vector2(-16,4),boat+Vector2(-5,-7),tone,1.4,true)
+
+func door_input(g,e:InputEvent)->bool:
+	if doorstep_time<=0:return false
+	var box:=door_box(g)
+	if e is InputEventMouse:
+		var over:bool=box.has_point(g.renderer.make_input_local(e).position)
+		if doorstep_hover!=over:
+			doorstep_hover=over;g.renderer.queue_redraw()
+		if not over:return false
+		if e is InputEventMouseMotion:
+			if g.scene_walk.hover_id!="":
+				g.scene_walk.hover_id="";g.renderer.queue_redraw()
+			return true
+		if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return false
+	elif not (e is InputEventKey and e.pressed and not e.echo and KEY_Y in [e.keycode,e.physical_keycode] and box.has_area()):return false
+	g.scene_walk.visit(g,"boatwoman")
+	return true
 
 func home_doorstep(g)->void:
 	if not fresh_doorstep:
 		return
 	fresh_doorstep = false
 	if g.room == "street" and not g.notes.has("mooring") and not g.world.lamp and not g.notes.has("report"):
-		doorstep_time = 5.5
+		doorstep_time = 9.0
+		doorstep_hover=false
 		g.renderer.queue_redraw()
 
 func hand_words(g,line:String)->void:
