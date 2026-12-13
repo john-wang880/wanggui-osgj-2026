@@ -623,8 +623,15 @@ func enter(target:String,p:Vector2,dir:int,companion:Variant={})->void:
 	steps.stream=preload("res://assets/step_stone.wav") if room in Map.OUTDOORS and room!="shed" else preload("res://assets/step_wood.wav")
 	cam=camera_target();persist()
 	if put_bowl_down:alert("临出门，阿澄把饭碗搁回门边的矮凳。")
-	if family_enters and world.get("door_wedge_gap",0.)>0. and notes.has("door_left_ajar"):
+	var gap_waiting:bool=family_enters and world.get("door_wedge_gap",0.)>0. and notes.has("door_left_ajar")
+	if gap_waiting:
 		fact("door_came_home");play_foley(door_wedge.TAP)
+	if family_enters and door_wedge.silk.tied(self):
+		fact("swallow_welcome")
+		var both:=notes.has("paired_thread")
+		alert("爹拨了拨布燕。「你跟娘一边一只，把我盼回来了。」" if both else "爹用指尖托住布燕。「你先到家，替我认了门啊。」",4.5)
+		persist()
+	elif gap_waiting:
 		var welcome:String=door_wedge.breadth(world.door_wedge_gap)
 		alert("爹扶住门框：「这线光一直给我留着呀。」" if welcome=="一线光" else ("爹伸手试了试门缝：「一掌宽，正好握住门边。」" if welcome=="一掌宽" else "爹慢慢跨过门槛：「留得好，脚不用侧着挤了。」"),4.2);persist()
 func refresh_sketch_spots()->void:

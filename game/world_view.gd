@@ -395,6 +395,8 @@ func _draw()->void:
 	if g==null:return
 	g.heel_trail.ground(self,scene_room)
 	match scene_room:
+		"street":
+			if g.door_wedge.silk.tied(g):g.door_wedge.silk.tag(self,g,Vector2(268,276),.45,-.09)
 		"home":
 			g.home_window.cord(self)
 			g.door_wedge.world_prop(self,g)

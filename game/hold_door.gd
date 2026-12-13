@@ -108,7 +108,7 @@ func tick(g,dt:float)->void:
 	release()
 	g.fact("held_door")
 	g.enter("home",Vector2(383,858),3)
-	if not g.notes.has("door_came_home"):
+	if not g.notes.has("door_came_home") and not g.door_wedge.silk.tied(g):
 		g.alert("爹抬了抬左脚：「这回，鞋跟也跟我一块儿进来了。」" if g.notes.has("sandal_father") else "爹在身后敲了两下门框。「好了，松手吧。」",4.)
 
 func words(g)->String:
@@ -119,6 +119,8 @@ func words(g)->String:
 		if rest>0.:return "出门时塞的木楔还在。给爹再多让一步。"
 		return "把铜环往下拉，给爹让出一步。"
 	if not invited:return "木楔留住了整整一步。握一下门环，招呼爹进来。"
+	if walked in [1,2] and g.door_wedge.silk.tied(g):
+		return "爹笑了。「一根金线，一根红线。我认得你娘的针脚。」" if g.notes.has("paired_thread") else "爹放慢了脚步。「哪来的小燕子，跟着门扇飞？」"
 	if walked>0 and g.notes.has("sandal_father"):return "刚补好的左草鞋，踩在木头上没打滑。"
 	return "爹，慢慢来。我扶着呢。"
 
@@ -148,7 +150,9 @@ func draw(v,g)->void:
 	Ink.Light.wash(v,at,Vector2(68,58),0.,Color(tint,.25))
 	v.draw_arc(at,35,0,TAU,48,Color(EDGE,.75),3.,true)
 	v.draw_arc(at,35,0,TAU,48,tint,1.3,true)
-	if not lit:
+	if g.door_wedge.silk.tied(g):
+		g.door_wedge.silk.tag(v,g,at+Vector2(0,19),1.,-angle*.27)
+	elif not lit:
 		for i in 3:
 			Ink.drop(v,at+Vector2(0,49+12*i),Ink.HONEY,3.7-i*.65)
 	Ink.heading(v,"门槛里的脚印",Vector2(127,41),Ink.HONEY)
