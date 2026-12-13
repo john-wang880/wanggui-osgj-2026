@@ -174,6 +174,12 @@ func covered() -> bool:
 			return true
 		"net_mend", "shed_bench", "reed_hide", "paper_boat", "paper_current", "petal_press":
 			return true
+		# At either zoom the boat camera is clamped to the water plate.
+		# The opaque caption below it covers the remainder of the screen.
+		"river_skiff", "skiff_pause", "skiff_fieldbook", "skiff_cast_off":
+			return true
+		"ferry_helm", "ferry_mooring", "ferry_cargo", "ferry_seats", "mill_gangway", "family_letter":
+			return true
 		"journal": return true
 		"interact": return g.renderer.inspecting_hand_lamp()
 	return false
