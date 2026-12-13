@@ -17,6 +17,43 @@ var words := ""
 func _init() -> void:
 	super("west","street",NET,FOOT,NOTE)
 
+# The child's memory and the riddle are independent ways to notice the same
+# wooden fish. Neither path unties it or completes any of the other drawings.
+const STRING:=Vector2(91,357)
+const THREAD_TIP:=Vector2(92,394)
+
+func remembers(g)->bool:return g.wayslip.state(g).get("loose_net",false)
+
+func revealed(g)->bool:
+	var s=g.wayslip
+	return back(g) or (remembers(g) and s.opened(g) and s.route(g)==itinerary and s.stage(g,itinerary)>0)
+
+func thread_visible(g,s)->bool:
+	if g.room!=room or not remembers(g) or not revealed(g) or back(g) or found(g):return false
+	if g.mother_walk.afloat() or g.walking_with_father() or g.mother_walk.hand.joined(g) or s.matching.dragging:return false
+	var at:Vector2=g.bank_hook.canvas(g,THREAD_TIP)
+	return Rect2(35,116,879,302).has_point(at) and not s.CARD.grow(48).has_point(at-s.paper_offset(g))
+
+func thread_input(g,s,e:InputEvent)->bool:
+	var call_fish:bool=e is InputEventKey and e.pressed and not e.echo and KEY_C in [e.keycode,e.physical_keycode]
+	var tap:bool=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+	if not (call_fish or tap) or not thread_visible(g,s):return false
+	if tap:
+		var at:Vector2=g.renderer.make_input_local(e).position
+		if at.distance_to(g.bank_hook.canvas(g,THREAD_TIP))>27.:return false
+	if g.scene_walk.to_secret:g.scene_walk.stop()
+	else:approach(g)
+	return true
+
+func hang(v,g)->void:
+	var p:Vector2=g.bank_hook.canvas(g,THREAD_TIP)
+	var top:Vector2=g.bank_hook.canvas(g,STRING)
+	Paint.cord(v,PackedVector2Array([top,top+Vector2(3,11),p-Vector2(2,11)]),.47)
+	Paint.Ink.Light.wash(v,p,Vector2(42,31),0.,Color("#ffc359b3"))
+	Paint.fish(v,p,34,1.3)
+	Paint.Ink.wash(v,p+Vector2(0,28),Vector2(19,19))
+	v.center(p+Vector2(0,33),"C",14,Paint.GOLD,true)
+
 func begin(g) -> void:
 	dragging=false
 	progress=0.

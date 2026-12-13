@@ -42,8 +42,10 @@ func turn(g) -> void:
 func near(g) -> bool:
 	return g.room==room and g.hero.distance_to(foot)<REACH
 
+func revealed(g)->bool:return back(g)
+
 func reach(g) -> void:
-	if not back(g) or found(g) or not near(g):return
+	if not revealed(g) or found(g) or not near(g):return
 	g.greeting.clear()
 	g.scene_walk.stop()
 	g.chosen_spot=""
@@ -79,6 +81,10 @@ func card_input(g,e: InputEvent) -> bool:
 		return true
 	if g.wayslip.CARD.has_point(paper) or found(g) or g.room!=room:return false
 	if not target.has_point(g.cam+at/g.zoom_factor):return false
+	approach(g)
+	return true
+
+func approach(g)->void:
 	if near(g):
 		reach(g)
 	else:
@@ -86,7 +92,6 @@ func card_input(g,e: InputEvent) -> bool:
 		g.scene_walk.stop()
 		g.scene_walk.to_secret=true
 		g.scene_walk.route_to(g,foot)
-	return true
 
 func study(g) -> void:
 	if found(g):open_note(g)

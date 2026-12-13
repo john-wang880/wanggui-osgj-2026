@@ -125,8 +125,10 @@ func draw(v,g)->void:
 		var mid:=Vector2(480+side*110,91)
 		Ink.drop(v,mid,INK,5.)
 		v.draw_line(mid+Vector2(side*10,0),mid+Vector2(side*82,0),Color("#ab6c4990"),1.)
-	s.vignette(v,id,Rect2(299,112,362,215))
-	seal(v,Vector2(629,296),id,1.86)
+	var thread:bool=id==0 and s.carp.remembers(g) and not s.carp.found(g)
+	s.vignette(v,id,Rect2(325,112,310,184) if thread else Rect2(299,112,362,215))
+	seal(v,Vector2(606,269) if thread else Vector2(629,296),id,1.86)
+	if thread:v.center(Vector2(480,317),"去门外的晾网架，找那根红绳。",17,INK,true)
 	if count>1:
 		for i in 2:
 			var tip:Vector2=TURN[i].get_center()

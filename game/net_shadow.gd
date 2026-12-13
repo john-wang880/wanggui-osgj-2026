@@ -112,6 +112,11 @@ func advance(g,dt:float)->void:
 		g.play_foley(g.fish_pen.SPLASH)
 		return
 	net+=1;misses=0;glide=.34
+	if done() and not g.wayslip.carp.remembers(g):
+		var state:Dictionary=g.wayslip.state(g).duplicate()
+		state["loose_net"]=true
+		g.world["wayside_slips"]=state
+		g.persist()
 	g.play_foley(g.landing.GLASS if done() else g.landing.SPLASH)
 
 func tick(g,dt:float)->void:

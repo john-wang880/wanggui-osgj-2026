@@ -198,6 +198,7 @@ func input(g,e:InputEvent)->bool:
 	if prints.input(g,e):return true
 	if not comparing and secret(g).card_input(g,e):return true
 	if not comparing and canopy.input(g,self,e):return true
+	if not comparing and carp.thread_input(g,self,e):return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var at:Vector2=g.renderer.make_input_local(e).position
 		var paper_at:=at-paper_offset(g)
@@ -257,6 +258,7 @@ func draw(v,g)->void:
 		return
 	if comparing:Ink.frame(v,g,self)
 	elif canopy.available(g,self):canopy.draw(v,g)
+	elif carp.thread_visible(g,self):carp.hang(v,g)
 	if not matching.dragging:
 		drawn_offset=paper_offset(g)
 		Ink.card(v,g,self,comparing)

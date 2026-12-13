@@ -413,7 +413,7 @@ func step(g,travel:float)->Vector2:
 	if not destination.is_finite():return Vector2.ZERO
 	if to_secret:
 		var clue=g.wayslip.secret(g)
-		if not clue.back(g) or clue.found(g) or g.room!=clue.room:
+		if not clue.revealed(g) or clue.found(g) or g.room!=clue.room:
 			stop()
 			return Vector2.ZERO
 		if clue.near(g):
