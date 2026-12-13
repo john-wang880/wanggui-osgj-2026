@@ -7,9 +7,9 @@ const IDS:=["ford_west","ford_east"]
 const WEST:=0
 const RAFT_ID:=4
 const EAST:=8
-const POINTS:=[Vector2(526,643),Vector2(584,653),Vector2(628,621),Vector2(682,640),Vector2(756,649),Vector2(830,645),Vector2(879,620),Vector2(927,644),Vector2(977,647),Vector2(629,677),Vector2(876,677)]
+const POINTS:=[Vector2(526,643),Vector2(584,653),Vector2(628,621),Vector2(682,640),Vector2(756,679),Vector2(830,645),Vector2(879,620),Vector2(927,644),Vector2(977,647),Vector2(629,677),Vector2(876,677)]
 const NAMES:=["西岸","岸脚石","低石","旧桥墩","竹排","旧桥墩","低石","岸脚石","东岸","青苔石","青苔石"]
-const WIDTH:=[42,46,40,51,66,50,41,42,43,43,44]
+const WIDTH:=[34,46,40,51,66,50,41,42,43,43,44]
 const PAUSE:=Rect2(821,18,111,34)
 const FLIGHT:=.48
 
@@ -30,7 +30,7 @@ var ripple:=1.0
 
 func stone(i:int,t:float)->Vector2:
 	var base:Vector2=POINTS[i]
-	if i==RAFT_ID:return base+Vector2(sin(t*.72)*48,cos(t*.72)*7)
+	if i==RAFT_ID:return base+Vector2(sin(t*.72)*48,cos(t*.72)*4)
 	return base
 
 func swamped(i:int,t:float)->bool:
@@ -173,6 +173,21 @@ func ring(v,p:Vector2,r:float,color:Color)->void:
 	v.draw_set_transform(p,0,Vector2(1,.49))
 	v.draw_arc(Vector2.ZERO,r,0,TAU,32,color,1.5,true);v.draw_set_transform(Vector2.ZERO)
 
+# The deck runs downstream of both piers. Physics, pointer picking,
+# restored riders and the two short wakes all follow the same ellipse.
+func wakes(v,foot:Vector2,t:float)->void:
+	var drift:=cos(t*.72)
+	var direction_:=signf(drift)
+	var strength:=absf(drift)
+	if strength<.09:return
+	for bank in [-1.,1.]:
+		var end:=foot+Vector2(-direction_*26.,bank*11.+3.)
+		var wake:=PackedVector2Array()
+		for i in 9:
+			var u:=i/8.
+			wake.append(end+Vector2(-direction_*strength*27.*u,bank*6.*sin(u*1.84)))
+		v.draw_polyline(wake,Color("#faecc5",strength*.69),1.2,true)
+
 func draw_world(v,g,view:Rect2)->void:
 	var crossing:bool=g.world.has("ford_crossing")
 	var t:=age if crossing else float(g.age)
@@ -186,8 +201,11 @@ func draw_world(v,g,view:Rect2)->void:
 		var box:=Rect2(foot-Vector2(w*.5,h*.54),Vector2(w,h))
 		v.draw_texture_rect(tex,Rect2(box.position+Vector2(3,3),box.size),false,Color("#304a4677"))
 		v.draw_texture_rect(tex,box,false,Color("#95c6b3ba") if covered else Color("#edeee1"))
-		if covered or i==RAFT_ID:
-			v.draw_arc(foot+Vector2(0,5),w*.53,.17,1.05,14,Color("#e1f0dba0"),1.2,true)
+		if i==RAFT_ID:wakes(v,foot,t)
+		if covered:
+			for k in 2:
+				var crest:=foot+Vector2(sin(t*4.+k)*3.,k*4.)
+				v.draw_line(crest-Vector2(17.,0),crest+Vector2(16.,-1.),Color("#e1f0dba0"),1.2,true)
 	if not crossing or g.screen!="ford":return
 	ring(v,stone(target,t),WIDTH[target]*.49,Color("#f6e6b69e"))
 	if charge>=0:

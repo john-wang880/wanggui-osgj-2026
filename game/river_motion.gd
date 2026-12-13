@@ -27,10 +27,10 @@ func _draw()->void:
 		if view.intersects(g.kite.PROP) or g.kite.held(g):g.kite.world(self,g)
 		if view.intersects(g.jianzi.PROP):g.jianzi.world_prop(self)
 		if g.fish_pen.trail.time>=0.:g.fish_pen.trail.draw(self,g,g.fish_pen)
+		g.ford.draw_world(self,g,view)
 		if view.intersects(g.testimony.PROP):
 			shade(g.testimony.PROP.get_center()+Vector2(3,18),Vector2(15,6))
 			draw_texture_rect(g.testimony.POST,g.testimony.PROP,false)
-		g.ford.draw_world(self,g,view)
 		g.mother_walk.draw_boat(self)
 		if g.screen=="arriving":
 			var hull:=quay_boat(g.crossing_time)
