@@ -18,6 +18,8 @@ const CARD:=Rect2(226,48,508,444)
 const BACK:=Rect2(576,422,126,48)
 const GO:=Rect2(257,422,222,48)
 const TURN:=[Rect2(241,185,56,73),Rect2(663,185,56,73)]
+const SWIM:=Rect2(420,422,155,48)
+var fish:=preload("res://net_shadow.gd").new()
 var leaf:=-1
 
 static func center(i:int)->Vector2:
@@ -72,6 +74,9 @@ func input(g,e:InputEvent)->bool:
 	var reading:bool=g.screen=="wayside_look" and leaf>=0
 	if not reading and (g.screen!="walk" or s.secret(g).back(g)):return false
 	if not reading and not (e is InputEventKey or e is InputEventMouseButton):return false
+	if reading and fish.active:
+		fish.input(g,e)
+		return true
 	var count:=count_marked(g)
 	if count==0:return false
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -79,6 +84,7 @@ func input(g,e:InputEvent)->bool:
 		if not reading:
 			if k not in [KEY_COMMA,KEY_PERIOD]:return false
 			open(g,count-1 if k==KEY_COMMA else 0)
+		elif k==KEY_F and id_at(g,leaf)==0:fish.open(g)
 		elif k in [KEY_ESCAPE,KEY_P,KEY_L]:close(g)
 		elif k in [KEY_E,KEY_ENTER,KEY_SPACE]:go(g)
 		elif k in [KEY_LEFT,KEY_RIGHT,KEY_COMMA,KEY_PERIOD]:
@@ -97,6 +103,7 @@ func input(g,e:InputEvent)->bool:
 		if e.button_index==MOUSE_BUTTON_RIGHT:close(g)
 		elif e.button_index==MOUSE_BUTTON_LEFT:
 			if not CARD.has_point(at) or BACK.has_point(at):close(g)
+			elif id_at(g,leaf)==0 and (SWIM.has_point(at) or Rect2(299,112,362,215).has_point(at)):fish.open(g)
 			elif GO.has_point(at):go(g)
 			elif count>1:
 				for i in 2:
@@ -105,6 +112,9 @@ func input(g,e:InputEvent)->bool:
 	return reading
 
 func draw(v,g)->void:
+	if fish.active:
+		fish.draw(v,g)
+		return
 	var s=g.wayslip
 	var id:=id_at(g,leaf)
 	var count:=count_marked(g)
@@ -131,4 +141,5 @@ func draw(v,g)->void:
 	var near:bool=g.room==s.ROOMS[id]
 	var action:="E  走回这一处" if near else ("在茶铺里" if s.ROOMS[id]=="tea" else "在柳桥水街")
 	v.label_text(GO.position+Vector2(15,31),action,18,INK if near else s.PEN,true)
+	if id==0:v.center(SWIM.get_center()+Vector2(0,6),"F  钻渔网",18,INK,true)
 	v.center(BACK.get_center()+Vector2(0,6),"Esc  收好",17,s.PEN,true)

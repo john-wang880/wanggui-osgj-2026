@@ -179,10 +179,10 @@ static func prop(v)->void:
 			v.draw_line(x,x+Vector2(3,5),Color("#806f49aa"),.9,true)
 		v.draw_line(a+Vector2(0,5),a-Vector2(1,4),Color("#745b37"),2.6,true)
 
-func fish_art(v,s:Dictionary)->void:
+func fish_art(v,s:Dictionary,clock:=age)->void:
 	var f:Dictionary=s.fish;var length:=float(f.size);var h:=length*FISH.get_height()/FISH.get_width()
 	var at:Vector2=s.at;var angle:=float(s.angle)+PI
-	var wobble:float=age*(3.8+s.speed*.022)+int(f.id)
+	var wobble:float=clock*(3.8+s.speed*.022)+int(f.id)
 	var tint:Color=TINT[int(f.kind)]
 	v.draw_set_transform(at+Vector2(4,7),angle)
 	v.draw_texture_rect(FISH,Rect2(-length*.49,-h*.47,length*.98,h*.95),false,Color("#183c393a"))
