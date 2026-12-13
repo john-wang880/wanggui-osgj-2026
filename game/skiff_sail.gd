@@ -115,9 +115,7 @@ func rig(v,g,skiff)->void:
 		var mark:=cloth_point(head,edge,Vector2(.55,.50),power,wet_time)
 		v.draw_polyline(PackedVector2Array([mark-Vector2(5,3),mark-Vector2(2,1),mark+Vector2(0,3),mark+Vector2(3,-1),mark+Vector2(5,-2)]),Color("#f1e5bf"),1.7,true)
 
-func controls(v,show_sheet:=true)->void:
-	v.draw_rect(TOGGLE,Color("#496151"));v.center(TOGGLE.get_center()+Vector2(0,5),"收起帆  F" if raised else "升靛布帆  F",15,v.CREAM)
-	if not raised or not show_sheet:return
+func trim_line(v)->void:
 	var a:=SHEET.position+Vector2(13,18)
 	var b:=Vector2(SHEET.end.x-13,a.y)
 	v.label_text(Vector2(a.x-36,a.y+5),"收",14,v.DIM)

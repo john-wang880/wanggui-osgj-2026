@@ -90,7 +90,3 @@ func handles(v,skiff,frame:Transform2D)->void:
 			v.draw_set_transform(end,skiff.bearing,Vector2(1,.47))
 			v.draw_arc(Vector2.ZERO,10 if grip!=side else 14,.12,PI-.12,18,Color("#e5e6bdc9"),1.4,true)
 		v.draw_set_transform(Vector2.ZERO)
-
-func button(v)->void:
-	v.draw_rect(SWITCH,Color("#314b40e8"))
-	v.center(SWITCH.get_center()+Vector2(0,5),"望向两岸  C" if close else "坐到船边  C",15,v.CREAM)

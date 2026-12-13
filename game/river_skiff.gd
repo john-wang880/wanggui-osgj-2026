@@ -28,6 +28,7 @@ static var channel:=PackedVector2Array([
 	Vector2(34,281)
 ])
 
+var atlas:=preload("res://skiff_ink.gd").new()
 var bird:=preload("res://skiff_egret.gd").new()
 var course:=preload("res://skiff_course.gd").new()
 var post:=preload("res://river_post.gd").new()
@@ -65,6 +66,7 @@ func from_bank(g)->void:
 	else:open(g)
 
 func open(g)->void:
+	atlas.clear()
 	var i:=dock(g.world)
 	if g.room!=ROOMS[i]:
 		g.say("沈娘","小划子还系在"+str(NAMES[i])+"。桨在舱里，你到那儿去解缆。");return
@@ -106,6 +108,7 @@ func at_gate()->bool:
 	return pos.distance_to(gate())<36.0
 
 func enter_channel(g)->void:
+	atlas.clear()
 	bird.open(g.world);course.clear();inside_reach=not inside_reach
 	pos=Reach.MILL_GATE+Vector2(49,-13) if inside_reach else Reach.FORK_GATE+Vector2(-38,35)
 	bearing=1.14 if inside_reach else -2.34
@@ -123,6 +126,7 @@ func nearby()->int:
 	return -1
 
 func brake(g)->void:
+	atlas.clear()
 	post.reset_grip();course.clear();deck.cancel();sail.dragging=false;held.clear();aim=Vector2.INF;velocity=Vector2.ZERO;anchored=true;keep(g)
 	words="双桨压住水。两岸的地标都静下来了。"
 
@@ -150,6 +154,12 @@ func pause(g)->void:
 	brake(g);g.screen="skiff_pause";g.focus=0
 
 func press(g,k:Key,down:bool)->void:
+	if k==KEY_TAB:
+		if down:atlas.toggle(g,self)
+		return
+	if down and atlas.showing and k==KEY_ESCAPE:atlas.clear();return
+	if down and atlas.navigate(g,self,k):return
+	if down:atlas.clear()
 	if k==KEY_H and post.on_water(g,self):post.key(g,self,down);return
 	if k==KEY_V and down and not inside_reach:g.fieldbook.open(g);return
 	if down:bird.attentive=true
@@ -172,7 +182,13 @@ func press(g,k:Key,down:bool)->void:
 	elif oar_time<=0:stroke(g,64 if k in [KEY_W,KEY_UP] else -43)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
-	if e is InputEventMouseButton and e.pressed:bird.attentive=true
+	if e is InputEventMouseMotion:
+		atlas.pointer=p
+		if not atlas.shoal.is_finite():atlas.focus=-1
+	if e is InputEventMouseButton and e.pressed:
+		bird.attentive=true
+		if e.button_index==MOUSE_BUTTON_LEFT and atlas.map_click(g,self,p):return
+		atlas.clear()
 	var owned:bool=g.world.get("skiff_sail",false)
 	if course.pointer(g,self,e,p):return
 	if not sail.dragging and deck.grip==0 and post.pointer(g,self,e,p):return
@@ -182,16 +198,15 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not inside_reach and g.fieldbook.READY.has_point(p):g.fieldbook.open(g);return
 	if PAUSE.has_point(p):pause(g);return
 	if LAND.has_point(p):land(g);return
-	if (Rect2(683,16,116,36) if owned else BRAKE).has_point(p):brake(g);return
+	if (atlas.HOLD if owned else BRAKE).has_point(p):brake(g);return
 	if p.y>451:return
 	var wet_point:=deck.camera(self).affine_inverse()*p
 	if not inside_reach and bird.bird_hit(wet_point):bird.look(g,self);return
-	var target:=wet_point
-	if wet_point.distance_to(gate())<33:
-		if at_gate():enter_channel(g);return
-		target=gate()
-	for i in visible_berths():
-		if PIER_ART[i].has_point(wet_point) or wet_point.distance_to(BERTHS[i])<52:target=BERTHS[i];break
+	var site:=atlas.site_at(self,p)
+	if site==atlas.PASS and at_gate():enter_channel(g);return
+	head_for(atlas.target(self,site) if site>=0 else wet_point)
+
+func head_for(target:Vector2)->void:
 	if not valid_water(target,inside_reach):
 		words="桨尖碰不到那块地。沿岸边的绿水划，可以靠近栈桥。";return
 	course.clear();aim=target;held.clear();anchored=false;words=""
@@ -291,11 +306,6 @@ func draw(v,g)->void:
 	elif deck.close:deck.draw_oars(v,self,frame)
 	deck.handles(v,self,frame)
 	v.draw_set_transform(Vector2.ZERO)
-	deck.button(v)
-	if not inside_reach:g.fieldbook.button(v,g.fieldbook.READY,"举起画框  V")
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,296,63),false);v.label_text(Vector2(27,42),"旧纸坊 · 纸渠" if inside_reach else "西渡 · 三岔水",24,v.CREAM,true)
-	v.draw_rect(PAUSE,Color("#2b4038e8"));v.center(PAUSE.get_center()+Vector2(0,5),"歇桨  Esc",15,v.CREAM)
-	v.rect(0,451,960,89,Color("#2b4038"))
 	var i:=nearby()
 	var line:=bird.words if not inside_reach and bird.caption_time>0 else words
 	var post_line:=post.hint(g,self)
@@ -303,12 +313,6 @@ func draw(v,g)->void:
 	if at_gate():line="下游的水面重新开阔了，可以顺流回三岔水。" if inside_reach else "细纸丝从这条汊口漂出来。顺着它来的方向，还有一段水路。"
 	if line=="" and sail.raised and not anchored:line=sail.advice(self)
 	if line=="":line="船沿碰得到"+str(NAMES[i])+"的埠头了。" if i>=0 else ("心滩两侧都过得去。浮纸正顺着水往回走。" if inside_reach else "芦花前的汊口漂出了碎纸，水从那边来。")
-	v.label_text(Vector2(28,480),line,17,v.CREAM)
 	var help:="点水掌舵　右键画线　↑ ↓ 收放帆" if sail.raised else "点水划船　右键画线　← → 转头　↑ ↓ 进退"
 	if deck.close:help="拖帆角绳结，往船尾收、往船头放　·　点水面掌舵" if sail.raised else "抓住桨叶往船尾拖，左右交替走直　·　反推可退船"
-	v.label_text(Vector2(28,514),help,14,v.DIM)
-	var owned:bool=g.world.get("skiff_sail",false)
-	var stop:=Rect2(683,16,116,36) if owned else BRAKE
-	v.draw_rect(stop,Color("#496151"));v.center(stop.get_center()+Vector2(0,5),"稳住船身  R",15,v.CREAM)
-	if owned:sail.controls(v,not deck.close)
-	v.draw_rect(LAND,Color("#e4ca9a") if i>=0 or at_gate() else Color("#bac0a5"));v.center(LAND.get_center()+Vector2(0,5),("回三岔水  E" if inside_reach else "循纸入汊  E") if at_gate() else "在这里靠岸  E",16,Color("#2c3b31"))
+	atlas.draw(v,g,self,line,help)
