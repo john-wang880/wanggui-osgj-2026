@@ -265,8 +265,26 @@ func pointer_angle(p:Vector2)->float:
 	var delta:=p-Vector2(MIDDLE,shown_depth())
 	return rad_to_deg(atan2(delta.y/FLAT,delta.x))
 
-func pointer(g,e:InputEventMouse,p:Vector2)->void:
+# Nothing on the resting sheet follows the pointer continuously.
+# Test both points on the same pose so drifting wood cannot leave a stale highlight.
+func hover_target(p:Vector2)->StringName:
+	if EXIT.has_point(p):return &"exit"
+	if PULL.has_point(p):return &"pull"
+	if GIVE.has_point(p):return &"give"
+	match end_at(p):
+		-1:return &"left"
+		1:return &"right"
+	return &"cord" if line_grip(p) else &"water"
+
+func pointer(g,e:InputEventMouse,p:Vector2)->bool:
+	var previous:=hover
 	hover=p
+	if e is InputEventMouseMotion and not gripping and not hauling:
+		return hover_target(previous)!=hover_target(p)
+	handle(g,e,p)
+	return true
+
+func handle(g,e:InputEventMouse,p:Vector2)->void:
 	if hauling:
 		if manual_keys:return
 		if e is InputEventMouseMotion:steer_line(g,p)

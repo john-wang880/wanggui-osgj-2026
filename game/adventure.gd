@@ -2169,8 +2169,9 @@ func _input(e:InputEvent)->void:
 		if k in [KEY_W,KEY_S,KEY_UP,KEY_DOWN]:net_haul.key(self,k)
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="net_haul" and e is InputEventMouse:
-		net_haul.pointer(self,e,renderer.make_input_local(e).position)
-		renderer.queue_redraw();get_viewport().set_input_as_handled();return
+		if net_haul.pointer(self,e,renderer.make_input_local(e).position):
+			renderer.queue_redraw()
+		get_viewport().set_input_as_handled();return
 	if screen=="landing_lamp" and e is InputEventMouse:
 		if landing.pointer(self,e,renderer.make_input_local(e).position):
 			renderer.queue_redraw()
