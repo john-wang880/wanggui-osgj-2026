@@ -29,7 +29,8 @@ const CHAPTERS:={
 	"blue_sail":["南市 · 染坊埠头","小满把靛布帆借给了你。升帆，放松帆脚，试试能不能一路借风到白芦花下。",SKIFF,1],
 	"supper":["阿澄家","门边矮凳上留着一只青碗。端去饭桌，给还没回家的爹留个位子。",PLATES,0],
 	"tea_prints":["桥东茶铺","拿起柜边的拓片，到窗前叠上另一张，找一找薄纸里共用的墨痕。",PLATES,1],
-	"net_haul":["西渡 · 兜网桩","木托进了网。握住蓝结，让窄头朝前，唤沈娘一起收缆，从两根桩间穿过。",FERRY,0],
+	"net_haul":["西渡 · 兜网桩","捏着绳子往旁边带，让窄头先过桩。靠岸后，和沈娘一起把旧灯提上来。",FERRY,0,"haul"],
+	"quay_fishing":["西渡 · 石阶","向鱼星抛竿。等红尖没入水中再提。鱼一掉头就往左送线，歇下了再往右收。","res://assets/quay_fishing.webp",-1,"fishing"],
 	"mill_steps":["纸坊 · 两块板","按住木板，试着把它拖到另一个槽里。铁环露出来了，怎么走到它跟前？","res://assets/mill_gangway.webp",-1,"gangway"],
 	"ferry_seats":["纸坊 · 渡台","给一家人排好座，接过沈娘手里的舵。绕过芦滩和旧桥，把他们送回西渡。",FERRY,1],
 	"sketch":["柳桥水街","豆子在西渡等你。带着他画的鱼和树杈，到河边找画里的地方。",PLATES,2],
@@ -60,6 +61,7 @@ static func at_ferry(g)->bool:
 # A second illustration uses a separate save even when it starts at
 # the same mooring. Keep the two directions of the cover switch together.
 const VARIANTS:={
+	"net_haul":{"slot":"quay_fishing","title":"石阶垂钓","turn":"石阶垂钓","back":"换到两股缆过桩"},
 	"egret_race":{"slot":"pear_dipper","title":"一瓢春天","turn":"一瓢春天","back":"换到与鹭同归"},
 	"tea_prints":{"slot":"channel","title":"鞋底下的曲子","turn":"鞋底下的曲子","back":"换到茶柜对拓"},
 	"ferry_seats":{"slot":"mill_steps","title":"帮爹搭跳板","turn":"换到搭跳板","back":"换到排座上船"},
@@ -121,9 +123,8 @@ static func slot(main_path:String,index:int,earlier:=false)->String:
 	return main_path.get_basename()+".sample_"+key(index,earlier)+".cfg"
 
 static func seed_path(index:int,earlier:=false)->String:
-	# The compass and the pear blossoms each borrow the front leaf's
-	# starting location. slot() still uses distinct keys on the two sides.
-	var shared:bool=SEEDS[index] in [Moon.SEED,"egret_race"]
+	# Both sides start from the same location but keep separate save paths.
+	var shared:bool=SEEDS[index] in [Moon.SEED,"egret_race","net_haul"]
 	var file:String=key(index,earlier and not shared)+".cfg"
 	var bundled:=OS.get_executable_path().get_base_dir().path_join("samples").path_join(file)
 	if FileAccess.file_exists(bundled):return bundled
@@ -194,6 +195,8 @@ static func open(g,index:int,replay:=false)->void:
 	# An unfinished close-up can be resumed here. If the player has
 	# walked away, respect the place they chose to save instead.
 	match key(index,other(g,index)):
+		"quay_fishing":
+			if not existing:g.fishing.open(g)
 		"channel":
 			if not existing:g.Channel.open_knot(g)
 		"net_shadow","bridge_mirror","pear_dipper":

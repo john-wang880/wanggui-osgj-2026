@@ -33,10 +33,14 @@ static func picture(v, chapter: Array) -> void:
 		if chapter.size()>4:
 			if chapter[4]=="moon_crossing":preload("res://moon_leaf.gd").cover(v)
 			elif chapter[4]=="net_shadow":swim_plate(v)
+			elif chapter[4]=="fishing":preload("res://quay_fishing.gd").cover(v,FRAME)
 			else:Tokens.draw(v,chapter[4])
 		return
 	var region := Rect2((i%2)*600, floori(i/2.0)*345, 600,345)
 	v.draw_texture_rect_region(plate, FRAME, region)
+	if chapter.size()>4 and chapter[4]=="haul":
+		var seat:=Transform2D(0.,FRAME.position+FRAME.size*Vector2(.516,.508))
+		preload("res://towline_ink.gd").lantern(v,seat)
 
 static func channel_plate(v,plate:Texture2D)->void:
 	v.draw_texture_rect(plate,FRAME,false,Color("#cedfd8"))

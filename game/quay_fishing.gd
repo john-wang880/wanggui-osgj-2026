@@ -229,8 +229,20 @@ func rod_tip()->Vector2:
 	elif phase==Phase.FLIGHT:bend=-sin(minf(1,age/.46)*PI)*26
 	return GRASP+Vector2(-200,-71+bend)
 
-func rod(v)->void:
-	var tip:=rod_tip()
+static func cover(v,frame:Rect2)->void:
+	v.draw_set_transform(frame.position,0,frame.size/Vector2(960,540))
+	var tip:=GRASP+Vector2(-200,-31)
+	var bob:=Vector2(382,303)
+	rod(v,tip)
+	v.draw_line(tip,bob,Color("#f4e7c6db"),1.45,true)
+	v.draw_line(bob,bob-Vector2(0,19),Color("#fff4c9"),4.,true)
+	v.draw_line(bob-Vector2(0,11),bob-Vector2(0,20),Color("#ba381a"),4.,true)
+	v.draw_set_transform(frame.position+bob*frame.size/Vector2(960,540),0,Vector2(1.,.27))
+	for i in 3:
+		v.draw_arc(Vector2.ZERO,i*19.+14.,.13,TAU-.15,42,Color(1.,.97,.81,.86-.2*i),2.,true)
+	v.draw_set_transform(Vector2.ZERO)
+
+static func rod(v,tip:Vector2)->void:
 	var control:=GRASP+Vector2(-126,-95)
 	var last:=GRASP+Vector2(12,8)
 	for i in range(1,19):
@@ -279,7 +291,7 @@ func draw(v)->void:
 	var water:=PLATE
 	v.draw_texture_rect_region(water,Rect2(0,-40,960,450),Rect2(0,0,1440,675))
 	v.draw_texture_rect_region(water,Rect2(0,410,960,130),Rect2(0,675,1440,135))
-	if phase!=Phase.LANDED:rod(v)
+	if phase!=Phase.LANDED:rod(v,rod_tip())
 	if phase in [Phase.READY,Phase.FLIGHT,Phase.WAIT]:
 		var eddy:=school()
 		for i in 2:

@@ -1,0 +1,38 @@
+extends "res://tests/quay_creel_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("album-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false)
+	var book=g.Samples
+	var id:int=book.SEEDS.find("net_haul")
+	pick("水街片段")
+	for i in id:tap(KEY_DOWN)
+	walk_time(.28)
+	check(g.focus==3 and book.title(g,id)=="两股缆过桩","the front cover")
+	await frame("front")
+	tap(KEY_F)
+	check(book.other(g,id) and book.title(g,id)=="石阶垂钓","the fourth leaf")
+	check(book.seed_path(id)==book.seed_path(id,true) and book.slot(chapter_file,id)!=book.slot(chapter_file,id,true),"separate saves on one shore")
+	await frame("page")
+	tap_mark(book.IMAGE.get_center())
+	check(g.screen=="quay_fishing" and g.save_path==book.slot(chapter_file,id,true),"arrive with the rod in hand")
+	await frame("pole")
+	await bring_in()
+	tap(KEY_E);tap(KEY_ESCAPE);tap(KEY_ESCAPE);pick(book.ALBUM)
+	check(book.other(g,id) and book.can_replay(g),"return to the correct page")
+	tap(KEY_F)
+	check(not book.can_replay(g),"the lamp side remains untouched")
+	tap(KEY_F);tap(KEY_R)
+	check(g.sample_replay and g.screen=="quay_fishing" and not g.world.get("quay_carp_basket",false),"a fresh cast")
+	tap(KEY_ESCAPE);tap(KEY_ESCAPE);pick(book.CLOSE_REPLAY)
+	tap(KEY_E)
+	check(g.screen=="walk" and g.world.get("quay_carp_basket",false),"the fish is still in the original creel")
+	tap(KEY_ESCAPE);pick(book.ALBUM);tap(KEY_F);tap(KEY_E)
+	check(g.screen=="walk" and not g.world.get("quay_carp_basket",false) and g.world.get("landing_in_net",false),"the other side still opens at the net")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("FISHING_ALBUM ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
