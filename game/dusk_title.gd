@@ -79,7 +79,7 @@ static func pause(v,g) -> void:
 	var place:String=v.place_title()
 	if g.sample_index>=0:
 		place="重玩中  ·  不存档" if g.sample_replay else "水街片段"
-		place+="  /  "+g.Samples.TITLES[g.sample_index]
+		place+="  /  "+g.Samples.title(g,g.sample_index)
 	v.center(Vector2(204,77),place,17 if g.sample_index>=0 else 18,GOLD if g.sample_replay else JADE,true)
 	script(v,Vector2(91,168),"歇一歇",76,PAPER)
 	choices(v,g)

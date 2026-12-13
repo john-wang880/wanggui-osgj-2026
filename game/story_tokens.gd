@@ -9,6 +9,14 @@ const Plates:=preload("res://painting_cache.gd")
 
 static func draw(v,id:String) -> void:
 	match id:
+		"gangway":
+			var boat:=Plates.fetch("res://assets/newboat.png")
+			v.draw_texture_rect(boat,Rect2(616,153,465,172),false)
+			v.draw_set_transform(Vector2(425,210),.17)
+			v.draw_texture_rect(preload("res://assets/boarding_plank.webp"),Rect2(-4,-9,290,27),false)
+			v.draw_set_transform(Vector2.ZERO)
+			v.draw_person("father",Vector2(517,224),2,0,1.93)
+			v.draw_person("acheng",Vector2(588,236),1,0,1.92)
 		"shuttle":
 			var eye:=Vector2(522,209)
 			var path:=PackedVector2Array()

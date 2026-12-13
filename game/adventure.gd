@@ -176,6 +176,7 @@ var save_path:="user://short_v3.cfg"
 var main_save_path:=""
 var sample_index:=-1
 var sample_replay:=false
+var sample_steps:=false
 var sample_error:=""
 var sample_saves: Array[bool] = []
 const Samples=preload("res://sample_stories.gd")
@@ -2221,6 +2222,7 @@ func _input(e:InputEvent)->void:
 		return
 	if screen=="samples":
 		sample_error=""
+		if k==KEY_F and Samples.at_ferry(self):Samples.change_start(self);return
 		if k==KEY_R and Samples.can_replay(self):Samples.open(self,focus,true);return
 		if k in [KEY_LEFT,KEY_A,KEY_PAGEUP]:Samples.turn(self,-1);return
 		if k in [KEY_RIGHT,KEY_D,KEY_PAGEDOWN]:Samples.turn(self,1);return

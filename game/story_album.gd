@@ -41,7 +41,7 @@ static func row(v, g, i: int, pos: Vector2) -> void:
 		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,AMBER,true)
 	else:
 		v.center(pos+Vector2(18,31),"%02d" % (i+1),15,Color("#a5c2b7"))
-	v.label_text(pos+Vector2(45,32),g.Samples.TITLES[i],21 if hot else 18, AMBER if hot else RICE,true)
+	v.label_text(pos+Vector2(45,32),g.Samples.title(g,i),21 if hot else 18, AMBER if hot else RICE,true)
 	if g.sample_saves[i]:
 		v.wick_cursor(pos+Vector2(233,24))
 
@@ -71,7 +71,7 @@ static func index_page(v, g) -> void:
 static func draw(v, g) -> void:
 	var book = g.Samples
 	var back: bool = g.focus >= book.SEEDS.size()
-	var chapter: Array = [] if back else book.CHAPTERS[book.SEEDS[g.focus]]
+	var chapter: Array = [] if back else book.CHAPTERS[book.key(g.focus,g.sample_steps)]
 	scenery(v, chapter)
 	index_page(v, g)
 	if back:
@@ -79,11 +79,15 @@ static func draw(v, g) -> void:
 		v.label_text(Vector2(360,474),"柳桥堡　·　雨歇",20,AMBER,true)
 		return
 	v.label_text(Vector2(357,366),chapter[0],18,AMBER,true)
-	v.label_text(Vector2(353,423),book.TITLES[g.focus],42,RICE,true)
+	v.label_text(Vector2(353,423),book.title(g,g.focus),42,RICE,true)
 	var problem: bool = not g.sample_error.is_empty()
 	var lines: PackedStringArray = v.Voice.spoken_rows(v, g.sample_error if problem else chapter[1], "", 354.,17)
 	for i in lines.size():
 		v.label_text(Vector2(357,456+i*26), lines[i],17, Color("#ffb79b") if problem else RICE)
+	if book.at_ferry(g):
+		var switcher:Rect2=book.EARLIER
+		v.Hud.tag(v,switcher,true)
+		v.center(switcher.get_center()+Vector2(0,6),"F   换到排座上船" if g.sample_steps else "F   换到搭跳板",17,AMBER,true)
 	if book.can_replay(g):
 		var box:Rect2=book.REPLAY
 		var center:=box.get_center()
