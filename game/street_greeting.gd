@@ -9,6 +9,9 @@ var heard:Dictionary={}
 
 func recall(g)->void:
 	if speaker!="" or g.screen!="walk" or g.minimap.expanded:return
+	if reply.at_quay(g) and heard.has(reply.QUAY_LINE) and g.hero.distance_to(g.local_spots.father.p)<135:
+		speaker="father";words=reply.QUAY_LINE;left=6.
+		return
 	if reply.can_answer_father(g) and heard.has(reply.FATHER_LINE) and g.hero.distance_to(g.local_spots.father.p)<=244:
 		speaker="father";words=reply.FATHER_LINE;left=6.
 		return
@@ -63,6 +66,13 @@ func update(g,dt:float)->void:
 	next_check-=dt
 	if next_check>0:return
 	next_check=.18
+	# Give the first word on the steps to Father, before a second
+	# farewell from the ferrier. Nothing is committed until we reach him.
+	if reply.at_quay(g) and not heard.has(reply.QUAY_LINE) and not g.minimap.expanded and g.chosen_spot=="" and not g.scene_walk.destination.is_finite():
+		if g.hero.distance_squared_to(g.local_spots.father.p)<135*135:
+			speaker="father";words=reply.QUAY_LINE;left=8.;heard[words]=true
+			g.renderer.queue_redraw()
+			return
 	# The ladder is farther from Dad than the usual passing distance.
 	# Keep walking and ordinary conversations available while he calls.
 	if reply.can_answer_father(g) and not heard.has(reply.FATHER_LINE) and not g.minimap.expanded and g.chosen_spot=="" and not g.scene_walk.destination.is_finite():

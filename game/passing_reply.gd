@@ -4,10 +4,11 @@ const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
 const WATER_LINE := "水打着转儿，把什么抵在桩边了？"
 const HOOK_LINE := "上头差一截。底下那级还露着。"
+const QUAY_LINE := "阿澄，能陪爹走一段吗？"
 const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
-const LABELS := {"summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const LABELS := {"stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 const Ink := preload("res://glance_ink.gd")
 const CHART := Rect2(847,12,94,40)
 static var dusk: GradientTexture2D
@@ -34,6 +35,9 @@ func movement(v:Vector2)->Vector2:
 	if is_zero_approx(v.x) and choosing_key!=KEY_NONE:return Vector2.ZERO
 	return Vector2.ZERO if opened else v
 
+func at_quay(g)->bool:
+	return g.room=="street" and g.world.get("rescued",false) and g.local_spots.has("father") and not g.world.get("father_home",false) and not g.walking_with_father()
+
 func can_answer_father(g)->bool:
 	return g.room=="mill" and g.local_spots.has("father") and not g.world.get("met_father",false) and not g.world.get("rescued",false)
 
@@ -46,6 +50,8 @@ func actions(g)->Array:
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
 	if talk.speaker=="boatwoman" and talk.words==SHEN_LINE and can_ask_shen(g):
 		return ["summon","how"]
+	if talk.speaker=="father" and talk.words==QUAY_LINE and at_quay(g):
+		return ["stroll","straight"]
 	if talk.speaker=="father" and talk.words==FATHER_LINE and can_answer_father(g):
 		return ["rice" if g.notes.has("rice_saved") else "found","wait"]
 	if talk.speaker=="mother" and g.room=="home" and talk.words in [BOWL_LINE,SET_LINE] and g.mother_walk.location=="" and not g.notes.has("departure") and not g.world.get("father_home",false):
@@ -214,6 +220,8 @@ func reach(g,action:String)->void:
 				g.Mill.act(g,"summon")
 			else:
 				g.say("沈娘","我把船靠在纸坊外侧，阿渡带夹具。你见过那两块板吧？","一长一短，搭好了，扶着栏杆就能走。一会儿想走了，喊我一声。")
+		"stroll","straight":
+			if at_quay(g):g.Mill.act(g,"walk_home" if action=="stroll" else "home")
 		"found","wait","rice":
 			if not can_answer_father(g):return
 			var verb: String={"found":"found","wait":"meet","rice":"saved_bowl"}[action]
