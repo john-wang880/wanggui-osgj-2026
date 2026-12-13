@@ -1,6 +1,8 @@
 extends RefCounted
 
 const NOTE:="two_empty_places"
+const VISIT:=Rect2(105,365,272,44)
+const KNOT:=Rect2(448,249,49,48)
 const CARDS:=[Rect2(102,228,324,70),Rect2(518,228,324,70)]
 const PINS:=[Vector2(399,263),Vector2(545,263)]
 const CORD:=Color("#a53b23")
@@ -13,6 +15,16 @@ func available(g)->bool:
 	if g.screen!="journal" or g.journal_page!=0 or g.pair_index<0 or g.reading_hint:return false
 	var pairs:Array=g.Notebook.related(g.notes,g.current_note())
 	return g.pair_index<pairs.size() and pairs[g.pair_index][0]=="departure" and pairs[g.pair_index][1]=="mooring"
+
+func can_visit(g)->bool:
+	if not g.notes.has(NOTE) or g.notes.has("fold_ferry_word") or g.notes.has("ferry_guest_pair"):return false
+	return available(g) and g.journal_leaf.can_ask(g,NOTE)
+
+func visit(g)->void:
+	if not can_visit(g):return
+	g.note_scroll=g.notes.size()-1-g.notes.find(NOTE)
+	g.pair_index=-1
+	g.journal_leaf.Fold.begin(g)
 
 func reset()->void:
 	first=-1
@@ -101,8 +113,13 @@ func caption(v,g)->void:
 	if g.notes.has(NOTE):
 		question="家里留着爹的位子，西渡空着爹的船桩。爹那天去接的是谁？"
 		hint="记下了「两处空位」。翻到最新一页，带去问沈娘。"
-		if g.notes.has("fold_ferry_word"):
+		if can_visit(g):
+			hint="点线结也能动身。"
+		elif g.notes.has("ferry_guest_pair"):
+			question="两半渡条合起来，写着候船二客。谁真的上了船，还得亲口问。"
+			hint="记下了「两处空位」。"
+		elif g.notes.has("fold_ferry_word"):
 			question="爹说的客人，沈娘记得。约船条一撕两半，一半在她手里。"
 			hint="记下了「两处空位」。"
 	v.journal_label(Vector2(115,350),question,19,Color("#fff0c8"),true)
-	v.journal_label(Vector2(115,394),hint,16,Color("#ffdb93"),true)
+	v.journal_label(Vector2(408 if can_visit(g) else 115,394),hint,16,Color("#ffdb93"),true)

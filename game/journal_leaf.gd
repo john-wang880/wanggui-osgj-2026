@@ -34,6 +34,7 @@ func actions(g) -> Array:
 	var id: String = g.current_note()
 	if g.pair_index >= 0:
 		out.append(action(RETURN,KEY_R,"R   回到见闻"))
+		if link.can_visit(g):out.append(action(link.VISIT,KEY_T,"T   带上这页去问沈娘"))
 		if cup.available(g):out.append(action(Rect2(102,439,192,42),KEY_V,"V   看青瓷盏" if g.notes.has(cup.NOTE) else "V   拼一拼青盏"))
 		if g.Notebook.related(g.notes,id).size()>1:
 			out.append(action(PREV,KEY_W,"W   上一组"))
@@ -100,6 +101,9 @@ func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
 			box = button.box
 			code = button.key
 			break
+	if link.KNOT.has_point(at) and link.can_visit(g):
+		box=link.VISIT
+		code=KEY_T
 	if g.reading_hint and g.hint_level<3 and HintInk.picture(g.hint_topic,g.hint_level).has_point(at):
 		box=HintInk.ROW
 		code=KEY_H
@@ -305,13 +309,15 @@ func draw(v,g) -> void:
 		var box: Rect2 = item.box
 		var hot: bool = box==hover or (hover==CORNER and item.key==KEY_F) or (hover==HintInk.ROW and item.key==KEY_H)
 		var color := RUST if item.key in [KEY_J,KEY_F,KEY_B] else MOSS
+		if box==link.VISIT:color=RUST
 		if hot:
 			v.draw_texture_rect(g.piling.PAPER,box,false,color)
 			color = PAPER
 		if box==music.STRIP:music.draw_strip(v,g,hot)
 		if item.key in [KEY_T,KEY_O]:
-			var who: String=HintWalk.offer(g) if item.key==KEY_O else g.Conversation.FOLDS[g.current_note()][0]
+			var note:String=link.NOTE if box==link.VISIT else g.current_note()
+			var who: String=HintWalk.offer(g) if item.key==KEY_O else g.Conversation.FOLDS[note][0]
 			Fold.portrait(v,g,who,box.position+Vector2(25,20))
-			label(v,box.position+Vector2(52,26),item.label,17,box.size.x-55,PAPER if hot else RUST,true)
+			label(v,box.position+Vector2(52,26),item.label,17,box.size.x-55,PAPER if hot or box==link.VISIT else RUST,true)
 		else:
 			label(v,box.position+Vector2(10,23),item.label,16,box.size.x-17,color,true)

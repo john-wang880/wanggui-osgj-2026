@@ -1494,6 +1494,9 @@ func journal_key(k: Key) -> void:
 		return
 	journal_leaf.echo.stop(self)
 	if pair_index>=0:
+		if k==KEY_T:
+			journal_leaf.link.visit(self)
+			return
 		if k==KEY_V and journal_leaf.cup.available(self):
 			journal_leaf.cup.open(self)
 			return
