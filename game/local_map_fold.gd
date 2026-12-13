@@ -7,11 +7,28 @@ const GO := Rect2(327,254,171,46)
 const FIRST := Rect2(0,0,168,37)
 const COMPASS := Vector2(26,18)
 const TAB := Rect2(95,0,73,27)
+const STILL:=3.6
+var still_time:=0.
+var keep_open:=false
+var reading:=false
 var latched := false
 var dragging := false
 var hover := Vector2.INF
 var grab := Vector2.INF
 var focused := ""
+
+# A pause on an unmarked walk leaves just the needle. Keep the map
+# open while a player is looking at it or explicitly asked to see it.
+func at_rest(map,delta:float,free:bool)->bool:
+	var g=map.g
+	if map.room!=g.room:reading=false
+	if map.room!=g.room or not free or map.expanded or not g.show_minimap or keep_open:
+		still_time=0.
+	elif g.moving or g.scene_walk.destination.is_finite():
+		still_time=0.
+	elif not reading:
+		still_time=minf(STILL,still_time+minf(.12,delta))
+	return still_time>=STILL
 
 func cycle(map,step:int)->void:
 	var choices:=PackedStringArray()
@@ -50,6 +67,7 @@ func preview(map)->String:
 	return point_name(map,hover)
 
 func reset() -> void:
+	reading=false
 	focused=""
 	latched = false
 	dragging = false
@@ -110,6 +128,7 @@ func control(map, e: InputEvent) -> bool:
 	var g = map.g
 	if not g or g.screen!="walk": return false
 	if not map.expanded:
+		if e is InputEventMouseMotion:reading=map.cached_open and covers(map,map.make_input_local(e).position)
 		if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT: return false
 		if g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room or g.umbrella.dragging: return false
 		if not covers(map,map.make_input_local(e).position):return false

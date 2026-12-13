@@ -31,7 +31,7 @@ static func sheet(m,v) -> void:
 	if m.first_fold:
 		Ink.wash(v,Vector2(102,10),Vector2(143,53),.92)
 		v.draw_texture_rect(preload("res://assets/river_compass.svg"),Rect2(m.fold.COMPASS-Vector2(24,24),Vector2(48,48)),false)
-		title(v,Vector2(52,24),m.Places.NAMES[m.room],15)
+		title(v,Vector2(52,24),m.bank if not m.bank.is_empty() else m.Places.NAMES[m.room],15)
 		title(v,Vector2(120,23),"按住 M",13,MINT)
 		return
 	if not m.cached_open:

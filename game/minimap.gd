@@ -199,12 +199,14 @@ func map_key(pressed:bool)->void:
 		return
 	if map_key_down and not expanded and g.screen=="walk":
 		g.show_minimap=not g.show_minimap
+		fold.keep_open=g.show_minimap
 		g.persist()
 		g.renderer.queue_redraw()
 	cancel_map_key()
 
 func sync(delta:=0.0)->void:
 	if g.screen!="walk":
+		if g.screen=="title":fold.keep_open=false;fold.still_time=0.
 		cancel_map_key()
 	elif map_key_down and not expanded:
 		map_key_time+=delta
@@ -219,11 +221,14 @@ func sync(delta:=0.0)->void:
 	# Leave space for the first meal and a drawing held up to the scene.
 	# Pinned routes and pencil marks always keep their real map coordinates.
 	var drawing:bool=g.room in ["home","street","tea"] and g.wayslip.available(g) and g.wayslip.opened(g)
-	var first:bool=((g.show_first_steps and g.room=="home") or drawing) and g.guide_target.is_empty() and g.map_mark.get("room","")!=g.room
+	var free:bool=g.guide_target.is_empty() and g.map_mark.get("room","")!=g.room and g.scene_walk.pin_id.is_empty()
+	var first:bool=((g.show_first_steps and g.room=="home") or drawing) and free
+	if fold.at_rest(self,delta,free and not first):first=true
 	var open:bool=(g.show_minimap and not first) or expanded or fold.on_trip(g)
 	var folded:bool=first and g.show_minimap and not open
 	if folded!=first_fold:
 		first_fold=folded
+		g.renderer.queue_redraw()
 		queue_redraw()
 	var state:=int(g.world.get("frame_dry",false)) | (int(g.world.get("span",true))<<1) | (int(g.world.get("slope",true))<<2) | (int(g.world.get("clipped",false))<<3) | (int(g.world.get("cat_home",false))<<4) | (int(g.world.get("measure_parked",false))<<5) | (int(g.world.get("shed_net_up",false))<<6) | (int(g.world.get("quay_unlatched",false))<<7) | (int(Places.Hinge.locked(g.world))<<8) | (Places.Court.layout(g.world)<<9 if g.room=="court" else 0)
 	var changed := false
@@ -247,7 +252,7 @@ func sync(delta:=0.0)->void:
 		queue_redraw()
 	# The title belongs to the paper during a stroll. Changing banks
 	# refreshes the same cached print, without redrawing it on each step.
-	var name_:String=g.renderer.place_title() if room=="street" and open and not expanded else ""
+	var name_:String=g.renderer.place_title() if room=="street" and (open or first_fold) and not expanded else ""
 	if bank!=name_:
 		bank=name_
 		changed=true
