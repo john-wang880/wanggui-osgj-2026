@@ -95,15 +95,29 @@ func subject()->Vector2:
 	var height:=sin(flight/FLIGHT*PI)*minf(55,STOPS[before].distance_to(STOPS[perch])*.20)
 	return surface()-Vector2(0,10+height)
 
+func span()->float:
+	return lerpf(62.0 if before==0 else 53.0,53.0,flight/FLIGHT)
+
+# Measured in river coordinates. The reflection doesn't need to fit in
+# the frame, but the head and the tips of the wings should.
+func silhouette()->Rect2:
+	if flight<FLIGHT:
+		var extent:=span()
+		return Rect2(subject()-Vector2(.5,.54)*extent,Vector2.ONE*extent)
+	var feeding:=pose()==1
+	var tex:=FEEDING if feeding else STANDING
+	var height:float=(24 if feeding else 39) if perch==0 else (18 if feeding else 29)
+	var size:=Vector2(height*tex.get_width()/tex.get_height(),height)
+	return Rect2(STOPS[perch]-size*Vector2(.49,1),size)
+
 func draw(v,camera:Transform2D)->void:
 	v.draw_texture_rect(SNAG,Rect2(189,308,62,13),false)
 	if flight<FLIGHT:
-		var t:=flight/FLIGHT
 		var start:Vector2=STOPS[before];var end:Vector2=STOPS[perch]
 		var water:=surface()
 		var p:=subject()
 		var frame:int=WING_ORDER[floori(flight*6.8)%4]
-		var size:=lerpf(62.0 if before==0 else 53.0,53.0,t)
+		var size:=span()
 		var src:=Rect2(frame*300,0,300,300)
 		var facing:=1.0 if end.x>=start.x else -1.0
 		v.draw_set_transform_matrix(camera*Transform2D(0,Vector2(facing,.3),0,water+Vector2(3,2)))
@@ -113,9 +127,10 @@ func draw(v,camera:Transform2D)->void:
 	var foot:Vector2=STOPS[perch]
 	var feeding:=pose()==1
 	var tex:=FEEDING if feeding else STANDING
-	var h:float=(24 if feeding else 39) if perch==0 else (18 if feeding else 29)
-	var size:=Vector2(h*tex.get_width()/tex.get_height(),h)
-	var at:=foot-Vector2(size.x*.49,h)
+	var outline:=silhouette()
+	var size:=outline.size
+	var h:=size.y
+	var at:=outline.position
 	v.draw_texture_rect(tex,Rect2(foot-Vector2(size.x*.49,0),Vector2(size.x,-h*.26)),false,Color("#7096854d"))
 	v.draw_texture_rect(tex,Rect2(at,size),false)
 	if feeding:

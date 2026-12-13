@@ -13,7 +13,10 @@ const ACTION:=Rect2(757,474,175,44)
 const OTHER:=Rect2(569,474,171,44)
 const NEXT:=Rect2(681,358,104,37)
 const PREV:=Rect2(136,358,104,37)
-const FRAME:=Rect2(235,76,490,281)
+const FRAME:=Rect2(222,76,516,281)
+const Lens:=preload("res://egret_frame.gd")
+var hover:=Vector2.INF
+var still:=false
 const MAG:=2.65
 const RUSTLE:=preload("res://assets/paper_rustle.wav")
 
@@ -39,6 +42,7 @@ func pages(g)->Dictionary:
 	return g.world.get("egret_pages",{})
 
 func open(g)->void:
+	hover=Vector2.INF;still=false
 	source="river_skiff";g.skiff.brake(g);g.skiff.bird.attentive=true
 	eye=g.skiff.pos+Vector2(0,-30);held.clear();drag=false;asleep=false;words=""
 	var draft:Dictionary=g.world.get("egret_drawing",{})
@@ -92,7 +96,7 @@ func freeze_pose(g)->void:
 	var bird=g.skiff.bird
 	var point:Vector2=bird.subject()
 	var on_screen:=camera()*point
-	if not FRAME.grow(-20).has_point(on_screen) or point.distance_to(g.skiff.pos)>157:
+	if not Lens.framed(self,g.skiff):
 		words="纸框里还没有完整的鸟影。挪一挪纸框，远了就放下本子把船划近。";return
 	var pose:int=bird.pose()
 	sheet={"pose":pose,"perch":bird.perch,"from":bird.before,"offset":(on_screen-FRAME.position)/FRAME.size,"marks":0}
@@ -178,12 +182,15 @@ func key(g,k:Key,down:bool)->void:
 		else:cursor+=direction()*5
 		return
 	if not down:return
+	if mode=="look" and k==KEY_F:Lens.seek(self,g);return
 	if k in [KEY_E,KEY_ENTER,KEY_SPACE]:action(g)
 	elif k in [KEY_TAB,KEY_R]:other(g)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
+	hover=p
 	if e is InputEventMouseMotion:
 		if not drag:return
+		if still and p.distance_to(drag_at)>4:still=false
 		if mode=="look":eye=drag_eye-(p-drag_at)/MAG;bound(g)
 		elif mode=="draw":
 			var start:=cursor;cursor=p
@@ -191,16 +198,22 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			for i in range(1,steps+1):pencil(g,start.lerp(p,i/float(steps)))
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
-	if not e.pressed:drag=false;return
+	if not e.pressed:
+		var tap:=drag and still and drag_at.distance_to(p)<=4.
+		drag=false;still=false
+		if tap and mode=="look" and Lens.framed(self,g.skiff) and Lens.outline(self,g.skiff).grow(9).has_point(p):
+			freeze_pose(g)
+		return
 	if CLOSE.has_point(p):leave(g);return
 	if asleep:asleep=false;g.skiff.bird.attentive=true;return
+	if mode=="look" and Lens.SEEK.has_point(p):Lens.seek(self,g);return
 	if ACTION.has_point(p):action(g);return
 	if OTHER.has_point(p):other(g);return
 	if mode=="album":
 		if PREV.has_point(p):select_page(g,-1)
 		elif NEXT.has_point(p):select_page(g,1)
 	elif p.y<451:
-		drag=true;drag_at=p;drag_eye=eye
+		drag=true;drag_at=p;drag_eye=eye;still=true
 		if mode=="draw":cursor=p;pencil(g,p)
 
 func button(v,box:Rect2,label:String,main:=false)->void:
@@ -223,12 +236,8 @@ func draw(v,g)->void:
 		var frame:=camera()
 		v.draw_set_transform_matrix(frame);v.draw_texture_rect(boat.FORK,Rect2(0,0,960,460),false)
 		boat.bird.draw(v,frame);v.draw_set_transform(Vector2.ZERO)
-		for d:Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
-			var p:=FRAME.get_center()+d*FRAME.size*.5
-			var corner:=PackedVector2Array([p-Vector2(d.x*25,0),p,p-Vector2(0,d.y*25)])
-			v.draw_polyline(corner,Color("#514a36bb"),5,true);v.draw_polyline(corner,Color("#f4e6bd"),2,true)
-		v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,348,67),false)
-		v.label_text(Vector2(27,43),"三岔水 · 举框看白鹭",23,v.CREAM,true)
+		Lens.draw(v,g,self)
+		return
 	else:
 		v.draw_texture_rect(DESK,Rect2(0,0,960,451),false)
 		v.label_text(Vector2(152,78),NAMES[int(sheet.pose)],26,INK,true)
@@ -244,17 +253,15 @@ func draw(v,g)->void:
 	v.rect(0,451,960,89,Color("#2d4338"))
 	var line:=words
 	if line.is_empty():
-		if mode=="look":line="把想画的一刻留在纸框里。"
-		elif mode=="album":line="挑一张给豆子看。" if source=="child" else "夹在手记里的白鹭小像。"
+		if mode=="album":line="挑一张给豆子看。" if source=="child" else "夹在手记里的白鹭小像。"
 		else:line="铅线还有些淡。顺着身影描一遍。"
 	if asleep:line="本子搁在膝上。点一下，接着画。"
 	v.label_text(Vector2(27,480),line,16,v.CREAM)
-	var hint:="拖动画面或用方向键挪框"
+	var hint:=""
 	if mode=="draw":hint="按住鼠标沿铅线描　·　方向键移笔，E 落笔"
 	if mode=="album":hint="← → 翻页" if pages(g).size()>1 else "白鹭小像"
 	v.label_text(Vector2(27,515),hint,14,v.DIM)
 	if mode=="draw":button(v,OTHER,"重新取景  R")
-	elif mode=="look" and not pages(g).is_empty():button(v,OTHER,"翻看旧画  Tab")
 	var title:="起稿  E"
 	if mode=="draw":title="夹进手记  E" if marks==7 else "在笔尖落笔  E"
 	elif mode=="album":title="给豆子看  E" if source=="child" else ("再看一眼  E" if source=="river_skiff" else "合上画夹  E")
