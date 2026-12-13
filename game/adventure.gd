@@ -1403,7 +1403,7 @@ func select()->void:
 					persist()
 				_:return_to_title()
 func journal_key(k: Key) -> void:
-	if k==KEY_L and journal_leaf.echo.entry(self):
+	if k==KEY_L and (journal_leaf.echo.entry(self) or journal_leaf.echo.comparison(self)):
 		journal_leaf.echo.play(self)
 		return
 	journal_leaf.echo.stop(self)
@@ -1580,6 +1580,9 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if minimap.fold.control(minimap,e):
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="journal" and journal_leaf.echo.control(self,e):
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="journal" and journal_page==0 and e is InputEventMouse:

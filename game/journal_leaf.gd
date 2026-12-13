@@ -231,6 +231,7 @@ func compare(v,g) -> void:
 		label(v,Vector2(x,134),str(info[0]),25,338,PEN,true)
 		rule(v,x,154,338)
 		v.journal_body(Vector2(x,188),g.Notebook.text_for(g,key),338,17,PEN,26)
+	if echo.comparison(g):echo.spread(v,g)
 	var slip := Rect2(88,311,784,111)
 	v.draw_texture_rect(g.piling.PAPER,Rect2(slip.position+Vector2(2,5),slip.size),false,Color("#32271860"))
 	v.draw_texture_rect(g.piling.PAPER,slip,false,MOSS)
