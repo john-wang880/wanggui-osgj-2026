@@ -107,9 +107,7 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 			on_key(g,command)
 			return true
 	if wave.aiming:
-		if not wave.keyboard and not event.pressed:
-			wave.aim(at)
-			wave.cast(g)
+		if not wave.keyboard:wave.point(g,at,event.pressed)
 		return true
 	if wave.flight < 1: return true
 	if not event.pressed:
@@ -125,7 +123,7 @@ func pointer(g,event:InputEventMouse,at:Vector2) -> bool:
 		return true
 	if not movement.is_empty() or pulling:return false
 	if wave.available(g) and at.distance_to(wave.STEP) < 46:
-		wave.begin(g,false)
+		wave.grab(g,at)
 		return true
 	var free:=float(bool(g.world.get("landing_branch_free",false)))
 	var in_net:bool=g.world.get("landing_in_net",false)
@@ -283,6 +281,7 @@ func walk_to(g, id: String) -> void:
 	g.scene_walk.visit(g,id)
 
 func on_key(g,k:Key)->void:
+	if wave.waiting and k in [KEY_SPACE,KEY_H,KEY_F,KEY_O,KEY_R,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:wave.reset()
 	if (pulling or wave.aiming or wave.flight < 1) and k not in [KEY_ESCAPE,KEY_Q]:return
 	if k in [KEY_ESCAPE,KEY_Q]:
 		pulling=false

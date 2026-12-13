@@ -71,6 +71,7 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 	var words: String = lamp.words if lamp.hint == 0 else lamp.clue(g)
 	if wave.aiming:
 		words = "松手，就在这儿！" if wave.on_fork() else "让水珠落进靠岸的枝叉，松手泼出去。"
+		if wave.waiting:words = "点一下，就在这儿！" if wave.on_fork() else "水在手心里。点一下横枝靠岸的叉口。"
 	elif wave.flight < 1:
 		words = ""
 	elif words.is_empty():
@@ -84,11 +85,12 @@ static func draw(v,g,lamp,free:float,base:Vector2,hoop:Vector2) -> void:
 	if net: controls = "E   和沈娘一起收缆"
 	if lamp.method == "look":
 		controls = "A / D   换一处     R   细看"
-		if wave.available(g): controls = "拖水圈  /  按住空格掬水"
+		if wave.available(g): controls = "点或拖水圈  /  按住空格"
 		if not wave.aiming and wave.flight >= 1:
 			button(v,lamp,HOOK,"F","用随身长钩" if g.world.hook else "去台边借钩",HONEY)
 			button(v,lamp,NET,"O","去桩边收网" if g.world.get("landing_in_net",false) else "去桩边兜网",WATER)
 	if wave.aiming: controls = "松开空格   泼水" if wave.keyboard else "松开鼠标   泼水"
+	if wave.waiting: controls = "再点水圈   放下"
 	if wave.flight < 1: controls = ""
 	if lamp.pulling: controls = "拖到岸边，松手"
 	if lamp.movement == "shore": controls = "E   看看上岸的灯"

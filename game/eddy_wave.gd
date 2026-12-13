@@ -9,6 +9,8 @@ const RADIUS := 41.
 const WATER := Color("#b7ffef")
 const GOLD := Color("#ffe5a2")
 var aiming := false
+var waiting := false
+var press := Vector2.INF
 var keyboard := false
 var elapsed := 0.
 var end := STEP
@@ -16,6 +18,8 @@ var flight := 1.
 var struck := false
 
 func reset() -> void:
+	waiting = false
+	press = Vector2.INF
 	aiming = false
 	keyboard = false
 	elapsed = 0
@@ -33,6 +37,29 @@ func begin(g, by_key: bool) -> void:
 	g.landing.pick = 0
 	g.landing.hint = 0
 	g.landing.words = ""
+
+func grab(g,at:Vector2)->void:
+	begin(g,false)
+	press=at
+
+# A tap anywhere in the ripple keeps the water cupped. Only a second
+# press or a continuous drag chooses where to throw it.
+func point(g,at:Vector2,down:bool)->void:
+	if down:
+		if not waiting:return
+		if at.distance_to(STEP)<46:
+			reset()
+			return
+		waiting=false
+		press=Vector2.INF
+		aim(at)
+	elif not waiting:
+		if at.distance_to(press)<13 and at.distance_to(STEP)<46:
+			waiting=true
+			end=STEP
+		else:
+			aim(at)
+			cast(g)
 
 func aim(at: Vector2) -> void:
 	end = STEP + (at - STEP).limit_length(REACH)
