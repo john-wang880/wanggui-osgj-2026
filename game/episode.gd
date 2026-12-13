@@ -127,6 +127,7 @@ const JOURNAL={
 	"dock_hook":"拨开压住木托的横枝，把长钩扣进木板侧环。我从低阶拖回了那盏直立的旧灯。",
 	"dock_scoop":"我用竹竿把木托送进兜网，沈娘收住上头的缆。我们把旧灯连同木托一起提了上来。",
 	"sail_reeds":"帆一鼓，水上的芦花扑起来，一簇，两簇，三簇。落在我袖子上的那点白，吹了好几回都没舍得吹掉。",
+	"cup_mate":"茶伯抽出垫在短腿下的青瓷，让我按一按茶盘。咯哒，咯哒。我一松手，他赶忙用小指头垫住了。",
 	"moon_cup":"顺着旧罗盘背面的诗，我在三岔水捞起半只青瓷盏。把它攥在手里，盏底那颗星就落在掌心。",
 	"skiff_tack":"来时风推着我的背。回去它还朝这边吹，我把船头偏一偏，让它推左肩，再推右肩。桨一直搁在脚边。",
 	"skiff_swallow":"我从染坊收起双桨，让靛布一路吃风，到了白芦花底下。小满听完，拿白线在帆面补了一只小燕。",
@@ -264,6 +265,8 @@ static func entries(g,id:String)->Array:
 			return a
 		"teaman":
 			var a:Array=[["问桥东的响声","asksound"],["问后墙水口","askwater"]]
+			if g.room=="tea" and g.notes.has("moon_cup") and not g.notes.has("cup_mate"):
+				a.append(["给茶伯看青盏底的星","cup_witness"])
 			if not g.rubbing.saved(w).is_empty():
 				a.append(["摊开水尺拓片","show_rubbing"])
 				if g.told.has("saw_tide_print"):
@@ -421,6 +424,10 @@ static func run(g,a:String)->void:
 		"motherknows":g.say("阿芸","布和衣裳都搁在手边了。等你们回来就能用。")
 		"bridge":g.fact("bridge");g.say("阿澄","笃、笃。声音从桥东传过来。那撮浅色木屑，也从东边出来……会是爹的船梆吗？")
 		"tell_bridge_test":g.say("阿芸","饭勺刚搁下，我也听见那两下了。亏你肯趴下去瞧。","你爹真到了门口，会先喊我一声。")
+		"cup_witness":
+			g.fact("cup_mate")
+			g.play_foley(preload("res://assets/tea_wood_tap.wav"))
+			g.say("茶伯","等会儿。帮我按着这只茶盘，可别让它翻了。","瞧，垫了十来年。你这半只盏，倒比我这半只洗得干净。")
 		"asksound":g.fact("tea");g.say("茶伯","我听见两下响，没瞧见人。要说看见了什么，就是墙脚吐出来的刨花。")
 		"tell_tide":g.told["tea_tide"]=true;g.say("茶伯","原来南市的石阶也露出来了。等石缝干了，我再把竹匾拿出去晾。","幸亏你亲自走了一圈。我只坐在屋里，哪晓得下游的水。")
 		"askwater":g.say("茶伯","屋后那条细渠，水一直往墙底钻。这边石嘴呢，只见它往外吐。")

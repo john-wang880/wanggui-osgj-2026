@@ -202,7 +202,7 @@ func record(v,g) -> void:
 	v.journal_body(Vector2(344,241),words,482,n,PEN,27)
 	if echo.entry(g):echo.draw(v)
 	var person: String = g.Conversation.fold_recipient(id)
-	if not person.is_empty() and not can_ask(g,id):
+	if not person.is_empty() and not can_ask(g,id) and not (id=="moon_cup" and g.notes.has("cup_mate")):
 		var prompt := "折角留好了，带去问" if id==g.folded_note else "折起这一页，可以问"
 		v.journal_label(Vector2(344,363),prompt+person,15,RUST,true)
 	rule(v,344,425,486)

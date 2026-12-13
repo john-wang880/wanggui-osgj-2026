@@ -115,6 +115,7 @@ const ENTRIES={
 	"heel_quay":["在岔路重合的鞋印","亲手比过","west","crossed_heels","西渡石板路"],
 	"heel_witness":["缆头补的草鞋","沈娘辨认","west","crossed_heels","西渡石板路"],
 	"sail_reeds":["满船是雪","随风捎来","marsh","reeds","芦湾北堤"],
+	"cup_mate":["茶盘下的半只盏","茶伯取出来的","tea","teaman","桥东茶铺"],
 	"moon_cup":["水底半轮月","从三岔水捞起","west","boatwoman","西渡红桩"],
 	"skiff_tack":["逆风回南市","亲手试过","market","xiaoman","南市染坊"],
 	"skiff_swallow":["借风过芦湾","小满的白线","market","xiaoman","南市染坊"],
@@ -216,6 +217,7 @@ const ENTRIES={
 
 # Both pages must already be in the player's own journal.
 const PAIRS=[
+	["moon_cup","cup_mate","一片天天泡在水里，一片天天垫在茶盘底下。青釉一深一浅，断口却像两座挨着的山。"],
 	["skiff_swallow","skiff_tack","同一阵风，送我来，也送我回去。小满补的燕子倒比我先懂，翅膀总是斜斜的。"],
 	["quay_witness","quay_sign","茶伯认得陈家的青边。牌子上留的却是借船人的名字。光站在后窗，哪能瞧见篷下坐的是谁。"],
 	["quay_window","quay_witness","我踮了踮脚，也只看得见篷顶。茶伯说的那条青边，正好露在他的窗沿上。"],

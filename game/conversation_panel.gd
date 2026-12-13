@@ -46,6 +46,7 @@ const FOLDS := {
 	"thread_join":["boatwoman","ring:ask"],"hook_join":["boatwoman","ring:ask"],
 	"owner":["mother","motherlamp"],"plank":["mother","tell_bridge_test"],
 	"piling_lines_fit":["boatwoman","lines:owner"],
+	"moon_cup":["teaman","cup_witness"],
 	"wooden_carp":["mother","fold:fish"],"moon_hare":["teaman","fold:moon"],
 	"ran_with_egret":["mother","fold:egret"],
 	"night":["mother","asktime"],"departure":["boatwoman","fold:fare"],"fold_ferry_word":["mother","fold:stub"],
