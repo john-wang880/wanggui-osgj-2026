@@ -211,6 +211,7 @@ var last_ui_screen:=""
 var last_ui_hero:=Vector2.INF
 var last_ui_cam:=Vector2.INF
 var last_ui_anchor:=false
+var last_ui_leg:=""
 var last_ui_place:=""
 var last_ui_cue:=""
 var last_ui_hearing:=false
@@ -1005,13 +1006,16 @@ func _process(dt:float)->void:
 		scene_view.pin_steps.visible=false
 	else:
 		scene_view.pin_steps.sync(self)
-	if old_route!=minimap.walking_route.revision or was_expanded!=minimap.expanded:renderer.queue_redraw()
 	prompts.sync_song(self)
+	var leg:=fixed_heading_leg()
+	var same_leg:=leg!="" and last_ui_leg==leg
 	var change_screen:bool=screen!=last_ui_screen or room!=last_ui_room
 	var redraw:=change_screen or egret_run.active() or kite.changed_grip()
+	if leg!=last_ui_leg or was_expanded!=minimap.expanded or (old_route!=minimap.walking_route.revision and not same_leg):redraw=true
+	last_ui_leg=leg
 	if screen=="walk":
 		if change_screen or hero!=last_ui_hero or cam.distance_squared_to(last_ui_cam)>.04:
-			if not kite.tending():redraw=motion_changes_hud() or redraw
+			if not same_leg and not kite.tending():redraw=motion_changes_hud() or redraw
 			last_ui_hero=hero;last_ui_cam=cam
 		if (previous_notice>0 and notice_time<=0) or previous_fade>0:redraw=true
 	if redraw:renderer.queue_redraw()
@@ -1019,6 +1023,14 @@ func _process(dt:float)->void:
 
 # CanvasItem retains previous draw commands. Only prompts attached to the world
 # move with the camera. The position arrow has its own node on the minimap.
+# During a guided crossing the footsteps, swallow, and minimap have
+# their own layers. The stationary title only changes at a new leg.
+func fixed_heading_leg()->String:
+	if screen!="walk" or room!="loft" or guide_target=="" or scene_walk.pin_id=="":return ""
+	if scene_walk.points.is_empty() or minimap.expanded or not glance.available(self):return ""
+	if active!="hands" or greeting.speaker!="" or wayslip.available(self) or pocket.edge.opened():return ""
+	return scene_walk.pin_id
+
 func motion_changes_hud()->bool:
 	var anchored:bool=scene_walk.destination.is_finite() or not closest().is_empty() or greeting.speaker!=""
 	var place:String=renderer.place_title()
