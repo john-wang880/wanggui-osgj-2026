@@ -8,6 +8,7 @@ static var CANAL:Texture2D:
 	get:return Paint.fetch("res://assets/pear_canal.png")
 static var SHEET:Texture2D:
 	get:return Paint.props.fetch("res://assets/pear_dipper.png")
+const NOTE:="pear_fold"
 const JAR:="pear_jar"
 const RACK:=Rect2(333,633,78,121)
 const LIP:=Vector2(384,707)
@@ -125,6 +126,9 @@ func input(g,e:InputEvent)->void:
 	if e is InputEventKey and not e.echo:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if e.pressed:
+			if k==KEY_F and current.active and current.home==3:
+				keep(g)
+				return
 			if finished() and k==KEY_F and not current.active:
 				current.start(g)
 				return
@@ -155,13 +159,34 @@ func input(g,e:InputEvent)->void:
 		if finished():
 			if current.active:
 				if current.home<3:current.push(g,p)
-				elif Rect2(374,471,212,59).has_point(p):open(g)
+				elif Current.KEEP.has_point(p):keep(g)
+				elif Current.AGAIN.has_point(p):open(g)
 			elif AGAIN.has_point(p):open(g)
 			elif Current.LAUNCH.has_point(p) or Rect2(x-80,WATER-33,160,70).has_point(p):current.start(g)
 			return
 		left=false;right=false;drag=true
 		offset=x-p.x if Rect2(x-163,WATER-27,237,96).has_point(p) else 0.
 		target=p.x+offset
+
+func keep(g)->void:
+	active=false
+	release()
+	g.wayslip.prints.leaf=-1
+	g.screen="walk"
+	if not g.notes.has(NOTE):
+		g.fact(NOTE)
+		g.persist()
+	g.play_foley(g.repair_drawer.RUSTLE)
+	g.open_book()
+	g.note_scroll=g.notes.size()-1-g.notes.find(NOTE)
+
+func pressed_scene(v,card:Rect2)->void:
+	var size_:Vector2=CANAL.get_size()
+	var crop:=Rect2(size_*Vector2(.584,.228),size_*Vector2(.415,.293))
+	v.draw_texture_rect_region(CANAL,card,crop,Color("#eee4c9"))
+	var p:=card.position+Vector2(20,47)
+	for i in 3:
+		flower(v,SHEET,p+Vector2(i*26,-10 if i==1 else 3),38.+4.*i,.45*i,.89)
 
 func flower(v,atlas:Texture2D,p:Vector2,size_:float,a:float,squash:float,alpha:=1.)->void:
 	v.draw_set_transform(p,a,Vector2(1.,squash))

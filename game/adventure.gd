@@ -1900,7 +1900,7 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="pear_bank":
 		wayslip.prints.pear.input(self,e)
-		if not wayslip.prints.pear.active:screen="walk"
+		if screen=="pear_bank" and not wayslip.prints.pear.active:screen="walk"
 		renderer.queue_redraw();get_viewport().set_input_as_handled();return
 	if screen=="eaves_garden":
 		if e is InputEventMouse:garden.pointer(self,e,renderer.make_input_local(e).position)

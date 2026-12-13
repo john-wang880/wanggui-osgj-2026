@@ -7,6 +7,8 @@ const WATER:=170.
 const DEPTH:=217.
 const FOCAL:=335.
 const LAUNCH:=Rect2(272,480,201,48)
+const KEEP:=Rect2(315,484,165,49)
+const AGAIN:=Rect2(480,484,165,49)
 const REFILL:=Rect2(496,480,191,48)
 const Ink:=preload("res://glance_ink.gd")
 const CREAM:=Color("#fff2ce")
@@ -202,6 +204,7 @@ func draw(v,g,dip)->void:
 	var hint:="点水面   ·   空格   拨一下"
 	if home==3:
 		words="那年，爹在桥那头，替我接住了。"
+		v.center(KEEP.get_center()+Vector2(0,3),"F   夹进手记" if not g.notes.has(dip.NOTE) else "F   翻到花那页",16,GOLD,true)
 		hint="R   再接一瓢"
 	v.center(Vector2(480,479),words,20,CREAM,true)
-	v.center(Vector2(480,510),hint,16,GOLD,true)
+	v.center(AGAIN.get_center()+Vector2(0,3) if home==3 else Vector2(480,510),hint,16,GOLD,true)
