@@ -186,6 +186,8 @@ func covered() -> bool:
 		"journal": return true
 		# The ink drawing and memory card are translucent. Only swimming
 		# replaces the entire view with the water in the memory.
+		"heel_trail", "rice_split", "cat_stool", "cat_greeting", "cat_pounce", "bamboo_inlet", "market_lock":
+			return true
 		"caltrop_yoke", "pear_bank", "quay_fishing", "fish_jamb", "carp_steamer":return true
 		"wayside_look": return g.wayslip.prints.playing()
 		"interact": return g.renderer.inspecting_hand_lamp()
