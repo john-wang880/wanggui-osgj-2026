@@ -144,6 +144,7 @@ func target_at(g,place:Vector2)->String:
 	if not board.is_empty(): return board
 	if g.local_spots.has("loose_caltrop") and Rect2(g.local_spots.loose_caltrop.p-Vector2(16,18),Vector2(32,25)).has_point(place):return "loose_caltrop"
 	if g.local_spots.has("chestnut_yoke") and Rect2(g.local_spots.chestnut_yoke.p-Vector2(81,54),Vector2(162,73)).has_point(place):return "chestnut_yoke"
+	if g.room=="loft" and g.cart_pull.hit(g,place):return g.cart_pull.ID
 	if g.room=="shed" and g.scene_view.shed_net.hit(place):return hem.ID
 	if g.room=="mill":
 		if g.sight.carry.post(place):return "lightstand"
@@ -268,6 +269,10 @@ func click_world(g,at:Vector2)->void:
 		route_to(g,stone)
 		return
 	spot_id=target_at(g,place)
+	if spot_id==g.cart_pull.ID and g.local_spots[spot_id].p.distance_squared_to(g.hero)<g.REACH_SQUARED:
+		g.cart_pull.take(g,place)
+		spot_id=""
+		return
 	if spot_id==hem.ID and g.local_spots[spot_id].p.distance_squared_to(g.hero)<g.REACH_SQUARED:
 		hem.take(g,place)
 		spot_id=""
@@ -539,6 +544,7 @@ func draw(view,g)->void:
 		if hover_id=="perch":anchor=(g.Wharf.PERCH-g.cam)*g.zoom_factor-Vector2(0,22)
 		var words:String=view.nearby_caption(b).get_slice("　",1)
 		if hover_id=="lightstand" and g.sight.carry.available(g):words="提着旧灯看台阶"
+		if hover_id==g.cart_pull.ID and b.p.distance_squared_to(g.hero)<g.REACH_SQUARED:words="顺着车辙拖红绳"
 		if hover_id==hem.ID and b.p.distance_squared_to(g.hero)<g.REACH_SQUARED:words+=" · 可拖红结"
 		if hover_id=="clasp" and clasp.can_pull(g):words="把环拖向阿渡"
 		if hover_id in plank.Boards.BOARDS:words+=" · 可拖动"

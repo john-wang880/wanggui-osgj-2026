@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TURN:=.55
+const SECONDS:=1.55
 const FLOOR := Rect2(92,345,1352,412)
 const LEFT_RACK := Rect2(186,404,479,201)
 const RIGHT_RACK := Rect2(858,404,486,202)
@@ -34,14 +36,13 @@ static func move_cart(g)->void:
 # The table follows the wear marks. Its length fits the centre aisle before it
 # turns left into the front bay. Keep a committed save at the last resting stop.
 static func roll_center(g)->Vector2:
-	var t:=clampf(g.roll_time/1.55,0,1)
+	var t:=clampf(g.roll_time/SECONDS,0,1)
 	if g.world.get("measure_parked",false):t=1.0-t
 	var elbow:=Vector2(ACROSS.get_center().x,PARKED.get_center().y)
-	if t<=.55:return ACROSS.get_center().lerp(elbow,smoothstep(0,.55,t))
-	return elbow.lerp(PARKED.get_center(),smoothstep(.55,1,t))
+	if t<=TURN:return ACROSS.get_center().lerp(elbow,smoothstep(0,TURN,t))
+	return elbow.lerp(PARKED.get_center(),smoothstep(TURN,1,t))
 
-static func advance(g,dt:float)->void:
-	g.roll_time+=dt
+static func follow_wheels(g)->void:
 	var center:=roll_center(g)
 	var foot:Vector2=center+g.roll_offset
 	foot.y=clampf(foot.y,FLOOR.position.y+2,FLOOR.end.y-2)
@@ -50,7 +51,11 @@ static func advance(g,dt:float)->void:
 		g.facing=(2 if delta.x>0 else 1) if absf(delta.x)>absf(delta.y) else (0 if delta.y>0 else 3)
 		g.walk_time+=delta.length()/135
 		g.hero=foot;g.previous_hero=foot;g.follow_step()
-	if g.roll_time<1.55:return
+
+static func advance(g,dt:float)->void:
+	g.roll_time+=dt
+	follow_wheels(g)
+	if g.roll_time<SECONDS:return
 	var parking:=not bool(g.world.get("measure_parked",false))
 	g.world["measure_parked"]=parking
 	g.local_spots.measure_cart.p=cart(g.world).get_center()

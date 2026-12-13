@@ -104,6 +104,7 @@ var shed_trace := preload("res://shed_trace.gd").new()
 var shed_joint:=1
 var shed_zoom:=false
 var shed_line:=""
+var cart_pull:=preload("res://cart_pull.gd").new()
 var roll_time:=0.0
 var roll_offset:=Vector2.ZERO
 const Dye=preload("res://dye_workshop.gd")
@@ -411,6 +412,7 @@ func _notification(what:int)->void:
 		journal_leaf.music.stop(self)
 		journal_leaf.wind.stop(self)
 		dusk_lamp.tow.release()
+		cart_pull.let_go(self,true)
 		cat_pounce.rest_input();cat_pounce.frozen=true
 		if screen=="sandal_mend":sandal.rest();sandal.remember(self)
 		tea_sight.release();tea_sight.asleep=true
@@ -915,7 +917,10 @@ func _process(dt:float)->void:
 		landing.advance(self,dt);renderer.queue_redraw()
 	if screen=="sketch" and sketch_mode=="look" and not sketch_line.is_empty() and sketch_reveal<1.0:
 		sketch_reveal=minf(1,sketch_reveal+dt/.42);renderer.queue_redraw()
-	if screen=="roll_cart":Loft.advance(self,dt)
+	if screen=="roll_cart":
+		if cart_pull.held:cart_pull.guide(self,dt)
+		elif cart_pull.rolling_back:cart_pull.rewind(self,dt)
+		else:Loft.advance(self,dt)
 	if cat_jump>0 and screen=="walk":cat_jump=maxf(0,cat_jump-dt)
 	if screen=="crossing":
 		crossing_time+=dt
@@ -976,7 +981,7 @@ func _process(dt:float)->void:
 			var past:=beat;beat=fmod(beat+dt,2.1)
 			if beat<past or (past<.40 and beat>=.40):
 				knocking.strike(self,beat<past)
-		cam=cam.lerp(camera_target(),1-exp(-dt*10))
+		if not cart_pull.held:cam=cam.lerp(camera_target(),1-exp(-dt*10))
 	greeting.update(self,dt)
 	if room=="street" or willow_title.showing():willow_title.tick(self,dt)
 	if screen!="walk" and pocket.edge.opened():pocket.edge.close()
@@ -1681,7 +1686,7 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
-	if scene_walk.hem.control(self,e) or scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
+	if cart_pull.control(self,e) or scene_walk.hem.control(self,e) or scene_walk.clasp.control(self,e) or scene_walk.plank.control(self,e):
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
