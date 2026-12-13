@@ -84,6 +84,7 @@ func row(g, index: int) -> Rect2:
 	return rect
 
 func pointer(g, e: InputEventMouse, at: Vector2) -> bool:
+	if link.drag>=0 and e is InputEventMouseMotion:return link.move(e,at)
 	if g.pair_index>=0 and link.pointer(g,e,at):return true
 	if e is InputEventMouseButton and not e.pressed: return false
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:

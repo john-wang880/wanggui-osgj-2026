@@ -12,6 +12,7 @@ const CORD:=Color("#a53b23")
 const INK:=Color("#293a35")
 var first:=-1
 var drag:=-1
+var cord:Node2D
 var tip:=Vector2.ZERO
 
 func spoken(g)->bool:
@@ -51,10 +52,33 @@ func visit(g)->void:
 
 func reset()->void:
 	first=-1
+	release()
+
+func release()->void:
 	drag=-1
+	if is_instance_valid(cord):cord.hide()
+
+func draw_cord()->void:
+	if drag<0:return
+	line(cord,PINS[drag],tip)
+	for i in 2:
+		pin_at(cord,PINS[i],9.,CORD if first==i else Color("#99643c"))
+
+# While dragging, keep the typeset book and two illustrations on their
+# retained canvas. Only the cord and the two pins above it follow the hand.
+func move(e:InputEventMouseMotion,p:Vector2)->bool:
+	if (e.button_mask&MOUSE_BUTTON_MASK_LEFT)==0:
+		release()
+		return true
+	var next:=p.clamp(Vector2(101,227),Vector2(840,298))
+	if tip.distance_squared_to(next)>=1.:
+		tip=next
+		cord.queue_redraw()
+	return false
 
 func choose(g,side:int)->void:
 	if g.notes.has(NOTE):return
+	release()
 	if first<0 or first==side:
 		first=side if first<0 else -1
 		g.play_foley(preload("res://assets/pin_bump.wav"))
@@ -73,26 +97,25 @@ func over(p:Vector2)->int:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->bool:
 	if not available(g) or g.notes.has(NOTE):return false
-	if e is InputEventMouseMotion and drag>=0:
-		if (e.button_mask&MOUSE_BUTTON_MASK_LEFT)==0:
-			drag=-1
-			return true
-		var next:=p.clamp(Vector2(101,227),Vector2(840,298))
-		if tip.distance_squared_to(next)<1.:return false
-		tip=next
-		return true
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return false
 	var side:=over(p)
 	if not e.pressed:
 		if drag<0:return false
 		var from:=drag
-		drag=-1
+		release()
 		if side>=0 and side!=from:choose(g,side)
 		return true
 	if side<0:return false
 	choose(g,side)
 	drag=first
 	tip=PINS[side]
+	if drag>=0:
+		if not is_instance_valid(cord):
+			cord=Node2D.new()
+			cord.draw.connect(draw_cord)
+			g.renderer.add_child(cord)
+		cord.show()
+		cord.queue_redraw()
 	return true
 
 func line(v,a:Vector2,b:Vector2)->void:
@@ -143,7 +166,7 @@ func paint(v,g)->void:
 		v.note_scene("departure" if side==0 else "mooring",photo)
 		v.journal_label(label,("饭桌" if side==0 else "空桩") if tied else ("1  饭桌" if side==0 else "2  空桩"),17,CORD if first==side else INK,true)
 	if tied:line(v,PINS[0],PINS[1])
-	elif drag>=0:line(v,PINS[drag],tip)
+	elif drag>=0:return
 	elif first>=0:line(v,PINS[first],Vector2(481,270))
 	for i in 2:
 		pin_at(v,PINS[i],9.,CORD if tied or first==i else Color("#99643c"))
