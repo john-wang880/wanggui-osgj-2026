@@ -11,6 +11,7 @@ var painted_plate := Sprite2D.new()
 var room_light := RoomLight.new()
 var rain_pools := preload("res://rain_pools.gd").new()
 var lamp_pool := RoomLight.new()
+var bridge_ink:=preload("res://bridge_steps.gd").new()
 var egret_stone := preload("res://egret_stone.gd").new()
 var pin_steps := preload("res://pin_steps.gd").new()
 var destination:=preload("res://map_destination.gd").new()
@@ -65,6 +66,9 @@ func _ready()->void:
 	add_child(destination)
 	pin_steps.visible = false
 	add_child(pin_steps)
+	bridge_ink.visible=false
+	bridge_ink.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(bridge_ink)
 	egret_stone.visible=false
 	add_child(egret_stone)
 	lamp_pool.hand_pool = true
@@ -323,6 +327,7 @@ func sync_room() -> void:
 	if state!=static_state:
 		static_state=state;queue_redraw()
 		if fixtures.visible: refresh_fixtures()
+	bridge_ink.sync(g)
 	egret_stone.sync(g)
 	destination.visible=g.screen=="walk" and not g.egret_run.active() and g.guide_target==g.Mark.ID and g.map_mark.get("room","")==scene_room
 	if destination.visible:destination.position=g.map_mark.p

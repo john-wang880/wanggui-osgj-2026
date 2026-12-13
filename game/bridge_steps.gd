@@ -1,4 +1,4 @@
-extends RefCounted
+extends Node2D
 
 const Heel:=preload("res://heel_trail.gd")
 const Light:=preload("res://room_light.gd")
@@ -98,16 +98,28 @@ static func step(g)->void:
 	g.renderer.queue_redraw()
 	g.persist()
 
-static func draw(v,g)->void:
-	if not available(g):return
-	var stones:=trail(g)
-	var direction:=1. if stones==EAST else -1.
-	var n:=number(g)
+# These prints share the bridge's coordinates, below both walkers. The
+# camera moves their parent. Rebuild the ink only on a new footfall.
+var signed_step:=0
+
+func sync(g)->void:
+	var pose:=0
+	if available(g):pose=(number(g)+1)*(-1 if trail(g)==WEST else 1)
+	if pose==signed_step:return
+	signed_step=pose
+	visible=pose!=0
+	if visible:queue_redraw()
+
+func _draw()->void:
+	if signed_step==0:return
+	var v:=self
+	var stones:=EAST if signed_step>0 else WEST
+	var direction:=signf(signed_step)
+	var n:=absi(signed_step)-1
 	for i in range(n+1):
-		var p:Vector2=(stones[i]-g.cam)*g.zoom_factor
+		var p:Vector2=stones[i]
 		if i<n:
-			if minf(stones[i].distance_to(g.hero),stones[i].distance_to(g.mother_walk.foot))>31.:
-				Heel.ink(v,p,direction*1.54,false,Vector2(12,23),Color("#99d4d4d0"))
+			Heel.ink(v,p,direction*1.54,false,Vector2(14,25),Color("#a1cccad0"))
 			continue
 		Light.wash(v,p,Vector2(35,22),0.,Color("#ffdc8bdc"))
 		for side in [-1.,1.]:
