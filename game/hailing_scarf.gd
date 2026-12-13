@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Trim:=preload("res://hands_ink.gd")
+const Trim:=preload("res://hail_ink.gd")
 
 static var RIVER: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/west_hailing_steps.webp")
@@ -21,7 +21,6 @@ var swing_start:=0.
 var swing_end:=0.
 var swing_dir:=0
 var watched:=-1
-var words:=""
 
 func available(g)->bool:
 	return g.screen=="walk" and g.mother_walk.on_step(g) and g.mother_walk.mode in ["watch","listens","coming","tied"] and not g.minimap.expanded
@@ -29,7 +28,7 @@ func available(g)->bool:
 func open(g)->void:
 	if not available(g):return
 	g.scene_walk.stop();g.moving=false;g.screen="hail_scarf";paused=false;rest()
-	watched=g.mother_walk.kind();words=""
+	watched=g.mother_walk.kind()
 
 func rest()->void:
 	held=false;tip=REST;raised=Vector2.ZERO;reset_swing()
@@ -46,8 +45,7 @@ func step(g,dt:float)->void:
 	trip.advance_boat(g,minf(dt,.15))
 	if watched!=trip.kind() or (before=="listens" and trip.mode=="watch"):
 		watched=trip.kind();reset_swing();raised=Vector2.ZERO
-		words="船往前走了。待下一只过来，再把手巾举起来。"
-	if before=="coming" and trip.mode=="tied":rest();words="船头靠住了。人就在这儿，问一声吧。"
+	if before=="coming" and trip.mode=="tied":rest()
 	g.renderer.queue_redraw()
 
 func visible_to_pilot(g)->bool:
@@ -66,7 +64,7 @@ func swing(g,old:Vector2)->void:
 	if (tip.x-swing_end)*swing_dir>=0:swing_end=tip.x
 	elif (swing_end-tip.x)*swing_dir>=54:
 		g.mother_walk.mode="listens";g.mother_walk.travel=0
-		raised=tip;words="船工横过桨，看着这边。把手巾从高处往靠岸的石阶一带。"
+		raised=tip
 		g.play_foley(WOOD);g.persist()
 
 func move(g,p:Vector2)->void:
@@ -79,11 +77,11 @@ func move(g,p:Vector2)->void:
 		if not raised.is_zero_approx() and STAIR.has_point(tip) and tip.y-raised.y>83 and raised.x-tip.x>58:
 			if not g.notes.has("scarf_berth"):g.world["scarf_boat_kind"]=trip.kind()
 			g.fact("scarf_berth");trip.start_approach(g)
-			held=false;words="桨叶吃进水里，船头朝石阶转过来了。"
+			held=false
 
 func lift(g)->void:
 	if paused or g.mother_walk.mode not in ["watch","listens"]:return
-	held=true;reset_swing();raised=Vector2.ZERO;words=""
+	held=true;reset_swing();raised=Vector2.ZERO
 
 func key(g,k:Key,down:bool)->void:
 	if k in [KEY_ESCAPE,KEY_Q] and down:close(g);return
@@ -152,19 +150,5 @@ func draw(v,g)->void:
 	var axis:=Vector2.from_angle(angle);var blade:Vector2=pivot-axis*box.size.x*.43
 	v.draw_line(pivot+axis*box.size.x*.06,blade,Color("#684b32"),clampf(box.size.x*.011,1.5,4),true)
 	v.draw_line(blade,blade-axis*box.size.x*.09,Color("#926d43"),clampf(box.size.x*.021,2.,7.),true)
-	if trip.mode=="listens":
-		var bubble:=Rect2(Vector2(clampf(pivot.x-48,15,842),box.position.y-37),Vector2(113,29))
-		v.draw_rect(bubble,Color("#f3e7cfe8"));v.center(bubble.get_center()+Vector2(0,5),"哪一级？",15,Color("#483c31"),true)
 	v.draw_texture_rect(SLEEVE,sleeve_box(),false)
-	Trim.frame(v,"低阶招船",LEAVE,454,false,"放低手")
-	if trip.mode=="tied":Trim.action(v,TALK,"E","问问船家")
-	var line:=words
-	if line.is_empty():
-		match trip.mode:
-			"watch":line="船走到跟前时，把红手巾举高，左右招一招。"
-			"listens":line="船工看过来了。先举高手巾，再往左下方的靠岸石阶一带。"
-			"coming":line="船头慢慢往岸边转了。"
-			_:line="船头靠住了。"
-	Trim.line(v,481,line)
-	var controls:="点船家或按 E 问话" if trip.mode=="tied" else "拖着红巾挥动　·　或按住空格，用方向键挥巾"
-	v.label_text(Vector2(40,517),controls,16,Trim.Quay.GOLD,true)
+	Trim.draw(v,g,self,box)
