@@ -2,6 +2,7 @@ extends RefCounted
 
 # One source of rectangles for drawing and pointer input. Classify the
 # secondary action at the same place as the primary one, before layout.
+const Marker := preload("res://talk_marker.gd")
 const Waypost := preload("res://waypost.gd")
 const ZONE := Rect2(0,451,389,89)
 const RICE := Color("#fff2d8")
@@ -118,9 +119,10 @@ func paint(v,g) -> void:
 		var pin: Vector2 = (v.focus_point(b)-g.cam)*g.zoom_factor
 		if b.get("person",false):
 			pin.y -= 80 if b.id=="douzi" else 111
-			if g.greeting.speaker != "" or g.scene_walk.hover_id==b.id or g.testimony.ask.available(g): pin.y = -100
+			if (g.greeting.speaker != "" and (g.chosen_spot == "" or g.greeting.speaker == g.chosen_spot)) or g.scene_walk.hover_id==b.id or g.testimony.ask.available(g): pin.y = -100
 		if Rect2(13,65,934,390).has_point(pin) and (g.notice_time <= 0 or pin.y < 409):
-			v.prompt_icon(pin,b.get("person",false))
+			if b.get("person",false):Marker.paint(v,g,pin)
+			else:v.prompt_icon(pin,false)
 	var first: bool = not g.minimap.expanded and g.show_first_steps and g.closest().is_empty() and not g.greeting.reply.opened
 	if b.is_empty() and not first: return
 	var choices := layout(v,g,b)

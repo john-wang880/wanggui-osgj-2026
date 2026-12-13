@@ -474,6 +474,7 @@ func draw(view,g)->void:
 		if hover_id=="ferry_board" and g.world.get("ferry_board_up",false) and g.local_spots.has("boatwoman"):words="听沈娘敲船"
 		var width:float=view.SANS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+23
 		var pos:=Vector2(clampf(anchor.x+22,12,948-width),clampf(anchor.y-32,12,474))
+		if b.person:pos=g.prompts.Marker.label(g,anchor,width)
 		if g.room=="street" and Front.DOORS.has(hover_id):
 			pos=Vector2(clampf(anchor.x-width*.5,12,948-width),clampf((Front.DOORS[hover_id].end.y-g.cam.y)*g.zoom_factor+6,118,451))
 		if Waypost.visible(g,hover_id) and anchor.y < 62: pos.y = anchor.y + 49
