@@ -4,6 +4,10 @@ static var LOW:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_pounce_low.webp")
 static var AIR:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_pounce_air.webp")
+const Shed:=preload("res://net_shed_ink.gd")
+const Ink:=preload("res://glance_ink.gd")
+const Light:=preload("res://room_light.gd")
+const Mist:=preload("res://town_chart_art.gd")
 const HOPPER := preload("res://assets/reed_hopper.webp")
 static var MAT: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/cat_reed_mat.webp")
@@ -30,7 +34,9 @@ var life := 0.
 var seen_motion := 0.
 var grip := false
 var pinned := false
+const GIVE:=.59
 var slack := 0.
+var lowering := 0.
 var frozen := false
 var held := {}
 var words := ""
@@ -51,14 +57,16 @@ func open(g,back:="walk")->void:
 	words="草叶编的蚱蜢还挂在细线上。橘子朝它转过脸来。"
 
 func rest_input()->void:
-	grip=false;held.clear()
+	grip=false;held.clear();lowering=0.
 
 func leave(g)->void:
 	rest_input();g.screen=origin
 
 func move_rod(at:Vector2)->void:
 	var next:=at.clamp(AREA.position,AREA.end)
-	if aim.distance_to(next)>1.:seen_motion=2.5
+	if aim.distance_to(next)>1.:
+		seen_motion=2.5
+		held.erase(KEY_E);held.erase(KEY_SPACE)
 	aim=next
 
 func pointer(g,e:InputEventMouse,at:Vector2)->void:
@@ -75,12 +83,18 @@ func pointer(g,e:InputEventMouse,at:Vector2)->void:
 func key(g,k:Key,down:bool)->void:
 	if frozen:return
 	if k==KEY_ESCAPE and down:leave(g);return
+	if k in [KEY_E,KEY_SPACE]:
+		if down and mood==Mood.PIN:held[k]=true
+		else:held.erase(k)
 	if k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 		if down:held[k]=true
 		else:held.erase(k)
 
 func axis(a:Key,b:Key,c:Key,d:Key)->float:
 	return float(held.has(a) or held.has(b))-float(held.has(c) or held.has(d))
+
+func reach()->Vector2:
+	return aim.lerp(paw,lowering)
 
 func step(g,dt:float)->void:
 	clock+=dt;life+=dt;seen_motion=maxf(0.,seen_motion-dt)
@@ -132,9 +146,13 @@ func step(g,dt:float)->void:
 				else:
 					mood=Mood.REST;words="扑空了。它舔了舔爪子，还等着再来。"
 		Mood.PIN:
-			var loose:bool=aim.y>FLOOR-36. and absf(aim.x-paw.x)<95.
+			var give:=held.has(KEY_E) or held.has(KEY_SPACE)
+			lowering=move_toward(lowering,1. if give else 0.,dt*3.5)
+			var tip:=reach()
+			var loose:bool=tip.y>FLOOR-36. and absf(tip.x-paw.x)<95.
 			slack=slack+dt if loose else 0.
-			if slack>.59:
+			if slack>GIVE:
+				aim=tip;lowering=0.;held.erase(KEY_E);held.erase(KEY_SPACE)
 				pinned=false;mood=Mood.REST;life=0.;seen_motion=0.;toy=paw
 				if g.world.get("cat_home",false):
 					g.fact("cat_hopper_mat");words="橘子松开白爪，把草蚱蜢拨回我的脚边。"
@@ -166,18 +184,20 @@ func cat(v)->void:
 	v.draw_set_transform(Vector2.ZERO)
 
 func grass(v)->void:
+	Light.wash(v,toy,Vector2(40,32),0.,Color("#ffec7b69"))
 	var angle:=clampf(speed.x*.0015,-.38,.38)
 	v.draw_set_transform(toy,angle,Vector2.ONE)
-	v.draw_texture_rect(HOPPER,Rect2(-34,-21,66,40),false)
+	v.draw_texture_rect(HOPPER,Rect2(-38,-24,76,46),false)
 	v.draw_set_transform(Vector2.ZERO)
 
 func line_and_rod(v)->void:
-	var tip:=aim+Vector2(10,-86)
+	var give:=clampf(slack/GIVE,0.,1.) if mood==Mood.PIN else 0.
+	var tip:=reach()+Vector2(10.+34.*side*give,-86.+57.*give)
 	var knots:=PackedVector2Array()
 	var droop:=clampf(104.-tip.distance_to(toy),4.,51.)
 	for i in 25:
 		var t:=i/24.
-		knots.append(tip.lerp(toy+Vector2(7,-2),t)+Vector2(6.,droop)*sin(t*PI))
+		knots.append(tip.lerp(toy+Vector2(7,-2),t)+Vector2(6.+11.*give*side,droop)*sin(t*PI))
 	v.draw_polyline(knots,Color("#514a39bc"),2.1,true)
 	v.draw_polyline(knots,Color("#eee0b6ed"),.95,true)
 	var rod:=PackedVector2Array()
@@ -196,7 +216,22 @@ func draw(v,g)->void:
 	if pinned:grass(v)
 	cat(v)
 	if not pinned:grass(v)
-	v.draw_rect(EXIT,Color("#2b4035ea"));v.center(EXIT.get_center()+Vector2(0,6),"Esc　收竿",15,v.CREAM)
-	v.rect(0,469,960,71,Color("#293a32f7"))
-	v.label_text(Vector2(26,498),words,17,v.CREAM)
-	v.label_text(Vector2(27,526),"按住并拖动，让草蚱蜢高低摇荡　·　方向键也能移动草梢",14,v.DIM)
+	if mood==Mood.PIN:
+		var fraction:=clampf(slack/GIVE,0.,1.)
+		var arc_pivot:=paw+Vector2(0,5)
+		v.draw_arc(arc_pivot,34.,.44,PI-.44,30,Color("#2b2d21cb"),4.,true)
+		v.draw_arc(arc_pivot,34.,.44,PI-.44,30,Shed.GOLD,1.5,true)
+		var end:=lerpf(PI-.44,.44,fraction)
+		if fraction>0.:v.draw_arc(arc_pivot,34.,end,PI-.44,30,Shed.JADE,3.3,true)
+		var seed:=arc_pivot+Vector2.from_angle(end)*34.
+		Light.wash(v,seed,Vector2(18,18),0.,Color("#ffebb580"))
+		Ink.drop(v,seed,Shed.JADE if fraction>0. else Shed.GOLD,6.)
+	Ink.wash(v,Vector2(913,25),Vector2(143,64),.93)
+	Ink.action(v,EXIT,"Esc","收竿",false,Shed.CREAM)
+	Mist.mist(v,Rect2(0,412,960,77),Color(Shed.NIGHT,0),Color(Shed.NIGHT,.95))
+	Mist.mist(v,Rect2(0,489,960,51),Color(Shed.NIGHT,.95),Color("#08181b"))
+	Ink.drop(v,Vector2(27,475),Shed.GOLD,5.)
+	v.label_text(Vector2(42,482),words,19,Shed.CREAM,true)
+	var how:="拖一拖草梢，或按方向键让它荡起来"
+	if mood==Mood.PIN:how="点白爪，或按住 E 松线" if slack==0. else "再等一会儿，它要松爪了"
+	v.label_text(Vector2(42,518),how,16,Shed.GOLD,true)
