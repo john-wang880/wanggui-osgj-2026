@@ -240,6 +240,7 @@ func focus_point(spot:Dictionary)->Vector2:
 	return spot.p - Vector2(0,9.0/g.zoom_factor)
 
 func secondary_action(b: Dictionary) -> Array:
+	if g.seeds.Gift.ready(g,b.id):return ["R","系上红布" if b.id==g.seeds.PLACES[0] else "放好盏盖"]
 	if g.seed_rain.offered(g,b.id):return ["R","用荷叶浇水"]
 	if b.id=="home" and g.threshold.available(g):return ["R","给爹扶门"]
 	if b.id=="home" and g.local_spots.has(g.Map.Sill.ID):return ["R","隔门喊娘"]

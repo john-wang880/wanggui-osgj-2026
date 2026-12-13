@@ -1201,6 +1201,7 @@ func walk_action(k: Key) -> void:
 			elif bridge_listen.available(self): bridge_listen.open(self)
 		KEY_R:
 			var b:=closest()
+			if seeds.Gift.ready(self,b.get("id","")):seeds.Gift.place(self,b.id);return
 			if seed_rain.offered(self,b.get("id","")):seed_rain.enter(self,b.id);return
 			if not b.is_empty() and (Sketch.LOOKOUTS.has(b.id) or Sketch.BOARDS.has(b.id)):
 				source=b.id;Sketch.see(self,b.id)
@@ -1330,6 +1331,8 @@ func carried_items()->Array:
 	if wayslip.has_paper(self):a.append("娘的指路笺")
 	if tea_counter.own(self):a.append("扣盖的茶碗")
 	if seeds.stock(world)>0:a.append(seeds.POCKET)
+	for i in 2:
+		if seeds.Gift.carried(self,i):a.append(seeds.Gift.GIFTS[i])
 	if tofu.carrying(self):a.append(tofu.ITEM)
 	if lost_scoop.carrying(self):a.append(lost_scoop.ITEM)
 	if world.get("piling_lines_lent",false):a.append(piling_lines.ITEM)
@@ -1344,6 +1347,7 @@ func use_carried(item:String)->void:
 	if item==vat.ITEM:vat.inspect(self);return
 	if item==rice.ITEM:rice.inspect(self);return
 	if item==stub.ITEM:stub.open(self,"bag" if screen=="bag" else "walk");return
+	if item in seeds.Gift.GIFTS:say("阿澄",seeds.Gift.NOTES[seeds.Gift.GIFTS.find(item)]);return
 	if item==seeds.POCKET:
 		say("阿澄","布角里裹了%d粒凤仙籽。家门外和茶铺前各有一道松土的石缝。"%seeds.stock(world));return
 	if item in [umbrella.NOTE,umbrella.PACKET]:umbrella.read(self);return

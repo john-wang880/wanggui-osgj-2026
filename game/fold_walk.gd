@@ -7,6 +7,9 @@ const AT := {"mother":"home","boatwoman":"street","teaman":"tea"}
 const ASK := Rect2(337,333,306,40)
 
 static func answered(g,note:String)->bool:
+	if note in g.seed_rain.PAGES:
+		var i:int=g.seed_rain.PAGES.find(note)
+		return g.seeds.Gift.carried(g,i) or g.notes.has(g.seeds.Gift.PAGES[i])
 	return (note=="moon_cup" and g.notes.has("cup_mate")) or (note=="cup_together" and g.notes.has("cup_mended"))
 
 static func destination(g, note: String) -> String:

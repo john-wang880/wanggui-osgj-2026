@@ -2,6 +2,7 @@ extends RefCounted
 
 static var BRANCH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/balsam_branch.webp")
+const Gift:=preload("res://seed_keepsake.gd")
 const Wing:=preload("res://seed_butterfly.gd")
 const POD:=preload("res://assets/balsam_pod.webp")
 const SPLIT:=preload("res://assets/balsam_split.webp")
@@ -186,6 +187,8 @@ func plant_pos(g)->Vector2:
 
 func visit(g,i:int)->void:
 	if g.world.get("balsam_sown",[]).has(i):
+		if g.notes.has(Gift.PAGES[i]):
+			g.say("阿澄","布条在风里一动一动，像在冲河上招手。" if i==0 else "扫帚绕了个弯，盏盖边留下两瓣落花。");return
 		g.say("阿澄","碎瓦边的土是湿的。等它自己冒头吧。" if g.notes.has(g.seed_rain.PAGES[i]) else "碎瓦还立在这里。拿一片荷叶，给它浇点雨水吧。");return
 	if stock(g.world)==0:return
 	site=i;picked=false;finger=Vector2.INF;planting.reset();g.scene_walk.stop()
@@ -230,4 +233,5 @@ func street(v,g)->void:
 		if g.world.get("balsam_sown",[]).has(i):
 			v.draw_colored_polygon(PackedVector2Array([pos+Vector2(-4,0),pos+Vector2(-3,-9),pos+Vector2(4,-12),pos+Vector2(6,-3),pos+Vector2(2,1)]),Color("#b77153"))
 			v.draw_line(pos+Vector2(-3,-9),pos+Vector2(4,-12),Color("#e1b88c"),1.2,true)
+			Gift.street(v,g,i,pos)
 		elif butterfly(g,i):Wing.draw(v,pos,g.age,i)

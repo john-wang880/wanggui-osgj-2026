@@ -175,6 +175,12 @@ func note_scene(id:String,card:Rect2)->void:
 		draw_texture_rect(g.stub.HOME,Rect2(pos_,size_),false)
 		if id not in ["fold_ferry_word","ferry_guest_stub"]:draw_texture_rect(g.stub.OTHERS[1],Rect2(pos_,size_),false)
 		return
+	if id in g.seeds.Gift.PAGES:
+		draw_texture_rect(g.lost_scoop.STONE,card,false)
+		var art:Texture2D=g.seeds.Gift.CLOTH if id=="knot_by_home" else g.seeds.Gift.LID
+		var extent:=Vector2(art.get_size())*minf(card.size.x*.68/art.get_width(),card.size.y*.83/art.get_height())
+		draw_texture_rect(art,Rect2(card.get_center()-extent*.5,extent),false)
+		return
 	if id in g.seed_rain.PAGES:
 		draw_texture_rect(g.lost_scoop.STONE,card,false)
 		var w:=card.size.y*1.16

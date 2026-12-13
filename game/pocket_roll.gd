@@ -3,7 +3,9 @@ extends RefCounted
 static var CLOTH: Texture2D:
 	get: return preload("res://painting_cache.gd").fetch("res://assets/travelling_roll.webp")
 const WASH := preload("res://assets/action_wash.tres")
+const Gift:=preload("res://seed_keepsake.gd")
 const PROPS:={
+	Gift.GIFTS[0]:Gift.CLOTH,Gift.GIFTS[1]:Gift.LID,
 	"窗前的双面画笺":preload("res://assets/route_paper.webp"),
 	"荷叶包的八两豆腐":preload("res://assets/tofu_leaf_parcel.webp"),
 	"缠蓝线的竹茶则":preload("res://assets/lost_tea_scoop.webp"),
@@ -23,6 +25,7 @@ const PROPS:={
 const LID:=preload("res://assets/celadon_lid.webp")
 const FOLD:=preload("res://assets/paper_rustle.wav")
 const NOTES:={
+	Gift.GIFTS[0]:Gift.NOTES[0],Gift.GIFTS[1]:Gift.NOTES[1],
 	"修灯时的旧纸样":"阿澄留下的补片轮廓。拿着灯时，可以把纸样铺在灯底比对。",
 	"窗前的双面画笺":"从自家的后窗望出去，照着水色描的。翻过来还能画一面，带到西渡给沈娘看看。",
 	"荷叶包的八两豆腐":"一杆八两刚好平，捆紧了带回家。",

@@ -65,6 +65,8 @@ const ENTRIES={
 	"ferry_guest_stub":["碗旁的半张渡条","亲手收起","west","boatwoman","西渡沈娘处"],
 	"ferry_guest_pair":["合缝后是候船二客","亲手对合","west","boatwoman","西渡沈娘处"],
 	"balsam_seedcloth":["一帕凤仙籽","亲手收下","west","eaves_flower","家门的凤仙"],
+	"knot_by_home":["朝着河的红布条","亲手系好","west","balsam_by_home","家门外的石缝"],
+	"lid_by_tea":["扫帚认得的盏盖","亲手放好","east","balsam_by_tea","茶铺前的石缝"],
 	"rain_by_home":["瓦下的一滴雨","亲手浇过","west","balsam_by_home","家门外的石缝"],
 	"rain_by_tea":["茶铺前的雨","亲手浇过","east","balsam_by_tea","茶铺前的石缝"],
 	"balsam_by_home":["门前那粒凤仙籽","亲手种下","west","balsam_by_home","家门外的石缝"],
@@ -221,6 +223,7 @@ const ENTRIES={
 
 # Both pages must already be in the player's own journal.
 const PAIRS=[
+	["knot_by_home","lid_by_tea","娘怕爹没看见，茶伯怕扫帚不长眼。一截布，一只盖，替我看着桥两头的两粒籽。"],
 	["moon_cup","cup_mate","一片天天泡在水里，一片天天垫在茶盘底下。青釉一深一浅，断口却像两座挨着的山。"],
 	["skiff_swallow","skiff_tack","同一阵风，送我来，也送我回去。小满补的燕子倒比我先懂，翅膀总是斜斜的。"],
 	["quay_witness","quay_sign","茶伯认得陈家的青边。牌子上留的却是借船人的名字。光站在后窗，哪能瞧见篷下坐的是谁。"],

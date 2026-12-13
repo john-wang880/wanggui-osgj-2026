@@ -73,6 +73,8 @@ const JOURNAL={
 	"ferry_guest_stub":"爹从袖里掏出的半张渡条留在饭桌边。上头有西渡的字，红印从中间断了。",
 	"ferry_guest_pair":"沈娘存根的毛边同桌角半张渡条严丝合缝。上面记着西渡候船二客。约过船的人数有了，谁上了船还说不准。",
 	"balsam_seedcloth":"荚皮弹开，里面的籽四下飞。我把小小的花籽裹在蓝花手帕里。",
+	"knot_by_home":"娘找出一截旧红布。我把它系在家门前的碎瓦上，谁经过都能看见。爹可别再踩着了。",
+	"lid_by_tea":"茶伯给我一只旧盖子。往石缝旁一搁，早上扫地的竹帚就知道该拐弯了。",
 	"rain_by_home":"包粢饭的荷叶还留着。我把上头的雨拢成一滴，偏一偏手，水流进了门前的碎瓦底下。",
 	"rain_by_tea":"茶铺前那粒籽也喝上了雨水。得跟茶伯说一声，明早扫门前的落花，别扫走了这片瓦。",
 	"balsam_by_home":"我在家门边铺石间的松土里留下一粒籽，用一片碎瓦做了记号。",
@@ -260,6 +262,8 @@ static func entries(g,id:String)->Array:
 			return a
 		"mother":
 			var a:Array=[["问爹几时离的家","asktime"],["陪娘坐一会儿","sit"]]
+			if g.notes.has("rain_by_home") and not g.world.get("rain:knot",false) and not g.notes.has("knot_by_home"):
+				a.append(["跟娘说门口种了凤仙","rain:knot"])
 			if g.notes.has("balsam_eaves"):a.append(["问娘门边的凤仙是谁种的","askbalsam"])
 			if g.room=="home" and g.notes.has("rail_song"):a.push_front(["把柳桥敲给娘听","table_echo"])
 			if w.get("tested_bridge_wood",false):a.append(["说起柳桥底下那两声","tell_bridge_test"])
@@ -269,6 +273,8 @@ static func entries(g,id:String)->Array:
 			return a
 		"teaman":
 			var a:Array=[["问桥东的响声","asksound"],["问后墙水口","askwater"]]
+			if g.notes.has("rain_by_tea") and not g.world.get("rain:lid",false) and not g.notes.has("lid_by_tea"):
+				a.append(["请茶伯扫地时绕过碎瓦","rain:lid"])
 			if g.cup_mend.available(g):
 				a.append(["接着锔那只青盏" if g.cup_mend.mask(g) else "借茶伯的铜钉锔好青盏","cup:mend"])
 			if g.room=="tea" and g.notes.has("moon_cup") and not g.notes.has("cup_mate"):
@@ -286,6 +292,7 @@ static func entries(g,id:String)->Array:
 static func run(g,a:String)->void:
 	var w:Dictionary=g.world
 	g.last_action=a
+	if a in g.seeds.Gift.ASK:g.seeds.Gift.ask(g,g.seeds.Gift.ASK.find(a));return
 	if a=="cup:mend":g.cup_mend.start(g);return
 	if a=="ring:open":g.ring_fit.open(g);return
 	if a=="ring:ask":g.ring_fit.ask(g);return
