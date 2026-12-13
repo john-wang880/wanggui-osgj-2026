@@ -40,7 +40,9 @@ func close(g)->void:
 	rest();g.screen="walk";g.persist()
 
 func step(g,dt:float)->void:
-	if paused:return
+	# The oar, hand and water are still after the boat touches the step.
+	# The arrival itself and the next click must still paint.
+	if paused or g.mother_walk.mode=="tied":return
 	var trip=g.mother_walk
 	var before:String=trip.mode
 	trip.advance_boat(g,minf(dt,.15))

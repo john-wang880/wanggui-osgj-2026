@@ -1739,6 +1739,9 @@ func _input(e:InputEvent)->void:
 		serving.pointer(self,e,renderer.make_input_local(e).position)
 		get_viewport().set_input_as_handled();renderer.queue_redraw();return
 	if screen=="hail_scarf":
+		if e is InputEventMouseMotion and not hailing_scarf.held:
+			get_viewport().set_input_as_handled()
+			return
 		if e is InputEventMouse:hailing_scarf.pointer(self,e,renderer.make_input_local(e).position)
 		elif e is InputEventKey:
 			var code:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
