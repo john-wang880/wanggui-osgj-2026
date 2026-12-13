@@ -1,0 +1,51 @@
+extends "res://tests/map_stitches_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	fresh("depart");use("exit");g._process(.4)
+	var m=g.minimap
+	var start:Vector2=g.hero
+	press_map(m.SIZE/2)
+	var tea:=name_at(m,"tea")
+	var cup:Vector2=m.map_point(g.local_spots.tea.p)
+	press_map(cup);settle()
+	check(m.fold.confirmed(m)=="tea" and g.hero==start and g.scene_walk.pin_id.is_empty(),"first tap marks only")
+	sight(m,"tea")
+	check(m.trail.visible and m.fold.can_go(m) and not m.preview_route.visible,"return to the green path")
+	await capture("choice")
+	tap(KEY_ESCAPE)
+	press_map(m.SIZE/2)
+	check(m.fold.confirmed(m).is_empty(),"no second tap across openings")
+	press_map(tea);settle()
+	check(m.expanded and g.scene_walk.pin_id.is_empty(),"resume by confirming again")
+	sight(m,"lamp")
+	tap(KEY_O)
+	check(g.scene_walk.pin_id.is_empty(),"a different preview never starts the old walk")
+	press_map(name_at(m,"lamp"));settle()
+	check(m.fold.confirmed(m)=="lamp" and g.hero==start,"another door only moves the mark")
+	press_map(tea);settle()
+	send_button(cup,true)
+	var bridge:=Vector2(744.25,516.5)
+	send_button(m.map_point(bridge),false);settle()
+	check(m.fold.confirmed(m)=="" and g.map_mark.p.distance_to(bridge)<.01,"a drag chooses the exact foot")
+	press_map(cup);settle()
+	click_world(Vector2(710,700));settle()
+	check(m.picker.rejected and m.fold.confirmed(m)=="","cannot set off after tapping water")
+	press_map(cup);settle()
+	check(m.expanded,"first tap after rejection")
+	press_map(tea)
+	check(not m.expanded and m.fold.on_trip(g),"mark the cup then tap its name to walk")
+	for i in 1300:
+		if not m.fold.on_trip(g):break
+		g._physics_process(.016);g._process(.016)
+		if i==93:await capture("bridge")
+	check(g.room=="street" and g.closest().get("id","")=="tea","stop outside the right door")
+	await capture("door")
+	tap(KEY_E)
+	check(g.room=="tea","cross only on confirmation")
+	g.hush();g.writer.poll(true);await process_frame
+	await create_timer(.23).timeout;cleanup();await create_timer(.23).timeout
+	print("MAP_DEPART ",JSON.stringify({"errors":failures,"passed":failures.is_empty()}))
+	quit(0 if failures.is_empty() else 1)

@@ -14,6 +14,7 @@ var blocked:=false
 func sync(m)->void:
 	var choice:String=m.fold.preview(m) if m.cached_expanded else ""
 	var g=m.g
+	if choice==m.fold.confirmed(m):choice=""
 	if choice.is_empty() or not g.local_spots.has(choice) or m.picker.pending or g.punt.aboard(g) or g.hold:
 		if not id.is_empty():
 			id="";points.clear();waiting=false;blocked=false

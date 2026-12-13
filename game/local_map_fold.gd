@@ -80,9 +80,19 @@ func close(map) -> void:
 func on_trip(g) -> bool:
 	return g.scene_walk.pin_id == g.Mark.ID
 
+# Only the name marked during this opening of the chart can be tapped
+# again to walk. Never treat a saved pin or a rejected attempt as a tap.
+func confirmed(map)->String:
+	var p=map.picker
+	if not latched or p.pending or p.rejected or p.feedback.is_empty():return ""
+	if map.g.guide_target!=map.g.Mark.ID or map.g.map_mark.get("room","")!=map.g.room:return ""
+	return p.landmark if map.g.map_mark.get("landmark","")==p.landmark else ""
+
 func can_go(map) -> bool:
 	var g = map.g
-	if dragging or map.picker.pending or map.picker.rejected or not preview(map).is_empty(): return false
+	if dragging or map.picker.pending or map.picker.rejected: return false
+	var name:=preview(map)
+	if not name.is_empty() and name!=confirmed(map):return false
 	if g.guide_target != g.Mark.ID or g.map_mark.get("room","") != g.room: return false
 	if not g.map_mark.get("from_map",false) or g.punt.aboard(g) or g.hold: return false
 	return not g.scene_walk.at_pin(g,g.Mark.ID)
@@ -141,6 +151,10 @@ func control(map, e: InputEvent) -> bool:
 			map.pencil.visible=on_paper
 			var id:=point_name(map,at)
 			if on_paper and not id.is_empty() and grab.distance_squared_to(at)<=25. and id==point_name(map,grab) and g.local_spots.has(id):
+				if id==confirmed(map) and can_go(map):
+					map.pencil.visible=false
+					follow(map)
+					return true
 				select(map,id)
 			elif on_paper:map.try_place(at)
 			map.queue_redraw()

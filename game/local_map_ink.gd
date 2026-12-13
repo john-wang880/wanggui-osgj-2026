@@ -71,9 +71,10 @@ static func sheet(m,v) -> void:
 		elif m.preview_route.waiting:
 			words=m.g.Mark.landmark_name(m.g,id)+"   ·   正在找路……"
 	if m.fold.can_go(m):
-		if not m.aiming and id.is_empty():
+		if not m.aiming:
 			var near: String=m.g.map_mark.get("near","")
-			words = "落签处  ·  "+near if near!="" else "选好了落脚处。"
+			if not m.fold.confirmed(m).is_empty():words="再点「"+near+"」就动身"
+			else:words = "落签处  ·  "+near if near!="" else "选好了落脚处。"
 		var hot: bool = m.fold.GO.has_point(m.fold.hover)
 		var place: Vector2 = m.fold.GO.get_center()
 		if hot: preload("res://room_light.gd").wash(v,place,Vector2(106,34),0,Color("#ffd68845"))
