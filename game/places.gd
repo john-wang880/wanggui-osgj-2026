@@ -1,4 +1,5 @@
 extends RefCounted
+const Sill:=preload("res://doorstep_call.gd")
 const Heel=preload("res://heel_trail.gd")
 const Skiff=preload("res://river_skiff.gd")
 const Punt=preload("res://reed_punt.gd")
@@ -39,6 +40,8 @@ static func point(id:String,x:float,y:float,label:String,person:=false)->Diction
 static func objects(room:String,world:Dictionary)->Array:
 	var result:=base_objects(room,world)
 	for b in preload("res://caltrop_yoke.gd").spots(room,world):result.append(point(b[0],b[1].x,b[1].y,b[2]))
+	if room=="street" and Sill.waiting(world):
+		result.append(point(Sill.ID,Sill.FOOT.x,Sill.FOOT.y,"阿芸",true))
 	var outing:Dictionary=world.get("mother_walk",{})
 	if room=="home" and outing.get("room","") in ["street","tea"] and outing.get("mode","")=="waiting":result=result.filter(func(b):return b.id!="mother")
 	if outing.get("room","")==room and room in ["home","street","tea"]:

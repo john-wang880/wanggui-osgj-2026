@@ -123,6 +123,7 @@ func set_room()->void:
 	scene_room=g.room
 	set_plate()
 	room_light.switch_to(scene_room)
+	if scene_room=="street":room_light.set_gap(g.world.get("door_wedge_gap",0.))
 	rain_pools.switch_to(scene_room)
 	if scene_room!="street": street_print.release(fixtures)
 	fixtures.visible = scene_room=="street"
@@ -147,6 +148,8 @@ func set_room()->void:
 			var actor:=Resident.new()
 			if b.id in GUEST_REGIONS or b.id=="xiaoman":actor.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			actor.set_meta("home_pos",b.p);actor.kind="teaman" if b.id=="board_helper" else b.id;actor.size_factor=factor;actor.position=b.p
+			if b.id==g.Map.Sill.ID:
+				actor.kind="mother";actor.size_factor=1.8;actor.modulate=Color("#efd8bd")
 			crowd.add_child(actor);actor.pose(0,0,false);actor.place_on_surface(scene_room)
 			if b.id=="mother":mother_actor=actor
 	effects.g=g;effects.visible=scene_room in ["street","marsh","mill","market"];effects.queue_redraw()
@@ -255,6 +258,8 @@ func sync_room() -> void:
 		hero_actor.kind=hero_kind;hero_actor.queue_redraw();hero_actor.reflected.queue_redraw()
 	var state:=int(g.world.hook) | (int(g.world.gate_open)<<1) | (int(g.world.shortcut)<<2) | (int(g.world.get("gangway",false))<<3) | (int(g.world.get("dyeturn",false))<<4) | (int(g.notes.has("egret") and g.bird_time<=0)<<5) | (int(g.notes.has("gauge"))<<6) | (int(g.world.get("towpath",false))<<7)
 	if scene_room=="home":
+		var gap:float=g.world.get("door_wedge_gap",0.)
+		state|=roundi(gap*1000)<<16
 		var place:String=g.Map.Supper.where(g.world)
 		dinner_table.set_ticket(not g.world.get("home_stub",false))
 		dinner_table.set_bowl("served" if g.world.get("supper",false) else place)

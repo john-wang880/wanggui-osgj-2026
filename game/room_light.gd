@@ -10,6 +10,28 @@ static var brush: GradientTexture2D
 var room: String
 var hand_pool := false
 var landing_seat := "bag"
+var door_gap := 0.
+
+func set_gap(angle:float)->void:
+	var next:=clampf(angle,0.,.355)
+	if door_gap==next:return
+	door_gap=next
+	queue_redraw()
+
+func doorstep()->void:
+	var fraction:=door_gap/.355
+	var reach:=62.+fraction*133.
+	var width:=3.+fraction*24.
+	var edge:=Vector2(333,389)
+	var end:=edge+Vector2(-reach*.19,reach)
+	var span:=Vector2(width,0)
+	draw_polygon(PackedVector2Array([edge-span*.44,edge+span*.44,end+span*1.5,end-span*1.5]),PackedColorArray([
+		Color("#ffe79880"),Color("#fff3b694"),Color("#ffda7400"),Color("#ffda7400")]))
+	pool(edge,Vector2(width*2.2+13,22.),0.,Color(AMBER,.41))
+	for i in 6:
+		var point:=edge.lerp(end,.09+.131*i)
+		pool(point,Vector2(width*(.62+.16*(i%3)),2.+i*.42),-.042,Color(AMBER,.62-.075*i))
+
 
 static func wash_texture() -> GradientTexture2D:
 	if brush != null:
@@ -114,6 +136,7 @@ func _draw() -> void:
 			pool(Vector2(211,446), Vector2(75,56), 0.15, Color(AMBER,0.18))
 		"street":
 			wet_stone(Vector2(324,434),90,AMBER)
+			if door_gap>0.:doorstep()
 			wet_stone(Vector2(1225,441),83,AMBER)
 			ripple_light(Vector2(654,656),0.74,AMBER)
 			ripple_light(Vector2(737,328),0.61,AMBER)

@@ -140,6 +140,7 @@ func nearby_caption(b:Dictionary)->String:
 		"shed_net":action="把网放回木板" if g.world.get("shed_net_up",false) else "把湿网挽到桩边"
 		"measure_cart":action="把量布案推回桌间" if g.world.get("measure_parked",false) else "把量布案挪到栏边"
 		"family_whistle":action="拿起床沿的竹哨"
+		"mother_sill":action="隔门喊娘"
 		"mother":action="坐到桌边" if g.world.get("father_home",false) else ("给娘报信" if g.notes.has("report") and not g.told.has("mother") else "和娘说话")
 		"perch":
 			if g.world.get("cat_home",false):action="看看折好的网架"
@@ -239,6 +240,7 @@ func focus_point(spot:Dictionary)->Vector2:
 
 func secondary_action(b: Dictionary) -> Array:
 	if b.id=="home" and g.threshold.available(g):return ["R","给爹扶门"]
+	if b.id=="home" and g.local_spots.has(g.Map.Sill.ID):return ["R","隔门喊娘"]
 	if g.table_echo.beside(g,b.id):return ["L","敲给娘听"]
 	if g.testimony.Walk.ready(g,b.id):return ["空格","再看原话"]
 	match b.id:

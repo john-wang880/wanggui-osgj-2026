@@ -50,6 +50,7 @@ static func clue(g) -> String:
 
 static func face_id(g, who: Dictionary) -> String:
 	if g.speaker == "阿澄": return "acheng"
+	if who.get("id","")==g.Map.Sill.ID and g.speaker=="阿芸":return "mother"
 	if g.speaker == who.label or (who.id == "board_helper" and g.speaker == "茶伯"): return who.id
 	return ""
 

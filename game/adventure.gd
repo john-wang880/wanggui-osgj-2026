@@ -1101,6 +1101,7 @@ func door(id:String)->void:
 			else:say("阿澄","门扇被外侧的挂钩拉住了，只推得动半寸。")
 func detail(id:String)->void:
 	if id=="home" and threshold.available(self):threshold.open(self);return
+	if id==Map.Sill.ID or (id=="home" and local_spots.has(Map.Sill.ID)):Map.Sill.greet(self);return
 	if id==repair_drawer.ID:repair_drawer.open(self);return
 	if id=="exit" and room=="home":door_wedge.open(self);return
 	if id=="chair" and bowl_setting.may_open(self):bowl_setting.open(self);return
@@ -1190,6 +1191,7 @@ func interact()->void:
 	var near:=closest()
 	if near.is_empty():return
 	var id:String=near.id;source=id
+	if id==Map.Sill.ID:Map.Sill.greet(self);return
 	if id==repair_drawer.ID:repair_drawer.open(self);return
 	if id==tofu.HOME:tofu.inspect(self);return
 	if id==fog_ferry.ID:fog_ferry.speak(self);return
