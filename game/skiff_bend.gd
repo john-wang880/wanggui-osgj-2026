@@ -10,6 +10,7 @@ const SURFACE := Rect2(0,55,960,396)
 const KEYS := {KEY_UP:Vector2.UP, KEY_DOWN:Vector2.DOWN, KEY_LEFT:Vector2.LEFT, KEY_RIGHT:Vector2.RIGHT,
 	KEY_W:Vector2.UP, KEY_S:Vector2.DOWN, KEY_A:Vector2.LEFT, KEY_D:Vector2.RIGHT}
 
+static var dots:Dictionary={}
 var trial := Course.new()
 var point := Vector2.INF
 var dragging := false
@@ -111,10 +112,11 @@ func pointer(b,e:InputEventMouse,p:Vector2) -> bool:
 	return true
 
 func trace(v,a:Vector2,z:Vector2,tint:Color) -> void:
+	if not dots.has(tint):dots[tint]=Course.stamp(tint,Ink.SHADOW)
+	var dot:Texture2D=dots[tint]
 	for d in range(14,int(a.distance_to(z))-8,11):
 		var p := a.move_toward(z,d)
-		v.draw_circle(p,2.7,Ink.SHADOW,true,-1,true)
-		v.draw_circle(p,1.8,tint,true,-1,true)
+		v.draw_texture_rect(dot,Rect2(p-Vector2(4,4),Vector2(8,8)),false)
 
 func draw(v,b,goal:Vector2) -> void:
 	var hand:Vector2 = point if point.is_finite() else b.atlas.shoal
