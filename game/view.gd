@@ -457,29 +457,6 @@ func swatch_detail()->void:
 	if has_veil:label_text(Vector2(326,449),"R 放回薄纱" if g.swatch_lift else "R 掀起薄纱",16,MINT)
 	label_text(Vector2(710,449),"Esc 放下",15,MINT)
 
-func cloth_detail()->void:
-	panel(Rect2(54,34,852,473))
-	label_text(Vector2(85,82),"染坊的双杆样布",27,CREAM,true)
-	var front_rod:bool=g.cloth_station==1
-	label_text(Vector2(663,79),"前杆　·　浅纱" if front_rod else "后杆　·　花布",18,GOLD,true)
-	var cloth:=Rect2(153,151,436,200)
-	rack_timber(Vector2(124,126),Vector2(124,371),10)
-	rack_timber(Vector2(755,126),Vector2(755,371),10)
-	draw_rack(cloth,g.world.get("dyeturn",false),g.Dye.veil(g))
-	if g.skiff.post.stage(g)=="hung":draw_texture_rect(g.skiff.post.CLOTH,Rect2(605,143,119,131),false)
-	var x:=cloth.position.x+cloth.size.x*.09
-	if front_rod:x=cloth.position.x+cloth.size.x*(.52 if g.Dye.veil(g)=="middle" else 1.19)
-	draw_colored_polygon(PackedVector2Array([Vector2(x,128),Vector2(x-5,119),Vector2(x+5,119)]),GOLD)
-	var line:String=g.cloth_line
-	if line=="":
-		if front_rod:line="浅纱在样桌上，前杆空出来了。" if g.Dye.veil(g)=="table" else "小木夹夹着一层能透光的纱。"
-		else:line="后杆上的蓝布垂到架子的下沿。"
-	wrapped_text(Vector2(88,400),line,785,18,CREAM,25)
-	label_text(Vector2(88,466),"A / D 换到另一根杆",15,MINT)
-	label_text(Vector2(317,466),"E 移纱" if front_rod else "E 翻布",16,GOLD)
-	label_text(Vector2(486,466),"R 察看夹子" if front_rod else "R 察看缝边",15,MINT)
-	label_text(Vector2(741,466),"Esc 离开",15,MINT)
-
 func fish_watermark(ink:Color)->void:
 	draw_arc(Vector2(-6,2),35,.14,2.97,40,ink,2.2,true)
 	draw_arc(Vector2(-6,13),35,3.27,6.12,40,ink,2.2,true)
@@ -602,7 +579,7 @@ func overlay()->void:
 		"shed_bench":g.shed_trace.draw(self,g)
 		"loft_window":g.loft_pane.draw(self,g)
 		"swatch":swatch_detail()
-		"cloth":cloth_detail()
+		"cloth":g.dye_rails.draw(self,g)
 		"paper":g.light_sheet.Print.draw(self,g,g.light_sheet)
 		"sightline":g.sight.draw(self,g)
 		"crossing","arriving":g.Passage.draw(self,g)

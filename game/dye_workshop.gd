@@ -27,7 +27,7 @@ static func entries(g,id:String)->Array:
 	return []
 
 static func open(g,station:int)->void:
-	g.cloth_station=station;g.cloth_line="";g.screen="cloth";g.moving=false
+	g.dye_rails.clear();g.cloth_station=station;g.cloth_line="";g.screen="cloth";g.moving=false
 	g.renderer.queue_redraw()
 
 static func act(g,verb:String)->void:

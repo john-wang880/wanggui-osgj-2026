@@ -109,6 +109,7 @@ var cart_pull:=preload("res://cart_pull.gd").new()
 var roll_time:=0.0
 var roll_offset:=Vector2.ZERO
 const Dye=preload("res://dye_workshop.gd")
+var dye_rails:=preload("res://dye_rails.gd").new()
 var cloth_station:=0
 var cloth_line:=""
 var swatch_face:=false
@@ -1688,6 +1689,10 @@ func _input(e:InputEvent)->void:
 		renderer.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
+	if screen=="cloth" and e is InputEventMouse:
+		dye_rails.input(self,e,renderer.make_input_local(e).position)
+		get_viewport().set_input_as_handled()
+		return
 	if screen=="loft_window" and e is InputEventMouse:
 		loft_pane.input(self,e,renderer.make_input_local(e).position)
 		get_viewport().set_input_as_handled()
@@ -2397,14 +2402,7 @@ func _input(e:InputEvent)->void:
 				if Dye.veil(self)=="table":swatch_lift=not swatch_lift
 			KEY_ESCAPE,KEY_Q:screen="walk"
 		return
-	if screen=="cloth":
-		match k:
-			KEY_A,KEY_LEFT:cloth_station=0;cloth_line=""
-			KEY_D,KEY_RIGHT:cloth_station=1;cloth_line=""
-			KEY_E,KEY_ENTER:Dye.act(self,"flip" if cloth_station==0 else "slide")
-			KEY_R:Dye.act(self,"inspect")
-			KEY_ESCAPE,KEY_Q:screen="walk"
-		return
+	if screen=="cloth":dye_rails.key(self,k);return
 	if screen=="paper":
 		light_sheet.key(self,k)
 		renderer.queue_redraw()
