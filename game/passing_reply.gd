@@ -2,6 +2,7 @@ extends RefCounted
 
 const WATCH_LINES:=["娘替你看着菜船。","娘替你看着竹船。","阿澄，要娘帮你招哪条船？"]
 const CARGO:=["greens","bamboo"]
+const VINE_LINE := "咦，花枝两头各有一只燕子。"
 const BANK_LINE := "你带娘走。认得西渡那几级石阶吗？"
 const BOWL_LINE := "筷子齐了，还差你爹的碗。"
 const SET_LINE := "他一回来，正好坐这儿吃。"
@@ -12,8 +13,8 @@ const HOOK_LINE := "上头差一截。底下那级还露着。"
 const QUAY_LINE := "阿澄，能陪爹走一段吗？"
 const FATHER_LINE := "阿澄？慢点儿，石板滑。"
 const SHEN_LINE := "窄阶下不了人？我这船走外河。"
-const LABELS := {"greens":"招卖菜阿婆。","bamboo":"招竹行师傅。","count":"先去数桥板。","boats":"认得，去看船。","closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
-const SPOTS := {"greens":"mother","bamboo":"mother","count":"bridge","boats":"mother","closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
+const LABELS := {"sew":"一人缝一头吧。","hang":"先看架上的布。","greens":"招卖菜阿婆。","bamboo":"招竹行师傅。","count":"先去数桥板。","boats":"认得，去看船。","closer":"这回不松手。","knock":"娘，桥下有响。","stroll":"扶着我，慢慢走。","straight":"咱们直接回家吧。","summon":"帮我接爹，好吗？","how":"爹怎么上船？","found":"爹，找到你了。","wait":"爹，你别起来。","rice":"我给你留了饭。","bowl":"我去拿碗。","place":"我去摆好。","door":"我给爹留门。","ask":"爹几时走的？","look":"我去低阶看看。","net":"沈娘，帮我撑网吧。"}
+const SPOTS := {"sew":"swatch_table","hang":"dyer","greens":"mother","bamboo":"mother","count":"bridge","boats":"mother","closer":"mother","knock":"bridge","jamb":"exit","rail":"bridge","strand":"boatwoman","dry":"rack","stroll":"father","straight":"father","summon":"boatwoman","how":"boatwoman","found":"father","wait":"father","rice":"father","bowl":"rice_bench","place":"chair","door":"exit","ask":"mother","look":"lamp","net":"boatwoman"}
 const Ink := preload("res://glance_ink.gd")
 const CHART := Rect2(847,12,94,40)
 static var dusk: GradientTexture2D
@@ -49,6 +50,11 @@ func can_answer_father(g)->bool:
 func can_ask_shen(g)->bool:
 	return g.room=="street" and g.local_spots.has("boatwoman") and g.world.get("met_father",false) and not g.world.get("crew",false) and not g.world.get("rescued",false)
 
+func at_dyer(g)->bool:
+	return g.room=="market" and g.mother_walk.hand.joined(g) and g.hero.x<628. and g.hero.y<580. \
+		and not g.notes.has("paired_thread") and g.guide_target.is_empty() and not g.scene_walk.destination.is_finite() \
+		and g.chosen_spot in ["","mother","swatch_table","dyer"]
+
 func can_lead(g)->bool:
 	return g.room=="street" and g.mother_walk.hand.joined(g) and g.hero.x<541. and g.hero.y<590. \
 		and g.local_spots.has("mother") and g.local_spots.has("bridge") and not g.notes.has("hand_bridge") \
@@ -65,6 +71,7 @@ func actions(g)->Array:
 	var talk=g.greeting
 	if g.screen!="walk" or g.minimap.expanded or g.hold or g.handoff.dragging or g.bowl_setting.drag_from_room:return []
 	if talk.speaker=="mother" and talk.words in WATCH_LINES and g.mother_walk.can_choose(g):return CARGO
+	if talk.speaker=="mother" and talk.words==VINE_LINE and at_dyer(g):return ["sew","hang"]
 	if g.chosen_spot!="" and g.chosen_spot!=talk.speaker:return []
 	if talk.speaker=="mother" and talk.words==BANK_LINE and can_lead(g):
 		return ["count","boats"]
@@ -241,6 +248,13 @@ func choose(g,action:String)->void:
 	var target:String=SPOTS[action]
 	g.greeting.clear()
 	if not g.local_spots.has(target):return
+	if action in ["sew","hang"]:
+		if not at_dyer(g):return
+		g.scene_walk.stop()
+		g.scene_walk.spot_id=target
+		g.scene_walk.by_cloth=action=="hang"
+		g.scene_walk.route_to(g,g.local_spots[target].p)
+		return
 	if action in CARGO:
 		g.mother_walk.keep_watch(g,CARGO.find(action))
 		return

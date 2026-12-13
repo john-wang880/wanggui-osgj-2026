@@ -27,6 +27,9 @@ func recall(g)->void:
 	if g.mother_walk.can_choose(g):
 		hand_words(g,reply.watch_line(g))
 		return
+	if reply.at_dyer(g):
+		hand_words(g,reply.VINE_LINE)
+		return
 	if reply.can_lead(g) and g.chosen_spot in ["","mother"]:
 		hand_words(g,reply.BANK_LINE)
 		return
@@ -181,8 +184,9 @@ func update(g,dt:float)->void:
 		else:cue="我在船里看见的，就是这个样子。"
 	elif id=="mother" and g.mother_walk.location==g.room:
 		if g.mother_walk.mode=="hand":
-			if g.room!="street" or g.mother_walk.hand.Boards.on_bridge(g):return
-			cue=reply.BANK_LINE
+			if reply.at_dyer(g):cue=reply.VINE_LINE
+			elif g.room=="street" and not g.mother_walk.hand.Boards.on_bridge(g):cue=reply.BANK_LINE
+			else:return
 		elif g.mother_walk.mode=="waiting":
 			if g.hero.distance_to(g.mother_walk.foot)<80:return
 			cue="我在这儿。你看好了，咱们再走。"
@@ -225,5 +229,5 @@ func update(g,dt:float)->void:
 	if heard.has(cue):return
 	heard[cue]=true;speaker=id;words=cue
 	if cue in reply.WATCH_LINES:by_hand=true
-	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE,reply.BANK_LINE] else 3.8
+	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE,reply.BANK_LINE,reply.VINE_LINE] else 3.8
 	g.renderer.queue_redraw()

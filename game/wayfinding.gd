@@ -114,6 +114,12 @@ static func cue(g)->String:
 	if g.mother_walk.hand.joined(g):
 		if g.room=="home":return "我带娘到门口。"
 		if g.room=="tea":return "娘还牵着我的手。"
+		if g.room=="market":
+			if g.notes.has("paired_thread"):return "布燕认得家了。水街图上多了一道红线。"
+			if g.hero.x>700.:return "过南市石桥，桥西就是小满的染坊。"
+			if g.hero.distance_to(g.local_spots.swatch_table.p)<80.:return "翻到蓝布那一面，就能和娘一起缝。"
+			if g.swatch.thread.made(g):return "带上缝好的布燕，和娘去样桌补一根线。"
+			return "娘在看花枝。布架旁的样桌上有针线。"
 		if g.mother_walk.hand.Boards.on_bridge(g):return "往西是渡口，往东是茶铺。"
 		return "西渡的低阶在桥西边。也可以带娘上桥走走。"
 	if g.world.get("rescued",false):return "" if g.world.get("supper",false) else "娘留着饭。回到家，坐到桌边。"
