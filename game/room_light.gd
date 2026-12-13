@@ -122,16 +122,55 @@ func ripple_light(at: Vector2, size_factor: float, hue: Color) -> void:
 		var center := at + Vector2(drift[i], (i-3)*10.5) * size_factor
 		pool(center, Vector2(width[i],1.8+i*0.12)*size_factor, -0.035, Color(hue,0.34))
 
+# The two indoor paintings are narrower than the camera. These recessed
+# shutters live outside the walkable room, in the same cached light layer.
+const LATTICE:=preload("res://assets/tea_lattice.svg")
+const WIDTH:=768.
+
+func side_windows(warm:bool)->void:
+	var grain:=preload("res://room_paintings.gd").fetch(room)
+	var gold:=Color("#edbc72") if warm else Color("#b4e6cc")
+	for face in [-1.,1.]:
+		var edge:=WIDTH if face>0 else 0.
+		var center:float=edge+face*34.
+		draw_set_transform(Vector2(edge,0),0,Vector2(face,1))
+		# The narrow strip just below the room's far beam is timber.
+		draw_texture_rect_region(grain,Rect2(0,0,68,1024),Rect2(4 if not warm else 772,242,23,726),Color("#75665f"))
+		for bay in 3:
+			var y:=67.+bay*304.
+			draw_texture_rect_region(LATTICE,Rect2(6,y,76,297),Rect2(11,16,158,224),Color("#948171"))
+			draw_texture_rect_region(LATTICE,Rect2(5,y+291,76,21),Rect2(11,227,158,15),Color("#83655a"))
+			draw_line(Vector2(7,y+298),Vector2(65,y+298),Color("#c686514a"),1.2,true)
+		draw_texture_rect_region(grain,Rect2(-1,0,13,1024),Rect2(4,0,19,1024),Color("#6f5b4d"))
+		draw_rect(Rect2(0,0,72,1024),Color("#07171c62"))
+		draw_line(Vector2(9,0),Vector2(9,1024),Color("#130f13af"),2.8)
+		draw_line(Vector2(12,0),Vector2(12,1024),Color("#88563980"),1.)
+		draw_set_transform(Vector2.ZERO)
+		for y in [278,581,881]:
+			pool(Vector2(center,y),Vector2(38,122),0.,Color(gold,.23 if warm else .18))
+		pool(Vector2(edge+face*82.,487),Vector2(64,1002),0.,Color("#061519d9"))
+	# Narrow strips of window light fall across the empty boards near
+	# the threshold. The far end softens before it reaches the actor.
+	var run:=Vector2(1.,.29 if warm else -.31)
+	var base:=Vector2(512 if warm else 209,780)
+	for band in 2:
+		for slat in 4:
+			var at:=base+Vector2(0,band*69+slat*15)
+			pool(at,Vector2(164,6.2),run.angle(),Color(gold,.22))
+	pool(base+Vector2(0,53),Vector2(188,107),run.angle(),Color(gold,.12))
+
 func _draw() -> void:
 	if hand_pool:
 		wash(self, Vector2(12,0), Vector2(47,11), -0.07, Color(1.0,0.72,0.39,0.22))
 		return
 	match room:
 		"home":
+			side_windows(false)
 			window_pool(Vector2(335,449),105,0.31,SKY)
 			pool(Vector2(452,451), Vector2(78,61), 0.12, Color(AMBER,0.18))
 			dining_shadows()
 		"tea":
+			side_windows(true)
 			window_pool(Vector2(259,442),98,0.31,SKY)
 			pool(Vector2(211,446), Vector2(75,56), 0.15, Color(AMBER,0.18))
 		"street":
