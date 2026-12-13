@@ -4,6 +4,7 @@ extends Node2D
 # stay on the same stones even when the first stretch of the route shrinks.
 const STRIDE := 31.0
 const REACH := 225.0
+var swallow:=preload("res://way_swallow.gd").new()
 var revision := -1
 var trail := PackedVector2Array()
 
@@ -22,12 +23,20 @@ func show_crossing(g) -> bool:
 		queue_redraw()
 	return true
 
+func _ready()->void:
+	swallow.visible=false
+	add_child(swallow)
+
 func sync(g) -> void:
-	if show_crossing(g): return
+	if show_crossing(g):
+		swallow.visible=false
+		return
 	var nav = g.minimap.walking_route
 	visible = not g.guide_target.is_empty() and (g.show_minimap or g.minimap.fold.on_trip(g)) and g.glance.available(g) \
 			and nav.area == g.room and nav.points.size() > 1 and not g.scene_walk.at_pin(g, nav.target)
-	if not visible or nav.revision == revision: return
+	if not visible:return
+	swallow.sync(g)
+	if nav.revision == revision:return
 	revision = nav.revision
 	trail = nav.points
 	queue_redraw()
