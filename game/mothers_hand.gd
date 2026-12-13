@@ -8,6 +8,8 @@ const BUTTON:=Rect2(793,406,149,33)
 const GAP:=35.0
 const SPEED:=137.0
 var side:=1.0
+var arc:=Vector2.INF
+var last_child:=Vector2.INF
 var path:Array[Vector2]=[]
 var links:=preload("res://walkable_links.gd").new()
 var people:=PackedVector2Array()
@@ -30,6 +32,7 @@ func within_reach(g)->bool:
 	return joined(g) or g.hero.distance_to(g.local_spots.mother.p)<80
 
 func configure(g)->void:
+	arc=Vector2.INF;last_child=Vector2.INF
 	path.clear()
 	links.configure(g);people.clear()
 	for guest in g.Map.objects(g.room,g.world):
@@ -41,7 +44,13 @@ func restore(g,save:Dictionary,same:bool)->void:
 	configure(g)
 	if not same and trip.mode=="hand":
 		var beside:Vector2=g.hero+Vector2(side*GAP,4)
-		trip.foot=beside if links.clear(g,g.hero,beside,people) else g.hero
+		if not links.clear(g,g.hero,beside,people):
+			var other:Vector2=g.hero+Vector2(-side*GAP,4)
+			if links.clear(g,g.hero,other,people):
+				side=-side
+				beside=other
+			else:beside=g.hero
+		trip.foot=beside
 		trip.previous=trip.foot
 
 func take(g)->void:
@@ -71,6 +80,21 @@ func take(g)->void:
 	trip.capture_state(g);g.refresh_sketch_spots();g.persist()
 	g.greeting.hand_words(g,words)
 
+# At a narrow stop the child can hide Ma completely. Step around the
+# child on the open side, keeping both the path and the clasp clear.
+func sidestep(g,foot:Vector2)->bool:
+	var child:Vector2=g.hero
+	var delta:=foot-child
+	if absf(delta.x)>17. or absf(delta.y)<21. or delta.length()>GAP+9.:return false
+	var end:=child+Vector2(-side*GAP,4)
+	var turn:=child+Vector2(-side*26,signf(delta.y)*24)
+	if not links.clear(g,child,end,people) or not links.clear(g,child,turn,people):return false
+	if not links.clear(g,foot,turn,people) or not links.clear(g,turn,end,people):return false
+	if Geometry2D.get_closest_point_to_segment(child,foot,turn).distance_to(child)<21.:return false
+	side=-side
+	arc=turn
+	return true
+
 func step(g,dt:float)->void:
 	var trip=g.mother_walk
 	var target:Vector2=g.hero+Vector2(side*GAP,4)
@@ -83,8 +107,13 @@ func step(g,dt:float)->void:
 	if path.is_empty() or path.back().distance_squared_to(g.hero)>1.:
 		if path.size()>=2 and links.clear(g,path[-2],g.hero,people):path.pop_back()
 		if path.size()<48:path.append(g.hero)
-	if not links.clear(g,trip.foot,target,people):
-		target=path[0] if path.size()>1 else trip.foot.move_toward(g.hero,maxf(0,trip.foot.distance_to(g.hero)-GAP))
+	var at_rest:bool=g.hero==last_child and not g.scene_walk.destination.is_finite()
+	last_child=g.hero
+	if not at_rest or trip.foot==arc:arc=Vector2.INF
+	if arc.is_finite():target=arc
+	elif not links.clear(g,trip.foot,target,people):
+		if at_rest and path.size()==1 and sidestep(g,trip.foot):target=arc
+		else:target=path[0] if path.size()>1 else trip.foot.move_toward(g.hero,maxf(0,trip.foot.distance_to(g.hero)-GAP))
 	var next:Vector2=trip.foot.move_toward(target,dt*(SPEED+50))
 	if links.clear(g,trip.foot,next,people):
 		trip.move_foot(g,next)
