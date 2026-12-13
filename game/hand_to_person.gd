@@ -119,7 +119,13 @@ func pointer(g,e:InputEventMouse,at:Vector2)->bool:
 	return true
 
 func deliver(g,who:String,selected:String)->void:
-	if not g.carried_items().has(selected) or not g.local_spots.get(who,{}).get("person",false):return
+	if not g.carried_items().has(selected):return
+	if selected==g.Story.ITEMS.carp and who=="home" and g.fishing.can_cook(g):
+		g.interact()
+		if g.room=="home" and g.screen=="walk" and g.local_spots.get("mother",{}).get("person",false):
+			g.scene_walk.carry_to(g,"mother",selected)
+		return
+	if not g.local_spots.get(who,{}).get("person",false):return
 	if who==g.Map.Sill.ID and selected==Lantern.ITEM and g.Map.Sill.offer(g)==g.Map.Sill.SHOW:
 		g.Map.Sill.present(g);return
 	g.prepare_options(who)

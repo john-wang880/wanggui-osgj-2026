@@ -493,6 +493,7 @@ func draw(view,g)->void:
 		view.Hud.tag(view,Rect2(pos,Vector2(width,30)),true)
 		view.label_text(pos+Vector2(12,20),words,15,view.Hud.RICE,true)
 	if not destination.is_finite() or not pin_id.is_empty():return
+	if carried==g.Story.ITEMS.carp:g.fishing.carried_creel(view,g)
 	if not folded_visit.is_empty(): g.journal_leaf.Fold.walking(view,g,folded_visit)
 	if Waypost.visible(g,spot_id):
 		Waypost.gleam(view,g,spot_id,true)

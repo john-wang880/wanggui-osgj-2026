@@ -11,10 +11,12 @@ const POOLS:=[Vector2(388,295),Vector2(235,323),Vector2(520,261)]
 const WATER:=Rect2(87,202,570,195)
 const EXIT:=Rect2(819,17,113,36)
 const HAND:=Rect2(770,475,160,43)
+const TAKING_HOME:=Rect2(596,475,170,43)
 const RELEASE:=Rect2(600,475,155,43)
 const Quay:=preload("res://quay_ink.gd")
 const Ink:=preload("res://glance_ink.gd")
 const CREEL:=Rect2(891,225,66,83)
+const LID_AREA:=Rect2(CREEL.position-Vector2(0,18),CREEL.size+Vector2(0,18))
 var hover:=Vector2(-1,-1)
 const GRASP:=Vector2(672,237)
 enum Phase { READY, FLIGHT, WAIT, NIBBLE, BITE, PLAYING, LANDED }
@@ -167,6 +169,31 @@ func press(g)->void:
 		Phase.PLAYING:held=true
 		Phase.LANDED:put_away(g,true)
 
+# Only offer the route with a free pair of hands and an empty steamer.
+func can_cook(g)->bool:
+	if phase!=Phase.READY or resting or print_page.active:return false
+	if g.room!="street" or not g.local_spots.has("home") or not g.world.get("quay_carp_basket",false):return false
+	if g.world.has("carp_steaming") or not g.steamer.available(g.world):return false
+	if g.mother_walk.location!="" or not g.world.get("mother_walk",{}).is_empty():return false
+	return not (g.punt.aboard(g) or g.walking_with_father() or g.chestnuts.carrying(g))
+
+func bring_home(g)->void:
+	if not can_cook(g):return
+	g.screen="walk"
+	g.greeting.clear()
+	g.scene_walk.carry_to(g,"home",g.Story.ITEMS.carp)
+
+func carried_creel(view,g)->void:
+	var side:float=-1. if g.facing==1 else 1.
+	var hand:Vector2=(g.hero-g.cam+Vector2(side*16.,-39.))*g.zoom_factor
+	var sway:=sin((g.hero.x+g.hero.y)*.098)
+	var basket:Vector2=hand+Vector2(side*3.+sway*2.,18.+sway*sway)*g.zoom_factor
+	for offset in [-10.,10.]:
+		var knot:Vector2=basket+Vector2(offset,-5.)*g.zoom_factor
+		view.draw_line(hand,knot,Color("#4a2919"),2.4*g.zoom_factor,true)
+		view.draw_line(hand,knot,Color("#d1a15c"),1.*g.zoom_factor,true)
+	g.pocket.symbol(view,g.Story.ITEMS.carp,basket,Vector2(31,30)*g.zoom_factor)
+
 func key(g,k:Key,down:bool)->void:
 	if print_page.active:
 		if down:print_page.key(g,k)
@@ -183,6 +210,7 @@ func key(g,k:Key,down:bool)->void:
 	if not down:return
 	if k in [KEY_ESCAPE,KEY_Q]:held=false;on_line=false;resting=false;g.screen="walk";return
 	if resting:resting=false;return
+	if k==KEY_T:bring_home(g);return
 	if phase==Phase.LANDED and k==KEY_R:put_away(g,false);return
 	if phase==Phase.READY:
 		var d:=Vector2(int(k in [KEY_RIGHT,KEY_D])-int(k in [KEY_LEFT,KEY_A]),int(k in [KEY_DOWN,KEY_S])-int(k in [KEY_UP,KEY_W]))
@@ -195,7 +223,7 @@ func free_at(p:Vector2)->bool:
 	return RELEASE.has_point(p) or shallows().expand(shallows().get_center()-Vector2(0,29)).grow(15).has_point(p)
 
 func keep_at(p:Vector2)->bool:
-	return HAND.has_point(p) or CREEL.grow_individual(0.,18.,0.,0.).has_point(p)
+	return HAND.has_point(p) or LID_AREA.has_point(p)
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
@@ -207,6 +235,8 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e.pressed:held=false;on_line=false;return
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
+	if can_cook(g) and (TAKING_HOME.has_point(p) or LID_AREA.has_point(p)):
+		bring_home(g);return
 	if phase==Phase.READY and print_page.PRESS.has_point(p):print_page.browse(g);return
 	if phase==Phase.LANDED:
 		if print_page.PRESS.has_point(p):print_page.open(g);return
@@ -390,7 +420,16 @@ func guide(v)->void:
 	if resting:
 		Quay.caption(v,"竿架在石边了。","点一下或按 E，接着看漂。",Quay.PAPER,Quay.BLUE)
 		return
-	Quay.caption(v,line,help,tint,Color("#c3e4d9"),535. if phase==Phase.LANDED else 690.)
+	var taking:=can_cook(v.g)
+	if taking:
+		var point:=CREEL.get_center()-Vector2(0,44)
+		var glow:=TAKING_HOME.has_point(hover) or LID_AREA.has_point(hover)
+		if glow:Ink.ring(v,point,Quay.CREAM)
+		Ink.drop(v,point,Quay.NIGHT,7.)
+		Ink.drop(v,point,Quay.GOLD,5.)
+		Ink.wash(v,TAKING_HOME.get_center(),Vector2(147,66),.84)
+		Ink.action(v,TAKING_HOME,"T","回家蒸鱼",glow,Quay.GOLD)
+	Quay.caption(v,line,help,tint,Color("#c3e4d9"),535. if taking or phase==Phase.LANDED else 690.)
 	if phase!=Phase.LANDED:Ink.wash(v,HAND.get_center(),Vector2(154,65),.84)
 	if full:
 		v.center(HAND.get_center()+Vector2(0,5),hand,16,Color("#b4c5bc"),true)
