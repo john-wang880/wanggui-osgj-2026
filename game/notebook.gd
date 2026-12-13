@@ -277,6 +277,7 @@ static func entry(g,id:String)->Array:
 	return ENTRIES.get(id,[id,"手记","","",""])
 
 static func source_for(g,id:String)->String:
+	if id=="quay_carp" and g.world.get("on_shoulders",false):return "我想起来了"
 	if id=="quay_carp" and g.world.has("fish_height"):return "娘告诉我的"
 	if id=="pear_fold" and g.world.get("pear_hairpin",false):return "娘告诉我的"
 	if id=="tide_print":return entry(g,id)[1]
@@ -285,6 +286,8 @@ static func source_for(g,id:String)->String:
 
 static func text_for(g,id:String)->String:
 	if id=="quay_carp":
+		if g.world.get("on_shoulders",false):
+			return "那一年我比爹高。高多少？爹说，整整一个阿澄。我坐在他肩上，笑得差点把他的头巾扯下来。"
 		if g.world.get("fish_eyes",0)>=4:
 			return "爹给我量过四回身高。四尾鱼还在门框上，头三尾贴得近。最上头那尾离得老远，我伸手才摸得到。"
 		if g.world.has("fish_height"):

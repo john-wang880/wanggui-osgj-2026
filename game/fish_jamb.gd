@@ -21,6 +21,7 @@ const READING:=[
 const CREAM:=Color("#fff2d4")
 const WARM:=Color("#ffdd94")
 const DARK:=Color("#25130d")
+var memory:=preload("res://jamb_memory.gd").new()
 var step:=0
 var hover:=Vector2.INF
 var tracing:=false
@@ -40,6 +41,7 @@ func follow(g)->void:
 
 func open(g)->void:
 	if not available(g):return
+	memory.leave(self)
 	source=g.screen
 	if source=="door_wedge":g.door_wedge.save(g)
 	g.scene_walk.stop();g.moving=false
@@ -73,6 +75,8 @@ func sweep(g,a:Vector2,b:Vector2)->void:
 		a=near
 
 func key(g,k:Key)->void:
+	if memory.showing:memory.key(g,self,k);return
+	if k==KEY_F:memory.open(g,self);return
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g)
 	elif k in [KEY_SPACE,KEY_ENTER,KEY_E]:
 		tracing=false
@@ -80,6 +84,7 @@ func key(g,k:Key)->void:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if memory.showing:memory.pointer(g,self,e,p);return
 	if e is InputEventMouseMotion:
 		if tracing:sweep(g,last,p)
 		last=p
@@ -90,6 +95,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		tracing=false;return
 	if EXIT.has_point(p):leave(g);return
 	if FEEL.has_point(p):key(g,KEY_E);return
+	if step==EYES.size() and memory.near_ring(p):memory.open(g,self);return
 	last=p;tracing=true
 	sweep(g,p,p)
 
@@ -104,14 +110,15 @@ func scratch(v,a:Vector2,b:Vector2,c:Vector2,d:Vector2,weight:float,tone:Color)-
 	v.draw_polyline(lip,Color("#ffda89",tone.a*.86),weight,true)
 	v.draw_polyline(groove,tone,weight,true)
 
-func carve(v,i:int)->void:
+func carve(v,i:int,spot:=Vector2.INF,factor:=1.)->void:
+	var p:Vector2=EYES[i] if not spot.is_finite() else spot
 	var found:=i<step
 	var waiting:=i==step
-	var bright:=i==focus or hover.distance_to(EYES[i])<31.
+	var bright:=not spot.is_finite() and (i==focus or hover.distance_to(p)<31.)
 	var wood:=Color("#492110",.87 if found else (.44 if waiting else .19))
-	var size_:float=LENGTH[i]/150.
+	var size_:float=LENGTH[i]/150.*factor
 	var dir:=1. if i%2==0 else -1.
-	v.draw_set_transform(EYES[i],0.,Vector2(dir*size_,size_))
+	v.draw_set_transform(p,0.,Vector2(dir*size_,size_))
 	scratch(v,Vector2(-43,4),Vector2(1,2),Vector2(82,6),Vector2(139,4),2.7,Color("#502105",.66 if found else .48))
 	scratch(v,Vector2(-17,4),Vector2(23,-37),Vector2(79,-16),Vector2(104,4),2.2,wood)
 	scratch(v,Vector2(-17,5),Vector2(10,34),Vector2(58,41),Vector2(104,4),2.4,wood)
@@ -128,17 +135,17 @@ func carve(v,i:int)->void:
 		for j in 2:
 			v.draw_arc(Vector2(69+11*j,10),5.,-.85,1.,8,wood,1.4,true)
 	v.draw_set_transform(Vector2.ZERO)
-	var p:Vector2=EYES[i]
 	if waiting or (found and bright):
 		Ink.Light.wash(v,p,Vector2(42,34),0,Color("#ffe7987c"))
 		v.draw_arc(p,12.,.4,TAU-.4,26,Color("#4f2306"),2.8,true)
 		v.draw_arc(p,12.,.4,TAU-.4,26,CREAM,1.2,true)
 	if found or waiting:
-		v.draw_circle(p,5.4,Color("#371a0d"),true,-1,true)
-		v.draw_circle(p-Vector2(1,1),2.1,CREAM if bright or waiting else WARM,true,-1,true)
+		v.draw_circle(p,5.4*factor,Color("#371a0d"),true,-1,true)
+		v.draw_circle(p-Vector2(1,1)*factor,2.1*factor,CREAM if bright or waiting else WARM,true,-1,true)
 		if waiting:Ink.drop(v,p-Vector2(0,24),CREAM,5.)
 
 func draw(v,g)->void:
+	if memory.showing:memory.draw(v,self);return
 	v.draw_texture_rect(JAMB,Rect2(0,0,960,540),false)
 	for i in EYES.size():carve(v,i)
 	if tracing and hover.is_finite():
@@ -152,6 +159,10 @@ func draw(v,g)->void:
 	v.label_text(Vector2(30,43),"门框上的鱼",23,CREAM,true)
 	var all_found:=step==EYES.size()
 	Ink.drop(v,Vector2(34,462),WARM,5.)
-	v.label_text(Vector2(51,470),READING[step],20,CREAM,true)
+	var words:String=READING[step]
+	if all_found:
+		memory.prompt(v,self)
+		if g.world.get(memory.NOTE,false):words="原来我比爹高过一回。"
+	v.label_text(Vector2(51,470),words,20,CREAM,true)
 	v.label_text(Vector2(33,512),"点一只鱼眼，听它的声音。" if all_found else "从下往上，顺着木纹摸一摸鱼眼。",16,WARM,true)
 	Ink.action(v,FEEL,"E","再听一遍" if all_found else "摸一摸",FEEL.has_point(hover),WARM)

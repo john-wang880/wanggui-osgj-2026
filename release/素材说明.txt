@@ -42,3 +42,5 @@ v0.9.336「接一瓢白花」新增的梨花水岸、葫芦瓢与梨花原画由
 v0.9.355「红尖沉下去」的浮漂入水声由 tools/float_sound.py 合成。
 
 v0.9.365「门框上的鱼」的门柱与河岸近景 fish_jamb.png 由 OpenAI ImageGen 为本作生成。身高刻痕、鱼眼与鳞片由游戏按触摸进度绘制。
+
+v0.9.366「高出一个阿澄」的旧日插画 fish_shoulders.png 由 OpenAI ImageGen 以本作人物像和门框为参考生成。量身高的笔画随手势绘制。
