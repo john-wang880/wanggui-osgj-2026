@@ -7,6 +7,7 @@ const NIGHT := Color("#0a2223")
 const PALE := Color("#fff3d9")
 const GOLD := Color("#ffda92")
 const CELADON := Color("#bce1cf")
+const Quay := preload("res://quay_ink.gd")
 const Ink := preload("res://glance_ink.gd")
 const Mist := preload("res://town_chart_art.gd")
 static var fret:Array[Rect2]=[]
@@ -63,8 +64,34 @@ static func frame(v,h) -> void:
 static func command(v,h,box:Rect2,key:String,word:String,tint:Color) -> void:
 	var hot:=box.has_point(h.hover)
 	var area:=box
-	area.position.y+=2
+	area.position.y+=9 if box.position.y>=479 else 2
 	Ink.action(v,area,key,word,hot,tint)
+
+# A moving brass eye along the sill. Its three long notches match the
+# actual endpoints and neutral lean, regardless of the display scale.
+static func rail(v,h,guiding:bool) -> void:
+	var at:=SCALE.get_center()+Vector2(h.lean*87.,0)
+	var center:=SCALE.get_center()
+	v.draw_line(center-Vector2(87,0),center+Vector2(87,0),Color(CELADON,.36),1.2,true)
+	for i in range(-6,7):
+		var pos:=center+Vector2(i*14.5,0)
+		if i%6==0:Ink.drop(v,pos,CELADON,4.5)
+		else:v.draw_line(pos-Vector2(0,2),pos+Vector2(0,2),Color(CELADON,.51),1.,true)
+	if guiding:Ink.ring(v,at,GOLD)
+	else:
+		v.draw_circle(at,9.,NIGHT,true,-1,true)
+		v.draw_arc(at,8.,0,TAU,24,GOLD,1.2,true)
+	Ink.drop(v,at,GOLD,5.5)
+
+static func ledge(v,h,line:String) -> void:
+	# Shade the grain below the window, without tinting the clues in the water.
+	v.draw_texture_rect_region(h.TIMBER,Rect2(0,440,960,100),h.WOOD_GRAIN,Color("#aa9787"))
+	Mist.mist(v,Rect2(0,440,960,100),NIGHT,Color("#051c20d4"))
+	Ink.wash(v,Vector2(110,503),Vector2(544,78),.49)
+	Ink.drop(v,Vector2(29,460),GOLD,5.)
+	v.label_text(Vector2(44,467),line,20,PALE,true)
+	v.draw_line(Vector2(29,480),Vector2(149,480),Color(GOLD,.60),1.,true)
+	Quay.tide(v,Vector2(161,479),1.,GOLD)
 
 static func draw(v,g,h,line:String) -> void:
 	var lamp:bool=h.rigged(g)
@@ -79,27 +106,22 @@ static func draw(v,g,h,line:String) -> void:
 	if memory.available(g,h):memory.heading(v,h)
 	v.center(h.EXIT.get_center()+Vector2(0,5),"Esc　回窗前" if memory.active else "Esc　离窗",16,GOLD if h.EXIT.has_point(h.hover) else PALE,true)
 	if not memory.active and g.ticket_light.source_at(g)!="":command(v,h,g.ticket_light.ENTRY,"L","举起渡条",GOLD)
-	v.draw_rect(Rect2(0,440,960,100),NIGHT)
-	v.label_text(Vector2(31,469),line,18,PALE,true)
-	var x:float=SCALE.get_center().x+h.lean*87.
-	v.draw_line(Vector2(757,463),Vector2(931,463),Color("#78988d99"),1,true)
-	for n in [757,844,931]:Ink.drop(v,Vector2(n,463),Color("#90ae9e"),3.8)
+	ledge(v,h,line)
 	var guiding:bool=(h.sliding and h.grip) or SCALE.has_point(h.hover)
-	if guiding:Ink.ring(v,Vector2(x,463),GOLD)
-	Ink.drop(v,Vector2(x,463),GOLD,8.)
+	rail(v,h,guiding)
 	for i in 2:
 		var box:Rect2=[h.LEFT,h.RIGHT][i]
 		var hot:=box.has_point(h.hover)
 		var tint:=GOLD if hot else CELADON
 		if hot:Ink.wash(v,box.get_center(),Vector2(82,36),.8)
-		v.center(box.get_center()+Vector2(0,6),["←  向左探","向右探  →"][i],17,tint,true)
+		v.center(box.get_center()+Vector2(0,13),["←  向左探","向右探  →"][i],17,tint,true)
 	if memory.active:
-		v.center(Vector2(427,505),"拖动探身　点纸燕细看",16,CELADON)
+		v.center(Vector2(427,512),"点纸燕细看",16,CELADON)
 		command(v,h,h.WAVE,"R","再看一遍",CELADON)
 		command(v,h,h.LOOK,"E","看纸燕",GOLD)
 		return
 	command(v,h,g.window_study.ENTRY,"N","画窗景",CELADON)
-	v.center(Vector2(491,505),"沿刻线拖动　左右探身" if guiding else "拖动探身　点景物细看",15,Color("#aeccbb"))
+	v.center(Vector2(491,512),"沿刻线左右拖动" if guiding else ("指给沈娘看" if h.signalling else "拖动窗景　点按细看"),15,Color("#aeccbb"),true)
 	if lamp:
 		command(v,h,h.WAVE,"G","看网里的灯" if g.world.get("landing_in_net",false) else "给沈娘引网",GOLD)
 	elif wave:
