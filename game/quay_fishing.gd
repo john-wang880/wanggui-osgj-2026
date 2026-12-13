@@ -19,6 +19,7 @@ var hover:=Vector2(-1,-1)
 const GRASP:=Vector2(672,237)
 enum Phase { READY, FLIGHT, WAIT, NIBBLE, BITE, PLAYING, LANDED }
 
+var print_page:=preload("res://carp_print.gd").new()
 var phase:=Phase.READY
 var cast_count:=0
 var aim:=Vector2.ZERO
@@ -46,6 +47,7 @@ func open(g)->void:
 func school()->Vector2:return POOLS[cast_count%POOLS.size()]
 
 func ready(message:String)->void:
+	print_page.reset()
 	phase=Phase.READY;aim=school()+Vector2(34,12);cast_at=aim
 	held=false;on_line=false;strain=0;progress=0;age=0;words=message
 	hooked_fish={}
@@ -127,7 +129,7 @@ func put_away(g,keep:bool)->void:
 	retry("一尾银鲫养进了鱼篓。旁边的活水鱼围也能暂养。" if keep else "一松手，鱼尾一拍就回了深水。")
 
 func tick(g,dt:float)->void:
-	if resting:return
+	if resting or print_page.active:return
 	var remaining:=minf(dt,.3)
 	while remaining>.00001:
 		var step:=minf(.025,remaining);remaining-=step
@@ -166,6 +168,11 @@ func press(g)->void:
 		Phase.LANDED:put_away(g,true)
 
 func key(g,k:Key,down:bool)->void:
+	if print_page.active:
+		if down:print_page.key(g,k)
+		return
+	if down and k==KEY_B and not resting and phase==Phase.LANDED:
+		print_page.open(g);return
 	if k in [KEY_SPACE,KEY_E,KEY_ENTER]:
 		on_line=false
 		if down:press(g)
@@ -190,6 +197,7 @@ func keep_at(p:Vector2)->bool:
 
 func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	hover=p
+	if print_page.active:print_page.pointer(g,e,p);return
 	if e is InputEventMouseMotion and on_line:
 		pay_out(p.x)
 		return
@@ -198,6 +206,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if EXIT.has_point(p):key(g,KEY_ESCAPE,true);return
 	if resting:resting=false;return
 	if phase==Phase.LANDED:
+		if print_page.PRESS.has_point(p):print_page.open(g);return
 		if free_at(p):put_away(g,false)
 		elif keep_at(p):put_away(g,true)
 		return
@@ -208,6 +217,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 			on_line=true;edge=p.x
 
 func rest()->void:
+	if print_page.active:print_page.tracking=false;return
 	held=false;on_line=false;resting=true
 
 static func prop(v)->void:
@@ -288,6 +298,7 @@ func plunge(v,p:Vector2)->void:
 		v.draw_line(at,at+Vector2(-offset.x*.067,3.-5.*t),Color("#fffae4"),1.85,true)
 
 func draw(v)->void:
+	if print_page.active:print_page.draw(v,self);return
 	var water:=PLATE
 	v.draw_texture_rect_region(water,Rect2(0,-40,960,450),Rect2(0,0,1440,675))
 	v.draw_texture_rect_region(water,Rect2(0,410,960,130),Rect2(0,675,1440,135))
@@ -357,6 +368,10 @@ func guide(v)->void:
 				line="篓里已经养着一尾。把这条放回水里吧。"
 				hand="鱼篓已满";help="点鱼放回河里　　Esc 暂养在浅水边"
 			if not resting:
+				if print_page.can_take(v.g):
+					var box:=print_page.PRESS
+					Ink.wash(v,box.get_center(),Vector2(122,64),.92)
+					Ink.action(v,box,"B","拓下鱼纹",box.has_point(hover),Quay.GOLD)
 				var release:=free_at(hover)
 				var basket:=keep_at(hover)
 				var fish:=shallows().get_center()-Vector2(0,29)

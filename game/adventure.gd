@@ -858,7 +858,7 @@ func _process(dt:float)->void:
 	if screen=="tofu_scale":tofu.tick(self,dt);renderer.queue_redraw()
 	if screen=="fog_ferry":fog_ferry.tick(self,dt);renderer.queue_redraw()
 	if screen=="live_fish_pen":fish_pen.tick(self,dt);renderer.queue_redraw()
-	if screen=="quay_fishing":fishing.tick(self,dt);renderer.queue_redraw()
+	if screen=="quay_fishing" and not fishing.print_page.active:fishing.tick(self,dt);renderer.queue_redraw()
 	if screen=="west_catch":renderer.queue_redraw()
 	if screen=="bridge_trial":
 		bridge_trial.tick(self,dt);renderer.queue_redraw()

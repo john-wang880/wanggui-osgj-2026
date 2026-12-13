@@ -1,0 +1,45 @@
+extends "res://tests/quay_creel_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("print-%d.cfg"%Time.get_ticks_usec())
+	sit()
+	var f=g.fishing
+	var page=f.print_page
+	await bring_in()
+	var first:Dictionary=g.world.west_carp_live.duplicate()
+	await frame("bank")
+	tap(KEY_B)
+	check(page.active and page.count==0 and page.fish==first,"a clean impression")
+	await frame("start")
+	hold(page.point(0),true);drag_hand(page.point(12))
+	await frame("half")
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	hold(page.point(35),false)
+	check(page.count>12 and page.count<20 and not g.world.has("fish_prints"),"no stray marks or save on focus loss")
+	var partial:int=page.count
+	tap(KEY_B);tap_mark(page.PRESS.get_center())
+	check(page.active and page.count==partial,"fold and resume the paper")
+	hold(page.point(10),true);hold(page.point(35),false)
+	check(page.count==36 and g.world.get("fish_prints",{}).get(str(first.kind))==first,"finish even on a single input event")
+	await frame("seal")
+	tap(KEY_B);tap(KEY_R)
+	check(f.phase==f.Phase.READY and not g.world.has("quay_carp_basket") and g.world.fish_prints.size()==1,"take only the print")
+	await bring_in()
+	tap(KEY_B)
+	check(page.active and page.count==0 and page.fish!=first,"next fish on a new sheet")
+	for i in 4:tap(KEY_E)
+	check(page.active and page.count==36 and g.world.fish_prints.size()==2,"keyboard rubbing")
+	await frame("second")
+	tap(KEY_E)
+	check(not page.active and f.phase==f.Phase.LANDED and g.world.has("west_carp_live"),"let the player choose")
+	tap(KEY_ESCAPE)
+	await reenter()
+	check(g.world.get("fish_prints",{}).get(str(first.kind))==first and g.world.get("quay_carp_landed",false),"the ink and the fish survive separately")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("CARP_PRINT ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
