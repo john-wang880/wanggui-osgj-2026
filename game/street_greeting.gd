@@ -15,7 +15,9 @@ func recall(g)->void:
 	var id:="mother" if g.room=="home" else "boatwoman"
 	if not g.local_spots.has(id) or g.hero.distance_to(g.local_spots[id].p)>152:return
 	var line:=""
-	if g.room=="home" and not g.notes.has("departure") and g.mother_walk.location=="":
+	if reply.can_ask_shen(g):
+		line=reply.SHEN_LINE
+	elif g.room=="home" and not g.notes.has("departure") and g.mother_walk.location=="":
 		line=reply.SET_LINE if g.notes.has("rice_saved") else reply.BOWL_LINE
 	elif g.room=="street" and g.hero.y>=535 and not g.world.lamp and not g.world.get("landing_partner",false) and not g.world.get("met_father",false):
 		line=reply.HOOK_LINE if g.world.hook else reply.WATER_LINE
@@ -102,7 +104,7 @@ func update(g,dt:float)->void:
 		if g.world.get("home_stub", false) and not g.notes.has("ferry_guest_pair"):
 			cue = "这半枚朱印……拿来，我找找存根。"
 		elif g.world.get("rescued",false):cue="船缆系好了。慢慢上岸。"
-		elif g.world.get("met_father",false):cue="窄阶下不了人？我这船走外河。"
+		elif reply.can_ask_shen(g):cue=reply.SHEN_LINE
 		elif g.world.lamp:cue="木托边还滴着水呢。"
 		elif g.hero.y<535:return
 		elif g.world.get("ferry_board_up",false) and not g.told.has("ferry_answer"):
@@ -120,5 +122,6 @@ func update(g,dt:float)->void:
 		elif g.Dye.veil(g)=="table":cue="纱样在桌角，可别叫风卷跑了。"
 		else:cue="两只燕子这回能凑一块儿了。"
 	if heard.has(cue):return
-	heard[cue]=true;speaker=id;words=cue;left=6. if id=="mother" and cue in [reply.BOWL_LINE,reply.SET_LINE] else 3.8
+	heard[cue]=true;speaker=id;words=cue
+	left=6. if cue in [reply.BOWL_LINE,reply.SET_LINE,reply.SHEN_LINE] else 3.8
 	g.renderer.queue_redraw()
