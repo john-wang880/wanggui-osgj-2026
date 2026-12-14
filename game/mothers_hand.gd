@@ -101,9 +101,13 @@ func sidestep(g,foot:Vector2)->bool:
 	arc=turn
 	return true
 
-func step(g,dt:float)->void:
-	var trip=g.mother_walk
-	var target:Vector2=g.hero+Vector2(side*GAP,4)
+func follow_foot(g,trip,dt:float,at_rest:bool)->void:
+	if not at_rest or trip.foot==arc:arc=Vector2.INF
+	if not at_rest:snug=false
+	var target:Vector2=g.hero+Vector2(side*(26. if snug else GAP),4)
+	# Once both feet are planted there is no segment to trace. Keep
+	# the step timer, bridge and boat interactions live in the caller.
+	if at_rest and not arc.is_finite() and trip.foot==target and path.size()==1:return
 	# Retain the last bend until she can see the child's path again.
 	# Following a straight chord here can strand her behind the quay rail.
 	if links.clear(g,trip.foot,g.hero,people):
@@ -113,11 +117,6 @@ func step(g,dt:float)->void:
 	if path.is_empty() or path.back().distance_squared_to(g.hero)>1.:
 		if path.size()>=2 and links.clear(g,path[-2],g.hero,people):path.pop_back()
 		if path.size()<48:path.append(g.hero)
-	var at_rest:bool=g.hero==last_child and not g.scene_walk.destination.is_finite()
-	last_child=g.hero
-	if not at_rest or trip.foot==arc:arc=Vector2.INF
-	if not at_rest:snug=false
-	if snug:target=g.hero+Vector2(side*26,4)
 	if arc.is_finite():target=arc
 	elif not links.clear(g,trip.foot,target,people):
 		if at_rest and path.size()==1 and sidestep(g,trip.foot):target=arc
@@ -125,6 +124,12 @@ func step(g,dt:float)->void:
 	var next:Vector2=trip.foot.move_toward(target,dt*(SPEED+50))
 	if links.clear(g,trip.foot,next,people):
 		trip.move_foot(g,next)
+
+func step(g,dt:float)->void:
+	var trip=g.mother_walk
+	var at_rest:bool=g.hero==last_child and not g.scene_walk.destination.is_finite()
+	last_child=g.hero
+	follow_foot(g,trip,dt,at_rest)
 	if trip.foot.distance_to(g.hero)>92:
 		trip.mode="waiting";trip.moving=false;g.persist()
 		g.alert("过不去，娘在这边等我。",2);return
