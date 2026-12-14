@@ -31,6 +31,7 @@ var through_gate:=false
 var by_wedge:=false
 var by_cloth:=false
 var over_wedge:=false
+var over_ring:=false
 var by_sieve:=false
 var to_gangway:=false
 var by_lamp:=false
@@ -43,6 +44,7 @@ var points:=PackedVector2Array()
 var next:=0
 
 func stop()->void:
+	over_ring=false
 	hint_visit = ""
 	folded_visit = ""
 	to_gangway=false
@@ -235,8 +237,12 @@ func hover(g,at:Vector2)->void:
 	var over_strip:bool=id=="inlet" and g.ribbon.WORLD_RIBBON.has_point(g.cam+at/g.zoom_factor)
 	var over_duck:bool=id=="rack" and g.duck_course.at_duck(g,g.cam+at/g.zoom_factor)
 	var wedge:bool=id=="exit" and g.room=="home" and g.door_wedge.PROP.has_point(g.cam+at/g.zoom_factor)
-	if wedge!=over_wedge or id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
+	var silk=g.door_wedge.silk
+	var ring:bool=silk.hits(g,at)
+	if ring:id=""
+	if ring!=over_ring or wedge!=over_wedge or id!=hover_id or over_strip!=hover_red_strip or over_duck!=hover_duck:
 		over_wedge=wedge
+		over_ring=ring
 		hover_duck=over_duck
 		hover_red_strip=over_strip
 		hover_id=id
@@ -252,6 +258,9 @@ func click(g,at:Vector2)->void:
 	if g.chestnuts.AGAIN.has_point(at) and not g.chestnuts.road_label(g).is_empty():
 		g.chestnuts.road_action(g)
 		return
+	var silk=g.door_wedge.silk
+	if silk.hits(g,at):
+		silk.lead(g);return
 	if g.hoop.click(g,at):return
 	if g.pocket.BAG_BUTTON.has_point(at):g.pocket.open(g);return
 	if g.pocket.HELP.has_point(at):
@@ -567,6 +576,7 @@ func draw(view,g)->void:
 		plank.draw(view,g)
 		return
 	if lamp_trip.draw(view,g,self): return
+	if g.room=="home":g.door_wedge.silk.invite(view,g)
 	if hover_id=="rice_bench" and g.bowl_setting.First.offered(g):return
 	if hover_id!="" and g.local_spots.has(hover_id) and not destination.is_finite():
 		var b:Dictionary=g.local_spots[hover_id]

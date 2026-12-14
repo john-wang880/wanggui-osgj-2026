@@ -16,6 +16,50 @@ func available(g)->bool:
 func tied(g)->bool:
 	return g.world.get("swallow_on_ring",false)==true
 
+# The handle is a separate target from the boards in the middle of the door.
+const HOOK:=Vector2(268,899)
+const HANDLE:=Rect2(248,879,42,50)
+
+func nearby(g)->bool:
+	return g.room=="home" and g.screen=="walk" and not g.hold and not g.minimap.expanded \
+		and available(g) and g.hero.distance_squared_to(HOOK)<305.*305. \
+		and Rect2(18,75,924,375).has_point((HOOK-g.cam)*g.zoom_factor)
+
+func prompt(g)->Rect2:
+	if not nearby(g) or g.scene_walk.destination.is_finite():return Rect2()
+	if g.notes.has("swallow_on_ring") and not g.scene_walk.over_ring:return Rect2()
+	var p:Vector2=(HOOK-g.cam)*g.zoom_factor
+	return Rect2(p-Vector2(123,55),Vector2(114,35))
+
+func hits(g,at:Vector2)->bool:
+	return nearby(g) and (HANDLE.has_point(g.cam+at/g.zoom_factor) or prompt(g).has_point(at))
+
+func lead(g)->void:
+	var walk=g.scene_walk
+	walk.stop();walk.hover_id=""
+	walk.spot_id="exit";walk.by_wedge=true
+	walk.route_to(g,g.local_spots.exit.p)
+
+func invite(v,g)->void:
+	var box:=prompt(g)
+	if not box.has_area():return
+	var knot:=box.end-Vector2(13,6)
+	var at:Vector2=(HOOK-g.cam)*g.zoom_factor
+	var cord:=PackedVector2Array([knot,knot+Vector2(6,12),at-Vector2(5,3)])
+	v.draw_polyline(cord,Color("#3a1617"),4,true)
+	v.draw_polyline(cord,RED,1.6,true)
+	Ink.wash(v,box.get_center(),Vector2(93,32))
+	Ink.action(v,box,"B","看门环" if tied(g) else "系上布燕",g.scene_walk.over_ring,PALE)
+	Ink.drop(v,at,GOLD,5.)
+
+func handle(v,g)->void:
+	if not available(g):return
+	v.draw_circle(HOOK+Vector2(1,2),10,Color("#43251b"),true,-1,true)
+	v.draw_circle(HOOK,9,Color("#935c2d"),true,-1,true)
+	v.draw_arc(HOOK,9,0,TAU,24,GOLD,1.6,true)
+	v.draw_arc(HOOK+Vector2(0,4),6,.08,TAU,20,PALE,1.6,true)
+	if tied(g):tag(v,g,HOOK,.35,-.23)
+
 func change(g,d)->void:
 	tug.reset()
 	if tied(g):

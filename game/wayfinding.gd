@@ -112,7 +112,9 @@ static func cue(g)->String:
 	if g.guide_target!="":return g.Hints.pin_step(g)
 	if g.mother_walk.hand.Boards.available(g):return g.mother_walk.hand.Boards.cue(g)
 	if g.mother_walk.hand.joined(g):
-		if g.room=="home":return "我带娘到门口。"
+		if g.room=="home":
+			if g.door_wedge.silk.available(g) and not g.notes.has("swallow_on_ring"):return "把布燕系到门环上，爹推门就能看见。"
+			return "我带娘到门口。"
 		if g.room=="tea":return "娘还牵着我的手。"
 		if g.room=="market":
 			if g.notes.has("paired_thread"):return "布燕认得家了。水街图上多了一道红线。"

@@ -222,7 +222,7 @@ func draw(v,g)->void:
 
 func world_prop(v,g)->void:
 	var gap:float=g.world.get("door_wedge_gap",0.)
-	if silk.tied(g):silk.tag(v,g,Vector2(268,899),.35,-.23)
+	silk.handle(v,g)
 	var at:=PROP.get_center()
 	if gap>0.:
 		var a:=at+Vector2(4,5)

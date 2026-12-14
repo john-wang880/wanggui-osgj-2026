@@ -2364,8 +2364,8 @@ func _input(e:InputEvent)->void:
 	if e.pressed and prompts.hover != KEY_NONE:
 		prompts.hover = KEY_NONE
 		renderer.queue_redraw()
-	if e.pressed and scene_walk.hover_id!="":
-		scene_walk.hover_id="";renderer.queue_redraw()
+	if e.pressed and (scene_walk.hover_id!="" or scene_walk.over_ring):
+		scene_walk.hover_id="";scene_walk.over_ring=false;renderer.queue_redraw()
 	if k==KEY_SHIFT:running=e.pressed;return
 	if k==KEY_M:
 		if screen=="walk" and e.pressed:scene_walk.stop()
@@ -2490,6 +2490,7 @@ func _input(e:InputEvent)->void:
 				else:chestnuts.action(self)
 			KEY_B:
 				if bell_cat.can_ring(self):bell_cat.ring(self)
+				elif door_wedge.silk.nearby(self):door_wedge.silk.lead(self)
 			KEY_C:
 				if mother_walk.afloat():mother_walk.hailed(self)
 			KEY_V:Sketch.turn_pocket(self)
