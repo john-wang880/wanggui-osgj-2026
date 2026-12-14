@@ -4,6 +4,8 @@ Usage: python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 Pass --fishing to time the rod at rest in "石阶垂钓".
 Pass --street to measure the "钩住旧灯" chapter after warmup instead.
 Pass --crossing to time a walk across the bridge in "放飞纸燕".
+Pass --loft DIR to walk the dye loft and save proof frames in a new directory.
+Check the frames for the right room and a moving player before comparing runs.
 Pass --door to trace the lamp texture from the title to the first walk outside.
 Add --compact to the walk to measure the optional 704 x 396 mode.
 Requires Playwright for Python and Chromium. Does not modify either export.
@@ -142,6 +144,35 @@ def walk_frames(page, key, duration_ms):
         "ms => framesDrawn.filter(row => row[1] <= startWalk + ms)", duration_ms)
 
 
+def measure_loft(page, proof):
+    # Use the same route through the street, market, and front stairs in
+    # every build. Take stills outside the timed window, including each
+    # doorway so a slow load or an interrupted walk can be spotted.
+    proof.mkdir()
+    page.wait_for_function("framesDrawn.length >= 30", timeout=80000)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(1750)
+    page.keyboard.press("g")
+    page.wait_for_timeout(860)
+    page.mouse.click(75, 340)
+    page.wait_for_timeout(740)
+    for name, travel_ms in (("home", 8000), ("street", 15600), ("market", 17500)):
+        page.keyboard.press("o")
+        page.wait_for_timeout(travel_ms)
+        page.screenshot(path=proof / f"{name}.png")
+        page.keyboard.press("e")
+        page.wait_for_timeout(2900)
+    page.screenshot(path=proof / "before.png")
+    page.wait_for_timeout(850)
+    # Exclude the initial turn, then sample before the window is reached.
+    rows = walk_frames(page, "o", 2250)
+    start = page.evaluate("startWalk")
+    page.screenshot(path=proof / "after.png")
+    moving = [[calls, t - start] for calls, t in rows if t >= start + 750]
+    (proof / "walk.json").write_text(json.dumps(moving))
+    return movement_summary(moving)
+
+
 def measure_door(page):
     page.wait_for_function("window.framesDrawn.length >= 16", timeout=60000)
     title = page.evaluate("bootStats()")
@@ -197,7 +228,7 @@ class QuietServer(SimpleHTTPRequestHandler):
 
 
 def measure(chromium, executable, folder, street=False, crossing=False, compact=False, door=False,
-            fishing=False):
+            fishing=False, loft=None):
     handler = partial(QuietServer, directory=str(folder))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -212,7 +243,7 @@ def measure(chromium, executable, folder, street=False, crossing=False, compact=
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-                sampling = street or crossing or door or fishing
+                sampling = street or crossing or door or fishing or loft is not None
                 if door:
                     page.add_init_script(PROBE + STREET_PROBE)
                 else:
@@ -221,7 +252,9 @@ def measure(chromium, executable, folder, street=False, crossing=False, compact=
                     page.add_init_script(COMPACT_PROBE)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_selector("#status", state="detached", timeout=130000)
-                if door:
+                if loft is not None:
+                    result = measure_loft(page, loft)
+                elif door:
                     result = measure_door(page)
                 elif crossing:
                     result = measure_crossing(page, compact)
@@ -249,6 +282,7 @@ def main():
     samples.add_argument("--crossing", action="store_true", help="walk east with the kite")
     samples.add_argument("--fishing", action="store_true", help="sample WebGL at the rod")
     samples.add_argument("--street", action="store_true", help="sample WebGL at the west steps")
+    samples.add_argument("--loft", type=Path, metavar="DIR", help="walk the dye loft and save proof frames")
     samples.add_argument("--door", action="store_true", help="start at home and walk outside")
     parser.add_argument("--compact", action="store_true", help="select 704 x 396 for --crossing")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
@@ -261,11 +295,22 @@ def main():
     for folder in results:
         if not (folder / "index.html").is_file():
             parser.error(f"Missing index.html in {folder}")
+    if args.loft is not None:
+        if args.loft.exists():
+            parser.error("--loft needs a new directory for proof frames")
+        args.loft.mkdir(parents=True)
     with sync_playwright() as playwright:
         for run in range(args.runs):
-            for folder, rows in results.items():
+            order = list(enumerate(results.items(), 1))
+            if args.loft is not None and run % 2:
+                order.reverse()
+            for index, (folder, rows) in order:
+                proof = None
+                if args.loft is not None:
+                    proof = args.loft / f"run-{run + 1}-export-{index}"
+                    print(json.dumps({"export": str(folder), "proof": str(proof)}), flush=True)
                 result = measure(playwright.chromium, args.chromium, folder, args.street,
-                                 args.crossing, args.compact, args.door, args.fishing)
+                                 args.crossing, args.compact, args.door, args.fishing, proof)
                 rows.append(result)
                 print(json.dumps({"export": str(folder), "run": run + 1, **result}), flush=True)
     for folder, rows in results.items():

@@ -405,6 +405,8 @@
 <details>
 <summary>展开逐版更新记录</summary>
 
+v0.9.500「楼廊的木轮」。拉着红绳走到拐角，把案子推到栏边，给通往临街窗的过道让个空。
+
 v0.9.499「楼廊里的随身图」。沿楼廊走，地图上只有脚下的箭头和那道青线跟着动。推开量布案，小图上的路也会跟着通。
 
 v0.9.498「从门环听到船篷」。在门边答过娘，按 T 去西渡。试着敲两下乌篷，循着水上的回音找木托。没有画笺也能认出这声响。
@@ -1437,7 +1439,10 @@ python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --crossing
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --door
 python tools/measure_web_boot.py old_web_dir new_web_dir --runs 3 --fishing
+python tools/measure_web_boot.py old_web_dir new_web_dir --runs 2 --loft loft_frames
 ```
+
+用 `--loft` 测染坊楼廊。最后一个参数是尚未创建的截图目录。两轮会依次跑旧版、新版、新版、旧版。核对每组的家门、街口和坊前梯，再看 `before.png` 和 `after.png`，确认阿澄确实从楼梯向临街窗走。中途停下或走错房间的整组要重测。按 O 后的第 750 到 2250 毫秒为取样段，`walk.json` 中每一对数字记录绘制次数和相对按键的毫秒数。
 
 加上 `--fishing` 会翻到第 4 段的「石阶垂钓」。阿澄坐下后，在抛竿前记录 50 个有绘制调用的浏览器帧。可以对照同一台机器上新旧版的绘制次数中位数和帧间隔。
 

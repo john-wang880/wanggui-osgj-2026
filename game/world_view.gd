@@ -25,7 +25,7 @@ var parcel:=Sprite2D.new()
 var bedside_whistle:=Sprite2D.new()
 var chestnut_load:=preload("res://caltrop_load_view.gd").new()
 var chestnut_loose:=preload("res://caltrop_load_view.gd").new()
-var cart_actor:=preload("res://measure_cart_art.gd").new()
+var cart_actor:=preload("res://cart_cache.gd").new()
 const KitchenPiece=preload("res://kitchen_piece.gd")
 var kitchen:=Node2D.new()
 var dinner_table:=KitchenPiece.new()
@@ -140,7 +140,7 @@ func set_room()->void:
 	kitchen.visible=scene_room=="home"
 	carried_bowl.visible=false
 	yard_group.visible=scene_room=="court"
-	cart_actor.visible=scene_room=="loft"
+	cart_actor.set_loft(scene_room=="loft")
 	shed_net.visible=scene_room=="shed"
 	shed_net.place(g.world.get("shed_net_up",false),true)
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if scene_room in ["mill","market","loft","shed","quay","hinge","court"] else CanvasItem.TEXTURE_FILTER_PARENT_NODE
