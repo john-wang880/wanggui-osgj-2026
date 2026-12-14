@@ -215,7 +215,7 @@ func study(g)->void:
 
 func input(g,e:InputEvent)->bool:
 	if matching.control(self,g,e):return true
-	if g.screen!="wayside_look" and not available(g):return false
+	if g.screen!="wayside_look" and not available(g):return canopy.input(g,self,e)
 	var comparing:bool=g.screen=="wayside_look"
 	if not comparing and tucked and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		var where:Vector2=g.renderer.make_input_local(e).position
@@ -280,7 +280,9 @@ func vignette(v,id:int,box:Rect2)->void:
 
 func draw(v,g)->void:
 	var comparing:bool=g.screen=="wayside_look"
-	if not comparing and not available(g):return
+	if not comparing and not available(g):
+		if canopy.available(g,self):canopy.draw(v,g)
+		return
 	if comparing and prints.leaf>=0:
 		prints.draw(v,g)
 		return

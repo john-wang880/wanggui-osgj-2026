@@ -40,6 +40,9 @@ func begin(g,d,p:Vector2)->bool:
 		change(g,d)
 		return true
 	if tied(g):
+		if tug.duet.can_listen(g,d) and tug.duet.WEST.has_point(p):
+			tug.duet.listen(g,d)
+			return true
 		if tug.duet.offered(g,d) and tug.duet.BUTTON.has_point(p):
 			tug.duet.invite(g,d)
 			return true

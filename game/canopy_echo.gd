@@ -15,7 +15,11 @@ func reset()->void:
 	age=0.
 
 func available(g,s)->bool:
-	return g.room=="street" and s.opened(g) and s.prints.earned(g,2) and g.hero.distance_squared_to(s.GROUND[2])<=s.REACH*s.REACH \
+	if g.room!="street" or g.hero.distance_squared_to(s.GROUND[2])>s.REACH*s.REACH:return false
+	# The two knocks can be learned either from the seal or by answering Ma.
+	# An unfolded paper, including a riddle on its reverse, retains priority.
+	var heard:bool=s.prints.earned(g,2) if s.opened(g) else g.notes.has("ring_answer")
+	return heard \
 		and not g.mother_walk.afloat() and not g.scene_walk.destination.is_finite() and not g.scene_walk.lamp_trip.origin.is_finite() \
 		and g.scene_walk.lamp_trip.can_land(g)
 
@@ -29,7 +33,7 @@ func input(g,s,e:InputEvent)->bool:
 	if not (key or click) or not available(g,s):return false
 	if click:
 		var at:Vector2=g.renderer.make_input_local(e).position
-		if s.CARD.has_point(at-s.paper_offset(g)):return false
+		if s.opened(g) and s.CARD.has_point(at-s.paper_offset(g)):return false
 		if not tag(g).has_point(at) and not BOAT.has_point(g.cam+at/g.zoom_factor):return false
 	if beat==3:
 		reset()

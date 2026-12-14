@@ -2,6 +2,7 @@ extends RefCounted
 
 const Ink:=preload("res://glance_ink.gd")
 const BUTTON:=Rect2(258,18,164,40)
+const WEST:=Rect2(246,241,214,36)
 const NOTE:="ring_answer"
 const RED:=Color("#ff9572")
 const GOLD:=Color("#ffd475")
@@ -39,6 +40,20 @@ func answer(g,d,side:int)->void:
 		g.fact(NOTE)
 		g.persist()
 
+func can_listen(g,d)->bool:
+	return stage==3 and offered(g,d) and not g.world.lamp and not g.world.get("landing_in_net",false)
+
+func listen(g,d)->void:
+	if not can_listen(g,d):return
+	d.leave(g)
+	# Put the drawing away for this walk. P still restores the same side
+	# and the same unfinished stamps on returning to the paper.
+	if g.wayslip.has_paper(g) and g.wayslip.opened(g):g.wayslip.fold(g)
+	g.chart_index=g.Guide.choices(g).find("west")
+	g.pin_selection()
+	if g.hero.distance_squared_to(g.local_spots.exit.p)<g.REACH_SQUARED:g.chosen_spot="exit"
+	g.alert("到西渡的低木阶上，听听船篷。",3.)
+
 func draw(v,g,d,tug)->void:
 	if not offered(g,d):return
 	Ink.wash(v,BUTTON.get_center(),Vector2(110,32),.87)
@@ -59,7 +74,9 @@ func draw(v,g,d,tug)->void:
 		action="两只燕子挨在了一起。"
 	Ink.wash(v,center,Vector2(302,89),.95)
 	v.center(center+Vector2(0,-7),line,18,Color("#fff0ce"),true)
-	v.center(center+Vector2(0,24),action,16,Ink.GREEN,true)
+	if can_listen(g,d):
+		Ink.action(v,WEST,"T","去西渡听船篷",false,Ink.GREEN)
+	else:v.center(center+Vector2(0,24),action,16,Ink.GREEN,true)
 	for i in 3:
 		var dot:=center+Vector2(-33+i*29+(9 if i else 0),-39)
 		if i<stage:Ink.drop(v,dot,RED if i==0 else GOLD,7.)

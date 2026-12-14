@@ -125,6 +125,7 @@ func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
 	if hand in ["silk","tail"]:return
+	if k==KEY_T:silk.tug.duet.listen(g,self);return
 	if k==KEY_U:silk.tug.duet.invite(g,self);return
 	if k==KEY_C and hand=="" and not wind and silk.tied(g):silk.tug.release_tail(g,self);return
 	if k==KEY_B and hand=="" and not wind and silk.available(g):silk.change(g,self);return
