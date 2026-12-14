@@ -265,7 +265,10 @@ func sync(delta:=0.0)->void:
 		reading_map=pointing
 		changed=true
 		queue_redraw()
-	var stamp:bool=open and not expanded and room=="street" and g.scene_view.street_print.page!=null
+	# Only the arrow and trail move while walking the long loft. Print its
+	# timber and labels once, with the cart position in the existing key.
+	var cache_room:bool=room=="loft" or (room=="street" and g.scene_view.street_print.page!=null)
+	var stamp:bool=open and not expanded and cache_room
 	printout.sync(self,stamp,changed)
 	var target:Dictionary=g.guided_spot() if open and g.guide_target!="" else {}
 	walking_route.update(g,target)
