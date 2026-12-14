@@ -14,6 +14,7 @@ const SPOTS:=[Vector2(190,110),Vector2(306,271),Vector2(721,239)]
 const RADII:=[23.0,46.0,42.0]
 const MARKS:=["压边的铆钉","补片上的凹痕","斜过灯底的擦痕"]
 
+var pair:=preload("res://paired_crescent.gd").new()
 var crescent := preload("res://lamp_crescent.gd").new()
 var turned:=false
 var dragging:=false
@@ -23,6 +24,7 @@ var focus:=-1
 var feedback:=""
 
 func open(g)->void:
+	pair.close()
 	crescent.reset()
 	turned=false
 	dragging=false
@@ -32,6 +34,7 @@ func open(g)->void:
 	g.screen="lamp_marks"
 
 func release_grip()->void:
+	pair.reset()
 	if turned:tilt=1.
 	crescent.reset()
 	if dragging:
@@ -56,6 +59,11 @@ func flip(g,keyboard:bool)->void:
 func rolling()->bool:return turned and tilt<1.
 
 func tick(g,dt:float)->void:
+	if pair.open:
+		if pair.age>=0.:
+			pair.tick(g,self,dt)
+			g.renderer.queue_redraw()
+		return
 	if rolling():
 		tilt=minf(1.,tilt+minf(dt,.086)/ROLL_SECONDS)
 	elif crescent.keyboard:
@@ -81,10 +89,16 @@ func examine(g,index:int)->void:
 			g.world.identified=true
 			g.fact("owner")
 			g.last_action="dent"
-			g.say("阿澄","月牙往左歪了一点。那天锤子滑了，爹还说，歪了才认得出是咱家的。","是爹的灯。可他人呢？")
+			var thought:="月牙往左歪了一点。那天锤子滑了，爹还说，歪了才认得出是咱家的。"
+			if pair.found:thought="我和娘的指尖碰到了一起。就是这儿。那天锤子滑了，爹偏说歪点才好认。"
+			g.say("阿澄",thought,"是爹的灯。可他人呢？")
 			g.persist()
 
 func pointer(g,event:InputEventMouse,at:Vector2)->bool:
+	if pair.open:return pair.pointer(g,self,event,at)
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and pair.ready(g,self) and pair.INVITE.has_point(at):
+		pair.invite(self)
+		return true
 	if rolling():
 		if not event is InputEventMouseButton or not event.pressed:return false
 		tilt=1.
@@ -136,6 +150,7 @@ func pointer(g,event:InputEventMouse,at:Vector2)->bool:
 	return true
 
 func trace_key(g, down: bool)->void:
+	if pair.open:pair.keyboard(g,self,down);return
 	if not turned: return
 	if down and not crescent.active():
 		tilt=1.
@@ -144,6 +159,8 @@ func trace_key(g, down: bool)->void:
 		crescent.finish(g,self)
 
 func key(g,k:Key)->void:
+	if pair.open:pair.key(k);return
+	if k==KEY_U and pair.ready(g,self):pair.invite(self);return
 	if k in [KEY_ESCAPE,KEY_Q]:close(g);return
 	if crescent.active(): return
 	if rolling() and k in [KEY_A,KEY_D,KEY_RIGHT,KEY_LEFT,KEY_R,KEY_E,KEY_ENTER,KEY_SPACE]:tilt=1.

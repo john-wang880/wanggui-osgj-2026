@@ -70,6 +70,7 @@ static func lift(v,g,page) -> void:
 			v.draw_polyline(PackedVector2Array([p+Vector2(-7,y),p+Vector2(0,y+7),p+Vector2(7,y)]),Ink.GREEN,2,true)
 
 static func draw(v,g,page) -> void:
+	if page.pair.open:page.pair.draw(v,g,page);return
 	if page.turned and not page.rolling():v.draw_texture_rect_region(page.BACK,PAGE,page.BACK_CROP)
 	else:lift(v,g,page)
 	Chart.mist(v,Rect2(0,0,960,99),Color(DARK,.93),Color(DARK,0))
@@ -96,6 +97,7 @@ static func draw(v,g,page) -> void:
 	v.label_text(Vector2(38,450),words,22,v.CREAM,true)
 	if page.turned:
 		v.label_text(Vector2(38,501),"沿着凹痕拖动，或按住 Z 描下",16,v.MINT)
+		if page.pair.ready(g,page):Ink.action(v,page.pair.INVITE,"U","和娘一起辨认",false,Ink.HONEY)
 		v.label_text(Vector2(615,501),"← →   换一处",16,v.MINT)
 		Ink.action(v,FLIP,"E","细看",false,Ink.HONEY)
 	else:

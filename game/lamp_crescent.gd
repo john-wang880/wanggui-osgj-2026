@@ -139,5 +139,12 @@ static func note(v, g, card: Rect2) -> void:
 		if recorded.size()==N and recorded[i] is Vector2: off=recorded[i].limit_length(RADIUS)
 		points.append(Vector2(30,-3)+Paper.DENT[i]+off)
 	v.draw_polyline(points,Color("#80593758"),5.,true)
-	v.draw_polyline(points,Color("#552d21"),2.2,true)
+	if g.world.get("crescent_side","") in ["left","right"]:
+		var left:bool=g.world.crescent_side=="left"
+		var red:=Color("#b02e24")
+		var ochre:=Color("#79511a")
+		v.draw_polyline(points.slice(0,4),ochre if left else red,2.5,true)
+		v.draw_polyline(points.slice(3),red if left else ochre,2.5,true)
+		v.draw_circle(points[3],2.3,Color("#754124"),true,-1,true)
+	else:v.draw_polyline(points,Color("#552d21"),2.2,true)
 	v.draw_set_transform(Vector2.ZERO)
