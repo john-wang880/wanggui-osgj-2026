@@ -54,6 +54,7 @@ var slip:=preload("res://door_slip.gd").new()
 
 func open(g)->void:
 	if g.room!="home":return
+	silk.tug.stop()
 	slip.age=slip.DURATION
 	var d:Dictionary=g.world.get("door_wedge_work",{})
 	angle=clampf(float(d.get("angle",0.)),0,MAX_OPEN);chip=d.get("chip",REST)
@@ -121,7 +122,8 @@ func release_wood(g)->void:
 func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
-	if hand=="silk":return
+	if hand in ["silk","tail"]:return
+	if k==KEY_C and hand=="" and not wind and silk.tied(g):silk.tug.release_tail(self);return
 	if k==KEY_B and hand=="" and not wind and silk.available(g):silk.change(g,self);return
 	if k==KEY_F and hand=="" and g.fish_jamb.available(g):g.fish_jamb.open(g);return
 	if k==KEY_P and slip.take(g,self):return
@@ -156,9 +158,14 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 		if hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN)
 		elif hand=="wood":move_chip(p+offset)
 		elif hand=="silk":silk.finger=p
+		elif hand=="tail":silk.tug.pull(self,p)
 		return
 	if not e is InputEventMouseButton or e.button_index!=MOUSE_BUTTON_LEFT:return
 	if not e.pressed:
+		if hand=="tail":
+			silk.tug.pull(self,p)
+			silk.tug.release_tail(self)
+			return
 		if hand=="silk":silk.finish(g,self,p);return
 		if hand=="wood":move_chip(p+offset);release_wood(g)
 		elif hand=="ring":angle=clampf(grabbed_angle+(p.y-offset.y)/(LENGTH*.835),0.,MAX_OPEN);hand="";g.persist()

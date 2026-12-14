@@ -7,6 +7,7 @@ const RED:=Color("#ff795c")
 const BLUE:=Color("#182945")
 const PALE:=Color("#ffeac0")
 const READY:=Color("#9afbeb")
+var tug:=preload("res://swallow_tug.gd").new()
 var finger:=Vector2.ZERO
 
 func available(g)->bool:
@@ -16,6 +17,7 @@ func tied(g)->bool:
 	return g.world.get("swallow_on_ring",false)==true
 
 func change(g,d)->void:
+	tug.stop()
 	if tied(g):
 		g.world.erase("swallow_on_ring")
 		d.words="解下布燕，把线绕回指尖。"
@@ -37,7 +39,12 @@ func begin(g,d,p:Vector2)->bool:
 	if BUTTON.has_point(p):
 		change(g,d)
 		return true
-	if tied(g) or p.distance_to(rest(d))>54.:return false
+	if tied(g):
+		if not d.shoulder and d.hand.is_empty() and tug.hint(d).has_point(p):
+			tug.release_tail(d)
+			return true
+		return tug.start(d,p)
+	if p.distance_to(rest(d))>54.:return false
 	d.hand="silk"
 	finger=p
 	return true
@@ -80,7 +87,7 @@ static func tag(v,g,at:Vector2,scale:float,tilt:float)->void:
 func draw(v,g,d)->void:
 	if not available(g):return
 	if tied(g):
-		tag(v,g,d.ring()+Vector2(0,19),1.,-d.angle*.27)
+		tug.draw(v,g,d,self)
 	elif d.hand=="silk":
 		var at:Vector2=d.ring()
 		var near:=finger.distance_to(at)<=54.

@@ -487,7 +487,7 @@ func _notification(what:int)->void:
 		if screen=="carp_steamer":steamer.rest(self)
 		if screen=="hold_door":threshold.release();threshold.paused=true;persist()
 		if screen=="fish_jamb":fish_jamb.tracing=false
-		if screen=="door_wedge":door_wedge.hand="";door_wedge.paused=true;persist()
+		if screen=="door_wedge":door_wedge.silk.tug.stop();door_wedge.hand="";door_wedge.paused=true;persist()
 		if screen=="duck_course":duck_course.rest(self)
 		bowl_setting.drag_from_room=false;bowl_setting.cancel(self)
 		talk_scroll.cancel()
@@ -870,6 +870,9 @@ func _process(dt:float)->void:
 	if screen=="stone_skip":skipping.advance(self,dt)
 	if screen=="hold_door":threshold.tick(self,dt);renderer.queue_redraw()
 	if screen=="door_wedge" and not door_wedge.paused:
+		if door_wedge.silk.tug.tilting():
+			door_wedge.silk.tug.tick(self,dt)
+			renderer.queue_redraw()
 		if door_wedge.wind:
 			door_wedge.tick(self,dt)
 			renderer.queue_redraw()
