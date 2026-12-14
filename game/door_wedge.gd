@@ -54,7 +54,7 @@ var slip:=preload("res://door_slip.gd").new()
 
 func open(g)->void:
 	if g.room!="home":return
-	silk.tug.stop()
+	silk.tug.reset()
 	slip.age=slip.DURATION
 	var d:Dictionary=g.world.get("door_wedge_work",{})
 	angle=clampf(float(d.get("angle",0.)),0,MAX_OPEN);chip=d.get("chip",REST)
@@ -67,6 +67,7 @@ func save(g)->void:
 	g.world["door_wedge_work"]={"angle":angle,"chip":chip,"shoulder":shoulder,"wind":wind,"seated":seated,"key_place":key_place}
 
 func leave(g)->void:
+	silk.tug.reset()
 	hand="";g.persist();g.screen="walk"
 	# The nearby heel print is also in range at the end of the guided walk.
 	g.chosen_spot="exit" if seated else ""
@@ -86,6 +87,7 @@ func breadth(a:float)->String:
 	return "一步宽"
 
 func take_ring(g)->void:
+	silk.tug.duet.reset()
 	shoulder=true;wind=false;seated=false
 	g.world.erase("door_wedge_gap")
 	words="肩膀抵着门，手就空出来了。木楔要放在门退回去会扫过的地方。"
@@ -123,7 +125,8 @@ func key(g,k:Key)->void:
 	if k in [KEY_ESCAPE,KEY_Q]:leave(g);return
 	if paused:return
 	if hand in ["silk","tail"]:return
-	if k==KEY_C and hand=="" and not wind and silk.tied(g):silk.tug.release_tail(self);return
+	if k==KEY_U:silk.tug.duet.invite(g,self);return
+	if k==KEY_C and hand=="" and not wind and silk.tied(g):silk.tug.release_tail(g,self);return
 	if k==KEY_B and hand=="" and not wind and silk.available(g):silk.change(g,self);return
 	if k==KEY_F and hand=="" and g.fish_jamb.available(g):g.fish_jamb.open(g);return
 	if k==KEY_P and slip.take(g,self):return
@@ -164,7 +167,7 @@ func pointer(g,e:InputEventMouse,p:Vector2)->void:
 	if not e.pressed:
 		if hand=="tail":
 			silk.tug.pull(self,p)
-			silk.tug.release_tail(self)
+			silk.tug.release_tail(g,self)
 			return
 		if hand=="silk":silk.finish(g,self,p);return
 		if hand=="wood":move_chip(p+offset);release_wood(g)

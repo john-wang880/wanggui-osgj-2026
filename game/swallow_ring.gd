@@ -17,7 +17,7 @@ func tied(g)->bool:
 	return g.world.get("swallow_on_ring",false)==true
 
 func change(g,d)->void:
-	tug.stop()
+	tug.reset()
 	if tied(g):
 		g.world.erase("swallow_on_ring")
 		d.words="解下布燕，把线绕回指尖。"
@@ -40,8 +40,11 @@ func begin(g,d,p:Vector2)->bool:
 		change(g,d)
 		return true
 	if tied(g):
+		if tug.duet.offered(g,d) and tug.duet.BUTTON.has_point(p):
+			tug.duet.invite(g,d)
+			return true
 		if not d.shoulder and d.hand.is_empty() and tug.hint(d).has_point(p):
-			tug.release_tail(d)
+			tug.release_tail(g,d)
 			return true
 		return tug.start(d,p)
 	if p.distance_to(rest(d))>54.:return false
