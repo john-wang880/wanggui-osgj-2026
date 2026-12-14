@@ -143,6 +143,7 @@ const ENTRIES={
 	"today_trace":["哪道痕在捞灯前就有","沈娘提醒","west","lamp","西渡低阶"],
 	"tray_scratch":["铁环里的两道白印","提灯所见","west","rack","西渡借用台"],
 	"tray_thread":["木托下的红线","提灯所见","shed","shed_table","船娘棚屋"],
+	"pole_relay":["娘托住了钩竿","一起捞灯","west","lamp","西渡低阶"],
 	"dock_hook":["勾住木托侧环","亲手取回","west","lamp","西渡低阶"],
 	"dock_scoop":["和沈娘一起收缆","一同取回","west","lamp","西渡低阶"],
 	"quay_sign":["木牌的背面","翻过的小物","quay","quay_tag","内埠系缆桩"],

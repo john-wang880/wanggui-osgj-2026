@@ -10,6 +10,7 @@ const TWIG := Vector2(545,705)
 const LEVER := Vector2(-12,-23)
 const SHORE := Vector2(539,715)
 const BACK := Rect2(22,20,109,32)
+var relay:=preload("res://pole_relay.gd").new()
 var tap:=preload("res://water_tap.gd").new()
 var tip := Vector2.ZERO
 var latch := ""
@@ -42,6 +43,7 @@ func tray_shift(g)->Vector2:
 
 func enter(g)->void:
 	tap.reset()
+	relay.reset()
 	g.scene_walk.stop();g.greeting.clear();g.moving=false;g.facing=2
 	latch="";sliding="";held=false;pull=0.;message=""
 	g.screen="bank_hook"
@@ -51,12 +53,14 @@ func enter(g)->void:
 
 func leave(g)->void:
 	tap.reset()
+	relay.reset()
 	latch="";sliding="";held=false;pull=0.;message=""
 	g.screen="walk";g.zoom_factor=.94;g.cam=g.camera_target()
 	g.renderer.queue_redraw()
 
 func loosen(g)->void:
 	tap.reset()
+	relay.reset()
 	if latch!="":
 		sliding=latch if pull>0. else ""
 		message="枝梢弹回去了。" if latch=="twig" else "木托又随水漂开了。"
@@ -99,6 +103,7 @@ func reach(g,point:Vector2)->void:
 		g.landing.free_twig(g);latch="";pull=0.;held=false;tip=rest(g)
 		message="枝子松了。再钩住右边的铁环。"
 	else:
+		if relay.active:g.fact("pole_relay")
 		leave(g);g.landing.method="hook";g.landing.land(g)
 		g.landing.movement="";g.choices("lamp_detail")
 
@@ -117,6 +122,7 @@ func on_rod(g,at:Vector2)->bool:
 
 func control(g,e:InputEvent)->bool:
 	if g.screen!="bank_hook" and not available(g):return false
+	if g.screen=="bank_hook" and relay.input(g,self,e):return true
 	if e is InputEventKey:
 		var k:Key=e.physical_keycode if e.physical_keycode!=KEY_NONE else e.keycode
 		if g.screen=="walk":

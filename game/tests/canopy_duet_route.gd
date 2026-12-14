@@ -1,5 +1,6 @@
 extends "res://tests/swallow_ring_route.gd"
-func run()->void:
+
+func visit_steps()->void:
 	dest=OS.get_cmdline_user_args()[0]
 	graphics=OS.get_cmdline_user_args().has("graphics")
 	DirAccess.make_dir_recursive_absolute(dest)
@@ -49,6 +50,12 @@ func run()->void:
 	click_book(canopy.tag(g).get_center());walk_time(6.)
 	check(g.screen=="bank_hook" and g.world.hook and not g.world.lamp,"take a hook and free the tray by hand")
 	await capture("hook")
+
+func run()->void:
+	await visit_steps()
+	var d=g.door_wedge
+	var tug=d.silk.tug
+	var s=g.wayslip
 	tap(KEY_ESCAPE)
 	use("home");approach("exit");tap(KEY_R)
 	check(g.screen=="door_wedge" and d.silk.tied(g),"come back to play with the knocker")

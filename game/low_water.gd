@@ -77,7 +77,7 @@ static func draw(v,g,hook) -> void:
 	hook.rod(v,g,hook.tip)
 	if not hook.latch.is_empty():
 		var goal: Vector2 = hook.canvas(g,hook.SHORE if free else hook.TWIG+hook.LEVER)
-		tug(v,focus,goal,g.age)
+		if not hook.relay.active:tug(v,focus,goal,g.age)
 		if hook.tap.waiting:hook.tap.draw(v,g,hook)
 		ripple(v,focus,62,g.age,GOLD)
 	else:
@@ -92,7 +92,10 @@ static func draw(v,g,hook) -> void:
 	Ink.wash(v,Vector2(347,540),Vector2(800,114),.97)
 	v.label_text(Vector2(35,485),words,22,v.Hud.RICE,true)
 	v.Hud.underline(v,Vector2(41,497),235)
-	if hook.tap.waiting or hook.tap.elapsed>=0.:
+	hook.relay.draw(v,g,hook)
+	if hook.relay.active:
+		v.label_text(Vector2(35,522),"握结往左拉，松开换手　·　也能按 ← 收竿　　空格  松钩",15,GOLD)
+	elif hook.tap.waiting or hook.tap.elapsed>=0.:
 		v.label_text(Vector2(35,522),"空格   松钩",15,GOLD)
 	else:
 		v.label_text(Vector2(35,522),"轻点铁环，或往岸边拖" if free else "轻点枝叉，或往左上拖",15,GOLD)
