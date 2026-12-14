@@ -416,6 +416,7 @@ func _notification(what:int)->void:
 		journal_leaf.music.stop(self)
 		journal_leaf.wind.stop(self)
 		dusk_lamp.tow.release()
+		dusk_lamp.notes.release()
 		cart_pull.let_go(self,true)
 		if screen=="swatch":swatch.thread.held=false;renderer.queue_redraw()
 		if screen=="cloth":dye_rails.clear();renderer.queue_redraw()
@@ -1454,7 +1455,7 @@ func inspect_carried(item:String)->void:
 	if item=="木托旧灯":choices("lamp_detail");return
 func menu_items()->Array:
 	match screen:
-		"title":return ["续上次的脚步","从头开始","水街片段","退出游戏"] if not known_save.is_empty() else ["开始行走","水街片段","退出游戏"]
+		"title":return dusk_lamp.notes.menu(known_save.is_empty(),OS.has_feature("web"))
 		"skiff_pause":
 			return Samples.pause_options(self,["继续划船","存档并回标题","打开声音" if muted else "关闭声音",
 				SYNC_LABEL if sync_to_display else LIMIT_LABEL,picture.label()])
@@ -1475,6 +1476,7 @@ func select()->void:
 			if items[focus]=="退出游戏":shutdown()
 			elif items[focus]=="从头开始":screen="overwrite";focus=0
 			elif items[focus]=="水街片段":Samples.browse(self)
+			elif items[focus]==dusk_lamp.notes.TITLE:dusk_lamp.notes.show(self)
 			else:begin(items[focus]=="开始行走")
 		"samples":Samples.open(self,focus)
 		"overwrite":
@@ -1691,6 +1693,10 @@ func _input(e:InputEvent)->void:
 		return
 	if screen=="ending" and renderer.supper_ink.control(self,e):
 		if not e is InputEventMouseMotion:renderer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if screen=="title" and dusk_lamp.notes.open:
+		dusk_lamp.notes.input(self,e)
 		get_viewport().set_input_as_handled()
 		return
 	if screen=="title" and dusk_lamp.tow.control(self,dusk_lamp,e):

@@ -6,6 +6,7 @@ const FerryView := preload("res://home_window.gd")
 const AMBER := Color("#ffdc8b")
 const COLD := Color("#b2e8d8")
 const HOME := Vector2(600,370)
+var notes:=preload("res://water_notes.gd").new()
 var tow:=preload("res://lamplight.gd").new()
 var age := 0.
 var last := -1
@@ -23,7 +24,7 @@ func advance(g,dt:float) -> void:
 		return
 	visible=true
 	age+=minf(dt,.1)
-	tow.tick(g,self,minf(dt,.1))
+	if not notes.open:tow.tick(g,self,minf(dt,.1))
 	ripple+=dt
 	surge=maxf(0.,surge-dt)
 	var frame:=floori(age*24.)
@@ -32,6 +33,7 @@ func advance(g,dt:float) -> void:
 		queue_redraw()
 
 func float_at() -> Vector2:
+	if notes.open:return Vector2(731.+3.*cos(age),397.+1.3*sin(age*1.3))
 	if tow.position==Vector2.ZERO:return idle_at()
 	return tow.position+Vector2(0,1.2*sin(age*1.57))
 
@@ -104,5 +106,8 @@ func _draw() -> void:
 		halo(self,p,Vector2(11,11),light*.55)
 		if light>.36:motes.append(p)
 	for p in motes:draw_circle(p,1.,AMBER,true,-1,true)
+	if notes.open:
+		notes.draw(self)
+		return
 	preload("res://moon_leaf.gd").water(self)
 	tow.draw(self)

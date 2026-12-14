@@ -29,7 +29,7 @@ func front_limit()->int:
 func front_menu_box()->Rect2:
 	if prop_menu(): return Props.row_box(g)
 	match g.screen:
-		"title":return Dusk.TITLE
+		"title":return Dusk.FULL if g.menu_items().size()==5 else Dusk.TITLE
 		"skiff_pause":return Dusk.BOAT
 		"pause":return Dusk.CHAPTER if g.sample_index>=0 else Dusk.PAUSE
 		"overwrite":return Dusk.KEEP
@@ -51,8 +51,11 @@ func front_row(at:Vector2)->int:
 	var count:int=g.menu_items().size()
 	var limit:=front_limit()
 	var first:=clampi(g.focus-limit+1,0,maxi(0,count-limit))
+	# Title choices share the entire row. A click just below a label
+	# should not fall through to the water between two choices.
+	var hit_size:=box.size if g.screen=="title" else box.size-Vector2(0,4)
 	for i in mini(count,limit):
-		if Rect2(box.position+Vector2(0,i*box.size.y),box.size-Vector2(0,4)).has_point(at):return first+i
+		if Rect2(box.position+Vector2(0,i*box.size.y),hit_size).has_point(at):return first+i
 	return -1
 
 func last_visit()->String:

@@ -7,6 +7,7 @@ const PAPER := Color("#fff4d8")
 const GOLD := Color("#ffda91")
 const JADE := Color("#bbd4c9")
 const FRAME := Rect2(0,0,960,540)
+const FULL := Rect2(48,319,294,36)
 const TITLE := Rect2(48,319,294,42)
 const CHAPTER := Rect2(58,188,292,37)
 const PAUSE := Rect2(58,204,292,40)
@@ -54,12 +55,15 @@ static func title(v,g) -> void:
 	var view:Texture2D=Lamp.FerryView.VIEW
 	v.draw_texture_rect(view,FRAME,false,Color("#7fabb7"))
 	v.draw_rect(FRAME,Color("#072e3c35"))
-	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,700,540),false)
+	if not g.dusk_lamp.notes.open:v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,700,540),false)
 	# A single warm window across the water echoes the wick in the float.
 	var window:=Vector2(778,132)
 	Lamp.halo(v,window,Vector2(104,115),.43)
 	v.draw_texture_rect_region(view,Rect2(771,118,14,26),Rect2(1156.5,177,21,39))
 	Lamp.halo(v,window,Vector2(31,37),.36)
+	if g.dusk_lamp.notes.open:
+		g.dusk_lamp.notes.shore(v)
+		return
 	script(v,Vector2(50,187),"望",145,PAPER)
 	script(v,Vector2(185,203),"归",139,PAPER)
 	stamp(v,Vector2(305,65))
