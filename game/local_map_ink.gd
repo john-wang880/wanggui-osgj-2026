@@ -38,19 +38,26 @@ static func sheet(m,v) -> void:
 		Ink.wash(v,Vector2(146,10),Vector2(85,44),.84)
 		title(v,Vector2(104,19),"M  地图",14)
 		return
-	var size: Vector2=m.OPEN_SIZE if large else m.SIZE
-	v.draw_texture_rect(m.PAPER,Rect2(Vector2(2,4),size),false,Color("#211b167b"))
-	v.draw_texture_rect(m.PAPER,Rect2(Vector2.ZERO,size),false,Color("#0b292bfb"))
 	var paper: Rect2=m.paper_rect()
+	var name: String=m.Places.NAMES[m.room]
+	if large:
+		v.draw_texture_rect(m.PAPER,Rect2(Vector2(2,4),m.OPEN_SIZE),false,Color("#211b167b"))
+		v.draw_texture_rect(m.PAPER,Rect2(Vector2.ZERO,m.OPEN_SIZE),false,Color("#0b292bfb"))
+	else:
+		v.draw_texture_rect(preload("res://assets/reed_chart.svg"),Rect2(-8,-8,184,113),false)
 	v.draw_rect(paper,Color("#183b3a"))
 	if large:m.Names.banks(m,paper)
 	m.draw_painted_map(v,paper)
-	rim(v,paper.grow(1),Color("#eecb88b3"))
-	var name: String=m.Places.NAMES[m.room]
 	if not large:
-		title(v,Vector2(9,19),m.bank if not m.bank.is_empty() else name,14)
-		v.draw_string(m.FONT,Vector2(size.x-66,18),"点按展开",HORIZONTAL_ALIGNMENT_LEFT,-1,12,MINT)
+		title(v,Vector2(17,19),m.bank if not m.bank.is_empty() else name,15)
+		if m.reading_map:
+			title(v,Vector2(90,18),"点开地图",14,BRASS)
+		else:
+			title(v,Vector2(95,18),"按住",14,MINT)
+			v.draw_arc(Vector2(137,13),9.5,0,TAU,32,BRASS,1.,true)
+			title(v,Vector2(131,18),"M",13,BRASS)
 		return
+	rim(v,paper.grow(1),Color("#eecb88b3"))
 	Ink.drop(v,Vector2(21,21),BRASS,6.)
 	title(v,Vector2(36,28),name,19,BRASS)
 	var edge := 48.+SERIF.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x

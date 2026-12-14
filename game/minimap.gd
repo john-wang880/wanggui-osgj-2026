@@ -1,6 +1,7 @@
 extends Node2D
 const Names:=preload("res://map_names.gd")
 const Ink := preload("res://local_map_ink.gd")
+var reading_map := false
 var fold := preload("res://local_map_fold.gd").new()
 const Places=preload("res://places.gd")
 const FONT=preload("res://assets/NotoSansSC-Regular.otf")
@@ -255,6 +256,13 @@ func sync(delta:=0.0)->void:
 	var name_:String=g.renderer.place_title() if room=="street" and (open or first_fold) and not expanded else ""
 	if bank!=name_:
 		bank=name_
+		changed=true
+		queue_redraw()
+	# The mouse hint is part of the cached map. Reprint only on entering
+	# or leaving its bounds, never for motion within the sheet.
+	var pointing:bool=open and not expanded and fold.reading
+	if reading_map!=pointing:
+		reading_map=pointing
 		changed=true
 		queue_redraw()
 	var stamp:bool=open and not expanded and room=="street" and g.scene_view.street_print.page!=null

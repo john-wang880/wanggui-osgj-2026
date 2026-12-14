@@ -1,0 +1,40 @@
+extends "res://tests/quiet_map_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0];graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("reed-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false);tap(KEY_ENTER);use("exit");settle()
+	var m=g.minimap
+	var view=g.scene_view
+	view.sync_room()
+	view.street_print.capture(view.fixtures)
+	m.sync()
+	var top:Vector2=m.position+Vector2(143,13)
+	check(m.cached_open and not m.expanded and m.bank=="西岸水街","read the bank while walking")
+	await frame("arrive")
+	lift_at(top);walk_time(4.4)
+	check(m.fold.reading and m.reading_map and m.cached_open and not m.first_fold,"pointer on the legend keeps the map unfolded")
+	await frame("hover")
+	click_book(top);walk_time(.15)
+	check(m.expanded and m.fold.latched,"click the heading to pin the chart")
+	await frame("large")
+	tap(KEY_ESCAPE);walk_time(.3)
+	lift_at(Vector2(380,288));walk_time(.4)
+	check(not m.fold.reading and not m.reading_map and m.cached_open,"holding instructions return after leaving the map")
+	await frame("away")
+	key(KEY_M,true);walk_time(.4)
+	check(m.expanded and not m.fold.latched,"hold the key to peek")
+	await frame("held")
+	key(KEY_M,false);walk_time(.25)
+	check(not m.expanded and m.cached_open and m.bank=="西岸水街","restore the map after letting go")
+	walk(Vector2(707,516));settle()
+	await frame("bridge")
+	walk_time(4.8)
+	check(m.first_fold and m.bank=="柳桥","fold up at a new bank")
+	await frame("rest")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout
+	cleanup();await create_timer(.25).timeout
+	print("REED_MAP ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
