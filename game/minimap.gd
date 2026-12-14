@@ -48,7 +48,7 @@ const LEGENDS={
 const LOCAL_NAMES={
 	"street":{"ferry_board":"招船板","rack":"借用台","lamp":"西渡低阶","inlet":"北渠","south_w":"南市西岸","south_e":"南市东岸","into_shed":"船娘棚屋"},
 	"home":{"chair":"饭桌","exit":"水街"}, "tea":{"kettle":"茶炉","exit":"水街"},
-	"market":{"dyer":"晾布架","southbridge":"石桥","reed_e":"芦湾东口","reed_w":"芦湾西口"},
+	"market":{"dyer":"晾布架","swatch_table":"样桌","southbridge":"石桥","reed_e":"芦湾东口","reed_w":"芦湾西口"},
 	"alley":{"tracks":"窄阶"}, "marsh":{"winch":"西桩","net":"晒网架"},
 	"mill":{"frame":"晾纸架","longboard":"接台"}, "shed":{"shed_boat":"船池"},
 	"loft":{"measure_cart":"量布案"}, "quay":{"quay_bench":"工作埠"},

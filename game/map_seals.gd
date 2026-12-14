@@ -8,6 +8,7 @@ const JADE:=Color("#b4f0db")
 const GILT:=Color("#ffcb7b")
 const RED:=Color("#ffa26f")
 const SIGNS:={
+	"swatch_table":"flower","dyer":"rack",
 	"home":"house","chair":"meal",
 	"tea":"cup","kettle":"cup","quay_tea":"cup","bolt":"cup",
 	"ferry_board":"boat","quay_bench":"boat","prow":"boat","shed_boat":"boat",
@@ -24,14 +25,24 @@ static func emblem(v,point:Vector2,id:String,lit:bool)->void:
 	var line:=RICE
 	match sign_:
 		"house","lamp":line=RED
-		"cup","boat":line=JADE
-		"meal","stairs":line=GILT
+		"cup","boat","rack":line=JADE
+		"meal","stairs","flower":line=GILT
 	var fill:=INK
 	if lit:fill=GILT;line=INK
 	v.draw_circle(point+Vector2(0,1.4),9.6,Color("#081c1bb9"),true,-1,true)
 	v.draw_circle(point,8.9,fill,true,-1,true)
 	v.draw_arc(point,9.,0.,TAU,32,RICE if lit else line,1.3 if lit else .87,true)
 	match sign_:
+		"flower":
+			for i in 5:
+				var tip:=point+Vector2.UP.rotated(i*TAU/5.)*3.7
+				v.draw_circle(tip,2.15,line,true,-1,true)
+			v.draw_circle(point,2.,fill,true,-1,true)
+			v.draw_circle(point,1.,line,true,-1,true)
+		"rack":
+			v.draw_line(point-Vector2(5.7,3.5),point+Vector2(5.7,-3.5),line,1.6,true)
+			v.draw_rect(Rect2(point-Vector2(4.,2.),Vector2(3.,7.)),line)
+			v.draw_rect(Rect2(point+Vector2(0.,-2.),Vector2(4.,5.)),line)
 		"house":
 			v.draw_polyline(PackedVector2Array([point+Vector2(-5,0),point+Vector2(0,-4.4),point+Vector2(5,0)]),line,1.65,true)
 			v.draw_rect(Rect2(point+Vector2(-3.2,0),Vector2(6.4,4.4)),line)
