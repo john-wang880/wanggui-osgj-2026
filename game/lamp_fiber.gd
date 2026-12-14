@@ -10,6 +10,31 @@ const SCRAPE := preload("res://assets/hemp_rough.wav")
 const GLIDE := preload("res://assets/hemp_smooth.wav")
 static var HAND:Texture2D:
 	get:return preload("res://painting_cache.gd").props.fetch("res://assets/cat_outstretched_hand.webp")
+const THREAD:="木托上那半截绳"
+const ASK:=Rect2(232,469,209,42)
+
+func with_ma(g)->bool:
+	return g.room=="street" and g.mother_walk.hand.joined(g) and g.local_spots.has("mother") \
+		and g.fit.carried(g.world) and not g.notes.has("fiber") and not g.notes.has("report") and not g.world.get("met_father",false)
+
+func question(g)->bool:
+	return g.renderer.Narration.Lantern.found(g) and g.lines.size()==1 and with_ma(g)
+
+func ask(g)->void:
+	g.source="mother";g.last_action="motherlamp"
+	g.told["showed_lamp"]=true
+	var opening:="是他那盏。" if not g.world.has("crescent_side") else "月牙一点没变。"
+	g.say("阿芸",opening+"你瞧"+THREAD+"，昨儿还好好的。摸摸看，怎么就断了？")
+	g.persist()
+
+func invited(g)->bool:
+	return g.screen=="talk" and g.source=="mother" and g.speaker=="阿芸" and g.last_action=="motherlamp" \
+		and not g.lines.is_empty() and str(g.lines[0]).contains(THREAD) and with_ma(g)
+
+func follow(g)->void:
+	g.lines.clear();g.after="";g.source="lamp_detail"
+	g.Story.run(g,"fiber")
+
 const BOX := Rect2(115,150,728,167)
 const GRIP := Rect2(124,204,388,83)
 const END := Rect2(520,174,302,126)

@@ -1081,6 +1081,7 @@ func dialogue_key(k: Key) -> void:
 	if whistle.learning(self) and k in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_SPACE]:whistle.quiet()
 	if k==KEY_T and fry.invited(self):fry.open(self);return
 	if k==KEY_T and tofu.at_vendor(self):tofu.open(self);return
+	if k==KEY_F and lamp_fiber.invited(self):lamp_fiber.follow(self);return
 	if k==KEY_F and paper_current.invited(self):paper_current.follow(self);return
 	if k==KEY_F and repair_drawer.invited(self):repair_drawer.visit(self);return
 	if k==KEY_F and not landing.phrase(self).is_empty():landing.follow(self);return

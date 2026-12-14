@@ -30,6 +30,9 @@ static func can_pass(g) -> bool:
 	return g.hero.distance_squared_to(g.local_spots.boatwoman.p)<g.REACH_SQUARED
 
 static func follow(g,k: Key) -> bool:
+	if k==KEY_U and g.lamp_fiber.question(g):
+		g.lamp_fiber.ask(g)
+		return true
 	if k==KEY_O and Lantern.offer(g):
 		Lantern.go(g)
 		return true
@@ -65,6 +68,7 @@ static func follow(g,k: Key) -> bool:
 static func key_at(g, at: Vector2) -> Key:
 	if g.source==g.fog_ferry.ID and g.speaker=="周伯": return KEY_E
 	if CLOSE.has_point(at): return KEY_ESCAPE
+	if g.lamp_fiber.ASK.has_point(at) and g.lamp_fiber.question(g):return KEY_U
 	if Lantern.RETURN.has_point(at) and Lantern.offer(g):return KEY_O
 	if cord(g):
 		if LIGHT.has_point(at):return KEY_L
@@ -122,6 +126,8 @@ static func paint(v,g) -> void:
 		pos.y += 28
 	if g.fry.invited(g):
 		Ink.action(v,g.fry.INVITE,"T","接着煎锅里的豆腐" if g.world.has("tofu_frying") else "解开荷叶，煎一盘豆腐",false,Ink.GREEN)
+	elif g.lamp_fiber.question(g):
+		Ink.action(v,g.lamp_fiber.ASK,"U","问问身边的娘",false,Ink.HONEY)
 	elif Lantern.offer(g):
 		Ink.action(v,Lantern.RETURN,"O","提灯回家给娘看",false,Ink.HONEY)
 	elif cord(g):

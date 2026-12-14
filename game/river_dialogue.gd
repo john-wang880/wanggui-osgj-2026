@@ -52,6 +52,7 @@ static func balance(v,line:String,phrase:String,width:float,size:int,rows:Packed
 	return rows
 
 static func clue(g) -> String:
+	if g.lamp_fiber.invited(g):return g.lamp_fiber.THREAD
 	if g.paper_current.invited(g):return g.paper_current.BANK
 	if g.repair_drawer.invited(g):return g.repair_drawer.CABINET
 	if not g.landing.phrase(g).is_empty(): return g.landing.phrase(g)
@@ -119,6 +120,7 @@ static func buttons(v, g, card: Rect2) -> Array[Dictionary]:
 	elif phrase != "":
 		var words := "追问西渡"
 		if phrase == g.landing.phrase(g): words = g.landing.TRIPS[g.landing.trip][1]
+		elif phrase == g.lamp_fiber.THREAD: words = "摸摸断绳"
 		elif phrase == g.stub.CORNER: words = "去桌角看看"
 		elif phrase == g.stub.BOWL: words = "回家问娘"
 		elif phrase == g.paper_current.BANK: words = "一起放船"

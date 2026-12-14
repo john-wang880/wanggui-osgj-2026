@@ -74,6 +74,7 @@ func finish(g,page)->void:
 		var p:=points[index] if index<=MID else pin(i)
 		trace.stroke.append(Paper.PATCH+(p-CENTER)/ENLARGE)
 	g.world["crescent_side"]="right" if right else "left"
+	g.told["showed_lamp"]=true
 	reset()
 	open=false
 	found=true

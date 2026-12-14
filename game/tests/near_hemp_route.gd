@@ -1,0 +1,47 @@
+extends "res://tests/canopy_duet_route.gd"
+
+func run()->void:
+	await visit_steps()
+	var h=g.bank_hook
+	click_book(h.canvas(g,h.TWIG));walk_time(.3);click_book(h.canvas(g,h.TWIG+h.LEVER));walk_time(.8)
+	click_book(h.canvas(g,h.ring(g)));walk_time(.3);tap(KEY_U)
+	for j in 12:tap(KEY_LEFT)
+	walk_time(.4)
+	check(g.screen=="interact" and g.world.lamp,"both hands on the pole")
+	tap(KEY_E);walk_time(.4)
+	tap(KEY_E);walk_time(.6)
+	await capture("bottom")
+	tap(KEY_U)
+	key(KEY_Z,true);walk_time(1.1);key(KEY_Z,false)
+	check(g.world.identified and g.screen=="talk","recognise the dent")
+	var fiber=g.lamp_fiber
+	check(not fiber.question(g) and g.told.get("showed_lamp",false),"Ma already saw the crescent, let the child finish")
+	tap(KEY_E)
+	check(fiber.question(g),"ask without walking home")
+	await capture("what")
+	click_book(fiber.ASK.get_center())
+	check(fiber.invited(g) and g.renderer.Voice.clue(g)==fiber.THREAD and not g.notes.has("fiber"),"Ma can guide the hand but not feel both sides for us")
+	await capture("her")
+	var clue=g.renderer.Voice.phrase_boxes(g.renderer,g.renderer.dialog_hit_box(),g.lines[0],fiber.THREAD)
+	check(clue.size()==1,"one unbroken invitation")
+	if not clue.is_empty():click_book(clue[0].get_center())
+	check(g.screen=="lamp_fiber" and g.last_action=="fiber" and g.source=="lamp_detail","go to the rope")
+	await capture("hemp")
+	key(KEY_LEFT,true);walk_time(.55);key(KEY_LEFT,false)
+	check(fiber.touched==1 and not g.notes.has("fiber"),"rough alone is not enough")
+	tap(KEY_ESCAPE)
+	check(g.screen=="interact" and g.focus==1,"back to the tray")
+	g.source="lamp_detail";g.last_action="dent"
+	g.say("阿澄","是爹的灯。可他人呢？")
+	tap(KEY_U);tap(KEY_F)
+	check(g.screen=="lamp_fiber" and fiber.touched==1,"keyboard entry keeps the touched face")
+	tap(KEY_R)
+	key(KEY_RIGHT,true);walk_time(.6);key(KEY_RIGHT,false)
+	check(g.renderer.Narration.cord(g) and g.notes.count("fiber")==1 and not fiber.question(g),"both sides lead to Shen")
+	await capture("felt")
+	g.source="lamp_detail";g.last_action="dent"
+	g.say("阿澄","是爹的灯。可他人呢？")
+	check(not fiber.question(g),"no invitation after examination")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.3).timeout
+	print("NEAR_HEMP ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)
