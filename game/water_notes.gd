@@ -7,6 +7,7 @@ const TITLE:="听水"
 const KEYS:=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5]
 const PADS:=[Vector2(399,459),Vector2(464,353),Vector2(584,409),Vector2(661,309),Vector2(851,256)]
 const BACK:=Rect2(24,471,152,47)
+var echo:=preload("res://lily_echo.gd").new()
 var open:=false
 var stroke:=false
 var hover:=-1
@@ -41,11 +42,13 @@ func show(g)->void:
 
 func release()->void:
 	stroke=false
+	echo.next=-1
 	hover=-1
 
 func close(g)->void:
 	release()
 	open=false
+	echo.clear()
 	for voice in voices:
 		voice.stop()
 		voice.queue_free()
@@ -54,6 +57,10 @@ func close(g)->void:
 	g.renderer.queue_redraw()
 
 func sound(g,i:int)->void:
+	echo.add(g,i)
+	ring(g,i)
+
+func ring(g,i:int)->void:
 	struck[i]=g.dusk_lamp.age
 	voices[i].play()
 	g.dusk_lamp.queue_redraw()
@@ -75,6 +82,8 @@ func move(g,p:Vector2)->void:
 func input(g,e:InputEvent)->void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode in [KEY_ESCAPE,KEY_Q]:close(g)
+		elif e.keycode==KEY_R:echo.play(g,self)
+		elif e.keycode==KEY_T:echo.follow(g,self)
 		elif e.keycode in KEYS:sound(g,KEYS.find(e.keycode))
 	elif e is InputEventMouse:
 		var p:Vector2=g.renderer.make_input_local(e).position
@@ -84,6 +93,7 @@ func input(g,e:InputEvent)->void:
 			elif e.button_index==MOUSE_BUTTON_LEFT:
 				if e.pressed:
 					if BACK.has_point(p):close(g);return
+					if echo.press(g,self,p):return
 					hover=-1
 					stroke=true
 					last=p
@@ -93,14 +103,16 @@ func input(g,e:InputEvent)->void:
 
 func shore(v)->void:
 	v.draw_texture_rect(v.TITLE_SHADE,Rect2(0,0,392,540),false)
+	echo.shore(v)
 	Ink.action(v,BACK,"Esc","返回标题",false,Ink.GREEN)
 	v.center(Vector2(94,104),"听",48,Ink.HONEY,true)
 	v.center(Vector2(94,162),"水",48,Ink.HONEY,true)
 	Ink.drop(v,Vector2(94,189),Ink.HONEY,4.)
-	v.label_text(Vector2(46,361),"划过睡莲",22,v.CREAM,true)
-	v.label_text(Vector2(46,394),"或按数字 1 至 5",16,Ink.GREEN,true)
+	v.label_text(Vector2(43,259),"划过睡莲",22,v.CREAM,true)
+	v.label_text(Vector2(43,292),"或按数字 1 至 5",16,Ink.GREEN,true)
 
 func draw(lamp)->void:
+	echo.draw(lamp,self)
 	for i in PADS.size():
 		var t:float=lamp.age-struck[i]
 		var glow:=maxf(0.,1.-t/1.24)

@@ -1,0 +1,61 @@
+extends "res://tests/lamplight_route.gd"
+
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	dest=args[0]
+	graphics=args.has("graphics")
+	DirAccess.make_dir_recursive_absolute(dest)
+	chapter_file=dest.path_join("pad-%d.cfg"%Time.get_ticks_usec())
+	spawn();g.set_process(false)
+	var lamp=g.dusk_lamp
+	var n=lamp.notes
+	var echo=n.echo
+	var book=g.Samples
+	var page:int=book.SEEDS.find(echo.SEED)
+	var other:String=book.slot(chapter_file,page,true)
+	wait_water(12);pick("听水")
+	tap(KEY_R);tap(KEY_T)
+	check(n.open and echo.phrase.is_empty(),"quiet water")
+	for i in 3:
+		tap(KEY_4);wait_water(17)
+	tap(KEY_2);wait_water(26);tap(KEY_T)
+	check(n.open and not echo.ready_path(),"touch more than one flower")
+	await capture("pair")
+	tap(KEY_1);wait_water(13)
+	check(echo.ready_path() and echo.phrase.size()==5 and echo.lit==11,"three different sounds on the shore")
+	await capture("path")
+	tap(KEY_5);wait_water(32)
+	var phrase:Array=echo.phrase.duplicate()
+	check(phrase.size()==5 and phrase[0].x==3 and phrase[3].x==0 and phrase[4].x==4,"only the last five")
+	var then:float=lamp.age
+	click_book(echo.PLAY.get_center())
+	check(echo.next==1 and n.struck[3]==then,"begin right away")
+	wait_water(13);check(echo.next==1,"keep the first rest")
+	wait_water(7);check(echo.next==2,"repeat note")
+	await capture("listen")
+	wait_water(105)
+	check(echo.next==-1 and echo.phrase==phrase and n.struck[4]>n.struck[0] and n.struck[0]>n.struck[1],"no feedback into the recording")
+	check(absf(n.struck[4]-then-(phrase[4].y-phrase[0].y))<.04,"preserve timing")
+	tap(KEY_R);wait_water(5);tap(KEY_3)
+	check(echo.next==-1 and echo.phrase.back().x==2,"play over the echo")
+	tap(KEY_R);wait_water(5)
+	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT);g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(echo.next==-1 and echo.lit==31,"pause the echo but keep the path")
+	wait_water(65)
+	await capture("whole")
+	click_book(echo.PAVING[1])
+	check(not n.open and n.voices.is_empty() and echo.phrase.is_empty() and g.screen=="samples" and g.focus==page and book.other(g,page),"step on the stones to turn the page")
+	check(not FileAccess.file_exists(chapter_file) and not FileAccess.file_exists(other),"only the cover")
+	await capture("page")
+	tap(KEY_ESCAPE);pick("听水")
+	check(not echo.ready_path() and echo.lit==0,"fresh flowers")
+	tap(KEY_1);tap(KEY_5);tap(KEY_3);tap(KEY_T)
+	check(book.other(g,page) and not book.can_replay(g),"keyboard path")
+	tap(KEY_E)
+	check(g.screen=="float_knot" and g.save_path==other and not g.notes.has(n.Stones.NOTE) and not g.world.has(n.Stones.SONG),"the song still belongs to the walk")
+	await capture("knot")
+	tap(KEY_D);tap(KEY_E);tap(KEY_E)
+	check(n.Stones.chasing(g) and not FileAccess.file_exists(chapter_file),"regular north inlet")
+	g.hush();g.writer.poll(true);await create_timer(.25).timeout;cleanup();await create_timer(.3).timeout
+	print("LILY_ECHO ",JSON.stringify({"passed":failures.is_empty(),"errors":failures}))
+	quit(0 if failures.is_empty() else 1)

@@ -24,7 +24,8 @@ func advance(g,dt:float) -> void:
 		return
 	visible=true
 	age+=minf(dt,.1)
-	if not notes.open:tow.tick(g,self,minf(dt,.1))
+	if notes.open:notes.echo.advance(g,notes,minf(dt,.1))
+	else:tow.tick(g,self,minf(dt,.1))
 	ripple+=dt
 	surge=maxf(0.,surge-dt)
 	var frame:=floori(age*24.)
